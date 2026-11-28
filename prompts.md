@@ -1,9 +1,23 @@
 # Prompt history
 
-Version: 350
-Delta: v349 to v350. Record the owner's request to analyse the recorded data on the assumption that trades closing now were opened about 30 seconds ago in response to a move: what happens after big moves, whether there is a response gap, and whether a big move is always corrected.
+Version: 351
+Delta: v350 to v351. Record the owner's request for auto trading in the scalp window (next strong signal, close at the first reversal, close at the next strong opposite signal, and a big-move timer), and the owner's note on what Jupiter's volume counts.
+
+Earlier delta, v349 to v350. Record the owner's request to analyse the recorded data on the assumption that trades closing now were opened about 30 seconds ago in response to a move: what happens after big moves, whether there is a response gap, and whether a big move is always corrected.
 
 Earlier delta, v348 to v349. Record the owner's follow-ups on the market recorder: the Coinbase volume stand-in, recording the 1000x and Perps order streams tick by tick, and running the recording on the 5080 so the laptop can leave.
+
+## Scalp window: auto trade, reversal close and a big-move timer · 2026-11-28
+
+```text
+Add to the scalper an auto-trade function that waits for the next strong buy/sell signal and initiates the trade. Have on option to close at first sign of a reversal not in my favor. Also when a big move hits start a timer and indicate that it's going to move at that time. Also have an option to close at the next strong opposing signal.
+```
+
+Sent while the work was running:
+
+```text
+According to Jupiter's documentation, leaderboard volume is calculated as the notional volume on positions opened and closed. This volume tracks the leveraged trading exposure of the platform's experimental YOLO trading product, rather than measuring the user deposits or committed capital.
+```
 
 ## After a big move: correction and a 30 second gap · 2026-11-28
 

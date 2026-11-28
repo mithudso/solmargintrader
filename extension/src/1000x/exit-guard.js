@@ -49,12 +49,13 @@ export function positionKey(position) {
  * Check a requested pair of levels against the position and the current price.
  * Returns { ok, errors, takeProfit, stopLoss }; a level left empty is null.
  */
-export function validateLevels({ position, price, takeProfit = null, stopLoss = null, allowCrossed = false }) {
+export function validateLevels({ position, price, takeProfit = null, stopLoss = null, allowCrossed = false, allowNoLevels = false }) {
   const errors = [];
   if (!position || !['long', 'short'].includes(position.side)) return { ok: false, errors: ['No position selected.'] };
   if (!positive(price)) errors.push('No live price.');
   if (!positive(position.entry)) errors.push('The position’s entry price could not be read from the page.');
-  if (takeProfit === null && stopLoss === null) errors.push('Set a take profit, a stop loss, or both.');
+  // allowNoLevels: a position watched only so a signal can close it (auto trading).
+  if (takeProfit === null && stopLoss === null && !allowNoLevels) errors.push('Set a take profit, a stop loss, or both.');
   for (const [label, value] of [['Take profit', takeProfit], ['Stop loss', stopLoss]]) {
     if (value !== null && !positive(value)) errors.push(`${label} must be a positive price.`);
   }
@@ -163,12 +164,12 @@ export class ExitGuard {
    * Arm for one position. mode 'alert' only notifies; 'close' presses the page's
    * Close button. Returns { ok, errors }.
    */
-  arm({ position, price, takeProfit = null, stopLoss = null, mode = 'alert', allowCrossed = false, nowMs }) {
+  arm({ position, price, takeProfit = null, stopLoss = null, mode = 'alert', allowCrossed = false, signalOnly = false, nowMs }) {
     if (!['idle', 'closed', 'alerted', 'unconfirmed', 'failed'].includes(this.#state)) {
       return { ok: false, errors: ['The guard is already armed.'] };
     }
     if (!['alert', 'close'].includes(mode)) return { ok: false, errors: ['Unknown guard mode.'] };
-    const check = validateLevels({ position, price, takeProfit, stopLoss, allowCrossed });
+    const check = validateLevels({ position, price, takeProfit, stopLoss, allowCrossed, allowNoLevels: signalOnly });
     if (!check.ok) return { ok: false, errors: check.errors };
     this.#position = { ...position, key: positionKey(position) };
     this.#levels = { takeProfit, stopLoss };
@@ -181,6 +182,20 @@ export class ExitGuard {
     this.#note = '';
     this.#log('armed', { key: this.#position.key, takeProfit, stopLoss, mode, price }, nowMs);
     return { ok: true, errors: [] };
+  }
+
+  /**
+   * Close the armed position now because a signal said so, whatever the mode chosen for its levels.
+   * Same path as a level: the state becomes 'triggered' and the caller presses the page's Close.
+   * Returns the action once, or null when nothing is armed (a close already out is never repeated).
+   */
+  requestClose({ reason, price, nowMs }) {
+    if (this.#state !== 'armed' || !positive(price)) return null;
+    this.#mode = 'close';
+    this.#trigger = { reason, price, at: nowMs, level: null };
+    this.#state = 'triggered';
+    this.#log('triggered', { reason, price, level: null, mode: 'close' }, nowMs);
+    return { type: 'close', reason, price, expect: this.expect };
   }
 
   disarm(reason, nowMs) {

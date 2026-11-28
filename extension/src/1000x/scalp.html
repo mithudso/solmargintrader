@@ -18,6 +18,10 @@
         <h2 id="call-title" class="sr-only">Next 30 seconds</h2>
         <p id="call-main" role="status" aria-live="polite"><span id="call-arrow" aria-hidden="true">·</span> <span id="call-text">Warming up</span></p>
         <p id="call-meta" class="muted"></p>
+        <div id="move" data-phase="idle" title="Big move timer. A big move is a 30 second move of this many times the usual 30 second noise (measured on the ten minutes before it). When one hits, a countdown runs for 30 seconds, the time by which trades opened in reaction to it would be closing, then a 30 second window shows. The window says WHEN to look, not which way: over 27 days of Binance 1 second candles the next minute moved 1.3 to 2 times as far as usual after such a move, in both directions, and the next 30 seconds went back against the move 49% to 59% of the time. After each window the timer checks whether price moved more than a typical 30 seconds and keeps the count here.">
+          <p id="move-text" role="status" aria-live="polite" class="muted">Big move timer: waiting.</p>
+          <label class="muted" title="How many times the usual 30 second noise a 30 second move must reach to count as big. At 4, SOL had 618 such moves in 27 days of Binance data, about one an hour.">Big move at <input id="move-k" type="number" min="2" max="10" step="0.5" value="4"> × usual</label>
+        </div>
         <p id="call-score" class="muted" title="Calls made in this window that have settled: each second's call is scored against the price 30 seconds later. Seconds overlap heavily, so this is a rough guide and not a count of independent trades."></p>
       </section>
 
@@ -162,6 +166,18 @@
         </div>
       </fieldset>
       <p id="entry-status" role="status" aria-live="assertive"></p>
+
+      <fieldset id="auto" data-state="off" title="Auto trading from the call. Paper: when the next strong call appears, a pretend trade opens at the oracle price and is scored when a close rule fires; nothing is pressed. Live: the window opens the trade itself with the size, leverage and levels set above, as if you pressed Long or Short, and closes it by the rules below. A strong call that is already showing when you switch on does not count: auto waits for the next one. One trade at a time, never in a market that already has a listed position, and every window starts with Auto off.">
+        <legend>Auto</legend>
+        <label title="Auto does nothing."><input type="radio" name="auto-mode" value="off" checked> Off</label>
+        <label title="Pretend trades from the next strong calls, scored on the oracle price with no fees. Nothing is pressed on the Jupiter page."><input type="radio" name="auto-mode" value="paper"> Paper</label>
+        <label title="Real trades. On the next strong call the window presses the order form's Long (strong UP) or Short (strong DOWN) once, using the size, leverage and levels above. Needs a stop loss above or a close rule below, and stops itself after the maximum number of trades or at the first thing it cannot explain."><input type="radio" name="auto-mode" value="live"> Live</label>
+        <label title="Press the position's own Close at the first sign of a reversal against it: the call turns a lean or strong the other way. This is sooner than waiting for a strong opposite call."><input type="checkbox" id="auto-reversal"> Close at the first reversal against me</label>
+        <label title="Press the position's own Close when the next strong call points the other way."><input type="checkbox" id="auto-opposite"> Close at the next strong opposite call</label>
+        <label title="The most trades auto opens before it switches itself off. It also leaves a minute between a close and the next entry."><input id="auto-max" type="number" min="1" max="20" step="1" value="3"> Max trades</label>
+      </fieldset>
+      <p id="auto-status" role="status" aria-live="assertive">Auto is off.</p>
+      <details id="auto-log"><summary title="Auto's entries, exits and skipped calls this session, newest last, with the paper or live result of each trade.">Auto trades</summary><ol></ol></details>
 
       <label class="row" title="The listed position the take profit and stop loss apply to. Only positions in this window's market are shown.">Position <select id="guard-position"></select></label>
       <p id="guard-position-detail" class="muted"></p>

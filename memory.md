@@ -1,9 +1,26 @@
 # Work continuation
 
-Version: 745
-Delta: v744 to v745. Record the lag study: big moves are not corrected, there is no 30 second gap in exchange activity, Jupiter 1000x volume lags price by about a minute, and the Perps page trades are one bot. Earlier:
+Version: 746
+Delta: v745 to v746. Record Auto trading and the big-move timer in the scalp window (extension 0.25.0), and what Jupiter's volume counts. Earlier:
+
+Earlier delta, v744 to v745. Record the lag study: big moves are not corrected, there is no 30 second gap in exchange activity, Jupiter 1000x volume lags price by about a minute, and the Perps page trades are one bot. Earlier:
 
 Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+
+## Scalp window: Auto, reversal and opposite-call closes, big-move timer · 2026-11-28
+
+Request (`prompts.md` v351): auto-trade on the next strong signal; an option to close at the first sign of a reversal against the trade; an option to close at the next strong opposite signal; a timer that starts on a big move and indicates when it will move.
+
+Done (extension 0.25.0, `docs/JUPITER-1000X-SCALP.md` 2.8.0):
+- `extension/src/1000x/scalp-auto.js` (pure): `AutoTrader` and `MoveTimer`. Auto is Off, Paper or Live; off in every new window, a real click to switch on; waits for the NEXT strong call (one showing at switch-on is ignored); one trade at a time; a minute between trades; trade cap (default 3); needs a stop loss or a closing rule (paper needs a closing rule); stops itself at the first thing it cannot explain; never retries an entry.
+- `exit-guard.js`: `arm({ signalOnly })` watches a position with no levels; `requestClose()` presses the guard's own Close path once for a signal.
+- `scalp.js`: `pressSide` now calls `openSide(side, { byAuto })`; `onOpened` adopts an auto entry; `autoStep` runs once per closed bar; the move timer runs on bars and on the clock (a countdown ends on time).
+- The timer says WHEN, not WHICH WAY: [the lag study](research/papers/LAG-STUDY.md) found no direction after a big move and a next minute 1.3 to 2 times as active. It scores each window (bigger than a typical 30 s or not) and shows the count. It does not feed Auto.
+- Tests: `test/1000x-scalp-auto.test.js` 26 (seven mutations each failed a test); extension 968 (was 942). `npm run e2e:scalp` has a check that Auto starts off and refuses to start without a way out; `-- --full` drives a live open on a rising price and a Close on a falling one against the stand-in page: exactly one Long and one Close pressed, no Close All.
+- `core/owner-source.js` lists every shipped module: it had to name the new file.
+- Jupiter's own definition (owner, 2026-11-28; press coverage repeats it): volume is notional on positions opened AND closed, so each trade counts twice; leveraged exposure, not deposits. Added to the lag paper; not checked against the market `totalVolume` field's code.
+
+Not verified: an Auto open and close on the real Jupiter page (neither a manual nor an automatic one has been exercised there); whether closing at the first reversal beats holding (use Paper); the timer's windows on a weekday.
 
 ## Lag study: big moves, correction and a 30 second gap · 2026-11-28
 

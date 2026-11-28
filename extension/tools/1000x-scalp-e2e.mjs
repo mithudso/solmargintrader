@@ -352,6 +352,37 @@ try {
     return before;
   });
 
+  await check('Auto starts off, needs a real click and a way out, and the big-move timer is on the page', async () => {
+    const mode = () => state(`document.querySelector('input[name="auto-mode"]:checked').value`);
+    const status = () => text(scalp, 'auto-status');
+    const start = await state(`({ mode: document.querySelector('input[name="auto-mode"]:checked').value, status: document.getElementById('auto-status').textContent, move: document.getElementById('move-text').textContent, k: document.getElementById('move-k').value })`);
+    assert(start.mode === 'off' && /Auto is off/.test(start.status) && /Big move timer/.test(start.move) && start.k === '4', JSON.stringify(start));
+    // A scripted change cannot switch it on.
+    await ev(scalp, `(() => { const r = document.querySelector('input[name="auto-mode"][value="paper"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await sleep(300);
+    assert(await mode() === 'off', 'a scripted change switched Auto on');
+    // Live with no stop loss and no close rule has no way out, so it will not start. Nor will paper without a close rule.
+    await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="live"]')`);
+    await until(() => state(`/needs a way out/.test(document.getElementById('auto-status').textContent)`), 'live refused without a way out');
+    assert(await mode() === 'off', 'live started with no way out');
+    await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="paper"]')`);
+    await until(() => state(`/never end/.test(document.getElementById('auto-status').textContent)`), 'paper refused without a close rule');
+    assert(await mode() === 'off', 'paper started with no close rule');
+    // With a close rule, paper starts and waits; the only rule cannot then be unticked.
+    await trustedClick(scalp, `document.getElementById('auto-opposite')`);
+    await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="paper"]')`);
+    await until(() => state(`/Paper: waiting for the next strong call/.test(document.getElementById('auto-status').textContent) && document.getElementById('auto').dataset.state === 'paper'`), 'paper waiting');
+    await trustedClick(scalp, `document.getElementById('auto-opposite')`);
+    await until(() => state(`/never end/.test(document.getElementById('auto-status').textContent)`), 'unticking the only rule refused');
+    assert(await state(`document.getElementById('auto-opposite').checked`) === true, 'the rule was unticked');
+    assert(await state(`document.getElementById('guard').dataset.state`) === 'idle', 'paper auto touched the guard');
+    await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="off"]')`);
+    await until(async () => /Auto stopped: you switched it off/.test(await status()), 'switched off');
+    assert(await mode() === 'off', 'did not switch off');
+    await trustedClick(scalp, `document.getElementById('auto-opposite')`);
+    return start;
+  });
+
   await check('arming needs a trusted click and valid levels, in price or in basis points', async () => {
     await setInput(scalp, 'guard-tp', '5');
     await ev(scalp, `document.getElementById('guard-arm').click()`);
@@ -521,6 +552,38 @@ try {
     assert(/replayed without looking ahead/.test(state.detail) && /separate short live check/.test(state.detail) && /weighs each of the sixteen readings/.test(state.detail), 'the hover text does not state the measured hit rate, the untouched check and the weighting');
     assert(/weighted [+−]?[0-9]+% · recorded [0-9.]+% · live check [0-9.]+% ± [0-9.]+/.test(state.meta), `the line under the call lacks its numbers: ${state.meta}`);
     return state;
+  });
+
+  // Slow: it waits for the grid to warm up, then steers the price into a strong call and out of it.
+  if (FULL) await check('Live auto opens on the next strong call and closes at the first reversal, pressing only the page’s own buttons', async () => {
+    const ramp = async (step, done, ms) => {
+      for (const end = Date.now() + ms; Date.now() < end;) { fixture.state.price += step; if (await done()) return true; await sleep(1000); }
+      return false;
+    };
+    await ev(portal, `document.getElementById('rows').innerHTML = ''`);
+    await until(() => state(`document.getElementById('guard-position').options.length === 0`), 'no position listed');
+    await trustedClick(scalp, `document.querySelector('.chips [data-clear="both"]')`);
+    await trustedClick(scalp, `document.querySelector('input[name="entry-size"][value="0.5"]')`);
+    // No stop loss and no take profit: the closing signal is the only exit, so a Close can only come from it.
+    await trustedClick(scalp, `document.getElementById('auto-reversal')`);
+    await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="live"]')`);
+    await until(() => state(`document.getElementById('auto').dataset.state === 'live'`), 'live started');
+    const before = await clicks();
+    assert(await ramp(0.03, async () => (await clicks()).long > before.long, 150_000), 'auto never pressed Long on a rising price');
+    await until(async () => await guardState(scalp) === 'armed', 'the new trade is watched', 20_000);
+    const opened = await state(`({ auto: document.getElementById('auto-status').textContent, entry: document.getElementById('entry-status').textContent, guard: document.getElementById('guard-status').textContent })`);
+    assert(/LIVE: long open/.test(opened.auto) && /Opened long/.test(opened.entry), JSON.stringify(opened));
+    const mid = await clicks();
+    assert(mid.long === before.long + 1 && mid.short === before.short && mid.close === before.close, `more than one press: ${JSON.stringify(mid)}`);
+    assert(await ramp(-0.03, async () => (await clicks()).close > before.close, 150_000), 'auto never pressed Close on a falling price');
+    await until(async () => await guardState(scalp) === 'closed', 'closed', 30_000);
+    const after = await clicks();
+    assert(after.close === before.close + 1 && after.all === before.all && after.long === mid.long, `presses: ${JSON.stringify(after)}`);
+    await until(() => state(`/Results: [01] of 1 up/.test(document.getElementById('auto-status').textContent) && /Trades 1\\/3/.test(document.getElementById('auto-status').textContent)`), 'the result is recorded');
+    await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="off"]')`);
+    await trustedClick(scalp, `document.getElementById('auto-reversal')`);
+    fixture.state.price = 100;
+    return { opened, after };
   });
 
   await check('the Experiments tab tests every setting at every interval, shows what each tile uses, and stays out of the order panel', async () => {
