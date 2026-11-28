@@ -192,6 +192,9 @@ test('options: an absolute folder, intervals of a second or more, and a clear re
   assert.deepEqual(defaults, { out: '/Volumes/dasdata/CoinTradingData', minutes: 0, bookEvery: 2, catalogEvery: 15, fundingEvery: 60, poolEvery: 30, gzip: true, keepHours: 0 });
   assert.equal(parseArgs(['--keep-hours', '3']).keepHours, 3);
   for (const bad of ['0', '2.5', '25', 'few', '-1']) assert.throws(() => parseArgs(['--keep-hours', bad]), RangeError, bad);
+  // Only compressed hours are ever deleted, so a short-lived copy without compression would grow for ever.
+  assert.throws(() => parseArgs(['--keep-hours', '3', '--no-gzip']), /cannot be used with --no-gzip/);
+  assert.throws(() => parseArgs(['--no-gzip', '--keep-hours', '3']), /cannot be used with --no-gzip/);
   assert.deepEqual(parseArgs(['--out', '/data/x/', '--minutes', '90', '--book-every', '5', '--no-gzip']),
     { ...defaults, out: '/data/x', minutes: 90, bookEvery: 5, gzip: false });
   assert.equal(parseArgs(['--help']).help, true);
@@ -251,7 +254,7 @@ test('the recorder sources read only the listed endpoints, with no credential, n
 import { chmodSync, createWriteStream, existsSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { Recorder, STREAM_SILENCE_MS, STREAM_STEADY_MS, WATCH_EVERY_MS, bootedAt, endsMidLine } from '../tools/lib/market-recorder-run.mjs';
+import { Recorder, STREAM_SILENCE_MS, STREAM_STEADY_MS, WATCH_EVERY_MS, bootedAt, endsMidLine, waitAfter } from '../tools/lib/market-recorder-run.mjs';
 
 const T0 = Date.UTC(2026, 10, 28, 10, 0, 5);
 const HOUR = 3_600_000;
@@ -873,19 +876,29 @@ test('a short-lived copy deletes compressed hours older than it keeps, and can n
       return path;
     };
     // T0 is 10:00:05. The 07:00 hour ended two hours and five seconds ago; the 08:00 hour one hour and five seconds ago.
-    const dayAgo = place(30), justOver = place(3), within = place(2), last = place(1);
-    const stranger = join(justOver, '..', 'notes.txt'), unfinished = place(8, '');
-    writeFileSync(stranger, 'not ours');
+    const daysAgo = place(54), dayAgo = place(30), justOver = place(3), within = place(2), last = place(1);
+    const unfinished = place(8, '');
+    // Files that are not a compressed hour of this coin and stream, however old their names say they are.
+    const strangers = ['notes.txt', 'ETH-oracle-20261101T00.jsonl.gz', 'ZEC-perps-book-20261101T00.jsonl.gz', 'ZEC-oracle-20261101T00.jsonl.gz.bak',
+      'ZEC-oracle-20261101T00.jsonl'].map(name => join(justOver, '..', name));
+    for (const stranger of strangers.slice(0, 4)) writeFileSync(stranger, 'not ours');
     await h.recorder.sweep();
-    assert.deepEqual([dayAgo, justOver, within, last].map(path => existsSync(path)), [false, false, true, true], 'only hours that ended more than two hours ago went');
-    assert.equal(existsSync(join(dayAgo, '..')), false, 'a day left empty is removed');
-    assert.equal(existsSync(stranger), true, 'a file that is not an hour of this recorder is never deleted');
+    assert.deepEqual([daysAgo, dayAgo, justOver, within, last].map(path => existsSync(path)), [false, false, false, true, true], 'only hours that ended more than two hours ago went');
+    assert.equal(existsSync(join(daysAgo, '..')), false, 'an old day left empty is removed');
+    assert.equal(existsSync(join(dayAgo, '..')), true, 'yesterday’s folder stays even when empty: a row may still be filed there');
+    assert.deepEqual(strangers.slice(0, 4).map(path => existsSync(path)), [true, true, true, true], 'a file that is not a compressed hour of this coin and stream is never deleted');
     // An old hour that had not been compressed yet is finished first, never deleted as it stands; a later pass drops the result.
     assert.deepEqual([existsSync(unfinished), existsSync(`${unfinished}.gz`)], [false, true]);
-    assert.deepEqual([h.recorder.status().keepHours, h.recorder.status().hourFilesDropped, h.recorder.status().compressFailed], [2, 2, 0]);
+    assert.deepEqual([h.recorder.status().keepHours, h.recorder.status().hourFilesDropped, h.recorder.status().compressFailed], [2, 3, 0]);
     await h.recorder.sweep();
     assert.equal(existsSync(`${unfinished}.gz`), false);
-    assert.equal(h.recorder.status().hourFilesDropped, 3);
+    assert.equal(h.recorder.status().hourFilesDropped, 4);
+    // With the folder's marker gone, the option alone deletes nothing.
+    const again = place(40);
+    rmSync(join(h.out, '_recorder', 'standby'));
+    await h.recorder.sweep();
+    assert.equal(existsSync(again), true, 'nothing is deleted from a folder that is not marked');
+    writeFileSync(join(h.out, '_recorder', 'standby'), '{}');
     await h.recorder.stop('test');
     // The marked folder does not start without --keep-hours.
     const plain = new Recorder({ options: parseArgs(['--out', h.out]), fetchJson: async () => ({}), WebSocket: class {}, exit: () => {} });
@@ -985,4 +998,16 @@ test('while a Jupiter catalog has not answered, the Coinbase list is read again 
     assert.equal(reads(), 10);
     await h.recorder.stop('test');
   } finally { h.cleanup(); }
+});
+
+test('a reader waits its interval, sooner after a failure or on request, and never in a tight loop', () => {
+  assert.equal(waitAfter({ intervalMs: 600_000 }), 600_000);
+  assert.equal(waitAfter({ intervalMs: 600_000, sooner: 15_000 }), 15_000);
+  // A task cannot ask to be run again at once.
+  for (const sooner of [0, -5, 1]) assert.equal(waitAfter({ intervalMs: 600_000, sooner }), 5000, String(sooner));
+  assert.equal(waitAfter({ intervalMs: 2000, sooner: 0 }), 2000, 'nor sooner than its own short interval allows');
+  assert.equal(waitAfter({ intervalMs: 2000, sooner: Number.NaN }), 2000);
+  // After failures: within five seconds for a slow reader, then more slowly, up to a minute; a fast reader never faster than its interval.
+  assert.deepEqual([1, 5, 9].map(failures => waitAfter({ intervalMs: 600_000, failures })), [5000, 8000, 60_000]);
+  assert.deepEqual([1, 5, 9].map(failures => waitAfter({ intervalMs: 2000, failures })), [2000, 8000, 60_000]);
 });

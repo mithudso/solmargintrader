@@ -354,6 +354,8 @@ export function parseArgs(argv, defaults = { out: '/Volumes/dasdata/CoinTradingD
     else if (!Number.isFinite(number) || number < 1 || number > MAX_EVERY_S) throw new RangeError(`${arg} needs a number of seconds from 1 to ${MAX_EVERY_S}.`);
     out[key] = number;
   }
+  // A short-lived copy drops compressed hours only. With compression off it would never drop anything.
+  if (out.keepHours > 0 && !out.gzip) throw new RangeError('--keep-hours cannot be used with --no-gzip: only compressed hours are deleted.');
   return out;
 }
 

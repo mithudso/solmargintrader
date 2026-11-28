@@ -127,12 +127,14 @@ While this machine restarts, sleeps or has no network, it records nothing, and `
 
 A second copy of the recorder runs on another machine (the 5080 workstation) and keeps only its last three hours. Every half hour a job on this Mac copies that folder here and does two things with it.
 
-**It fills gaps.** A stretch in which the archive has no row at all from a venue for more than 15 seconds is a stretch in which the archive was not recording that venue. A venue is every Jupiter stream of every coin, or every Coinbase one. Rows the second machine recorded inside such a stretch are added to the archive's hour files, in time order. A healthy recorder is never silent that long: on 2026-11-28 the longest silence was under five seconds for Jupiter and half a second for Coinbase. Outside those stretches nothing is added, so the archive stays what one listener saw.
+**It fills gaps.** A stretch in which the archive has no row at all from a venue for more than 15 seconds is a stretch in which the archive was not recording that venue. There are three venues, each judged on all its coins together: the oracle stream, Jupiter's polled reads (the 1000x catalog and the Perps book, funding and pool), and Coinbase. The oracle is judged alone because its socket can drop while the polled reads carry on. Rows the second machine recorded inside such a stretch are added to the archive's hour files, in time order. A healthy recorder is never silent that long: on 2026-11-28 the longest silence was under five seconds for Jupiter and half a second for Coinbase. Outside those stretches nothing is added, so the archive stays what one listener saw.
 
 - A row from the second machine carries `h`, that machine's name. Its `r` is that machine's receive time.
 - A tick or a trade the archive already has is not added again. Oracle ticks are matched by `e`, trades by `tradeId`.
 - An hour's file is rewritten as a whole beside the old one, checked to hold every old line in its old order, and put in its place in one step. If the recorder changed the file meanwhile, it is left alone and tried again on the next run.
-- Only finished hours are looked at, ten minutes after they end, once each. `_recorder/fills.jsonl` lists what was added to which file.
+- Only finished hours are looked at, ten minutes after they end. An hour is marked as done only when the copy from the second machine succeeded, every file could be read and no file changed under the merge; otherwise the next run looks again. What was already added is never added twice. `_recorder/fills.jsonl` lists what was added to which file.
+- Nothing is taken from a machine whose clock is more than two seconds from the venues' (judged by its receive times against the oracle's and Coinbase's own). Such an hour is compared and marked `notFilled`.
+- One run at a time: `_recorder/fill.lock`. Like the recorder, the job ends itself if the network disk hangs, and makes no folder in place of a disk that went away.
 
 It cannot fill a stretch both machines missed, or one older than the second machine still holds when the job next runs.
 
@@ -147,11 +149,14 @@ node tools/market-recorder-fill.mjs --from /Users/mitch/.local/state/solmargintr
 node tools/market-recorder-fill.mjs --from /Users/mitch/.local/state/solmargintrader/market-standby --dry-run
 ```
 
+The copy step (`--pull`, rsync over ssh) deletes from its target what the second machine no longer has, so its target is checked before anything is copied. It must be a folder this job filled before, or an empty one, or one that does not exist yet, and it may not be the archive or lie inside or around it. The first copy into an empty folder runs without deletion, and the job goes on only if the second machine's marker came with it. If the copy fails, the hours already here are looked at, none is marked as done, and the job exits with 3. A dry run copies nothing.
+
 `--keep-hours` is the only thing in the recorder that deletes, so it is fenced in:
 
 - It starts only in a folder that holds no recording yet, which it marks with `_recorder/standby`, or in one it marked before. In a folder that already holds a recording it exits with 2.
 - A marked folder does not start without `--keep-hours` (exit 2).
-- It deletes compressed hour files of its own naming that ended more than that many hours ago, and day folders left empty. It never deletes a plain file, a file of another name, or anything in an unmarked folder.
+- It deletes compressed hour files of its own naming, for that coin and stream, that ended more than that many hours ago, and day folders older than yesterday that are left empty. It never deletes a plain file, a file of another name, or anything in a folder whose marker is gone.
+- It cannot be combined with `--no-gzip`: only compressed hours are deleted, so the folder would grow without end.
 - The fill job takes rows only from a marked folder and writes only into an unmarked one. Given the two the wrong way round, it exits with 2 and changes nothing.
 
 The second machine needs only the recorder's three files (`tools/market-recorder.mjs` and the two in `tools/lib/`), which have no dependencies:

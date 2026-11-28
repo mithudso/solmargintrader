@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { hostname, tmpdir, uptime } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { STREAMS } from '../tools/lib/market-recorder.mjs';
-import { EDGE_MS, FILL_USAGE, OUTAGE_MS, SETTLE_MS, VENUES, fill, hourStart, listHours, mergeLines, outages, parseFillArgs, planHour, readHourFile,
-  replaceHourFile } from '../tools/lib/market-recorder-fill.mjs';
+import { EDGE_MS, FILL_USAGE, MAX_SKEW_MS, OUTAGE_MS, SETTLE_MS, VENUES, checkFolders, clockSkew, fill, hourStart, listHours, mergeLines, outages, parseFillArgs,
+  planHour, readHourFile, replaceHourFile } from '../tools/lib/market-recorder-fill.mjs';
 
 const TOOL = fileURLToPath(new URL('../tools/market-recorder-fill.mjs', import.meta.url));
 const LIB = fileURLToPath(new URL('../tools/lib/market-recorder-fill.mjs', import.meta.url));
@@ -46,6 +46,13 @@ const tops = (from, to, late = 0) => {
   for (let t = from; t < to; t += 500) out.push({ bid: 1, ask: 2, bidSize: 1, askSize: 1, t: START + t - 50, r: START + t + late });
   return out;
 };
+/** Perps book rows every two seconds: the polled Jupiter reads, which keep coming while the oracle socket is down. */
+const polls = (from, to, late = 0) => {
+  const out = [];
+  for (let t = from; t < to; t += 2000) out.push({ bid: 5 + t / 1e7, r: START + t + late });
+  return out;
+};
+const holed = rows => rows.filter(row => row.r < START + 20 * MIN || row.r >= START + 22 * MIN);
 const entries = rows => rows.map(row => ({ line: JSON.stringify(row), r: row.r, row }));
 
 test('every stream belongs to exactly one venue', () => {
@@ -74,14 +81,16 @@ test('a stretch with no row for longer than the threshold is an outage, at the e
 });
 
 test('rows are taken only from a stretch in which the archive recorded nothing from that venue', () => {
-  // The archive lost Jupiter for two minutes and kept Coinbase throughout.
+  // The archive lost the oracle stream and Jupiter's polled reads for two minutes and kept Coinbase throughout.
   const archive = new Map([
-    ['BTC/oracle', entries(ticks('BTC', 0, HOUR_MS).filter(row => row.r < START + 20 * MIN || row.r >= START + 22 * MIN))],
+    ['BTC/oracle', entries(holed(ticks('BTC', 0, HOUR_MS)))],
+    ['SOL/perps-book', entries(holed(polls(0, HOUR_MS)))],
     ['BTC/coinbase-book', entries(tops(0, HOUR_MS))],
     ['ZEC/perps-funding', entries([{ rateBps1h: 1, r: START + 5 }])],
   ]);
   const standby = new Map([
     ['BTC/oracle', entries(ticks('BTC', 0, HOUR_MS, 30))],
+    ['SOL/perps-book', entries(polls(0, HOUR_MS, 30))],
     ['BTC/coinbase-book', entries(tops(0, HOUR_MS, 30))],
     // One change inside the stretch and one outside it. Neither is in the archive, and only the first is its gap.
     ['ZEC/perps-funding', entries([{ rateBps1h: 1, r: START + 35 }, { rateBps1h: 2, r: START + 21 * MIN }, { rateBps1h: 3, r: START + 40 * MIN }])],
@@ -90,15 +99,44 @@ test('rows are taken only from a stretch in which the archive recorded nothing f
   ]);
   const plan = planHour(HOUR, archive, standby, '5080');
   assert.deepEqual(plan.windows.coinbase, []);
-  assert.deepEqual(plan.windows.jupiter.map(w => [w.from - START, w.to - START]), [[20 * MIN - 500, 22 * MIN]]);
-  assert.deepEqual([...plan.additions.keys()].sort(), ['ANT/perps-book', 'BTC/oracle', 'ZEC/perps-funding']);
+  assert.deepEqual(plan.windows.oracle.map(w => [w.from - START, w.to - START]), [[20 * MIN - 500, 22 * MIN]]);
+  assert.deepEqual(plan.windows.jupiter.map(w => [w.from - START, w.to - START]), [[20 * MIN - 2000, 22 * MIN]]);
+  assert.deepEqual([...plan.additions.keys()].sort(), ['ANT/perps-book', 'BTC/oracle', 'SOL/perps-book', 'ZEC/perps-funding']);
   const added = plan.additions.get('BTC/oracle').map(entry => JSON.parse(entry.line));
   // Kept a second away from the rows that bound the stretch: 20:00.530 to 21:58.530.
   assert.equal(added.length, 237);
   assert.deepEqual([added[0].r - START, added.at(-1).r - START], [20 * MIN + 530, 22 * MIN - 1470]);
   assert.equal(added.every(row => row.h === '5080' && row.r - START >= 20 * MIN - 500 + EDGE_MS && row.r - START < 22 * MIN - EDGE_MS), true);
+  assert.equal(plan.additions.get('SOL/perps-book').length, 60);
   assert.deepEqual(plan.additions.get('ZEC/perps-funding').map(entry => JSON.parse(entry.line).rateBps1h), [2]);
   assert.deepEqual(plan.additions.get('ANT/perps-book').map(entry => JSON.parse(entry.line).bid), [9]);
+  // The oracle socket alone dropped, while the polled reads carried on: the oracle is still filled, and only the oracle.
+  archive.set('SOL/perps-book', entries(polls(0, HOUR_MS)));
+  const socketOnly = planHour(HOUR, archive, standby, '5080');
+  assert.deepEqual([socketOnly.windows.oracle.length, socketOnly.windows.jupiter.length, [...socketOnly.additions.keys()]], [1, 0, ['BTC/oracle']]);
+});
+
+test('nothing is taken from a machine whose clock is off, and rows filled in earlier do not hide what is still missing', () => {
+  const archive = new Map([['BTC/oracle', entries(holed(ticks('BTC', 0, HOUR_MS)))], ['ETH/oracle', entries(holed(ticks('ETH', 0, HOUR_MS)))]]);
+  const late = MAX_SKEW_MS + 500;
+  const skewed = planHour(HOUR, archive, new Map([['BTC/oracle', entries(ticks('BTC', 0, HOUR_MS, late))]]), 'b');
+  assert.deepEqual([skewed.trusted, skewed.skewMs, skewed.additions.size], [false, late + 200, 0]);
+  assert.equal(clockSkew(new Map([['BTC/perps-book', entries(polls(0, 10_000))]])), null, 'no row with both times: nothing to judge by');
+  assert.equal(clockSkew(new Map([['BTC/coinbase-book', entries(tops(0, 10_000, 30))]])), 80);
+  // BTC was filled by an earlier run that stopped before ETH. The stretch is still one in which the archive recorded
+  // nothing itself, so ETH is still filled, and BTC is not filled twice.
+  const standby = new Map([['BTC/oracle', entries(ticks('BTC', 0, HOUR_MS, 30))], ['ETH/oracle', entries(ticks('ETH', 0, HOUR_MS, 30))]]);
+  const first = planHour(HOUR, archive, standby, 'b');
+  assert.deepEqual([first.additions.get('BTC/oracle').length, first.additions.get('ETH/oracle').length], [237, 237]);
+  const partly = new Map(archive);
+  partly.set('BTC/oracle', [...archive.get('BTC/oracle'), ...first.additions.get('BTC/oracle').map(add => ({ line: add.line, r: add.r, row: JSON.parse(add.line) }))]);
+  const second = planHour(HOUR, partly, standby, 'b');
+  assert.deepEqual([second.windows.oracle.length, [...second.additions.keys()], second.additions.get('ETH/oracle').length], [1, ['ETH/oracle'], 237]);
+  // A stream with no identity of its own is not doubled by a second pass either: the same line is never added twice.
+  const funding = [{ rateBps1h: 2, r: START + 21 * MIN }];
+  const once = planHour(HOUR, new Map(), new Map([['ZEC/perps-funding', entries(funding)]]), 'b');
+  const filled = new Map([['ZEC/perps-funding', once.additions.get('ZEC/perps-funding').map(add => ({ line: add.line, r: add.r, row: JSON.parse(add.line) }))]]);
+  assert.equal(planHour(HOUR, filled, new Map([['ZEC/perps-funding', entries(funding)]]), 'b').additions.size, 0);
 });
 
 test('a venue that kept recording gives nothing, whatever the other venue lost', () => {
@@ -116,9 +154,11 @@ test('a tick or a trade the archive already has is not added again, wherever its
   const same = { ...kept.find(row => row.r === START + 22 * MIN), r: START + 21 * MIN };
   const trade = { price: 5, size: 1, side: 'buy', tradeId: 42, r: START + 21 * MIN };
   const archive = new Map([['BTC/oracle', entries(kept)], ['BTC/coinbase-trades', entries([{ ...trade, r: START + 19 * MIN }])]]);
-  const standby = new Map([['BTC/oracle', entries([same, { a: 'BTC', p: 7, e: 1, r: START + 21 * MIN + 1 }])], ['BTC/coinbase-trades', entries([trade])]]);
+  const fresh = { a: 'BTC', p: 7, e: START + 21 * MIN - 150, r: START + 21 * MIN + 1 };
+  const standby = new Map([['BTC/oracle', entries([same, fresh, { ...fresh, e: fresh.e + 500, r: fresh.r + 500, h: 'c' }])], ['BTC/coinbase-trades', entries([trade])]]);
   const plan = planHour(HOUR, archive, standby, 'b');
-  assert.deepEqual(plan.additions.get('BTC/oracle').map(entry => JSON.parse(entry.line).e), [1]);
+  // The tick the archive has is left out, and so is a row the second recording itself only had from a third machine.
+  assert.deepEqual(plan.additions.get('BTC/oracle').map(entry => JSON.parse(entry.line).e), [fresh.e]);
   // Coinbase was not recorded at all by this archive, so the whole hour is its gap, and still the trade it has is not doubled.
   assert.equal(plan.additions.has('BTC/coinbase-trades'), false);
 });
@@ -159,12 +199,14 @@ test('an hour file is replaced only by a copy that holds every original line, an
 test('a gap in the archive is filled from the second recording, once, and everything else is left as it was', () => {
   const f = folders();
   try {
-    const mine = ticks('BTC', 0, HOUR_MS).filter(row => row.r < START + 20 * MIN || row.r >= START + 22 * MIN);
+    const mine = holed(ticks('BTC', 0, HOUR_MS));
     const oracle = f.put(f.into, 'BTC', 'oracle', [...mine.slice(0, 5), '{"a":"BTC","p":1,"e"', ...mine.slice(5)]);
     const book = f.put(f.into, 'BTC', 'coinbase-book', tops(0, HOUR_MS));
+    f.put(f.into, 'SOL', 'perps-book', holed(polls(0, HOUR_MS)));
     const bookBytes = readFileSync(book);
     f.put(f.from, 'BTC', 'oracle', ticks('BTC', 0, HOUR_MS, 30));
     f.put(f.from, 'BTC', 'coinbase-book', tops(0, HOUR_MS, 30));
+    f.put(f.from, 'SOL', 'perps-book', polls(0, HOUR_MS, 30));
     f.put(f.from, 'ZEC', 'perps-funding', [{ rateBps1h: 2, r: START + 21 * MIN }, { rateBps1h: 3, r: START + 40 * MIN }]);
     // The hour in progress on the second machine, and one that has only just ended.
     f.put(f.from, 'BTC', 'oracle', ticks('BTC', 0, 60_000, 30, '20261128T11'), '20261128T11');
@@ -173,16 +215,18 @@ test('a gap in the archive is filled from the second recording, once, and everyt
     writeFileSync(`${oracle}.fill`, 'half');
 
     const planned = fill({ from: f.from, into: f.into, now: LATER, dryRun: true });
-    assert.deepEqual([planned.hours.length, planned.hours[0].added, planned.hours[0].files], [1, 238, 2]);
+    assert.deepEqual([planned.hours.length, planned.hours[0].added, planned.hours[0].files], [1, 298, 3]);
+    assert.equal(existsSync(join(f.into, '_recorder', 'fill.lock')), false, 'a dry run takes no lock');
     assert.equal(existsSync(join(f.into, '_recorder', 'fills.jsonl')) || existsSync(join(f.into, '_recorder', 'fill-state.json')), false, 'a dry run writes nothing');
     assert.equal(f.rows(oracle).length, mine.length + 1);
 
     const logs = [];
     const result = fill({ from: f.from, into: f.into, now: LATER, log: text => logs.push(text) });
     assert.equal(result.host, '5080', 'the name comes from the second recording\'s own marker');
-    assert.deepEqual(result.hours.map(hour => [hour.hour, hour.added, hour.files, hour.refused]), [[HOUR, 238, 2, 0]]);
+    assert.deepEqual(result.hours.map(hour => [hour.hour, hour.added, hour.files, hour.refused]), [[HOUR, 298, 3, 0]]);
+    assert.equal(existsSync(join(f.into, '_recorder', 'fill.lock')), false, 'the run released its lock');
     assert.deepEqual(result.skipped, [{ hour: '20261128T11', why: 'too recent' }, { hour: '20261128T12', why: 'too recent' }]);
-    assert.deepEqual(logs, [`${HOUR}: 238 rows added to 2 files`]);
+    assert.deepEqual(logs, [`${HOUR}: 298 rows added to 3 files`]);
     const after = f.rows(oracle);
     assert.equal(after.length, mine.length + 1 + 237);
     assert.deepEqual(after.filter(row => typeof row === 'string' || row.h === undefined), [...mine.slice(0, 5), '{"a":"BTC","p":1,"e"', ...mine.slice(5)], 'every original line, in order');
@@ -196,10 +240,10 @@ test('a gap in the archive is filled from the second recording, once, and everyt
     assert.equal(existsSync(`${oracle}.fill`), false);
 
     const fills = readFileSync(join(f.into, '_recorder', 'fills.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
-    assert.deepEqual(fills.map(row => [row.hour, row.coin, row.stream, row.added, row.from]), [[HOUR, 'BTC', 'oracle', 237, '5080'], [HOUR, 'ZEC', 'perps-funding', 1, '5080']]);
+    assert.deepEqual(fills.map(row => [row.coin, row.stream, row.added, row.from]).sort(), [['BTC', 'oracle', 237, '5080'], ['SOL', 'perps-book', 60, '5080'], ['ZEC', 'perps-funding', 1, '5080']]);
     const compared = readFileSync(join(f.into, '_recorder', 'compare.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
     assert.equal(compared.length, 1);
-    assert.deepEqual(compared[0].windows.jupiter, [[new Date(START + 20 * MIN - 500).toISOString(), new Date(START + 22 * MIN).toISOString()]]);
+    assert.deepEqual(compared[0].windows.oracle, [[new Date(START + 20 * MIN - 500).toISOString(), new Date(START + 22 * MIN).toISOString()]]);
     assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(f.into, '_recorder', 'fill-state.json'), 'utf8')).done), [HOUR]);
 
     // A second run has nothing to do, and a state file that was lost changes nothing either: the gap is no longer one.
@@ -252,7 +296,7 @@ test('an hour either recorder is still closing waits, and a file that cannot be 
 test('rows go one way: from a short-lived copy into an archive, and never around a missing folder', () => {
   const f = folders();
   try {
-    assert.throws(() => fill({ from: f.into, into: f.from, now: LATER }), error => error.code === 'ENOTSTANDBY', 'an archive is not a source');
+    assert.throws(() => fill({ from: f.into, into: f.from, now: LATER }), error => ['ENOTSTANDBY', 'ENOTARCHIVE'].includes(error.code), 'an archive is not a source, nor a copy a destination');
     writeFileSync(join(f.into, '_recorder', 'standby'), '{}');
     assert.throws(() => fill({ from: f.from, into: f.into, now: LATER }), error => error.code === 'ENOTARCHIVE', 'a short-lived copy is not a destination');
     rmSync(join(f.into, '_recorder'), { recursive: true });
@@ -262,6 +306,17 @@ test('rows go one way: from a short-lived copy into an archive, and never around
     assert.equal(existsSync(join(f.root, 'absent')), false, 'nothing was created in its place');
     mkdirSync(join(f.into, '_recorder'));
     assert.throws(() => fill({ from: f.from, into: f.into, now: LATER, host: 'a b' }), error => error.code === 'EBADHOST');
+    // The copy step deletes what its source no longer has. Its target is checked before anything is copied.
+    assert.deepEqual(checkFolders(f.from, f.into), { fresh: false });
+    assert.deepEqual(checkFolders(join(f.root, 'not-there-yet'), f.into), { fresh: true });
+    mkdirSync(join(f.root, 'empty'));
+    assert.deepEqual(checkFolders(join(f.root, 'empty'), f.into), { fresh: true });
+    writeFileSync(join(f.root, 'empty', 'photo.jpg'), 'x');
+    assert.throws(() => checkFolders(join(f.root, 'empty'), f.into), error => error.code === 'ENOTSTANDBY', 'a folder that holds something else is never a copy target');
+    for (const overlap of [f.into, `${f.into}/.`, join(f.into, 'BTC'), f.root, '/']) {
+      assert.throws(() => checkFolders(overlap, f.into), error => error.code === 'EOVERLAP', overlap);
+    }
+    assert.throws(() => checkFolders(f.from, f.from), error => error.code === 'ENOTARCHIVE');
   } finally { f.cleanup(); }
 });
 
@@ -276,7 +331,7 @@ test('the two recordings are compared where both recorded: shared ticks, ticks o
   const standby = new Map([['BTC/oracle', entries(standbyRows)], ['BTC/coinbase-trades', entries([{ ...trade(1), size: 2 }, trade(2), trade(4)])],
     ['BTC/coinbase-book', entries(tops(0, HOUR_MS, 40))]]);
   const { compare, additions, windows } = planHour(HOUR, archive, standby, 'b');
-  assert.deepEqual([windows.jupiter, windows.coinbase, additions.size], [[], [], 0]);
+  assert.deepEqual([windows.oracle, windows.coinbase, additions.size], [[], [], 0]);
   assert.deepEqual(compare.oracle, { both: 7200 - 6, onlyArchive: 5, onlyStandby: 1, differing: 1, lagMsP50: 40, lagMsP95: 40 });
   assert.deepEqual(compare.trades, { both: 2, onlyArchive: 1, onlyStandby: 1, differing: 1, lagMsP50: 0, lagMsP95: 0 });
   // Ticks from a stretch one side was not recording are not counted against the other, and a filled row is not the archive's own.
@@ -331,4 +386,157 @@ test('the tool reports what it did as JSON, refuses a wrong folder with exit 2, 
       assert.equal(/fetch\(|WebSocket|https?:\/\/|wss?:\/\/|process\.env|Authorization|api[-_]?key|secret/i.test(source), false, `${path}: files only, no venue, no credential`);
     }
   } finally { f.cleanup(); }
+});
+
+test('an hour that could only be filled in part, or whose copy may be incomplete, is looked at again and never filled twice', t => {
+  if (process.getuid?.() === 0) return t.skip('the superuser can write to any folder');
+  const f = folders();
+  const day = dirname(f.path(f.into, 'ETH', 'oracle'));
+  try {
+    for (const coin of ['BTC', 'ETH']) {
+      f.put(f.into, coin, 'oracle', holed(ticks(coin, 0, HOUR_MS)));
+      f.put(f.from, coin, 'oracle', ticks(coin, 0, HOUR_MS, 30));
+    }
+    // ETH's folder cannot be written to: the run fills BTC and then stops with an error.
+    chmodSync(day, 0o555);
+    assert.throws(() => fill({ from: f.from, into: f.into, now: LATER }), error => error.code === 'EACCES');
+    chmodSync(day, 0o755);
+    assert.equal(existsSync(join(f.into, '_recorder', 'fill.lock')), false, 'the failed run released its lock');
+    assert.deepEqual([f.rows(f.path(f.into, 'BTC', 'oracle')).length, f.rows(f.path(f.into, 'ETH', 'oracle')).length], [7200 - 240 + 237, 7200 - 240]);
+    // The next run finishes ETH. BTC's filled rows do not make the stretch look recorded, and are not added again.
+    const again = fill({ from: f.from, into: f.into, now: LATER, complete: false });
+    assert.deepEqual(again.hours.map(hour => [hour.added, hour.files]), [[237, 1]]);
+    assert.deepEqual([f.rows(f.path(f.into, 'BTC', 'oracle')).length, f.rows(f.path(f.into, 'ETH', 'oracle')).length], [7200 - 3, 7200 - 3]);
+    // That run was told its copy of the second recording may be incomplete, so the hour is not marked as done...
+    assert.equal(existsSync(join(f.into, '_recorder', 'fill-state.json')) && Object.keys(JSON.parse(readFileSync(join(f.into, '_recorder', 'fill-state.json'), 'utf8')).done).length > 0, false);
+    // ...and a later run with a whole copy looks again, adds nothing, and marks it.
+    assert.deepEqual(fill({ from: f.from, into: f.into, now: LATER }).hours.map(hour => [hour.added, hour.files]), [[0, 0]]);
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(f.into, '_recorder', 'fill-state.json'), 'utf8')).done), [HOUR]);
+    assert.deepEqual(fill({ from: f.from, into: f.into, now: LATER }).hours, []);
+  } finally { try { chmodSync(day, 0o755); } catch { /* already removed */ } f.cleanup(); }
+});
+
+test('a file that cannot be read makes the hour wait; a machine with a wrong clock is compared but not used', () => {
+  const f = folders();
+  try {
+    f.put(f.into, 'BTC', 'oracle', holed(ticks('BTC', 0, HOUR_MS)));
+    f.put(f.from, 'BTC', 'oracle', ticks('BTC', 0, HOUR_MS, 30));
+    const broken = f.path(f.from, 'ETH', 'oracle');
+    mkdirSync(dirname(broken), { recursive: true });
+    writeFileSync(broken, 'not gzip');
+    const waited = fill({ from: f.from, into: f.into, now: LATER });
+    assert.deepEqual([waited.hours.length, waited.skipped.map(skip => [skip.hour, skip.why])], [0, [[HOUR, '1 file(s) could not be read']]]);
+    assert.equal(f.rows(f.path(f.into, 'BTC', 'oracle')).length, 7200 - 240, 'nothing was filled while a file of the hour could not be read');
+    // An hour later it is taken with what can be read.
+    const taken = fill({ from: f.from, into: f.into, now: START + 2 * HOUR_MS + MIN });
+    assert.deepEqual(taken.hours.map(hour => [hour.added, hour.unreadable.length]), [[237, 1]]);
+  } finally { f.cleanup(); }
+  const g = folders();
+  try {
+    g.put(g.into, 'BTC', 'oracle', holed(ticks('BTC', 0, HOUR_MS)));
+    g.put(g.from, 'BTC', 'oracle', ticks('BTC', 0, HOUR_MS, 30_000));
+    const result = fill({ from: g.from, into: g.into, now: LATER });
+    assert.deepEqual(result.hours.map(hour => [hour.added, hour.skewMs, /clock/.test(hour.notFilled)]), [[0, 30_200, true]]);
+    assert.equal(g.rows(g.path(g.into, 'BTC', 'oracle')).length, 7200 - 240);
+  } finally { g.cleanup(); }
+});
+
+test('one fill run at a time, and nothing is made in place of a disk that went away', () => {
+  const f = folders();
+  try {
+    f.put(f.into, 'BTC', 'oracle', holed(ticks('BTC', 0, HOUR_MS)));
+    f.put(f.from, 'BTC', 'oracle', ticks('BTC', 0, HOUR_MS, 30));
+    const lock = join(f.into, '_recorder', 'fill.lock'), boot = Math.round(Date.now() / 1000 - uptime());
+    // A run that is still alive on this machine (the test runner's parent stands in for it).
+    writeFileSync(lock, JSON.stringify({ pid: process.ppid, host: hostname(), boot }));
+    assert.throws(() => fill({ from: f.from, into: f.into, now: LATER }), error => error.code === 'ELOCKED');
+    assert.equal(f.rows(f.path(f.into, 'BTC', 'oracle')).length, 7200 - 240);
+    // A lock left by a run that died, or from before this machine last started, is replaced.
+    for (const stale of [JSON.stringify({ pid: 2 ** 22 + 4321, host: hostname(), boot }), JSON.stringify({ pid: process.ppid, host: hostname(), boot: boot - 3600 }), 'not json']) {
+      writeFileSync(lock, stale);
+      assert.equal(fill({ from: f.from, into: f.into, now: LATER, dryRun: true }).hours.length, 1);
+      assert.doesNotThrow(() => fill({ from: f.from, into: f.into, now: START - HOUR_MS }), stale);
+      assert.equal(existsSync(lock), false);
+    }
+    // The disk goes away between reading an hour and writing it: no folder and no file is made in its place.
+    const target = f.path(f.into, 'ZEC', 'oracle');
+    assert.throws(() => replaceHourFile(target, [], ['{"r":1,"h":"b"}'], null, () => false), error => error.code === 'ENODISK');
+    assert.equal(existsSync(dirname(target)), false, 'no folder was made');
+    let calls = 0;
+    assert.throws(() => replaceHourFile(target, [], ['{"r":1,"h":"b"}'], null, () => ++calls < 3), error => error.code === 'ENODISK');
+    assert.deepEqual(readdirSync(dirname(target)), [], 'the half-made copy was removed and nothing took the file’s place');
+  } finally { f.cleanup(); }
+});
+
+test('the copy step runs only into a folder this tool filled, never deletes on a first copy, and a failed copy is a failed run', () => {
+  const f = folders();
+  try {
+    // A stand-in for rsync: it writes down how it was called, and copies a prepared folder or fails.
+    const bin = join(f.root, 'bin'), log = join(f.root, 'rsync.log'), source = join(f.root, 'source');
+    mkdirSync(bin);
+    writeFileSync(join(bin, 'rsync'), '#!/bin/sh\nprintf \'%s\\n\' "$*" >> "$FAKE_LOG"\n[ -n "$FAKE_FAIL" ] && exit 23\nfor last; do :; done\n[ -n "$FAKE_SRC" ] && cp -R "$FAKE_SRC"/. "$last"\nexit 0\n', { mode: 0o755 });
+    const run = (args, env = {}) => spawnSync(process.execPath, [TOOL, ...args], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_LOG: log, ...env } });
+    const calls = () => existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [];
+    f.put(f.into, 'SOL', 'oracle', ticks('SOL', 0, 3000, 0, '20200101T01'), '20200101T01');
+    const archiveFile = f.path(f.into, 'SOL', 'oracle', '20200101T01'), archiveBytes = readFileSync(archiveFile);
+    // The second machine's recording, as rsync would bring it.
+    mkdirSync(join(source, '_recorder'), { recursive: true });
+    writeFileSync(join(source, '_recorder', 'standby'), JSON.stringify({ host: 'spare' }));
+    f.put(source, 'SOL', 'oracle', ticks('SOL', 0, 3000, 0, '20200101T00'), '20200101T00');
+
+    // Pointed at the archive itself, at a folder inside or around it, or at a folder that holds something else: refused before any copy.
+    const other = join(f.root, 'photos');
+    mkdirSync(other);
+    writeFileSync(join(other, 'a.jpg'), 'x');
+    for (const from of [`${f.into}/.`, join(f.into, 'SOL'), f.root, other]) {
+      const refused = run(['--from', from, '--into', f.into, '--pull', 'spare:CoinTradingStandby']);
+      assert.equal(refused.status, 2, `${from}: ${refused.stderr}`);
+    }
+    assert.deepEqual(calls(), [], 'rsync was never started');
+    assert.deepEqual(readFileSync(archiveFile), archiveBytes);
+    assert.equal(existsSync(join(other, 'a.jpg')), true);
+
+    // A dry run copies nothing.
+    const copy = join(f.root, 'copy');
+    assert.equal(run(['--from', copy, '--into', f.into, '--pull', 'spare:CoinTradingStandby', '--dry-run']).status, 2, 'there is no copy yet to look at');
+    assert.deepEqual([calls(), existsSync(copy)], [[], false]);
+
+    // A source that is not a short-lived recording: copied without --delete into the empty folder, then refused.
+    const plainSource = join(f.root, 'plain');
+    mkdirSync(plainSource);
+    writeFileSync(join(plainSource, 'x.txt'), 'x');
+    const wrong = run(['--from', join(f.root, 'copy-wrong'), '--into', f.into, '--pull', 'spare:Documents'], { FAKE_SRC: plainSource });
+    assert.equal(wrong.status, 2);
+    assert.match(wrong.stderr, /not a short-lived recording/);
+    assert.equal(calls().at(-1).includes('--delete'), false);
+
+    // The first copy has no --delete; once the marker is there, later ones do. Rows are then filled as usual.
+    const first = run(['--from', copy, '--into', f.into, '--pull', 'spare:CoinTradingStandby'], { FAKE_SRC: source });
+    assert.equal(first.status, 0, first.stderr);
+    const report = JSON.parse(first.stdout);
+    assert.deepEqual([report.pulled, report.host, report.hours.map(hour => [hour.hour, hour.added])], [true, 'spare', [['20200101T00', 6]]]);
+    assert.match(calls().at(-1), /^-a --timeout=60 -e ssh -o BatchMode=yes -o ConnectTimeout=15 -- spare:CoinTradingStandby\/ .*copy\/$/);
+    const second = run(['--from', copy, '--into', f.into, '--pull', 'spare:CoinTradingStandby'], { FAKE_SRC: source });
+    assert.equal(second.status, 0, second.stderr);
+    assert.match(calls().at(-1), /^-a --delete --timeout=60 /);
+
+    // The other machine is away: the run says so, exits 3, and marks no hour as done.
+    f.put(copy, 'SOL', 'oracle', ticks('SOL', 0, 3000, 0, '20200101T02'), '20200101T02');
+    const away = run(['--from', copy, '--into', f.into, '--pull', 'spare:CoinTradingStandby'], { FAKE_FAIL: '1' });
+    assert.equal(away.status, 3, away.stderr);
+    assert.match(away.stderr, /Could not copy from spare:CoinTradingStandby/);
+    // (Hours this old are dropped from the list of finished hours at once, so the first hour is looked at again, and adds nothing.)
+    assert.deepEqual(JSON.parse(away.stdout).hours.map(hour => [hour.hour, hour.added]), [['20200101T00', 0], ['20200101T02', 6]]);
+    assert.equal('20200101T02' in JSON.parse(readFileSync(join(f.into, '_recorder', 'fill-state.json'), 'utf8')).done, false);
+    assert.equal(existsSync(join(f.into, '_recorder', 'fill.lock')), false);
+  } finally { f.cleanup(); }
+});
+
+test('--pull takes a machine and a folder, and nothing that rsync or ssh could read as something else', () => {
+  for (const good of ['5080:CoinTradingStandby', 'mitch@5080:CoinTradingStandby/', 'host.lan:~/data/standby', 'h:/abs/path']) {
+    assert.match(parseFillArgs(['--from', '/a', '--pull', good]).pull, /\/$/);
+  }
+  for (const bad of ['rsync://host/module', 'host::module', '-oProxyCommand=x:y', 'a@-J:path', '-J@host:path', 'host:-x', 'host:', ':path', 'host:a;b', 'host:$(x)']) {
+    assert.throws(() => parseFillArgs(['--from', '/a', '--pull', bad]), RangeError, bad);
+  }
 });

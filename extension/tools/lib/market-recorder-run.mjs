@@ -51,6 +51,16 @@ const gone = () => Object.assign(new Error('The output folder is gone or is no l
 const brief = error => String(error?.message ?? error).slice(0, 160);
 
 /**
+ * How long to wait before a reader's next turn. After a success: its interval, or sooner if the task asked for
+ * that, but never sooner than a failed read would be retried, so no task can ask for a tight loop. After
+ * `failures` failures in a row: sooner than a long interval would bring it, then more and more slowly.
+ */
+export function waitAfter({ intervalMs, sooner, failures = 0 }) {
+  if (failures > 0) return Math.max(Math.min(intervalMs, FIRST_RETRY_MS), backoffMs(failures));
+  return Number.isFinite(sooner) ? Math.min(intervalMs, Math.max(sooner, FIRST_RETRY_MS)) : intervalMs;
+}
+
+/**
  * Ends the process when its event loop has stopped turning. A network disk that
  * hangs can block a file call for good; the recorder then looks alive and
  * records nothing, and only a kill lets the supervisor start a fresh one. The
@@ -284,7 +294,10 @@ export class Recorder {
    * that ended longer ago than that, and nothing else.
    */
   async sweep({ full = true } = {}) {
-    const out = this.#options.out, keepMs = this.#standby ? this.#options.keepHours * HOUR_MS : 0;
+    // Deleting needs both the option and the folder's own marker, looked at again on every pass.
+    const out = this.#options.out, keepMs = this.#standby && existsSync(join(this.#meta, 'standby')) ? this.#options.keepHours * HOUR_MS : 0;
+    // A day a row may still be written into keeps its folder even when empty: a file being opened there must find it.
+    const recentDay = new Date(this.#clock() - 86_400_000).toISOString().slice(0, 10);
     const since = full ? '' : new Date(this.#clock() - SWEEP_RECENT_MS).toISOString().slice(0, 10);
     let unread = 0, why = null;
     const list = async folder => {
@@ -316,7 +329,7 @@ export class Recorder {
             if (!busy && !name.endsWith(`${hourOf(this.#clock()).hour}.jsonl`)) await this.#compress(path);
           }
           // A day with nothing left in it is removed; a folder that is not empty refuses, and stays.
-          if (keepMs && left === 0 && names.length) { try { rmdirSync(folder); } catch { /* something was written there meanwhile */ } }
+          if (keepMs && left === 0 && names.length && day.name < recentDay) { try { rmdirSync(folder); } catch { /* something was written there meanwhile */ } }
         }
       }
     }
@@ -383,17 +396,16 @@ export class Recorder {
     this.#failures[name] = 0; this.#lastOk[name] = null;
     const run = async () => {
       if (this.#stopping) return;
-      let wait = seconds * 1000;
+      let wait;
       try {
         const sooner = await task();
         this.#failures[name] = 0; this.#lastOk[name] = this.#now();
-        // Never sooner than a failed read would be tried again: a task cannot ask for a tight loop.
-        if (Number.isFinite(sooner)) wait = Math.min(wait, Math.max(sooner, FIRST_RETRY_MS));
+        wait = waitAfter({ intervalMs: seconds * 1000, sooner });
       }
       catch (error) {
         this.#failures[name] += 1;
         if (this.#failures[name] === 1 || this.#failures[name] % 20 === 0) this.#note('read-failed', { name, failures: this.#failures[name], reason: brief(error) });
-        wait = Math.max(Math.min(wait, FIRST_RETRY_MS), backoffMs(this.#failures[name]));
+        wait = waitAfter({ intervalMs: seconds * 1000, failures: this.#failures[name] });
       }
       if (!this.#stopping) this.#later(run, wait);
     };

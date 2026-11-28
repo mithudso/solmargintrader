@@ -20,16 +20,21 @@
  * one step. A row that came from the second recording carries `h`, the name of
  * the machine it came from; its `r` is that machine's receive time.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { hostname, uptime } from 'node:os';
+import { dirname, join, resolve, sep } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { STREAMS, hourStart, safeCoin } from './market-recorder.mjs';
 
 export { hourStart };
 
-/** Which streams stop together: one socket or one API per venue. */
+/**
+ * Which streams stop together. The oracle is one socket and is judged alone: it can drop while Jupiter's
+ * polled reads carry on, and it ticks twice a second, so its own silence is unmistakable.
+ */
 export const VENUES = Object.freeze({
-  jupiter: Object.freeze(['oracle', 'perps-book', 'perps-funding', '1000x-market', 'perps-pool']),
+  oracle: Object.freeze(['oracle']),
+  jupiter: Object.freeze(['perps-book', 'perps-funding', '1000x-market', 'perps-pool']),
   coinbase: Object.freeze(['coinbase-book', 'coinbase-trades', 'coinbase-depth']),
 });
 /** A venue with no row from any coin for this long was not being recorded. Measured normal silence is under five seconds. */
@@ -38,11 +43,16 @@ export const OUTAGE_MS = 15_000;
 export const EDGE_MS = 1000;
 /** An hour is looked at once it has been over this long, so both recorders have closed and compressed it. */
 export const SETTLE_MS = 600_000;
-/** After this long an hour is taken with whatever the second recording managed to compress. */
+/** After this long an hour is taken with whatever the second recording managed to compress, and whatever could be read. */
 const GIVE_UP_WAITING_MS = 3_600_000;
+/** The second machine's clock is trusted only this far: its rows are placed by its own receive time. */
+export const MAX_SKEW_MS = 2000;
+/** A fill run that started longer ago than this and never finished is taken to have died. */
+const LOCK_STALE_MS = 3_600_000;
 const HOUR_MS = 3_600_000;
 const KEEP_DONE_MS = 7 * 86_400_000;
-const HOUR_FILE = /^([A-Z0-9]{1,16})-([a-z0-9-]+)-((\d{4})(\d{2})(\d{2})T(\d{2}))\.jsonl(\.gz|\.gz\.ready|\.gz\.merge|\.gz\.tmp|\.gz\.fill)?$/;
+const HOUR_FILE = /^([A-Z0-9]{1,16})-([a-z0-9-]+)-((\d{4})(\d{2})(\d{2})T(\d{2}))\.jsonl(\.gz|\.gz\.ready|\.gz\.merge|\.gz\.tmp|\.gz\.fill(?:\.\d+)?)?$/;
+const HOUR_NAME = /^\d{8}T\d{2}$/;
 const HOST = /^[A-Za-z0-9._-]{1,64}$/;
 /** What makes two rows the same event, for the streams that have such a thing. */
 const IDENTITY = Object.freeze({ oracle: row => row.e, 'coinbase-trades': row => row.tradeId });
@@ -72,7 +82,7 @@ export function listHours(folder) {
           hours.set(m[3], entry);
           const path = join(folder, coin.name, stream, day.name, name);
           if (m[8] === '.gz') entry.files.set(`${coin.name}/${stream}`, path);
-          else if (m[8] === '.gz.fill') entry.leftovers.push(path);
+          else if (m[8]?.startsWith('.gz.fill')) entry.leftovers.push(path);
           else entry.unsettled = true;
         }
       }
@@ -123,7 +133,8 @@ function venueTimes(files, streams) {
   const times = [];
   for (const [key, rows] of files) {
     if (!streams.includes(key.split('/')[1])) continue;
-    for (const entry of rows) if (entry.row && Number.isFinite(entry.row.r)) times.push(entry.row.r);
+    // A row that was filled in earlier is not the recording's own: an hour filled in part must still show its gap.
+    for (const entry of rows) if (entry.row && entry.row.h === undefined && Number.isFinite(entry.row.r)) times.push(entry.row.r);
   }
   return times.sort((a, b) => a - b);
 }
@@ -163,6 +174,22 @@ function compareStream(stream, fields, archive, standby, windows, standbyWindows
 }
 
 /**
+ * How far the second machine's clock is from the venues', by the median of its receive time less the venue's own
+ * time on oracle ticks (`e`) and Coinbase rows (`t`). A healthy machine is a fraction of a second late. Null when
+ * no row carries both times.
+ */
+export function clockSkew(files) {
+  const late = [];
+  for (const [key, rows] of files) {
+    const field = key.endsWith('/oracle') ? 'e' : key.includes('/coinbase-') ? 't' : null;
+    if (!field) continue;
+    for (const { row } of rows) if (row && Number.isFinite(row.r) && Number.isFinite(row[field])) late.push(row.r - row[field]);
+  }
+  late.sort((a, b) => a - b);
+  return quantile(late, 0.5);
+}
+
+/**
  * What one hour needs. `archive` and `standby` map `<COIN>/<stream>` to the lines
  * of that hour's file (readHourFile). Returns the stretches each side was not
  * recording a venue, the rows to add per file, and the comparison. Reads nothing
@@ -170,6 +197,9 @@ function compareStream(stream, fields, archive, standby, windows, standbyWindows
  */
 export function planHour(hour, archive, standby, host) {
   const start = hourStart(hour), end = start + HOUR_MS;
+  const skewMs = clockSkew(standby);
+  // Its rows would be placed at the wrong times, and rows without an identity doubled: nothing is taken, the hours are only compared.
+  const trusted = skewMs === null || Math.abs(skewMs) <= MAX_SKEW_MS;
   const windows = {}, standbyWindows = {};
   for (const [venue, streams] of Object.entries(VENUES)) {
     windows[venue] = outages(venueTimes(archive, streams), start, end);
@@ -178,18 +208,22 @@ export function planHour(hour, archive, standby, host) {
   const additions = new Map();
   for (const [key, rows] of standby) {
     const stream = key.split('/')[1], gaps = windows[VENUE_OF.get(stream)];
-    if (!gaps?.length) continue;
+    if (!trusted || !gaps?.length) continue;
     const identity = IDENTITY[stream];
     const have = new Set(identity ? (archive.get(key) ?? []).filter(entry => entry.row).map(entry => identity(entry.row)) : []);
+    // What an earlier run already put there, for the streams with no identity of their own: the same line is never added twice.
+    const lines = new Set((archive.get(key) ?? []).map(entry => entry.line));
     const add = [];
     for (const { row } of rows) {
-      if (!row || !Number.isFinite(row.r) || row.r < start || row.r >= end || !inside(row.r, gaps)) continue;
+      if (!row || row.h !== undefined || !Number.isFinite(row.r) || row.r < start || row.r >= end || !inside(row.r, gaps)) continue;
       if (identity && have.has(identity(row))) continue;
-      add.push({ r: row.r, line: JSON.stringify({ ...row, h: host }) });
+      const line = JSON.stringify({ ...row, h: host });
+      if (lines.has(line)) continue;
+      add.push({ r: row.r, line });
     }
     if (add.length) additions.set(key, add.sort((a, b) => a.r - b.r));
   }
-  return { windows, standbyWindows, additions,
+  return { windows, standbyWindows, additions, skewMs, trusted,
     compare: { oracle: compareStream('oracle', ['p'], archive, standby, windows, standbyWindows),
       trades: compareStream('coinbase-trades', ['price', 'size', 'side'], archive, standby, windows, standbyWindows) } };
 }
@@ -217,19 +251,24 @@ export function mergeLines(original, added) {
  * and the file on disk is still the one that was read (`stamp`; null for an
  * hour the archive has no file for).
  */
-export function replaceHourFile(target, original, lines, stamp) {
+export function replaceHourFile(target, original, lines, stamp, present = () => true) {
   const packed = gzipSync(lines.join('\n') + '\n', { level: 9 });
   const back = gunzipSync(packed).toString('utf8').split('\n').filter(Boolean);
   let kept = 0;
   for (const line of back) if (kept < original.length && line === original[kept].line) kept += 1;
   if (kept !== original.length || back.length !== lines.length) throw coded('EFILLCHECK', `The merged copy of ${target} does not hold every original row.`);
-  const partial = `${target}.fill`;
+  // Checked again here, not only before the compression above, which takes seconds: a network disk that went away
+  // meanwhile must not have folders made in its place.
+  const gone = () => coded('ENODISK', 'The archive folder is gone or is no longer the same disk.');
+  const partial = `${target}.fill.${process.pid}`;
+  if (!present()) throw gone();
   mkdirSync(dirname(target), { recursive: true });
+  if (!present()) throw gone();
   writeFileSync(partial, packed);
   let now = null;
   try { const s = statSync(target); now = { size: s.size, mtimeMs: s.mtimeMs }; } catch { /* no file there */ }
   const same = stamp === null ? now === null : now !== null && now.size === stamp.size && now.mtimeMs === stamp.mtimeMs;
-  if (!same) { unlinkSync(partial); return false; }
+  if (!same || !present()) { try { unlinkSync(partial); } catch { /* the disk went with it */ } if (same) throw gone(); return false; }
   renameSync(partial, target);
   return true;
 }
@@ -245,8 +284,62 @@ function standbyHost(from) {
 function readState(path) {
   try {
     const state = JSON.parse(readFileSync(path, 'utf8'));
-    return state && typeof state.done === 'object' && state.done !== null && !Array.isArray(state.done) ? state : { done: {} };
+    if (!state || typeof state.done !== 'object' || state.done === null || Array.isArray(state.done)) return { done: {} };
+    // Only hour names are kept: anything else in a hand-edited file would stop every later run.
+    return { done: Object.fromEntries(Object.entries(state.done).filter(([hour]) => HOUR_NAME.test(hour))) };
   } catch { return { done: {} }; }
+}
+
+/**
+ * The two folders are what they must be, before anything touches either: `into` is an archive (a recorder folder
+ * with no short-lived marker), `from` is a marked short-lived copy or does not exist yet or is empty, and neither
+ * lies inside the other. Returns whether `from` is still to be filled for the first time. The copy step deletes
+ * what its source no longer has, so it must never be pointed at anything else.
+ */
+export function checkFolders(from, into) {
+  if (!isFolder(into)) throw coded('ENOFOLDER', `There is no folder ${into}. Mount the disk, then start again.`);
+  if (!isFolder(join(into, '_recorder')) || existsSync(join(into, '_recorder', 'standby'))) {
+    throw coded('ENOTARCHIVE', `${into} is not an archive: it must be a recorder folder that was not started with --keep-hours.`);
+  }
+  // A folder that is not there yet is placed by the real path of the nearest folder above it that is: a link or
+  // a second name for the same disk must not hide that one folder lies inside the other.
+  const real = path => {
+    const rest = [];
+    for (let at = resolve(path); ; at = dirname(at)) {
+      try { return join(realpathSync(at), ...rest); } catch { /* not there: try the folder above */ }
+      if (dirname(at) === at) return resolve(path);
+      rest.unshift(at.slice(dirname(at).length).replace(/^[\\/]/, ''));
+    }
+  };
+  const a = real(from), b = real(into);
+  if (a === b || a.startsWith(b.endsWith(sep) ? b : b + sep) || b.startsWith(a.endsWith(sep) ? a : a + sep)) {
+    throw coded('EOVERLAP', `${from} and ${into} are the same folder, or one lies inside the other.`);
+  }
+  if (!existsSync(from)) return { fresh: true };
+  if (!isFolder(from)) throw coded('ENOTSTANDBY', `${from} is not a folder.`);
+  if (existsSync(join(from, '_recorder', 'standby'))) return { fresh: false };
+  if (readdirSync(from).length) throw coded('ENOTSTANDBY', `${from} is not a short-lived copy: it holds files and has no _recorder/standby marker.`);
+  return { fresh: true };
+}
+
+const bootedAt = () => Math.round(Date.now() / 1000 - uptime());
+
+/** One fill run at a time on an archive. Returns the function that releases the lock. */
+function lockArchive(into, now) {
+  const path = join(into, '_recorder', 'fill.lock'), mine = JSON.stringify({ pid: process.pid, host: hostname(), boot: bootedAt(), at: iso(now) });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try { writeFileSync(path, mine, { flag: 'wx' }); return () => { try { unlinkSync(path); } catch { /* already gone */ } }; }
+    catch (error) { if (error.code !== 'EEXIST') throw error; }
+    let holder = null, age = Infinity;
+    try { holder = JSON.parse(readFileSync(path, 'utf8')); age = Date.now() - statSync(path).mtimeMs; } catch { /* unreadable: stale */ }
+    let live = false;
+    if (holder?.host === hostname() && Number.isSafeInteger(holder.pid) && holder.pid > 1 && Math.abs((holder.boot ?? NaN) - bootedAt()) <= 10 && holder.pid !== process.pid) {
+      try { process.kill(holder.pid, 0); live = true; } catch (error) { live = error.code === 'EPERM'; }
+    } else if (holder && holder.host !== hostname()) live = age < LOCK_STALE_MS;
+    if (live) throw coded('ELOCKED', `Another fill run is working on this archive (process ${holder.pid} on ${holder.host}).`);
+    try { unlinkSync(path); } catch { /* someone else removed it */ }
+  }
+  throw coded('ELOCKED', 'The fill lock could not be taken.');
 }
 
 const ranges = windows => Object.fromEntries(Object.entries(windows).map(([venue, list]) => [venue, list.slice(0, 50).map(w => [iso(w.from), iso(w.to)])]));
@@ -259,76 +352,85 @@ const ranges = windows => Object.fromEntries(Object.entries(windows).map(([venue
  *   into: the archive; now: ms; host: a name for the second machine (default: the one in its marker);
  *   dryRun: plan and compare, write nothing.
  */
-export function fill({ from, into, now = Date.now(), host = null, dryRun = false, log = () => {} }) {
+export function fill({ from, into, now = Date.now(), host = null, dryRun = false, complete = true, log = () => {} }) {
   if (!isFolder(from)) throw coded('ENOFOLDER', `There is no folder ${from}.`);
-  if (!isFolder(into)) throw coded('ENOFOLDER', `There is no folder ${into}. Mount the disk, then start again.`);
   // Rows go one way. The marker is written by a recorder started with --keep-hours, and only into a folder that was empty.
+  checkFolders(from, into);
   if (!existsSync(join(from, '_recorder', 'standby'))) throw coded('ENOTSTANDBY', `${from} is not a short-lived copy: it has no _recorder/standby marker.`);
-  if (!isFolder(join(into, '_recorder')) || existsSync(join(into, '_recorder', 'standby'))) {
-    throw coded('ENOTARCHIVE', `${into} is not an archive: it must be a recorder folder that was not started with --keep-hours.`);
-  }
   const label = host ?? standbyHost(from) ?? 'standby';
   if (!HOST.test(label)) throw coded('EBADHOST', 'The machine name may hold letters, digits, dot, dash and underscore only.');
   const device = statSync(into).dev;
   // A network disk that went away must not be written around: nothing is created under a path that is no longer that disk.
   const present = () => { try { return statSync(into).dev === device; } catch { return false; } };
+  const gone = () => coded('ENODISK', 'The archive folder is gone or is no longer the same disk.');
   const statePath = join(into, '_recorder', 'fill-state.json');
-  const state = readState(statePath);
-  const theirs = listHours(from), mine = listHours(into);
-  const result = { host: label, hours: [], skipped: [] };
+  const release = dryRun ? () => {} : lockArchive(into, now);
+  try {
+    const state = readState(statePath);
+    const theirs = listHours(from), mine = listHours(into);
+    const result = { host: label, hours: [], skipped: [] };
 
-  for (const hour of [...theirs.keys()].sort()) {
-    if (state.done[hour]) continue;
-    const end = hourStart(hour) + HOUR_MS, standby = theirs.get(hour), archive = mine.get(hour) ?? { files: new Map(), unsettled: false, leftovers: [] };
-    if (now < end + SETTLE_MS) { result.skipped.push({ hour, why: 'too recent' }); continue; }
-    if (standby.unsettled && now < end + GIVE_UP_WAITING_MS) { result.skipped.push({ hour, why: 'the second recording is still closing it' }); continue; }
-    if (archive.unsettled) { result.skipped.push({ hour, why: 'the archive is still closing it' }); continue; }
-    if (!standby.files.size) continue;
+    for (const hour of [...theirs.keys()].sort()) {
+      if (state.done[hour]) continue;
+      const end = hourStart(hour) + HOUR_MS, standby = theirs.get(hour), archive = mine.get(hour) ?? { files: new Map(), unsettled: false, leftovers: [] };
+      const waiting = now < end + GIVE_UP_WAITING_MS;
+      if (now < end + SETTLE_MS) { result.skipped.push({ hour, why: 'too recent' }); continue; }
+      if (standby.unsettled && waiting) { result.skipped.push({ hour, why: 'the second recording is still closing it' }); continue; }
+      if (archive.unsettled) { result.skipped.push({ hour, why: 'the archive is still closing it' }); continue; }
+      if (!standby.files.size) continue;
 
-    const unreadable = [];
-    const load = (files, side) => {
-      const rows = new Map(), stamps = new Map();
-      for (const [key, path] of files) {
-        try {
-          const s = statSync(path);
-          rows.set(key, readHourFile(path, hourStart(hour)));
-          stamps.set(key, { size: s.size, mtimeMs: s.mtimeMs });
-        } catch (error) { unreadable.push({ side, key, reason: String(error?.message ?? error).slice(0, 120) }); }
+      const unreadable = [];
+      const load = (files, side) => {
+        const rows = new Map(), stamps = new Map();
+        for (const [key, path] of files) {
+          try {
+            const s = statSync(path);
+            rows.set(key, readHourFile(path, hourStart(hour)));
+            stamps.set(key, { size: s.size, mtimeMs: s.mtimeMs });
+          } catch (error) { unreadable.push({ side, key, reason: String(error?.message ?? error).slice(0, 120) }); }
+        }
+        return { rows, stamps };
+      };
+      const a = load(archive.files, 'archive'), s = load(standby.files, 'standby');
+      // A read that failed may work next time (a network disk hiccup). The hour waits for that, but not for ever.
+      if (unreadable.length && waiting) { result.skipped.push({ hour, why: `${unreadable.length} file(s) could not be read`, unreadable }); continue; }
+      // A file one side could not read is left out of both: its rows would all count as seen by one machine only.
+      for (const { key } of unreadable) { a.rows.delete(key); s.rows.delete(key); }
+      const plan = planHour(hour, a.rows, s.rows, label);
+      const entry = { hour, added: 0, files: 0, refused: 0, windows: ranges(plan.windows), standbyWindows: ranges(plan.standbyWindows), compare: plan.compare, unreadable,
+        ...(plan.trusted ? {} : { skewMs: plan.skewMs, notFilled: 'the second machine’s clock is too far from the venues’' }) };
+
+      for (const [key, add] of plan.additions) {
+        // A file of the archive that could not be read is left exactly as it is.
+        if (archive.files.has(key) && !a.stamps.has(key)) continue;
+        entry.added += add.length; entry.files += 1;
+        if (dryRun) continue;
+        const [coin, stream] = key.split('/');
+        const day = `${hour.slice(0, 4)}-${hour.slice(4, 6)}-${hour.slice(6, 8)}`;
+        const target = join(into, coin, stream, day, `${coin}-${stream}-${hour}.jsonl.gz`);
+        const original = a.rows.get(key) ?? [];
+        const done = replaceHourFile(target, original, mergeLines(original, add), a.stamps.get(key) ?? null, present);
+        if (!done) { entry.added -= add.length; entry.files -= 1; entry.refused += 1; continue; }
+        if (!present()) throw gone();
+        appendFileSync(join(into, '_recorder', 'fills.jsonl'), JSON.stringify({ at: iso(now), hour, coin, stream, added: add.length, from: label,
+          first: iso(add[0].r), last: iso(add.at(-1).r) }) + '\n');
       }
-      return { rows, stamps };
-    };
-    const a = load(archive.files, 'archive'), s = load(standby.files, 'standby');
-    const plan = planHour(hour, a.rows, s.rows, label);
-    const entry = { hour, added: 0, files: 0, refused: 0, windows: ranges(plan.windows), standbyWindows: ranges(plan.standbyWindows), compare: plan.compare, unreadable };
-
-    for (const [key, add] of plan.additions) {
-      // A file of the archive that could not be read is left exactly as it is.
-      if (archive.files.has(key) && !a.rows.has(key)) continue;
-      entry.added += add.length; entry.files += 1;
+      result.hours.push(entry);
       if (dryRun) continue;
-      if (!present()) throw coded('ENODISK', 'The archive folder is gone or is no longer the same disk.');
-      const [coin, stream] = key.split('/');
-      const day = `${hour.slice(0, 4)}-${hour.slice(4, 6)}-${hour.slice(6, 8)}`;
-      const target = join(into, coin, stream, day, `${coin}-${stream}-${hour}.jsonl.gz`);
-      const original = a.rows.get(key) ?? [];
-      const done = replaceHourFile(target, original, mergeLines(original, add), a.stamps.get(key) ?? null);
-      if (!done) { entry.added -= add.length; entry.files -= 1; entry.refused += 1; continue; }
-      appendFileSync(join(into, '_recorder', 'fills.jsonl'), JSON.stringify({ at: iso(now), hour, coin, stream, added: add.length, from: label,
-        first: iso(add[0].r), last: iso(add.at(-1).r) }) + '\n');
+      if (!present()) throw gone();
+      for (const path of archive.leftovers) { try { unlinkSync(path); } catch { /* already gone */ } }
+      appendFileSync(join(into, '_recorder', 'compare.jsonl'), JSON.stringify({ at: iso(now), from: label, ...entry }) + '\n');
+      // Not done while a file changed under the merge, or while the copy of the second recording may be incomplete:
+      // the next run looks at the hour again. What was already added is not added twice.
+      if (!entry.refused && complete) state.done[hour] = iso(now);
+      for (const old of Object.keys(state.done)) if (hourStart(old) < now - KEEP_DONE_MS) delete state.done[old];
+      const partial = `${statePath}.${process.pid}.tmp`;
+      writeFileSync(partial, JSON.stringify(state, null, 1) + '\n');
+      renameSync(partial, statePath);
+      log(`${hour}: ${entry.added} rows added to ${entry.files} files`);
     }
-    result.hours.push(entry);
-    if (dryRun) continue;
-    if (!present()) throw coded('ENODISK', 'The archive folder is gone or is no longer the same disk.');
-    for (const path of archive.leftovers) { try { unlinkSync(path); } catch { /* already gone */ } }
-    appendFileSync(join(into, '_recorder', 'compare.jsonl'), JSON.stringify({ at: iso(now), from: label, ...entry }) + '\n');
-    // A file that changed while it was being merged is tried again on the next run; everything else about the hour is done.
-    if (!entry.refused) state.done[hour] = iso(now);
-    for (const old of Object.keys(state.done)) if (hourStart(old) < now - KEEP_DONE_MS) delete state.done[old];
-    writeFileSync(`${statePath}.tmp`, JSON.stringify(state, null, 1) + '\n');
-    renameSync(`${statePath}.tmp`, statePath);
-    log(`${hour}: ${entry.added} rows added to ${entry.files} files`);
-  }
-  return result;
+    return result;
+  } finally { release(); }
 }
 
 export const FILL_USAGE = `Fill gaps in a recorded archive from a second, short-lived recording, and compare the two.
@@ -338,13 +440,17 @@ export const FILL_USAGE = `Fill gaps in a recorded archive from a second, short-
 
 --from      a copy of the second recorder's folder (one started with --keep-hours)
 --into      the archive the main recorder writes
---pull      first bring --from up to date from another machine with rsync over ssh
+--pull      first bring --from up to date from another machine with rsync over ssh. --from must then be
+            a folder this tool filled before, or empty, or not there yet: the copy deletes what the other
+            machine no longer has. If the copy fails, hours are looked at but not marked as done (exit 3)
 --host      a name for the second machine in the rows it supplied (default: the name in its folder)
 --dry-run   say what would be added, write nothing
 
 Only finished hours are looked at, ten minutes after they end, once each. Rows are taken only
 from stretches in which the archive recorded nothing at all from a venue for more than
-${OUTAGE_MS / 1000} seconds. Every row taken carries "h": the machine it came from. What was
+${OUTAGE_MS / 1000} seconds (the oracle stream, Jupiter's polled reads and Coinbase are judged apart).
+Every row taken carries "h": the machine it came from. Nothing is taken from a machine whose clock is more
+than ${MAX_SKEW_MS / 1000} seconds from the venues'. What was
 added is listed in _recorder/fills.jsonl, and how the two recordings compared, hour by hour,
 in _recorder/compare.jsonl.`;
 
@@ -360,7 +466,8 @@ export function parseFillArgs(argv, defaults = { into: '/Volumes/dasdata/CoinTra
     if (arg === '--host') { if (!HOST.test(value)) throw new RangeError('--host may hold letters, digits, dot, dash and underscore only.'); out.host = value; continue; }
     // Handed to rsync as one argument: it must read as machine:folder, never as an option.
     if (arg === '--pull') {
-      if (!/^[A-Za-z0-9][A-Za-z0-9._@-]*:[A-Za-z0-9._~/-]+$/.test(value)) throw new RangeError('--pull needs <machine>:<folder>.');
+      // One colon only (never rsync's own daemon address), and neither the user nor the machine may begin with a dash.
+      if (!/^(?:[A-Za-z0-9][A-Za-z0-9._-]*@)?[A-Za-z0-9][A-Za-z0-9._-]*:(?!\/\/)[A-Za-z0-9._~/][A-Za-z0-9._~/-]*$/.test(value)) throw new RangeError('--pull needs <machine>:<folder>.');
       out.pull = value.endsWith('/') ? value : `${value}/`; continue;
     }
     if (!value.startsWith('/')) throw new RangeError(`${arg} must be an absolute folder.`);
