@@ -36,6 +36,8 @@ export const VENUES = Object.freeze({
   oracle: Object.freeze(['oracle']),
   jupiter: Object.freeze(['perps-book', 'perps-funding', '1000x-market', 'perps-pool']),
   coinbase: Object.freeze(['coinbase-book', 'coinbase-trades', 'coinbase-depth']),
+  // One socket for the Perps order books and trades, judged alone like the oracle: it can drop while the polled reads carry on.
+  gum: Object.freeze(['gum-book', 'gum-trades']),
 });
 /**
  * A venue with no row from any coin for this long was not being recorded. A healthy recorder is silent for well
@@ -64,7 +66,9 @@ const HOUR_FILE = /^([A-Z0-9]{1,16})-([a-z0-9-]+)-((\d{4})(\d{2})(\d{2})T(\d{2})
 const HOUR_NAME = /^\d{8}T\d{2}$/;
 const HOST = /^[A-Za-z0-9._-]{1,64}$/;
 /** What makes two rows the same event, for the streams that have such a thing. */
-const IDENTITY = Object.freeze({ oracle: row => row.e, 'coinbase-trades': row => row.tradeId });
+const IDENTITY = Object.freeze({ oracle: row => row.e, 'coinbase-trades': row => row.tradeId,
+  // A transaction can carry more than one fill, so the transaction id alone is not the trade.
+  'gum-trades': row => typeof row.txid === 'string' ? `${row.txid}|${row.price}|${row.size}|${row.side}` : undefined });
 const VENUE_OF = new Map(Object.entries(VENUES).flatMap(([venue, streams]) => streams.map(stream => [stream, venue])));
 
 const coded = (code, message) => Object.assign(new Error(message), { code });

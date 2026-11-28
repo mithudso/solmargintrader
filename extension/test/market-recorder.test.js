@@ -6,15 +6,55 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEPTH_BPS, ENDPOINTS, JLP_MARKETS, STREAMS, TopOfBook, USAGE, backoffMs, changed, coinbaseDepth, coinbaseRows, coinbaseSubscription, decimal, feedMap,
-  hourOf, oracleSubscription, oracleTicks, parseArgs, parseCoinbaseProducts, parseFunding, parseGumMarkets, parsePool, parseYoloMarkets, relativePath,
+  GUM_DEPTH, GUM_UPDATE_MS, gumRows, gumSubscription, hourOf, oracleSubscription, oracleTicks, parseArgs, parseCoinbaseProducts, parseFunding, parseGumMarkets, parsePool, parseYoloMarkets, relativePath,
   safeCoin } from '../tools/lib/market-recorder.mjs';
 
 const TOOL = fileURLToPath(new URL('../tools/market-recorder.mjs', import.meta.url));
 
 test('only public read endpoints, and every stream has a folder name', () => {
   for (const url of Object.values(ENDPOINTS)) assert.match(url, /^(https|wss):\/\/(yolo-api\.jup\.ag|perps-api\.jup\.ag|api\.gum\.ag|api\.exchange\.coinbase\.com|ws-feed\.exchange\.coinbase\.com)(\/|$)/);
-  assert.deepEqual(STREAMS, ['oracle', 'perps-book', 'perps-funding', '1000x-market', 'perps-pool', 'coinbase-book', 'coinbase-trades', 'coinbase-depth']);
+  assert.deepEqual(STREAMS, ['oracle', 'perps-book', 'perps-funding', '1000x-market', 'perps-pool', 'coinbase-book', 'coinbase-trades', 'coinbase-depth', 'gum-book', 'gum-trades']);
   for (const stream of STREAMS) assert.ok(USAGE.includes(`<COIN>/${stream}/`), `${stream} is described in the usage text`);
+});
+
+test('the Perps stream is asked for a book and trades per coin, and a message is a row only when it is sound and new', () => {
+  // The same two subscriptions the Jupiter Perps page sends, one pair per coin, in a fixed order.
+  assert.deepEqual(gumSubscription(new Set(['ZEC', 'ANT'])), [
+    { method: 'subscribe', subscription: { type: 'orderbook', symbol: 'ANT', depth: GUM_DEPTH, updateMs: GUM_UPDATE_MS } },
+    { method: 'subscribe', subscription: { type: 'trades', symbol: 'ANT' } },
+    { method: 'subscribe', subscription: { type: 'orderbook', symbol: 'ZEC', depth: GUM_DEPTH, updateMs: GUM_UPDATE_MS } },
+    { method: 'subscribe', subscription: { type: 'trades', symbol: 'ZEC' } }]);
+  assert.deepEqual([GUM_DEPTH, GUM_UPDATE_MS], [25, 100]);
+  const coins = new Set(['ZEC']), state = { books: new Map(), trades: new Map() };
+  const book = (bids, asks, symbol = 'ZEC') => ({ type: 'orderbook', data: { symbol, bids, asks }, ts: 1795885000123 });
+  const first = gumRows(book([[727.5, 2], [727.4, 1]], [[727.9, 1]]), coins, state, 5);
+  assert.deepEqual(first, [{ coin: 'ZEC', stream: 'gum-book', row: { r: 5, t: 1795885000123, bids: [[727.5, 2], [727.4, 1]], asks: [[727.9, 1]] } }]);
+  assert.deepEqual(gumRows(book([[727.5, 2], [727.4, 1]], [[727.9, 1]]), coins, state, 6), [], 'the same book is not written again');
+  assert.equal(gumRows(book([[727.5, 3], [727.4, 1]], [[727.9, 1]]), coins, state, 7).length, 1, 'a size that changed is a new book');
+  assert.equal(gumRows(book([[727.5, 3]], [[727.9, 1], [728, 1]]), coins, state, 8).length, 1, 'a level that appeared is a new book');
+  // Strings that are plain decimals are numbers; nothing else is. One bad level refuses the whole message.
+  assert.deepEqual(gumRows(book([['727.5', '2']], [['727.9', '1']]), coins, { books: new Map(), trades: new Map() }, 1)[0].row.bids, [[727.5, 2]]);
+  for (const bad of [[[727.5, 0]], [[0, 1]], [[-1, 1]], [['x', 1]], [[727.5]], ['727.5'], [[NaN, 1]], 'no', null]) {
+    assert.deepEqual(gumRows(book(bad, [[727.9, 1]]), coins, { books: new Map(), trades: new Map() }, 1), [], `bids ${JSON.stringify(bad)} are refused`);
+  }
+  assert.deepEqual(gumRows(book([[1, 1]], [[2, 1]], 'ANT'), coins, state, 1), [], 'a coin that was not asked for gives nothing');
+  assert.deepEqual(gumRows(book([[1, 1]], [[2, 1]], '../x'), new Set(['../x']), state, 1), [], 'a symbol that is not a folder name gives nothing');
+  for (const other of [{ type: 'subscription', data: { success: true } }, { type: 'request', data: { pong: true } }, { type: 'error', data: { message: 'x' } }, { type: 'marketStats', data: {} }, null, 7, {}]) {
+    assert.deepEqual(gumRows(other, coins, state, 1), []);
+  }
+  const trade = (over = {}) => ({ type: 'trades', data: { symbol: 'ZEC', side: 'Bid', price: '727.5', size: '0.08', txid: 'TX1', time: 1795885001, tradingAccounts: ['A', 'B'], ...over }, ts: 1795885001400 });
+  assert.deepEqual(gumRows(trade(), coins, state, 9), [{ coin: 'ZEC', stream: 'gum-trades',
+    row: { r: 9, t: 1795885001400, time: 1795885001, price: 727.5, size: 0.08, side: 'Bid', txid: 'TX1', accounts: ['A', 'B'] } }]);
+  assert.deepEqual(gumRows(trade(), coins, state, 10), [], 'a trade that arrives twice is written once');
+  assert.equal(gumRows(trade({ size: '0.09' }), coins, state, 11).length, 1, 'a second fill in the same transaction is another trade');
+  assert.equal(gumRows(trade({ side: 'Ask' }), coins, state, 12).length, 1, 'the other side of a transaction is another trade');
+  for (const bad of [{ price: '0' }, { price: 'x' }, { size: null }, { txid: '' }, { txid: 7 }, { txid: 'T'.repeat(121) }]) {
+    assert.deepEqual(gumRows(trade({ txid: 'TX9', ...bad }), coins, state, 1), [], JSON.stringify(bad));
+  }
+  assert.equal(gumRows(trade({ txid: 'TX2', side: 'long' }), coins, state, 1)[0].row.side, null, 'a side the venue does not use is not invented');
+  // The window of remembered trades is bounded.
+  for (let i = 0; i < 2100; i++) gumRows(trade({ txid: `T${i}` }), coins, state, 1);
+  assert.ok(state.trades.get('ZEC').size <= 2000);
 });
 
 test('a coin symbol from a catalog is used as a folder name only when it is plain', () => {
@@ -262,8 +302,8 @@ const HOUR = 3_600_000;
 /** A recorder on a temporary folder with a hand-moved clock, hand-run timers, a scripted network and a fake socket. */
 function harness({ minutes = 0, gzip = true, at = T0, keepHours = 0, openFile } = {}) {
   const out = mkdtempSync(join(tmpdir(), 'market-recorder-run-'));
-  // `sockets` are the oracle's; Coinbase's are kept apart, and there are none unless a test lists products.
-  const state = { now: at, timers: [], seq: 0, sockets: [], coinbase: [], products: [], calls: [], exits: [], logs: [], fail: new Set(),
+  // `sockets` are the oracle's; Coinbase's and the Perps stream's (`perpsStream`) are kept apart, and there are none unless a test lists products or the Perps book has been read.
+  const state = { now: at, timers: [], seq: 0, sockets: [], coinbase: [], perpsStream: [], products: [], calls: [], exits: [], logs: [], fail: new Set(),
     yolo: { markets: [{ symbol: 'BTC', feedId: 1, closed: false, closeOnly: false, longOi: '10', shortOi: '20', volume24h: '5', totalVolume: '50' },
       { symbol: 'ZEC', feedId: 66, closed: false, closeOnly: false, longOi: '1', shortOi: '2', volume24h: '3', totalVolume: '4' }] },
     gum: [{ symbol: 'ZEC', status: 'active', timestamp: 100, lastUpdatedMs: 900, bestBid: 727.5, bestAsk: 727.9, midPrice: 727.7, markPrice: 727.6, indexPrice: 727.6,
@@ -271,7 +311,7 @@ function harness({ minutes = 0, gzip = true, at = T0, keepHours = 0, openFile } 
     { symbol: 'ANT', status: 'active', timestamp: 100, lastUpdatedMs: 900, bestBid: 91.3, bestAsk: 91.4, midPrice: 91.35, markPrice: 91.34, indexPrice: 91.34,
       lastTradePrice: 91.3, openInterest: 5, openInterestBase: 1, volume24h: 2, maxLeverage: 20 }] };
   class FakeSocket {
-    constructor(url) { this.url = url; this.sent = []; this.closed = false; (url === ENDPOINTS.oracleStream ? state.sockets : state.coinbase).push(this); }
+    constructor(url) { this.url = url; this.sent = []; this.closed = false; (url === ENDPOINTS.oracleStream ? state.sockets : url === ENDPOINTS.gumStream ? state.perpsStream : state.coinbase).push(this); }
     say(message) { this.onmessage?.({ data: JSON.stringify(message) }); }
     send(text) { this.sent.push(JSON.parse(text)); }
     close() { this.closed = true; }
@@ -586,6 +626,70 @@ test('Coinbase is recorded beside Jupiter: the book when its top changes, every 
     assert.equal(depth.length, 1, 'an unchanged book writes its depth once');
     assert.deepEqual([depth[0].bid, depth[0].ask, depth[0].bid5, depth[0].ask5, depth[0].bid25], [727.6, 727.9, 6, 1, 6]);
     assert.equal(h.state.sockets.length, 1, 'the oracle stream was not disturbed');
+  } finally { h.cleanup(); }
+});
+
+test('the Perps order book and trades are recorded from the stream the Perps page reads', async () => {
+  const h = harness();
+  try {
+    h.recorder.start();
+    await h.settle();
+    assert.equal(h.state.perpsStream.length, 1, 'one Perps socket, opened once the Perps coins were known');
+    const feed = h.state.perpsStream[0];
+    assert.equal(feed.url, ENDPOINTS.gumStream);
+    assert.deepEqual(feed.sent, [], 'nothing is sent before the stream is open');
+    assert.equal(h.recorder.status().gum.connected, false);
+    feed.onopen();
+    assert.deepEqual(feed.sent, gumSubscription(['ANT', 'ZEC']), 'a book and trades for every coin in the Perps catalog');
+    assert.equal(h.recorder.status().gum.connected, true);
+    assert.deepEqual(h.recorder.status().gum.coins, ['ANT', 'ZEC']);
+    // Acknowledgements are not rows.
+    feed.say({ type: 'subscription', data: { method: 'subscribe', subscription: { type: 'orderbook', symbol: 'ZEC' }, success: true }, ts: 1 });
+    const book = (symbol, bid) => ({ type: 'orderbook', data: { symbol, bids: [[bid, 2]], asks: [[bid + 0.4, 1]] }, ts: 1795885000000 });
+    feed.say(book('ZEC', 727.5)); feed.say(book('ZEC', 727.5)); feed.say(book('ZEC', 727.6)); feed.say(book('ANT', 91.3)); feed.say(book('SOL', 70));
+    feed.say({ type: 'trades', data: { symbol: 'ZEC', side: 'Ask', price: '727.6', size: '0.5', txid: 'TX1', time: 1795885001, tradingAccounts: ['A'] }, ts: 1795885001000 });
+    feed.say({ type: 'trades', data: { symbol: 'ZEC', side: 'Ask', price: '727.6', size: '0.5', txid: 'TX1', time: 1795885001, tradingAccounts: ['A'] }, ts: 1795885001000 });
+    await h.advance(1000);
+    assert.deepEqual(h.rows('ZEC', 'gum-book').map(row => row.bids[0][0]), [727.5, 727.6], 'a repeated book is not written twice');
+    assert.deepEqual(h.rows('ANT', 'gum-book').map(row => row.asks[0][0]), [91.7]);
+    assert.deepEqual(h.rows('SOL', 'gum-book'), [], 'a coin that is not in the catalog is not recorded');
+    assert.deepEqual(h.rows('ZEC', 'gum-trades').map(row => [row.price, row.size, row.side, row.txid]), [[727.6, 0.5, 'Ask', 'TX1']]);
+    assert.equal(h.recorder.status().rows['gum-book'], 3);
+    assert.equal(h.recorder.status().rows['gum-trades'], 1);
+    // A stream that goes quiet is replaced, and its first book is written again even if it equals the last one.
+    await h.advance(STREAM_SILENCE_MS + WATCH_EVERY_MS);
+    assert.equal(feed.closed, true, 'silence closed the socket');
+    await h.advance(1000);
+    assert.equal(h.state.perpsStream.length, 2, 'and a new one was opened');
+    h.state.perpsStream[1].onopen();
+    h.state.perpsStream[1].say(book('ZEC', 727.6));
+    // A trade the old socket already gave is not written again on the new one.
+    h.state.perpsStream[1].say({ type: 'trades', data: { symbol: 'ZEC', side: 'Ask', price: '727.6', size: '0.5', txid: 'TX1', time: 1795885001, tradingAccounts: ['A'] }, ts: 1795885001000 });
+    await h.advance(1000);
+    assert.equal(h.rows('ZEC', 'gum-book').length, 3, 'a new connection starts from its own first book');
+    assert.equal(h.rows('ZEC', 'gum-trades').length, 1);
+    await h.recorder.stop('test');
+    assert.equal(h.state.perpsStream.at(-1).closed, true, 'stopping closes the stream');
+  } finally { h.cleanup(); }
+});
+
+test('a changed Perps coin list subscribes again, and an unchanged one leaves the socket alone', async () => {
+  const h = harness();
+  try {
+    h.recorder.start();
+    await h.settle();
+    const first = h.state.perpsStream[0];
+    first.onopen();
+    await h.advance(6000);
+    assert.equal(h.state.perpsStream.length, 1, 'three more reads of the same list changed nothing');
+    assert.equal(first.closed, false);
+    h.state.gum.push({ ...h.state.gum[0], symbol: 'BNB' });
+    await h.advance(2500);
+    assert.equal(first.closed, true, 'a new coin closed the old subscription');
+    assert.equal(h.state.perpsStream.length, 2);
+    h.state.perpsStream[1].onopen();
+    assert.deepEqual(h.state.perpsStream[1].sent, gumSubscription(['ANT', 'BNB', 'ZEC']));
+    await h.recorder.stop('test');
   } finally { h.cleanup(); }
 });
 

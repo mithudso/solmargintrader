@@ -18,6 +18,8 @@ It reads public data only. It holds no wallet and no key, and it sends nothing t
 | `coinbase-book/` | Coinbase Exchange `level2_batch` | Best bid and ask with their sizes | A row each time one of them changes |
 | `coinbase-trades/` | Coinbase Exchange `matches` | Every trade: price, size, side | Every trade |
 | `coinbase-depth/` | Coinbase book kept in memory | Size resting within 5 and 25 basis points of the middle, each side | Once a second, written when it changed |
+| `gum-book/` | Jupiter Perps page's own stream, `wss://api.gum.ag/app/perps-ws` | The order book, 25 levels each side, for every coin in the Perps catalog | A row each time a side changes; the venue sends at most every 100 ms (3 to 5 a second for an open market) |
+| `gum-trades/` | the same stream | Every Perps trade: price, size, side, transaction id | Every trade |
 
 Which coins get which folders depends on what each venue lists. The lists are read from the venues while the recorder runs, so a new market is picked up without a restart.
 
@@ -65,6 +67,8 @@ Jupiter's feed has no order book and no trades of its own for the 1000x and orac
 | `coinbase-book` | `bid`, `ask`, `bidSize`, `askSize`, `t` Coinbase time (ms, `null` when the message carried none), `r` |
 | `coinbase-trades` | `price`, `size`, `side` (the maker's side, as Coinbase reports it), `tradeId`, `t`, `r` |
 | `coinbase-depth` | `bid`, `ask`, `bid5`, `ask5`, `bid25`, `ask25`, `r` |
+| `gum-book` | `bids`, `asks` (each `[[price, size], ...]`, best first, up to 25 levels), `t` the venue's time (ms), `r` |
+| `gum-trades` | `price`, `size`, `side` (`Bid` or `Ask`, as the venue gives it; what that says about who took the trade is not established), `txid`, `time` the venue's time (s), `t` its message time (ms), `accounts` (up to four trading accounts the trade names), `r` |
 
 The `oracle` rows have the shape the scalp study reads, so a file can be passed to it directly:
 
@@ -127,7 +131,7 @@ While this machine restarts, sleeps or has no network, it records nothing, and `
 
 A second copy of the recorder runs on another machine (the 5080 workstation) and keeps only its last three hours. Every half hour a job on this Mac copies that folder here and does two things with it.
 
-**It fills gaps.** A stretch in which the archive has no row at all from a venue for more than 15 seconds is a stretch in which the archive was not recording that venue. There are three venues, each judged on all its coins together: the oracle stream, Jupiter's polled reads (the 1000x catalog and the Perps book, funding and pool), and Coinbase. The oracle is judged alone because its socket can drop while the polled reads carry on. Rows the second machine recorded inside such a stretch are added to the archive's hour files, in time order. A healthy recorder is never silent that long: on 2026-11-28 the longest silence while it ran was half a second. Its own restart takes about five seconds for Jupiter and ten for Coinbase, which is under the threshold and is not filled. Outside those stretches nothing is added, so the archive stays what one listener saw.
+**It fills gaps.** A stretch in which the archive has no row at all from a venue for more than 15 seconds is a stretch in which the archive was not recording that venue. There are four venues, each judged on all its coins together: the oracle stream, Jupiter's polled reads (the 1000x catalog and the Perps book, funding and pool), the Perps order-book and trade stream, and Coinbase. The oracle and the Perps stream are each judged alone because their sockets can drop while the polled reads carry on. Rows the second machine recorded inside such a stretch are added to the archive's hour files, in time order. A healthy recorder is never silent that long: on 2026-11-28 the longest silence while it ran was half a second. Its own restart takes about five seconds for Jupiter and ten for Coinbase, which is under the threshold and is not filled. Outside those stretches nothing is added, so the archive stays what one listener saw.
 
 - A row from the second machine carries `h`, that machine's name. Its `r` is that machine's receive time.
 - A tick or a trade the archive already has is not added again. Oracle ticks are matched by `e`, trades by `tradeId`.
@@ -169,12 +173,32 @@ rsync -a --relative /Users/mitch/dev/solmargintrader/extension/./tools/market-re
 
 | Where | Service | What it runs |
 |---|---|---|
+| 5080 | systemd user unit `market-recorder.service` | The main recording, to `/home/mitch/CoinTradingData`, restarted 30 seconds after any exit (see below) |
 | 5080 | systemd user unit `market-recorder-standby.service` | The recorder with `--keep-hours 3`, restarted 30 seconds after any exit |
 | This Mac | launchd agent `com.solmargintrader.market-recorder-fill` | The fill job every 30 minutes |
+
+## The main recording on the 5080
+
+`/Volumes/dasdata` is a USB disk plugged into this Mac, so it cannot be written from anywhere else and leaves with the Mac. To record while this Mac is away, the 5080 runs a full recorder of its own, with no `--keep-hours`, into its own disk:
+
+```sh
+# On the 5080, once: the folder must exist, the recorder never creates it.
+mkdir -p ~/CoinTradingData
+# ~/.config/systemd/user/market-recorder.service, then: systemctl --user enable --now market-recorder.service
+ExecStart=/usr/bin/node %h/market-recorder/tools/market-recorder.mjs --out %h/CoinTradingData
+Restart=always
+RestartSec=30
+```
+
+It is a second archive, not a copy: it is an unmarked folder, deletes nothing, and the fill tool does not read it. The two archives each hold what their own machine saw. This Mac's archive has gaps whenever the Mac sleeps or is away; the 5080's has gaps only when the 5080 or its network does. The 5080 also keeps the three-hour standby copy of the same coins, so while both run the 5080 records everything twice, which costs two more connections to each venue and nothing else. Nothing merges the 5080's archive into `/Volumes/dasdata` yet.
+
+After a change to the recorder's three files, copy them to the 5080 (the command above) and restart both units: `systemctl --user restart market-recorder.service market-recorder-standby.service`.
 
 ## Size
 
 On 2026-11-28 the fourteen coins wrote about 13 kB a second before compression, roughly 1.1 GB a day, and about a tenth of that once the hour files are gzipped. A year is on the order of 40 GB.
+
+The Perps book and trade stream (`gum-book`, `gum-trades`) adds more than everything above: in a 72-second sample on 2026-11-28 the 12 open coins wrote 3,222 book rows of 764 bytes, about 45 a second. That is about 3 GB a day before compression and, gzipped, about 134 MB a day (the sample compressed 22 to 1, because neighbouring books differ little; a whole hour may compress better). XAU and WTI, closed for the weekend, sent no book frames in the sample; the other twelve coins did, equity coins included.
 
 ## Why files and not a database
 
