@@ -1,7 +1,27 @@
 # Work continuation
 
-Version: 742
-Delta: v741 to v742. Record the market recorder to the NAS, the short-lived second copy on the 5080 and the fill job that takes rows from it, and what is not yet verified. Earlier:
+Version: 743
+Delta: v742 to v743. Record the third review of the fill job, its two fixes, and that the recorder and its second copy now run as services. Earlier:
+
+## Fill job: third review, and the services · 2026-11-28
+
+A third independent pass on `extension/tools/market-recorder-fill.mjs` found every earlier fix in place and two Medium items, fixed here:
+- A copy that passed `--pull-timeout` was asked to end and not waited for, so an rsync that ignored the request could go on writing into, and deleting from, the copy while it was read. It now gets two seconds and is then ended before the tool goes on. rsync's exit 24 (files vanished from a recording that is being written) counts as a copy that worked.
+- The tool listed every day folder of the archive on every run. On a network disk that grows by 112 listings a day and would have reached the hang watchdog's minute within a year. It now reads only the days the second recording holds.
+- `--from` and `--into` may not contain `..`.
+
+The same pass killed a fill of 220,584 real rows at ten points; every rerun ended with the same rows as an uninterrupted run.
+
+Services, started 2026-11-28 about 12:50Z:
+- This Mac: launchd agent `~/Library/LaunchAgents/com.solmargintrader.market-recorder.plist` runs the recorder from this checkout into `/Volumes/dasdata/CoinTradingData` (log `~/Library/Logs/solmargintrader/market-recorder.log`).
+- 5080: systemd user unit `market-recorder-standby.service` runs `~/market-recorder/tools/market-recorder.mjs --out ~/CoinTradingStandby --keep-hours 3`. Its three files are copies of this repository's; copy them again after the recorder changes (`docs/MARKET-RECORDER.md` has the command).
+- The fill job's agent `com.solmargintrader.market-recorder-fill` is installed after this change merges; see `docs/MARKET-RECORDER.md` for its command.
+
+The owner asked for the recorders to be kept running until he stops them.
+
+Verification: 939 extension tests (the count is unchanged; existing tests were extended); the recorder's and the fill job's files 16 of 16 runs under parallel load.
+
+Earlier delta, v741 to v742. Record the market recorder to the NAS, the short-lived second copy on the 5080 and the fill job that takes rows from it, and what is not yet verified. Earlier:
 
 ## Market recorder to the NAS, with a second copy that fills gaps · 2026-11-28
 

@@ -31,20 +31,28 @@ await watchdog.ready;
 function copy(args, timeoutMs) {
   return new Promise(resolve => {
     const child = spawn('rsync', args, { stdio: ['ignore', 'ignore', 'pipe'] });
-    let said = '', late = false;
+    let said = '', late = false, gone = false, settled = false;
+    const settle = result => { if (!settled) { settled = true; resolve(result); } };
     child.stderr.on('data', chunk => { said = (said + chunk).slice(-2000); });
     const timer = setTimeout(() => {
       late = true;
       child.kill('SIGTERM');
-      setTimeout(() => child.kill('SIGKILL'), 2000).unref();
-      // Not waited for: something rsync started may hold its output open long after rsync itself has gone.
-      child.stderr.destroy();
-      resolve({ ok: false, why: `no result within ${timeoutMs / 1000} seconds` });
+      // rsync must be gone before this tool goes on: left alive, it would keep writing into the copy, and deleting
+      // from it, while the copy is being read. It gets two seconds to end by itself, and is then ended.
+      setTimeout(() => {
+        if (!gone) child.kill('SIGKILL');
+        // Not waited for any longer: something rsync started may hold its output open long after rsync has gone.
+        child.stderr.destroy();
+        settle({ ok: false, why: `no result within ${timeoutMs / 1000} seconds` });
+      }, 2000);
     }, timeoutMs);
-    child.on('error', error => { clearTimeout(timer); resolve({ ok: false, why: error.message }); });
+    child.on('error', error => { gone = true; clearTimeout(timer); settle({ ok: false, why: error.message }); });
+    child.on('exit', () => { gone = true; });
     child.on('close', code => {
       clearTimeout(timer);
-      resolve({ ok: code === 0 && !late, why: late ? `no result within ${timeoutMs / 1000} seconds` : said.trim().split('\n').at(-1) || `rsync exit ${code}` });
+      // 24 is rsync's "some files vanished while they were being copied": usual on a recording that is being written,
+      // where an hour's plain file becomes its compressed one. Such an hour has only just ended and is not looked at yet.
+      settle({ ok: (code === 0 || code === 24) && !late, why: late ? `no result within ${timeoutMs / 1000} seconds` : said.trim().split('\n').at(-1) || `rsync exit ${code}` });
     });
   });
 }

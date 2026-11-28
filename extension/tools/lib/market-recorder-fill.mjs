@@ -75,14 +75,17 @@ const iso = ms => new Date(ms).toISOString();
 /**
  * Every recorded hour under a recorder folder: its compressed files by
  * `<COIN>/<stream>`, and whether anything of it is still being written or
- * compressed (`unsettled`).
+ * compressed (`unsettled`). `days` (names like 2026-11-28) limits the look to
+ * those day folders.
  */
-export function listHours(folder) {
+export function listHours(folder, days = null) {
   const hours = new Map();
   for (const coin of list(folder)) {
     if (!coin.isDirectory() || !safeCoin(coin.name)) continue;
     for (const stream of STREAMS) {
-      for (const day of list(join(folder, coin.name, stream))) {
+      // With `days` given, only those day folders are read: an archive of months is not walked to look at two days of it.
+      const dayFolders = days ? [...days].map(name => ({ name, isDirectory: () => true })) : list(join(folder, coin.name, stream));
+      for (const day of dayFolders) {
         if (!day.isDirectory()) continue;
         for (const { name } of list(join(folder, coin.name, stream, day.name))) {
           const m = HOUR_FILE.exec(name);
@@ -386,7 +389,11 @@ export function fill({ from, into, now = Date.now(), host = null, dryRun = false
   const release = dryRun ? () => {} : lockArchive(into, now);
   try {
     const state = readState(statePath);
-    const theirs = listHours(from), mine = listHours(into);
+    const theirs = listHours(from);
+    // The archive is looked at only on the days the second recording holds: reading every folder of a long archive
+    // on a network disk would take longer each month.
+    const dayOf = hour => `${hour.slice(0, 4)}-${hour.slice(4, 6)}-${hour.slice(6, 8)}`;
+    const mine = listHours(into, new Set([...theirs.keys()].map(dayOf)));
     const result = { host: label, hours: [], skipped: [] };
 
     for (const hour of [...theirs.keys()].sort()) {
@@ -497,6 +504,8 @@ export function parseFillArgs(argv, defaults = { into: '/Volumes/dasdata/CoinTra
       out.pull = value.endsWith('/') ? value : `${value}/`; continue;
     }
     if (!value.startsWith('/')) throw new RangeError(`${arg} must be an absolute folder.`);
+    // After a link, ".." does not lead where the text says, and the folder checks read the text.
+    if (value.split('/').includes('..')) throw new RangeError(`${arg} may not contain "..".`);
     out[arg.slice(2)] = value.replace(/\/+$/, '') || '/';
   }
   if (!out.help && !out.from) throw new RangeError('--from is needed: the copy of the second recording.');

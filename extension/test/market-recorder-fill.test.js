@@ -378,6 +378,11 @@ test('a recorder folder is listed by hour, with files of other names ignored and
     assert.deepEqual([...hours.keys()].sort(), ['20261128T10', '20261128T11']);
     assert.deepEqual([[...hours.get(HOUR).files.keys()], hours.get(HOUR).unsettled, hours.get('20261128T11').unsettled], [['BTC/oracle'], false, true]);
     assert.deepEqual([...listHours(join(f.root, 'absent'))], []);
+    // Limited to named days, other days are not read at all, and a named day that is not there is no error.
+    f.put(f.into, 'BTC', 'oracle', [{ r: 1 }], '20261101T05');
+    assert.deepEqual([...listHours(f.into).keys()].sort(), ['20261101T05', '20261128T10', '20261128T11']);
+    assert.deepEqual([...listHours(f.into, new Set(['2026-11-28', '2026-12-25'])).keys()].sort(), ['20261128T10', '20261128T11']);
+    assert.deepEqual([...listHours(f.into, new Set()).keys()], []);
   } finally { f.cleanup(); }
 });
 
@@ -387,7 +392,7 @@ test('the options are checked before anything runs, and --pull cannot be read as
   assert.equal(parseFillArgs(['--from', '/a', '--pull-timeout', '45']).pullTimeout, 45);
   for (const bad of ['0', 'soon', '3601', '']) assert.throws(() => parseFillArgs(['--from', '/a', '--pull-timeout', bad]), RangeError, bad);
   assert.equal(parseFillArgs(['--help']).help, true);
-  for (const bad of [[], ['--from', 'relative'], ['--from', '/a', '--into', '/a'], ['--from', '/a', '--pull', '-e sh:x'], ['--from', '/a', '--pull', '--rsh=x:y'],
+  for (const bad of [[], ['--from', 'relative'], ['--from', '/a', '--into', '/a'], ['--from', '/a/link/../b'], ['--from', '/a', '--into', '/b/..'], ['--from', '/a', '--pull', '-e sh:x'], ['--from', '/a', '--pull', '--rsh=x:y'],
     ['--from', '/a', '--pull', 'host'], ['--from', '/a', '--pull', 'host:a b'], ['--from', '/a', '--host', 'a/b'], ['--from'], ['--from', '/a', '--nope', 'x']]) {
     assert.throws(() => parseFillArgs(bad), RangeError, JSON.stringify(bad));
   }
@@ -499,7 +504,7 @@ test('the copy step runs only into a folder this tool filled, never deletes on a
     // A stand-in for rsync: it writes down how it was called, and copies a prepared folder or fails.
     const bin = join(f.root, 'bin'), log = join(f.root, 'rsync.log'), source = join(f.root, 'source');
     mkdirSync(bin);
-    writeFileSync(join(bin, 'rsync'), '#!/bin/sh\nprintf \'%s\\n\' "$*" >> "$FAKE_LOG"\n[ -n "$FAKE_SLEEP" ] && sleep "$FAKE_SLEEP"\n[ -n "$FAKE_FAIL" ] && exit 23\nfor last; do :; done\n[ -n "$FAKE_PART" ] && { cp -R "$FAKE_SRC"/SOL "$last"; exit 23; }\n[ -n "$FAKE_SRC" ] && cp -R "$FAKE_SRC"/. "$last"\nexit 0\n', { mode: 0o755 });
+    writeFileSync(join(bin, 'rsync'), '#!/bin/sh\nprintf \'%s\\n\' "$*" >> "$FAKE_LOG"\n[ -n "$FAKE_STUBBORN" ] && { echo $$ > "$FAKE_STUBBORN"; trap "" TERM; sleep 30 & wait; wait; }\n[ -n "$FAKE_CODE" ] && exit "$FAKE_CODE"\n[ -n "$FAKE_SLEEP" ] && sleep "$FAKE_SLEEP"\n[ -n "$FAKE_FAIL" ] && exit 23\nfor last; do :; done\n[ -n "$FAKE_PART" ] && { cp -R "$FAKE_SRC"/SOL "$last"; exit 23; }\n[ -n "$FAKE_SRC" ] && cp -R "$FAKE_SRC"/. "$last"\nexit 0\n', { mode: 0o755 });
     const run = (args, env = {}) => spawnSync(process.execPath, [TOOL, ...args], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_LOG: log, ...env } });
     const calls = () => existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [];
     f.put(f.into, 'SOL', 'oracle', ticks('SOL', 0, 3000, 0, '20200101T01'), '20200101T01');
@@ -572,6 +577,15 @@ test('the copy step runs only into a folder this tool filled, never deletes on a
     assert.equal(slow.status, 3, slow.stderr);
     assert.match(slow.stderr, /no result within 1 seconds/);
     assert.ok(Date.now() - started < 5000, 'the run did not wait for the slow copy to finish');
+    // A copy that ignores the request to end is ended anyway, before the tool reads the folder it was writing to.
+    const pidFile = join(f.root, 'rsync.pid');
+    const stubborn = run(['--from', copy, '--into', f.into, '--pull', 'spare:CoinTradingStandby', '--pull-timeout', '1'], { FAKE_SRC: source, FAKE_STUBBORN: pidFile });
+    assert.equal(stubborn.status, 3, stubborn.stderr);
+    const left = Number(readFileSync(pidFile, 'utf8'));
+    assert.throws(() => process.kill(left, 0), error => error.code === 'ESRCH', 'the copy was still running after the tool ended');
+    // Files that vanished from a live recording while it was copied are not a failed copy.
+    const vanished = run(['--from', copy, '--into', f.into, '--pull', 'spare:CoinTradingStandby'], { FAKE_SRC: source, FAKE_CODE: '24' });
+    assert.deepEqual([vanished.status, JSON.parse(vanished.stdout).pulled], [0, true]);
     const tool = readFileSync(TOOL, 'utf8');
     // The copy must not block the process (its hang watchdog counts turns of the event loop), and the watchdog is running before any folder is touched.
     assert.equal(/spawnSync/.test(tool), false);
