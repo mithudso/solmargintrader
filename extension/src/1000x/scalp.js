@@ -123,8 +123,8 @@ const emptyTiles = () => readSlots(assignments, new Map(), 0);
 const guard = new ExitGuard(), entry = new EntryTracker(), events = [];
 let feed, latest = null, lastQuoteMs = 0, view = null, disposed = false, drawQueued = false, barsVersion = 0, drawnVersion = -1;
 let attached = false, linked = false, pageState = { ok: false, reason: 'not_started' }, positions = [], polling = false, lastPollMs = 0, closing = false;
-// Only these are remembered between windows. Unlock, Confirm and the size are never stored:
-// every window starts locked, confirming and at a quarter, whatever the last one was left at.
+// Only these are remembered between windows. The size is never stored: every window starts at a quarter,
+// whatever the last one was left at.
 const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false });
 let settings = { ...DEFAULT_SETTINGS }, audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
@@ -883,12 +883,14 @@ function saveSettings() {
   void persist();
 }
 
-/** Why Long or Short cannot be pressed right now, or '' when they can. */
-function entryBlock(guardLive) {
-  const order = form();
+/**
+ * Why a press of Long or Short would not reach the Jupiter page right now, or '' when it would. The buttons are
+ * never disabled on this account: a press that cannot go through says why in the status line.
+ */
+function entryBlock() {
+  const order = form(), state = guard.snapshot().state;
   if (!attached) return `Open this window from the Jupiter ${PAGE_NAME} tab.`;
-  if (!$('entry-unlock').checked) return 'Tick Unlock to enable Long and Short.';
-  if (guardLive) return 'A take profit or stop loss is live. Disarm it first.';
+  if (state === 'triggered' || state === 'clicked') return 'A close is being pressed on the Jupiter page right now. Press again in a moment.';
   if (entry.pending || opening) return 'An entry request is out.';
   // The new position is found by comparing the list before and after, so the list must be whole now.
   if (!pageState?.ok || !pageState.recognized) return `Cannot read the positions list: ${reasonText(pageState?.reason)}. Show the Positions tab on the Jupiter page.`;
@@ -905,24 +907,21 @@ function entryBlock(guardLive) {
 }
 
 function drawEntry(guardLive) {
-  const snap = entry.snapshot(), block = entryBlock(guardLive), order = form();
+  const snap = entry.snapshot(), block = entryBlock(), order = form();
   const label = { 0.25: '¼', 0.5: '½', 0.75: '¾', 1: 'all' };
   for (const side of ['long', 'short']) {
-    const button = $(`entry-${side}`), confirming = snap.state === 'confirming' && snap.request.side === side;
-    button.disabled = Boolean(block) || (order?.recognized && !order[`${side}Enabled`]);
-    // A disabled button says why on hover, ahead of its standing description.
+    // Never disabled. The Jupiter page keeps its own Long and Short disabled until an amount is in its field, and the
+    // amount is set as part of the press, so what the page shows before a press says nothing about whether one works.
+    const button = $(`entry-${side}`);
+    button.disabled = false;
     button.dataset.help ??= button.title;
-    const why = block || (button.disabled ? `The Jupiter page has its ${side} button disabled.` : '');
-    button.title = why ? `${why} — ${button.dataset.help}` : button.dataset.help;
-    button.toggleAttribute('data-confirming', confirming);
-    button.textContent = confirming ? `Confirm ${side} ${label[snap.request.fraction]}` : side;
+    button.title = block ? `${block} — ${button.dataset.help}` : button.dataset.help;
   }
   for (const input of document.querySelectorAll('input[name="entry-size"], input[name="entry-leverage"]')) input.disabled = entry.pending || opening || input.dataset.unavailable === 'true';
   const request = snap.request, status = $('entry-status');
   status.dataset.state = snap.state;
   const planned = chosenLeverage() ?? order?.leverage;
-  status.textContent = snap.state === 'confirming' ? `Press ${request.side} again within 4 s to open ${label[request.fraction]} of the available funds at ${planned ? `${planned.toLocaleString()}×` : 'the page’s leverage'}.`
-    : snap.state === 'sent' ? (request.uncertain
+  status.textContent = snap.state === 'sent' ? (request.uncertain
       ? `The Jupiter tab did not answer (${reasonText(snap.note)}), so the ${request.side} may or may not have been pressed. Check the Jupiter tab; watching for a new position.`
       : request.clickedAt
         ? `${request.side} pressed for ${request.amountText ?? '?'} at ${request.leverage ? `${request.leverage.toLocaleString()}×` : 'the page’s leverage'}. Approve in your wallet if it asks; waiting for the position to be listed.`
@@ -931,15 +930,17 @@ function drawEntry(guardLive) {
         : snap.state === 'unseen' ? `No new ${request.side} was listed within 60 s. Check the wallet prompt and the Jupiter tab; a position listed in the next ten minutes still gets its levels.`
           : snap.state === 'failed' ? `NOT OPENED: ${reasonText(snap.note)}. The page’s ${request.side} button was not pressed.`
             // Idle: say in plain sight what is needed to open, or that the buttons are ready. Hover is not enough.
-            : block ? `Long and Short are off: ${block}`
-              : `Ready: press Long or Short${$('entry-confirm').checked ? ' twice (the second press confirms)' : ' once'} to open ${label[size()]} of the available funds.`;
+            : block ? `A press would not go through: ${block}`
+              : `Ready: one press of Long or Short opens ${label[size()]} of the available funds at ${planned ? `${planned.toLocaleString()}×` : 'the page’s leverage'}.${guardLive
+                ? ' A take profit or stop loss is live on another position, so the new one opens without levels until that one is disarmed.' : ''}`;
 }
 
 async function pressSide(event) {
   // detail counts clicks in one burst: the second half of a double-click is not a new decision.
   if (!event.isTrusted || event.detail > 1 || opening) return;
-  const side = event.currentTarget.dataset.side, errors = [], guardLive = LIVE_STATES.includes(guard.snapshot().state);
-  const block = entryBlock(guardLive);
+  const side = event.currentTarget.dataset.side, errors = [], guardState = guard.snapshot().state;
+  const closePressing = guardState === 'triggered' || guardState === 'clicked';
+  const block = entryBlock();
   if (block) errors.push(block);
   const takeProfitText = $('guard-tp').value.trim(), stopLossText = $('guard-sl').value.trim();
   // A new position has no entry until it fills, so its levels must be distances.
@@ -953,12 +954,12 @@ async function pressSide(event) {
     // On Perps the oracle the stop is judged on can sit up to the basis limit from the page's mark, so the stop must clear the
     // estimated liquidation by at least that much.
     errors.push(...validateEntry({ side, fraction: size(), takeProfitBps, stopLossBps, bustBps: PERPS_BETA && bustBps(leverage) !== null ? Math.max(0, bustBps(leverage) - MAX_BASIS_BPS) : bustBps(leverage),
-      form: order, guardLive, pending: entry.pending, expectMode: PERPS_BETA ? 'Market' : 'Classic' }).errors);
+      form: order, closing: closePressing, pending: entry.pending, expectMode: PERPS_BETA ? 'Market' : 'Classic' }).errors);
   }
   $('guard-errors').textContent = errors.join(' ');
   if (errors.length) { drawGuard(); return; }
   const before = (pageState.positions ?? []).map(positionKey);
-  const step = entry.begin({ side, fraction: size(), takeProfitBps, stopLossBps, mode: mode(), before, confirm: $('entry-confirm').checked, nowMs: Date.now() });
+  const step = entry.begin({ side, fraction: size(), takeProfitBps, stopLossBps, mode: mode(), before, nowMs: Date.now() });
   saveSettings();
   try { audio ??= new AudioContext(); void audio.resume(); } catch { /* no audio device */ }
   if (!step.send) { drawGuard(); return; }
@@ -1063,7 +1064,6 @@ function tick() {
   if (disposed) return;
   const now = Date.now(), snap = guard.snapshot();
   if (guard.onTimeout(now)) { void record(guard.snapshot()); alertOwner(`${SYMBOL} guard could not close`, 'The Close button stayed unavailable. The position may still be open.'); }
-  if (entry.onTick(now)) drawGuard();
   if (now - lastPollMs >= (snap.state === 'idle' && !entry.pending ? 1000 : 400)) void pollPositions();
   if (feed && FEED_RESTART.has(latest?.error) && now - lastFeedStartMs >= 15_000) void startFeed();
   // On Perps an armed level also loses its meaning when the oracle drifts too far from the page's mark price.
@@ -1205,7 +1205,7 @@ $('guard-disarm').addEventListener('click', event => { if (event.isTrusted && gu
 $('guard-show').addEventListener('click', () => void send('showJupiter'));
 $('guard-position').addEventListener('change', () => { drawPositions(); drawGuard(); });
 for (const id of ['guard-tp', 'guard-sl']) $(id).addEventListener('input', () => { $('guard-errors').textContent = ''; saveSettings(); drawGuard(); });
-for (const input of document.querySelectorAll('input[name="guard-mode"], input[name="entry-size"], input[name="entry-leverage"], #entry-unlock, #entry-confirm, #guard-unit')) {
+for (const input of document.querySelectorAll('input[name="guard-mode"], input[name="entry-size"], input[name="entry-leverage"], #guard-unit')) {
   input.addEventListener('change', () => {
     // A number typed as a price must not be re-read as a distance, or the reverse.
     if (input.id === 'guard-unit') { $('guard-tp').value = ''; $('guard-sl').value = ''; }

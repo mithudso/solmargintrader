@@ -1,7 +1,7 @@
 # Prompt history
 
-Version: 346
-Delta: v345 to v346. Record three follow-up questions about the scalp read-out and the request for combinations, strong-call counts, large-move pointers, volume and order book, and a per-coin recording.
+Version: 347
+Delta: v346 to v347. Record three follow-up questions about the scalp read-out and the request for combinations, strong-call counts, large-move pointers, volume and order book, and a per-coin recording.
 
 ## Scalp read-out: inverse votes, strong calls, combinations, large moves, book, per coin · 2026-11-28
 
@@ -12,6 +12,17 @@ Delta: v345 to v346. Record three follow-up questions about the scalp read-out a
 > From the backtests and currently running experiments, can you identify any combination of the indicators that when tested together are right more often? Do higher humber of strong calls lead to more hits than singletons? Is there any indication before a large move that would indicate a direction? Is volume or the order book available from the feed you read from? Can you record from the different coins and find out if one of them has a higher success rate than the others using the sclaper methodology?
 
 The first two were answered from the study's existing tables. The third started a 24 hour five-market recording and a new analysis module.
+
+Version: 346
+Delta: v345 to v346. Record the owner's fourth report that Long and Short are greyed out in the scalp window, and the instruction to remove the unlock and confirm stages.
+
+## Scalp window: Long and Short greyed out, remove the unlock and confirm stages · 2026-11-28
+
+> For the 4th time, why is the Long/Short buttons greyed out and unuseable? Completely remove your bullshit armed confirm multistage denial setup.
+
+With a screenshot of the Order panel on SOL at 1,000×, Classic: Unlock ticked, Confirm unticked, the line under the buttons reading "Ready: press Long or Short once to open ½ of the available funds", and both buttons greyed out.
+
+Read as: find what still disables the buttons when the window itself says they are ready, and take the Unlock and Confirm stages out altogether, so that one press sends.
 
 Version: 345
 Delta: v344 to v345. Record the owner's mid-task choice of a calmer switch rule.

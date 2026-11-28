@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T09:20:41+00:00",
+  "generatedAt": "2026-11-28T12:11:02+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4500,
+      "matchingFiles": 4499,
       "shown": 30,
       "files": [
         {
@@ -51,7 +51,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 170
+          "hits": 176
         },
         {
           "path": "llms-filemap.txt",
@@ -63,7 +63,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 145
+          "hits": 140
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
@@ -75,7 +75,7 @@
         },
         {
           "path": "extension/tools/1000x-scalp-e2e.mjs",
-          "hits": 119
+          "hits": 118
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-c.jsonl",
@@ -1011,7 +1011,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 612
+          "hits": 617
         },
         {
           "path": "research/json/strategy_experiment/results/results.json",
@@ -1047,7 +1047,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 173
+          "hits": 175
         },
         {
           "path": "skills/trading-and-investing/references/jupiter-jlp-pool.md",
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 610,
+      "matchingFiles": 609,
       "shown": 30,
       "files": [
         {
