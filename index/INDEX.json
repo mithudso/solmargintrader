@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-28T12:42:28+00:00",
+  "generatedAt": "2026-11-28T12:55:16+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "658ebe7",
+  "commit": "18914fc",
   "counts": {
     "files": 8124,
-    "bytes": 296544621,
+    "bytes": 296549772,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1458,
@@ -65647,7 +65647,7 @@
       "summarySource": "derived",
       "bytes": 81349,
       "lines": 2550,
-      "sha1": "c873f7e67d7233b6d967e4c6fdd782249bb91e6b",
+      "sha1": "d7dded027ef8c1cc34414c55960518a6ae9ea11e",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -75965,9 +75965,9 @@
       "title": "market-recorder-fill.test",
       "summary": "",
       "summarySource": "none",
-      "bytes": 46708,
-      "lines": 620,
-      "sha1": "24bdbecd5f30795803f2ba2f7efbc28d91d330f4",
+      "bytes": 48283,
+      "lines": 634,
+      "sha1": "401d2a3235c5256a3e8dc39a7ff104db2776dc17",
       "symbols": [
         "HOUR",
         "LATER",
@@ -76988,9 +76988,9 @@
       "title": "market-recorder-fill",
       "summary": "Fills gaps in a recorded archive from a second, short-lived recording of the same markets, and compares the two where both recorded. The archive is the recorder's output folder (the NAS). The second recording is a copy of another machine's recorder folder, one that was started with --keep-hours and so holds only the last few hours. Rows flow one way: from that copy into the archive, never back.",
       "summarySource": "docstring",
-      "bytes": 29188,
-      "lines": 506,
-      "sha1": "3228ad21916be4a3052aff978d3826f5ff9cba82",
+      "bytes": 30004,
+      "lines": 515,
+      "sha1": "4a174dc0ed386aa22b3ce2d8701ace41b4684552",
       "symbols": [
         "COPY_SENTINEL",
         "EDGE_MS",
@@ -77266,9 +77266,9 @@
       "title": "market-recorder-fill",
       "summary": "Fills gaps in the recorder's archive from a second machine's short-lived recording, and writes down how the two compared. Reads and writes files only: it opens no connection to a venue. With --pull it first runs rsync to bring the local copy of the second recording up to date.",
       "summarySource": "docstring",
-      "bytes": 5649,
-      "lines": 92,
-      "sha1": "9d4f8fa1ce3fe9a9ea7bc32b493a3376759db193",
+      "bytes": 6333,
+      "lines": 100,
+      "sha1": "310f3de9ee9575259409daf5a499f6b5980fe21c",
       "symbols": [
         "REFUSED",
         "copy"
@@ -80983,11 +80983,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 742 Delta: v741 to v742. Record the market recorder to the NAS, the short-lived second copy on the 5080 and the fill job that takes rows from it, and what is not yet verified.",
+      "summary": "Version: 743 Delta: v742 to v743. Record the third review of the fill job, its two fixes, and that the recorder and its second copy now run as services. Earlier: A third independent pass on `extension/tools/market-recorder-fill.mjs` found every earlier fix in place and two Medium items, fixed here:",
       "summarySource": "opening-prose",
-      "bytes": 998456,
-      "lines": 5631,
-      "sha1": "92155ffbb6f19f7a8974c5ace0666aa4946a9534",
+      "bytes": 1000532,
+      "lines": 5651,
+      "sha1": "f970158ff33c6c3b7af03a38b3faa6a020cf439b",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -250315,5 +250315,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "d3b37aa65bcdaabbfd477483c6eed38767c9b9ec07cd785a8f87ba57e75d5f70"
+  "textSha256": "d949596bfeb1abd5a3b8ae92c4dfeeac019635411c81baedca69a9a5594e8366"
 }
