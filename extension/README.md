@@ -127,7 +127,7 @@ See [design, formulas and verification](../docs/JUPITER-1000X-OVERLAY.md),
 [optimized execution prompt](../docs/JUPITER-1000X-OVERLAY-PROMPT.md), and
 [SDK create/close capabilities and remaining gates](../docs/JUPITER-1000X-SDK.md).
 
-## Jupiter 1000x 1s scalp window, entries and exit guard (0.24.0)
+## Jupiter 1000x 1s scalp window, entries, exit guard and Auto (0.25.0)
 
 The Indicators overlay on `https://jup.ag/1000x` has a **1s scalp** button. It
 opens a separate window for that market: read-outs on the left, the order form
@@ -177,6 +177,8 @@ of the available funds press the page's own 25%, Half and Max buttons; three
 quarters is typed from the page's Max. The window then presses the page's own
 Long or Short button once, at the leverage the page shows or at its 500× or
 1,000× preset if you choose one.
+
+**Auto** (0.25.0) waits for the next strong call and opens the trade itself, in paper (pretend, nothing pressed) or live (the same press as Long or Short). It can close at the first reversal against the trade, or at the next strong opposite call. It is off in every new window, needs a real click, a stop loss or a closing rule, one trade at a time, and a trade cap, and it stops at the first thing it cannot explain. A **big-move timer** under the call counts down 30 seconds after a move of four times the usual noise and shows a 30 second window; it says when to look, not which way. See [the scalp guide](../docs/JUPITER-1000X-SCALP.md).
 
 It adds a take profit and a stop loss, as basis points from entry or as prices,
 with **No TP**, **No SL** and **No TP/SL**. A position opened from the window has

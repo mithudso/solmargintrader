@@ -949,7 +949,7 @@
       "component": "extension",
       "kind": "markdown",
       "summary": "Includes the Verification status section; read it before extending",
-      "lines": 932
+      "lines": 934
     },
     {
       "path": "extension/src/1000x/feed.js",
@@ -1068,7 +1068,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Pure take-profit / stop-loss state machine: fresh-quote trigger, one close request, bounded lock wait, no retry of an unconfirmed press",
-      "lines": 308
+      "lines": 323
     },
     {
       "path": "extension/src/1000x/page-bridge.js",
@@ -1089,7 +1089,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "The 1s scalp window: feed to bars to read-outs, chart with cone, weighted grid, slope ladder, the Experiments tab and the guard panel",
-      "lines": 1268
+      "lines": 1462
     },
     {
       "path": "extension/src/bg/jupiter-scalp-window.js",
@@ -1145,7 +1145,7 @@
       "component": "extension",
       "kind": "other",
       "summary": "Chrome for Testing gate: trusted-click arming, alert mode presses nothing, close mode presses the row's Close once",
-      "lines": 697
+      "lines": 760
     },
     {
       "path": "extension/tools/market-recorder.mjs",
@@ -1306,7 +1306,7 @@
       "component": "repo",
       "kind": "markdown",
       "summary": "The 1s scalp window: readings, slope ladder, exit guard rails, limits and verification",
-      "lines": 577
+      "lines": 627
     },
     {
       "path": "extension/src/core/commands.js",

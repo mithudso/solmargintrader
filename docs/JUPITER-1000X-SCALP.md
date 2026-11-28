@@ -1,6 +1,6 @@
 # Jupiter 1000x: 1s scalp window and exit guard
 
-Version: 2.7.0. Delta: Long and Short are pressed once, with no Unlock and no confirming second press, and are never greyed out: the owner asked for the stages to be removed after they kept the buttons unusable. One of the things that disabled them was a mistake: the window waited for the Jupiter page to enable its own Long and Short, which the page does only once an amount is in its field, and the window sets the amount as part of the press; extension 0.24.0, 2026-11-28. Earlier: on the Perps page the window now opens positions and runs a take profit and stop loss for HYPE and ZEC, where Jupiter offers none; a mute button; extension 0.22.0, 2026-11-28.
+Version: 2.8.0. Delta: an **Auto** section that waits for the next strong call and opens the trade itself (paper or live), with two optional closing rules (the first sign of a reversal against you, or the next strong opposite call), and a **big-move timer** that counts down 30 seconds after a big move and shows a 30 second window; extension 0.25.0, 2026-11-28. Earlier: Long and Short are pressed once, with no Unlock and no confirming second press, and are never greyed out: the owner asked for the stages to be removed after they kept the buttons unusable. One of the things that disabled them was a mistake: the window waited for the Jupiter page to enable its own Long and Short, which the page does only once an amount is in its field, and the window sets the amount as part of the press; extension 0.24.0, 2026-11-28. Earlier: on the Perps page the window now opens positions and runs a take profit and stop loss for HYPE and ZEC, where Jupiter offers none; a mute button; extension 0.22.0, 2026-11-28.
 
 ## What it is
 
@@ -418,6 +418,56 @@ more than six seconds to settle, as it can in a hidden tab. Entries are refused
 while a guard is live on another position, and while the positions list cannot
 be read in full: the new position is found by comparing the list before and
 after. Chrome asks before closing the window while an entry is out.
+
+## Auto trading and the big-move timer
+
+Both are off or idle when a window opens, and nothing about them is remembered between windows.
+
+### Auto
+
+The **Auto** group under Long and Short has three modes.
+
+| Mode | What it does |
+| --- | --- |
+| Off | Nothing. |
+| Paper | On each next strong call a pretend trade opens at the oracle price and is scored when a closing rule fires. Nothing is pressed on the Jupiter page. No fees are counted. |
+| Live | On each next strong call the window opens the trade itself, exactly as if you pressed Long (strong UP) or Short (strong DOWN): the size, leverage and take profit and stop loss in the order panel are used, through the same checks. It then closes the trade by the rules below. |
+
+What counts as a signal. A **strong** call is a weighted score of 75% or more one way. Auto acts on the **next** one: a strong call already showing when you switch on is ignored until it clears or turns the other way. A strong call that arrives while an entry cannot be pressed (the Jupiter tab is on another market, a position is already listed, no fresh price) is dropped, not saved for later. Lean and mixed calls never open a trade.
+
+Two closing rules, each its own tick box, both off by default:
+
+- **Close at the first reversal against me.** The first second the call is a lean or a strong the other way. A mixed call is not a reversal.
+- **Close at the next strong opposite call.** A lean the other way does not close it; a strong one does.
+
+With both ticked, the strong opposite call is the reason given. A close is the page's own **Close** button, pressed once through the same path as a take profit or stop loss, including the wait while the page still shows its minimum-hold countdown. Both rules apply only to a trade Auto opened.
+
+Rails, all in code (`scalp-auto.js`, `exit-guard.js`):
+
+- **Real click to switch on.** A scripted change does nothing. Every window starts with Auto off.
+- **A way out is required.** Live needs a stop loss (in basis points from entry) or a closing rule ticked. Paper needs a closing rule, because a paper trade has no stop. While running, the last way out cannot be unticked.
+- **One trade at a time**, and none while any position in this market is listed or a take profit or stop loss is live. A minute passes between a close and the next entry.
+- **A trade cap.** *Max trades* (default 3, up to 20). Auto switches itself off when it is reached.
+- **It stops at the first thing it cannot explain.** An entry that is refused, not seen in the position list, or has an unknown outcome; a trade it cannot watch; a close that could not be pressed or was not confirmed. It never retries an entry. A notification says why.
+- **A trade with no levels is still watched** (the guard arms without levels) so that a closing signal can press its Close. If Auto is stopped while such a trade is open, the notification says it has no exit left.
+- Closing the window while Live is on asks for confirmation.
+- **Live is for 1000x only.** On the Perps page's HYPE and ZEC markets Live is refused and Paper works, because neither an open nor a close from this window has been exercised on that page, even by hand.
+
+What the numbers say about it, read before switching Live on. A strong call was right 54% to 55% of the time over 30 seconds on the recording, and [the study](../research/papers/SCALP-1S-STUDY.md) found the 1000x payout needs far more. Whether closing at the first reversal beats holding to a stop has not been tested: [the lag study](../research/papers/LAG-STUDY.md) did not look at the window's own calls. Use Paper first and read its result line and its log. Live auto trades are real orders in a product with 1000x leverage; the stand-in page in the browser test is not the real page, and a live open and close from this window on the real Jupiter page have not been exercised by Auto.
+
+A paper result is price move from the oracle price at the signal to the oracle price at the close, in basis points, with no fee. A live result is estimated from the last price seen when the position left the list, not from the fill; check History for the real one.
+
+### Big-move timer
+
+Under the call. A **big move** is a 30 second move of at least *k* times the usual 30 second noise (default 4, set in the box), where the usual noise is the spread of one-second moves over the ten minutes before it. It needs about five and a half minutes of bars to have that noise, so it starts silent.
+
+When one hits:
+
+1. The line shows the move (direction, basis points, how many times usual) and counts down 30 seconds.
+2. At zero a short tone sounds (not if muted) and the line reads **MOVE WINDOW NOW** for 30 seconds.
+3. When the window closes, the timer checks whether price moved more than a typical 30 seconds (the median) and keeps the count: "More than typical in 7 of 11".
+
+It says **when** to look and not **which way**. On 27 days of Binance 1 second candles ([the lag study](../research/papers/LAG-STUDY.md)), after a move of four times the usual noise the next minute moved 1.3 to 2.0 times as far as usual in both directions, and the next 30 seconds went back against the move 49% to 59% of the time, so no direction can be read from the move. The 30 second delay is the owner's model: trades opened in reaction to a move close about 30 seconds later. On the recorded Jupiter 1000x volume counter, volume followed price moves by 45 to 75 seconds; the counter books the notional of positions when they are opened and when they are closed (Jupiter's definition of leaderboard volume), so the timer's own count is the live test of whether a window 30 seconds after a big move is busier than usual. It does not feed Auto.
 
 ## The exit guard
 

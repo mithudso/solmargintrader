@@ -12,6 +12,7 @@ export const OWNER_SOURCE_FILES = [
   "src/1000x/indicators.js",
   "src/1000x/panel-model.js",
   "src/1000x/reversal.js",
+  "src/1000x/scalp-auto.js",
   "src/1000x/scalp-indicators.js",
   "src/1000x/scalp-experiments-data.js",
   "src/1000x/scalp-experiments.js",

@@ -150,3 +150,20 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #guard[data-venue=perps]>:not(h2,#guard-page,#perps-note,.actions){display:none}
 #guard[data-venue=perps] #guard-arm,#guard[data-venue=perps] #guard-disarm,#guard[data-venue=perps] #guard-badge{display:none}
 #perps-note{padding:6px 8px;border-left:3px solid #e5c575;background:#1b2434}
+
+#move{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:4px 0 8px;padding:4px 8px;border-left:3px solid var(--line);background:#1b2434}
+#move p{margin:0}
+#move input{width:56px;min-height:22px;font-size:11px}
+#move-text{font-variant-numeric:tabular-nums}
+#move[data-phase=counting]{border-color:#e5c575;background:#2b2412}
+#move[data-phase=counting] #move-text{color:#ffe9b8;font-weight:650}
+#move[data-phase=open]{border-color:#79ddf1;background:#12303a}
+#move[data-phase=open] #move-text{color:#d6f6ff;font-weight:800;font-size:14px}
+#auto input[type=number]{width:56px;min-height:22px}
+#auto[data-state=paper]{border-color:#79ddf1}
+#auto[data-state=live]{border-color:var(--down);background:#2b1a1f}
+#auto-status{font-weight:650;padding:4px 8px;border-left:3px solid var(--flat);background:#1b2434}
+#auto-status[data-state=live]{border-color:var(--down)}
+#auto-status[data-state=paper]{border-color:#79ddf1}
+#auto-log ol{margin:4px 0;padding-left:18px;font-size:11px;color:var(--muted);max-height:140px;overflow:auto}
+#guard[data-venue=perps] #auto,#guard[data-venue=perps] #auto-status,#guard[data-venue=perps] #auto-log{display:none}
