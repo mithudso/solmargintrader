@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T22:19:14+00:00",
+  "generatedAt": "2026-11-28T22:41:39+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -51,7 +51,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 176
+          "hits": 177
         },
         {
           "path": "llms-filemap.txt",
@@ -63,7 +63,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 151
+          "hits": 153
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
@@ -1011,7 +1011,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 652
+          "hits": 654
         },
         {
           "path": "research/json/strategy_experiment/results/results.json",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 292
+          "hits": 294
         },
         {
           "path": "FILES.md",
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 614,
+      "matchingFiles": 615,
       "shown": 30,
       "files": [
         {
