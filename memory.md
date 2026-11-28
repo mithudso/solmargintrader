@@ -17,7 +17,7 @@ Services, started 2026-11-28 about 12:50Z:
 - 5080: systemd user unit `market-recorder-standby.service` runs `~/market-recorder/tools/market-recorder.mjs --out ~/CoinTradingStandby --keep-hours 3`. Its three files are copies of this repository's; copy them again after the recorder changes (`docs/MARKET-RECORDER.md` has the command).
 - The fill job's agent `com.solmargintrader.market-recorder-fill` is installed after this change merges; see `docs/MARKET-RECORDER.md` for its command.
 
-The owner asked for the recorders to be kept running until he stops them.
+The owner asked for the recorders to be kept running until the owner stops them.
 
 Verification: 939 extension tests (the count is unchanged; existing tests were extended); the recorder's and the fill job's files 16 of 16 runs under parallel load.
 

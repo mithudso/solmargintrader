@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-28T12:55:16+00:00",
+  "generatedAt": "2026-11-28T12:56:04+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "18914fc",
+  "commit": "ae97c27",
   "counts": {
     "files": 8124,
-    "bytes": 296549772,
+    "bytes": 296549779,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1458,
@@ -80985,9 +80985,9 @@
       "title": "Work continuation",
       "summary": "Version: 743 Delta: v742 to v743. Record the third review of the fill job, its two fixes, and that the recorder and its second copy now run as services. Earlier: A third independent pass on `extension/tools/market-recorder-fill.mjs` found every earlier fix in place and two Medium items, fixed here:",
       "summarySource": "opening-prose",
-      "bytes": 1000532,
+      "bytes": 1000539,
       "lines": 5651,
-      "sha1": "f970158ff33c6c3b7af03a38b3faa6a020cf439b",
+      "sha1": "7d18fecf7824c763ad3a02e9909f9fca2e4c9e0d",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -250315,5 +250315,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "d949596bfeb1abd5a3b8ae92c4dfeeac019635411c81baedca69a9a5594e8366"
+  "textSha256": "0d77896ecb9e2d2226d49562e3309e30b5790e7ad01eb8dc052c14b76d3fb898"
 }
