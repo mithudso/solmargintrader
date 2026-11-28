@@ -13,6 +13,7 @@ export const ENDPOINTS = Object.freeze({
   oracleStream: 'wss://perps-api.jup.ag/v1/pyth/stream',
   gumMarkets: 'https://api.gum.ag/app/perps/markets',
   gumFunding: 'https://api.gum.ag/app/perps/fundingRate/',
+  gumStream: 'wss://api.gum.ag/app/perps-ws',
   poolInfo: 'https://perps-api.jup.ag/v1/pool-info?mint=',
   coinbaseProducts: 'https://api.exchange.coinbase.com/products',
   coinbaseStream: 'wss://ws-feed.exchange.coinbase.com',
@@ -25,7 +26,7 @@ export const JLP_MARKETS = Object.freeze({
   BTC: { feedId: 1, mint: '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh' },
 });
 
-export const STREAMS = Object.freeze(['oracle', 'perps-book', 'perps-funding', '1000x-market', 'perps-pool', 'coinbase-book', 'coinbase-trades', 'coinbase-depth']);
+export const STREAMS = Object.freeze(['oracle', 'perps-book', 'perps-funding', '1000x-market', 'perps-pool', 'coinbase-book', 'coinbase-trades', 'coinbase-depth', 'gum-book', 'gum-trades']);
 
 const COIN = /^[A-Z0-9]{1,16}$/;
 const DIGITS = /^\d{1,24}$/;
@@ -291,6 +292,74 @@ export function coinbaseDepth(state, receivedMs) {
   return out;
 }
 
+/** How many levels of each side the Perps page asks for, and how often (ms) the venue may send a changed book. */
+export const GUM_DEPTH = 25;
+export const GUM_UPDATE_MS = 100;
+
+/**
+ * The messages that start the Perps order-book and trade streams for these coins: the same two the Jupiter Perps
+ * page sends. One message per coin and kind; the venue answers each with an acknowledgement, which is not a row.
+ */
+export function gumSubscription(coins) {
+  const out = [];
+  for (const symbol of [...coins].sort()) {
+    out.push({ method: 'subscribe', subscription: { type: 'orderbook', symbol, depth: GUM_DEPTH, updateMs: GUM_UPDATE_MS } });
+    out.push({ method: 'subscribe', subscription: { type: 'trades', symbol } });
+  }
+  return out;
+}
+
+/** One side of a book as [[price, size], ...], or null when any level is not a positive price with a positive size. */
+function gumSide(levels) {
+  if (!Array.isArray(levels) || levels.length > 200) return null;
+  const out = [];
+  for (const level of levels) {
+    if (!Array.isArray(level)) return null;
+    const price = positive(level[0]), size = positive(level[1]);
+    if (price === null || size === null) return null;
+    out.push([price, size]);
+  }
+  return out;
+}
+
+const sameLevels = (a, b) => a.length === b.length && a.every((level, i) => level[0] === b[i][0] && level[1] === b[i][1]);
+
+/**
+ * The rows one Perps stream message gives, as [{ coin, stream, row }]. `state` is { books: Map(coin -> last book),
+ * trades: Map(coin -> Set of recent trade keys) } and is updated in place. `coins` is the set of coins asked for:
+ * a symbol that was not asked for, an acknowledgement or any other message gives no row. A book row is given only
+ * when a side differs from the last one written; a trade only once. `t` is the venue's own time in milliseconds
+ * and `time` a trade's own time in seconds, as the venue gives them; `r` is the receive time. A level that is
+ * malformed makes the whole message give no row, never a partly true book.
+ */
+export function gumRows(message, coins, state, receivedMs) {
+  const type = message?.type, data = message?.data;
+  if ((type !== 'orderbook' && type !== 'trades') || !data) return [];
+  const coin = safeCoin(data.symbol);
+  if (!coin || !coins.has(coin)) return [];
+  const t = Number.isSafeInteger(message.ts) && message.ts > 0 ? message.ts : null;
+  if (type === 'orderbook') {
+    const bids = gumSide(data.bids), asks = gumSide(data.asks);
+    if (!bids || !asks) return [];
+    const last = state.books.get(coin);
+    if (last && sameLevels(last.bids, bids) && sameLevels(last.asks, asks)) return [];
+    state.books.set(coin, { bids, asks });
+    return [{ coin, stream: 'gum-book', row: { r: receivedMs, t, bids, asks } }];
+  }
+  const price = positive(data.price), size = positive(data.size);
+  const side = data.side === 'Bid' || data.side === 'Ask' ? data.side : null;
+  if (price === null || size === null || typeof data.txid !== 'string' || !data.txid || data.txid.length > 120) return [];
+  // The same fill may be sent again after the stream is opened anew: it is written once. The window is bounded.
+  const key = `${data.txid}|${price}|${size}|${side}`;
+  const seen = state.trades.get(coin) ?? new Set();
+  state.trades.set(coin, seen);
+  if (seen.has(key)) return [];
+  seen.add(key);
+  if (seen.size > 2000) seen.delete(seen.values().next().value);
+  const accounts = Array.isArray(data.tradingAccounts) ? data.tradingAccounts.filter(a => typeof a === 'string' && a.length <= 64).slice(0, 4) : [];
+  return [{ coin, stream: 'gum-trades', row: { r: receivedMs, t, time: Number.isSafeInteger(data.time) ? data.time : null, price, size, side, txid: data.txid, accounts } }];
+}
+
 // Clock fields move on every read whether or not the market did. They are recorded, but they do not make a row new.
 const CLOCK_FIELDS = new Set(['r', 'venueTime', 'updatedMs']);
 /** Whether a polled snapshot differs from the last one written, in anything but its clock fields. */
@@ -384,6 +453,8 @@ recorder stops with an error instead of writing somewhere else; start it again w
   <COIN>/coinbase-book/  Coinbase best bid and ask with their sizes, a row each time one changes (coins Coinbase lists in USD)
   <COIN>/coinbase-trades/ every Coinbase trade: price, size, side
   <COIN>/coinbase-depth/ Coinbase size resting within 5 and 25 basis points of the middle, once a second
+  <COIN>/gum-book/       Perps order book, 25 levels each side, as the Jupiter Perps page streams it (about 100 ms), a row each time it changes
+  <COIN>/gum-trades/     every Perps trade: price, size, side, transaction id
   _recorder/             status.json, rewritten every ten seconds; events.jsonl; and lock, which names the
                          one recorder writing here (a second one is refused)
 

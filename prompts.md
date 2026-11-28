@@ -1,7 +1,23 @@
 # Prompt history
 
-Version: 348
-Delta: v347 to v348. Record the owner's request for a continuous market recorder to the NAS, the database question, and the follow-ups about gaps and a second listener.
+Version: 349
+Delta: v348 to v349. Record the owner's follow-ups on the market recorder: the Coinbase volume stand-in, recording the 1000x and Perps order streams tick by tick, and running the recording on the 5080 so the laptop can leave.
+
+## Market recorder: volume stand-in, the order stream, the 5080 · 2026-11-28
+
+> I was trying to see if we could use Coinbase's volume a standin for Jupiter's.
+
+> Yes, I told you to record everything for the coins on Jupiter for COinbase and Jupiter. SO do that. Is it running now?
+
+> I thought you were recording every trade in order to simulate an actual order stream like on the 1000x page. If you're just doing 1 min polling that data is downloadable anywhere.
+
+> Why don't you just record the output stream that exists when at the 1000x site?
+
+> Yes.
+
+Context: reply to the offer to check whether the Jupiter Perps page streams the seven Perps-only coins at tick level.
+
+> Yes. But make the 5080 do the streaming I want to take this laptop somewhere.
 
 ## Market recorder to the NAS, and which store suits it · 2026-11-28
 

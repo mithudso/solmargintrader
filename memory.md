@@ -1,7 +1,32 @@
 # Work continuation
 
-Version: 743
-Delta: v742 to v743. Record the third review of the fill job, its two fixes, and that the recorder and its second copy now run as services. Earlier:
+Version: 744
+Delta: v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+
+Earlier delta, v742 to v743. Record the third review of the fill job, its two fixes, and that the recorder and its second copy now run as services. Earlier:
+
+## Recorder: the Perps order stream, and the main recording on the 5080 · 2026-11-28
+
+Request (`prompts.md` v349): see whether Coinbase volume can stand in for Jupiter's; record the order streams tick by tick, not by polling; check whether the Perps page streams the seven Perps-only coins; and make the 5080 do the streaming so the laptop can leave.
+
+What was found:
+- The 1000x page streams prices only: one `wss://yolo-api.jup.ag/pyth/stream` socket per coin, `fixed_rate@200ms`, about two ticks a second. The recorder already took the same feed (SOL, 15:00 UTC hour: 7,195 rows in 3,599 s, longest gap 0.6 s). The catalog lists seven markets, all subscribed; XAU and WTI were closed and repeating Friday's last tick.
+- The Perps page streams `wss://api.gum.ag/app/perps-ws` with no key: `orderbook` (25 levels, 100 ms) and `candle`. The socket also accepts `trades` and `marketStats`. The recorder only polled the top of the book every 2 s.
+- `/Volumes/dasdata` is a USB disk on this Mac (`diskutil`: Protocol USB), not a network share, so the 5080 cannot write to it.
+- Volume stand-in, not settled: against hourly volume of the top SOL/USDC pools on Solana (a proxy that holds about 5 to 9% of Jupiter's own SOL volume), Coinbase's hourly log-volume correlation was 0.68 over 41.7 days, and the dex-to-Coinbase ratio varied from 1.2 to 5.1 (10th to 90th percentile). Jupiter's own SOL volume has no history and is on neither page.
+
+Done:
+- `extension/tools/lib/market-recorder.mjs`, `market-recorder-run.mjs`: two streams per Perps coin, `gum-book` and `gum-trades`, from that socket (`gumSubscription`, `gumRows`). A link may now send several subscribe messages. A repeated book and a repeated trade are written once; a malformed level refuses the whole book; the book is written again after a new connection.
+- `extension/tools/lib/market-recorder-fill.mjs`: the new streams are a fourth venue, judged alone, with a trade identity of transaction id, price, size and side.
+- Tests: three added, extension 942 (was 939). Two mutation checks (no trade de-duplication; book not cleared on a new connection) each made the new tests fail.
+- `docs/MARKET-RECORDER.md`: the streams, their fields, the 5080 main recording, size.
+- 5080: new systemd user unit `market-recorder.service` writes to `/home/mitch/CoinTradingData` (unmarked, deletes nothing); the standby unit was restarted on the same code. Both are enabled, and the 5080 has linger on.
+
+Verified: a 72-second live run of the branch wrote 3,222 book rows (764 bytes each, 25 levels a side) and 46 trades for 12 coins; gzipped that is about 134 MB a day. On the 5080, 30 seconds after the restart the primary showed 935 book rows, 17 trades, no failures, and its clock was within 0.4 s of this Mac's with NTP on.
+
+Not verified: a long run on the 5080; the doc-count gate here (four soltui modules do not import in the local environment, so CI decides); the meaning of a trade's `Bid` or `Ask` side.
+
+Remaining: after the merge, update this Mac's checkout and restart its recorder agent so it takes the new streams. The 5080's archive is not merged into `/Volumes/dasdata` and nothing does that yet. Decide how to settle the volume question, since the direct test needs Jupiter's own SOL volume over time, which neither page gives.
 
 ## Fill job: third review, and the services · 2026-11-28
 

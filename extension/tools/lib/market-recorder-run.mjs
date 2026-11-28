@@ -17,7 +17,7 @@ import { dirname, join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
-import { ENDPOINTS, JLP_MARKETS, STREAMS, backoffMs, changed, coinbaseDepth, coinbaseRows, coinbaseSubscription, feedMap, hourOf, hourStart, oracleSubscription,
+import { ENDPOINTS, JLP_MARKETS, STREAMS, backoffMs, changed, coinbaseDepth, coinbaseRows, coinbaseSubscription, feedMap, gumRows, gumSubscription, hourOf, hourStart, oracleSubscription,
   oracleTicks, parseCoinbaseProducts, parseFunding, parseGumMarkets, parsePool, parseYoloMarkets, relativePath, safeCoin } from './market-recorder.mjs';
 
 export const STREAM_SILENCE_MS = 20_000;
@@ -110,7 +110,8 @@ export class Recorder {
   #lastRow = Object.fromEntries(STREAMS.map(stream => [stream, null]));
   #failures = {}; #lastOk = {}; #coins = new Set();
   #lastSnapshot = new Map(); #lastTick = new Map();
-  #feeds = new Map(); #lastTickMs = 0; #oracle; #coinbase;
+  #feeds = new Map(); #lastTickMs = 0; #oracle; #coinbase; #gum;
+  #gumState = { books: new Map(), trades: new Map() }; #gumCoins = new Set();
   #book = { products: new Map(), books: new Map(), tops: new Map(), trades: new Map() };
   #perpsCoins = [];
   #clockMs = 0; #timers = new Set(); #compressing = Promise.resolve(); #compressFailed = 0;
@@ -137,6 +138,11 @@ export class Recorder {
       (frame, now) => this.#coinbaseFrame(frame, now),
       // A new connection starts from a new snapshot: the old book may have missed changes.
       () => { this.#book.books.clear(); this.#book.tops.clear(); });
+    // The Perps order book and trades, from the stream the Jupiter Perps page itself reads. Its coins are the Perps catalog's.
+    this.#gum = this.#link('gum', ENDPOINTS.gumStream, () => this.#gumCoins.size ? gumSubscription(this.#gumCoins) : null,
+      (frame, now) => this.#gumFrame(frame, now),
+      // A new connection sends each book again: the last one written must not hide it.
+      () => this.#gumState.books.clear());
   }
 
   get stopping() { return this.#stopping; }
@@ -356,6 +362,7 @@ export class Recorder {
       oracle: { connected: this.#oracle.open, feeds: this.#feeds.size, lastFrameAt: iso(this.#oracle.lastFrameMs), lastNewTickAt: iso(this.#lastTickMs) },
       coinbase: { connected: this.#coinbase.open, products: [...this.#book.products.keys()].sort(), lastFrameAt: iso(this.#coinbase.lastFrameMs),
         booksInStep: this.#book.books.size },
+      gum: { connected: this.#gum.open, coins: [...this.#gumCoins].sort(), lastFrameAt: iso(this.#gum.lastFrameMs) },
       openFiles: this.#open.size,
       // Rows written to a file's buffer and not yet taken by the disk. A number that keeps growing is a disk that has stalled.
       bufferedBytes: this.#buffered(), compressFailed: this.#compressFailed,
@@ -426,7 +433,7 @@ export class Recorder {
   /**
    * One stream: a socket that is opened when there is something to subscribe to,
    * retried one attempt at a time with a growing wait, and replaced when it goes
-   * silent. `subscription()` gives the message to send on opening, or null when
+   * silent. `subscription()` gives the message (or messages) to send on opening, or null when
    * there is nothing to ask for yet.
    */
   #link(name, url, subscription, onFrame, onOpen = () => {}) {
@@ -442,7 +449,8 @@ export class Recorder {
         if (link.socket !== mine) return;
         link.open = true;
         const message = subscription();
-        if (message) mine.send(JSON.stringify(message));
+        // One message, or several (the Perps stream takes one per coin and kind).
+        for (const one of [].concat(message ?? [])) mine.send(JSON.stringify(one));
         this.#note('stream-open', { name });
       };
       mine.onmessage = event => {
@@ -497,6 +505,10 @@ export class Recorder {
     for (const { coin, stream, row } of coinbaseRows(frame, this.#book, now)) this.#write(coin, stream, row);
   }
 
+  #gumFrame(frame, now) {
+    for (const { coin, stream, row } of gumRows(frame, this.#gumCoins, this.#gumState, now)) this.#write(coin, stream, row);
+  }
+
   /** Once a second: how much size rests near the middle of each Coinbase book. Written when it changed. */
   #sampleDepth() {
     for (const { coin, row } of coinbaseDepth(this.#book, this.#now())) this.#snapshot(coin, 'coinbase-depth', row);
@@ -531,6 +543,11 @@ export class Recorder {
   async #readBook() {
     const markets = parseGumMarkets(await this.#fetchJson(ENDPOINTS.gumMarkets));
     this.#perpsCoins = markets.map(market => market.coin);
+    const next = new Set(this.#perpsCoins);
+    const same = next.size === this.#gumCoins.size && [...next].every(coin => this.#gumCoins.has(coin));
+    this.#gumCoins = next;
+    // A changed coin list starts the stream again with the new subscriptions; an unchanged one leaves a live socket alone.
+    if (!same && this.#gum.socket) this.#gum.restart('the Perps coin list changed', true); else this.#gum.connect();
     for (const { coin, ...fields } of markets) this.#snapshot(coin, 'perps-book', fields);
   }
 
@@ -559,7 +576,7 @@ export class Recorder {
     // A stream that went quiet is closed and compressed when its hour ends, not when its next row arrives.
     for (const [key, file] of [...this.#open]) if (file.hour !== hour) this.#close(key);
     // A stream that is open but sends nothing is replaced: the venue can stop sending without closing.
-    for (const link of [this.#oracle, this.#coinbase]) {
+    for (const link of [this.#oracle, this.#coinbase, this.#gum]) {
       if (link.socket && now - link.lastFrameMs > STREAM_SILENCE_MS) link.restart(`no frame for ${STREAM_SILENCE_MS / 1000} seconds`, true);
     }
     this.#writeStatus();
@@ -662,7 +679,7 @@ export class Recorder {
     grace.unref?.();
     for (const handle of this.#timers) this.#clearTimer(handle);
     this.#timers.clear();
-    this.#oracle.close(); this.#coinbase.close();
+    this.#oracle.close(); this.#coinbase.close(); this.#gum.close();
     this.#note('stopped', { reason, rows: this.#counts });
     const closing = [...this.#open.values()];
     this.#open.clear();
