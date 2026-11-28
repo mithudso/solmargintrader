@@ -10,9 +10,11 @@
  * alert mode, presses the row's own Close exactly once in close mode (after the
  * minimum-hold lock clears), never presses "Close all", and reports an armed
  * guard as unprotected when the price goes stale. For entries it proves that
- * Long and Short stay locked until unlocked, need a confirming second press,
- * press the page's own size and side buttons once, and arm the levels from the
- * new position's real entry.
+ * one trusted press of Long or Short is enough (no unlock, no second press),
+ * also while the page keeps its own side buttons disabled for want of an
+ * amount, that a scripted press does nothing, and that a press sets the page's
+ * own size, presses its side button once and arms the levels from the new
+ * position's real entry.
  *
  * It never visits the real site, connects no wallet and can place no order.
  * --full also waits out the 78 second warm-up and checks the call and the cone.
@@ -53,7 +55,7 @@ const portalHtml = `<!doctype html><html><head><meta charset="utf-8"><title>1000
   <button type="button" aria-label="Available balance: 15.80352 JupUSD" title="Available balance: 15.80352 JupUSD"><span>15.80352</span></button>
   <input id="degen-amount" name="amount" placeholder="0.00" aria-label="Collateral amount"><span id="degen-amount-hint"></span>
   <button type="button" class="lev" aria-pressed="false">500×</button><button type="button" class="lev" aria-pressed="true">1,000×</button>
-  <button type="button" data-side="long">Long</button><button type="button" data-side="short">Short</button>
+  <button type="button" data-side="long" disabled>Long</button><button type="button" data-side="short" disabled>Short</button>
 </form>
 <button id="close-all" type="button" onclick="window.__clicks.all++">Close all</button>
 <button id="positions-tab" type="button">Positions (1)</button>
@@ -78,9 +80,11 @@ window.__unlock = () => { const button = document.querySelector('#rows .row-clos
 // The order form: quick sizes fill the amount a moment later, and a side press lists the position after an "opening" row.
 const amount = document.getElementById('degen-amount'), hint = document.getElementById('degen-amount-hint');
 // The line under the amount is drawn from the page's own state, as on the real page.
-amount.addEventListener('input', () => { hint.textContent = amount.value ? '≈ $' + amount.value : ''; });
+// As on the real page, Long and Short are disabled until an amount is in the field.
+const sides = () => { for (const side of document.querySelectorAll('[data-side]')) side.disabled = !(Number(amount.value) > 0); };
+amount.addEventListener('input', () => { hint.textContent = amount.value ? '≈ $' + amount.value : ''; sides(); });
 for (const [id, value] of [['quick-25', '3.95088'], ['quick-half', '7.90176'], ['quick-max', '15.80352']]) {
-  document.getElementById(id).addEventListener('click', () => { window.__clicks.quick.push(id); setTimeout(() => { amount.value = value; hint.textContent = '≈ $' + value; }, 40); });
+  document.getElementById(id).addEventListener('click', () => { window.__clicks.quick.push(id); setTimeout(() => { amount.value = value; hint.textContent = '≈ $' + value; sides(); }, 40); });
 }
 for (const button of document.querySelectorAll('[data-side]')) button.addEventListener('click', () => {
   const side = button.dataset.side;
@@ -317,20 +321,22 @@ try {
     return { layout, labelled: help.labelled };
   });
 
-  await check('it reads the listed position and the order form, and installs disarmed, alert-only, with entries locked', async () => {
+  await check('it reads the listed position and the order form, installs disarmed and alert-only, and Long and Short are ready at once', async () => {
     try { await until(() => state(`document.getElementById('guard-position').options.length === 1`), 'position option'); }
     catch (error) { throw new Error(`${error.message}: ${await text(scalp, 'guard-page')}`); }
     const seen = await state(`({ option: document.getElementById('guard-position').selectedOptions[0].textContent, page: document.getElementById('guard-page').textContent, detail: document.getElementById('guard-position-detail').textContent,
       mode: document.querySelector('input[name="guard-mode"]:checked').value, guard: document.getElementById('guard').dataset.state, unit: document.getElementById('guard-unit').value,
-      unlocked: document.getElementById('entry-unlock').checked, confirm: document.getElementById('entry-confirm').checked, long: document.getElementById('entry-long').disabled, short: document.getElementById('entry-short').disabled,
+      stages: document.querySelectorAll('#entry-unlock, #entry-confirm').length, long: document.getElementById('entry-long').disabled, short: document.getElementById('entry-short').disabled,
       why: document.getElementById('entry-status').textContent, badge: document.getElementById('guard-badge').textContent, watch: document.getElementById('guard-status').textContent })`);
     assert(/SOL · 1,000× long · entry \$100\.0000/.test(seen.option), `position not read: ${seen.option}`);
     assert(/bust 99\.902/.test(seen.detail) && /Close button: locked \(Close in 3s\)/.test(seen.detail), `detail: ${seen.detail}`);
     assert(/Available 15\.80352 JupUSD · page leverage 1,000× · Classic/.test(seen.page), `order form not read: ${seen.page}`);
     assert(seen.mode === 'alert' && seen.guard === 'idle' && seen.unit === 'bp', 'the guard did not start disarmed, alert-only, in bp');
-    assert(!seen.unlocked && seen.confirm && seen.long && seen.short, 'entries did not start locked and confirmed');
-    // The reason the buttons are off is on screen, and the take profit and stop loss state does not read as a block on entries.
-    assert(/^Long and Short are off: Tick Unlock/.test(seen.why), `the window does not say how to enable entries: ${seen.why}`);
+    assert(seen.stages === 0, 'an unlock or confirm control is still in the window');
+    // The page's own Long and Short are disabled, because no amount is in its field yet. The window's are not: the amount is set by the press.
+    assert(await ev(portal, `[...document.querySelectorAll('[data-side]')].every(button => button.disabled)`), 'the stand-in page should start with its side buttons disabled');
+    assert(!seen.long && !seen.short, `Long or Short is disabled although nothing stands in the way: ${seen.why}`);
+    assert(/^Ready: one press of Long or Short opens/.test(seen.why), `the window does not say it is ready: ${seen.why}`);
     assert(seen.badge === 'TP/SL off' && /does not block Long or Short/.test(seen.watch), `guard wording: ${seen.badge} | ${seen.watch}`);
     return seen;
   });
@@ -435,38 +441,17 @@ try {
     return { clicks: await clicks() };
   });
 
-  await check('Long and Short stay locked until unlocked, and a first press only asks for confirmation', async () => {
+  await check('a scripted press does nothing; one real press of Long sets three quarters from the page’s Max, presses Long once, and arms the levels from the real entry', async () => {
     await ev(portal, `document.getElementById('rows').innerHTML = ''`);
     await until(() => state(`document.getElementById('guard-position').options.length === 0`), 'no position listed');
-    await ev(scalp, `document.getElementById('entry-long').click()`);
-    await sleep(300);
-    assert((await clicks()).long === 0, 'a locked, scripted press reached the page');
-    await trustedClick(scalp, `document.getElementById('entry-unlock')`);
-    await until(() => state(`!document.getElementById('entry-long').disabled && !document.getElementById('entry-short').disabled`), 'entries unlocked');
-    await ev(scalp, `document.getElementById('entry-long').click()`);
-    await sleep(300);
-    assert(await state(`document.getElementById('entry-status').dataset.state`) === 'idle', 'a scripted press started an entry');
     await trustedClick(scalp, `document.querySelector('input[name="entry-size"][value="0.75"]')`);
     await setInput(scalp, 'guard-tp', '5');
     await setInput(scalp, 'guard-sl', '5');
-    await trustedClick(scalp, `document.getElementById('entry-long')`);
-    await until(() => state(`document.getElementById('entry-long').textContent === 'Confirm long ¾'`), 'confirm prompt');
-    await sleep(600);
-    const counted = await clicks();
-    assert(counted.long === 0 && counted.quick.length === 0, `the first press reached the page: ${JSON.stringify(counted)}`);
-    await sleep(4200);
-    assert(await state(`document.getElementById('entry-long').textContent`) === 'long', 'an unconfirmed press did not lapse');
-    return counted;
-  });
-
-  await check('a confirmed Long sets three quarters from the page’s Max, presses Long once, and arms the levels from the real entry', async () => {
-    await trustedClick(scalp, `document.getElementById('entry-long')`);
-    await until(() => state(`document.getElementById('entry-long').hasAttribute('data-confirming')`), 'confirm prompt');
-    // A second press straight away is the same gesture, not a confirmation.
-    await trustedClick(scalp, `document.getElementById('entry-long')`);
+    await ev(scalp, `document.getElementById('entry-long').click()`);
     await sleep(400);
-    assert((await clicks()).long === 0 && (await clicks()).quick.length === 0, 'a double-click confirmed the entry');
-    await sleep(400);
+    const scripted = await clicks();
+    assert(scripted.long === 0 && scripted.quick.length === 0 && await state(`document.getElementById('entry-status').dataset.state`) === 'idle', `a scripted press started an entry: ${JSON.stringify(scripted)}`);
+    assert(await ev(portal, `document.querySelector('[data-side="long"]').disabled`), 'the page’s own Long should still be disabled: nothing has set an amount');
     await trustedClick(scalp, `document.getElementById('entry-long')`);
     await until(async () => (await clicks()).long === 1, 'one Long press on the page');
     await until(async () => await guardState(scalp) === 'armed', 'levels armed from the new position', 20_000);
@@ -476,7 +461,9 @@ try {
     const seen = await state(`({ status: document.getElementById('entry-status').textContent, guard: document.getElementById('guard-status').textContent, option: document.getElementById('guard-position').selectedOptions[0]?.textContent, badge: document.getElementById('guard-badge').textContent })`);
     assert(/entry \$100\.0100/.test(seen.option) && /TP 100\.06\d* · SL 99\.95\d*/.test(seen.guard), `levels not taken from the real entry: ${JSON.stringify(seen)}`);
     assert(/will press Close/.test(seen.badge) && /Opened long\. Levels armed/.test(seen.status), JSON.stringify(seen));
-    assert(await state(`document.getElementById('entry-long').disabled`), 'another entry is possible while a guard is live');
+    // A live take profit or stop loss does not lock the buttons; the window says the next position would open without levels.
+    assert(!(await state(`document.getElementById('entry-long').disabled || document.getElementById('entry-short').disabled`)), 'Long or Short is disabled while a guard is live');
+    assert(/opens without levels/.test(await text(scalp, 'entry-status')) || /Opened long/.test(seen.status), 'the window does not say what a live guard means for a new entry');
     fixture.state.price = 100.08;
     await until(async () => (await clicks()).close === 2, 'the take profit closed the new position', 20_000);
     await until(async () => await guardState(scalp) === 'closed', 'closed', 20_000);
@@ -484,14 +471,12 @@ try {
     return { counted, seen };
   });
 
-  await check('with Confirm off and “No TP/SL”, Short opens in one press with nothing armed; other modes are refused', async () => {
+  await check('with “No TP/SL”, Short opens in one press with nothing armed; other modes are refused', async () => {
     await until(() => state(`document.getElementById('guard-position').options.length === 0`), 'position gone', 10_000);
     await sleep(5200); // the bridge refuses a second entry within five seconds of the last
     await trustedClick(scalp, `document.querySelector('.chips [data-clear="both"]')`);
-    await trustedClick(scalp, `document.getElementById('entry-confirm')`);
     await trustedClick(scalp, `document.querySelector('input[name="entry-size"][value="0.5"]')`);
     await trustedClick(scalp, `document.querySelector('input[name="entry-leverage"][value="500"]')`);
-    await until(() => state(`!document.getElementById('entry-short').disabled`), 'short enabled');
     await trustedClick(scalp, `document.getElementById('entry-short')`);
     await until(async () => (await clicks()).short === 1, 'one Short press');
     await until(() => state(`/Opened short\. No take profit or stop loss is armed/.test(document.getElementById('entry-status').textContent)`), 'opened without levels', 20_000);
@@ -501,7 +486,14 @@ try {
     assert(/500× short/.test(await state(`document.getElementById('guard-position').selectedOptions[0]?.textContent ?? ''`)), 'the position opened at 500× was not adopted');
     assert(await guardState(scalp) === 'closed' || await guardState(scalp) === 'idle', 'a guard was armed with no levels');
     await ev(portal, `document.getElementById('mode').textContent = 'Blitz'`);
-    await until(() => state(`document.getElementById('entry-long').disabled && /^Switch the Jupiter page to Classic mode/.test(document.getElementById('entry-long').title)`), 'refused outside Classic');
+    // Outside Classic the buttons stay pressable; the button's hint says a press would not go through, and a press reaches nothing.
+    await until(() => state(`!document.getElementById('entry-long').disabled && /^Switch the Jupiter page to Classic mode/.test(document.getElementById('entry-long').title)`), 'refusal outside Classic shown on the button');
+    await sleep(5200); // clear of the bridge's own five seconds between entries, so only the mode stands in the way
+    await trustedClick(scalp, `document.getElementById('entry-long')`);
+    await sleep(600);
+    const after = await clicks();
+    assert(after.long === counted.long && after.short === counted.short && after.quick.length === counted.quick.length, `an entry reached the page outside Classic: ${JSON.stringify(after)}`);
+    assert(/Switch the Jupiter page to Classic mode/.test(await text(scalp, 'guard-errors')), 'the refusal outside Classic is not explained after the press');
     await ev(portal, `document.getElementById('mode').textContent = 'Classic'`);
     return counted;
   });
@@ -583,10 +575,14 @@ try {
     await ev(scalp, `(() => { const select = document.getElementById('coin'); select.value = 'BTC'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await until(() => state(`location.hash === '#market=BTC' && document.getElementById('coin')?.value === 'BTC' && document.getElementById('feed')?.dataset.state === 'live'`), 'window reloaded on BTC', 30_000);
     await until(() => state(`/The Jupiter tab is on SOL/.test(document.getElementById('guard-page').textContent)`), 'market mismatch shown');
-    await trustedClick(scalp, `document.getElementById('entry-unlock')`);
+    // The buttons are not greyed out. A press on the wrong market reaches nothing on the page and says why.
+    const pressedBefore = await clicks();
+    await trustedClick(scalp, `document.getElementById('entry-long')`);
     await sleep(600);
-    const seen = await state(`({ unlock: document.getElementById('entry-unlock').checked, long: document.getElementById('entry-long').disabled, why: document.getElementById('entry-long').title.slice(0, 60), positions: document.getElementById('guard-position').options.length })`);
-    assert(seen.unlock && seen.long && /The Jupiter tab is on SOL, not BTC/.test(seen.why), `entries were possible on the wrong market: ${JSON.stringify(seen)}`);
+    const pressedAfter = await clicks();
+    const seen = await state(`({ long: document.getElementById('entry-long').disabled, why: document.getElementById('entry-status').textContent, refused: document.getElementById('guard-errors').textContent, positions: document.getElementById('guard-position').options.length })`);
+    assert(!seen.long && /The Jupiter tab is on SOL, not BTC/.test(seen.why) && /The Jupiter tab is on SOL, not BTC/.test(seen.refused), `the wrong market is not explained: ${JSON.stringify(seen)}`);
+    assert(pressedAfter.long === pressedBefore.long && pressedAfter.quick.length === pressedBefore.quick.length, `an entry reached the page on the wrong market: ${JSON.stringify(pressedAfter)}`);
     assert(seen.positions === 0, 'a SOL position was offered in the BTC window');
     return { options, seen };
   });
@@ -603,11 +599,11 @@ try {
     await sleep(1500);
     const seen = await ev(view, `(() => { const shown = id => { const node = document.getElementById(id); return Boolean(node && node.offsetParent !== null); };
       return { market: document.getElementById('market').textContent, note: shown('perps-note'), noteText: document.getElementById('perps-note').textContent,
-        page: document.getElementById('guard-page').textContent, long: shown('entry-long'), short: shown('entry-short'), arm: shown('guard-arm'), unlock: shown('entry-unlock'),
+        page: document.getElementById('guard-page').textContent, long: shown('entry-long'), short: shown('entry-short'), arm: shown('guard-arm'),
         levels: shown('guard-tp'), size: shown('entry-size'), show: shown('guard-show'), tiles: document.querySelectorAll('.tile').length, tabs: shown('tab-experiments'),
         coin: document.getElementById('coin').value, title: document.getElementById('call').title }; })()`);
     assert(seen.market === '1s scalp · Perps view' && seen.note && /^Read-outs only/.test(seen.noteText) && /Opened from the Jupiter Perps page for BTC/.test(seen.page), JSON.stringify(seen));
-    assert(!seen.long && !seen.short && !seen.arm && !seen.unlock && !seen.levels && !seen.size, `an order control is visible on the Perps view: ${JSON.stringify(seen)}`);
+    assert(!seen.long && !seen.short && !seen.arm && !seen.levels && !seen.size, `an order control is visible on the Perps view: ${JSON.stringify(seen)}`);
     assert(seen.show && seen.tiles === 16 && seen.tabs && seen.coin === 'BTC', JSON.stringify(seen));
     // BTC is a JLP market: the note points at the page's own Add TP / SL, and makes no such claim for the beta markets.
     assert(/On BTC the page’s positions list has its own Add TP \/ SL/.test(seen.noteText) && !/NOT offered/.test(seen.noteText), `Perps note: ${seen.noteText}`);
@@ -637,18 +633,13 @@ try {
       why: document.getElementById('entry-status').textContent, chips: [...document.querySelectorAll('.chips button[data-sl]')].map(chip => chip.textContent) })`);
     assert(panel.market === '1s scalp · Perps' && /Market/.test(panel.page) && /runs them itself/.test(panel.note) && /only while this window/.test(panel.note), JSON.stringify(panel));
     assert(JSON.stringify(panel.sizes) === JSON.stringify([['0.25', true, false], ['0.5', false, true], ['0.75', true, false], ['1', false, false]]), `sizes: ${JSON.stringify(panel.sizes)}`);
-    assert(panel.leverage.join() === ',25,50' && panel.long && /Tick Unlock/.test(panel.why) && panel.chips.every(text => /liq\./.test(text)), JSON.stringify(panel));
+    assert(panel.leverage.join() === ',25,50' && !panel.long && /^Ready: one press/.test(panel.why) && panel.chips.every(text => /liq\./.test(text)), JSON.stringify(panel));
     await trustedClick(scalp, `document.querySelector('input[name="entry-leverage"][value="25"]')`);
     await trustedClick(scalp, `document.querySelector('.chips [data-tp="50"]')`);
     await trustedClick(scalp, `document.querySelector('.chips [data-sl="0.5"]')`);
     await trustedClick(scalp, `document.querySelector('input[name="guard-mode"][value="close"]')`);
     // Half of the estimated liquidation distance at 25x on ZEC: (10000 / 25 - 100) / 2 = 150 bp.
     assert(await state(`document.getElementById('guard-sl').value`) === '150.00', 'the stop chip did not use the Perps liquidation estimate');
-    await trustedClick(scalp, `document.getElementById('entry-unlock')`);
-    await until(() => state(`!document.getElementById('entry-long').disabled`), 'Long enabled');
-    await trustedClick(scalp, `document.getElementById('entry-long')`);
-    await sleep(900);
-    assert((await ev(portal, 'window.__perps.submit')) === 0, 'the first press already sent the order');
     await trustedClick(scalp, `document.getElementById('entry-long')`);
     try { await until(() => ev(portal, 'window.__perps.submit === 1'), 'one submit press', 15_000); }
     catch (error) { throw new Error(`${error.message}: ${await text(scalp, 'entry-status')} | ${await text(scalp, 'guard-errors')} | ${JSON.stringify(await ev(portal, 'window.__perps'))}`); }
@@ -658,8 +649,12 @@ try {
     const armed = await text(scalp, 'guard-status');
     // The page's mark sits 2 bp from the oracle here; the window shows that distance beside the mark.
     assert(/oracle [+−]?[0-9.]+ bp from it/.test(await text(scalp, 'guard-position-detail')), 'the distance between oracle and mark is not shown');
-    // With a position open, a second entry from the window is blocked: this venue keeps one net position per market.
-    assert(await state(`document.getElementById('entry-long').disabled && document.getElementById('entry-short').disabled`), 'a second entry was possible on an open position');
+    // With a position open, a second entry from the window is refused, with the reason on screen: this venue keeps one
+    // net position per market. The buttons themselves are not greyed out.
+    await trustedClick(scalp, `document.getElementById('entry-short')`);
+    await sleep(900);
+    assert((await ev(portal, 'window.__perps.submit')) === 1, 'a second entry reached the page on an open position');
+    assert(/already open on the Jupiter page/.test(await text(scalp, 'guard-errors')) && !(await state(`document.getElementById('entry-short').disabled`)), `the refusal is not explained: ${await text(scalp, 'guard-errors')}`);
     assert(/TP 100\.51/.test(armed) && /SL 98\.50/.test(armed) && /will press Close/.test(armed), `armed levels: ${armed}`);
     // Through the stop: one Quick close, one Confirm, and the row leaves.
     fixture.state.price = 98.3;
