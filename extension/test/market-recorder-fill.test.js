@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir, uptime } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { STREAMS } from '../tools/lib/market-recorder.mjs';
-import { EDGE_MS, FILL_USAGE, MAX_SKEW_MS, OUTAGE_MS, SETTLE_MS, VENUES, checkFolders, clockSkew, fill, hourStart, listHours, mergeLines, outages, parseFillArgs,
-  planHour, readHourFile, replaceHourFile } from '../tools/lib/market-recorder-fill.mjs';
+import { COPY_SENTINEL, EDGE_MS, FILL_USAGE, MAX_SKEW_MS, OUTAGE_MS, SETTLE_MS, VENUES, checkFolders, clockSkew, fill, hourStart, listHours, mergeLines, outages,
+  parseFillArgs, planHour, readHourFile, replaceHourFile, sameDisk } from '../tools/lib/market-recorder-fill.mjs';
 
 const TOOL = fileURLToPath(new URL('../tools/market-recorder-fill.mjs', import.meta.url));
 const LIB = fileURLToPath(new URL('../tools/lib/market-recorder-fill.mjs', import.meta.url));
@@ -121,6 +121,10 @@ test('nothing is taken from a machine whose clock is off, and rows filled in ear
   const late = MAX_SKEW_MS + 500;
   const skewed = planHour(HOUR, archive, new Map([['BTC/oracle', entries(ticks('BTC', 0, HOUR_MS, late))]]), 'b');
   assert.deepEqual([skewed.trusted, skewed.skewMs, skewed.additions.size], [false, late + 200, 0]);
+  // A clock that is behind is as wrong as one that is ahead.
+  const behind = planHour(HOUR, archive, new Map([['BTC/oracle', entries(ticks('BTC', 0, HOUR_MS, -late - 400))]]), 'b');
+  assert.deepEqual([behind.trusted, behind.skewMs, behind.additions.size], [false, -late - 200, 0]);
+  assert.ok(MAX_SKEW_MS <= EDGE_MS, 'a clock trusted further than the margin kept from the archive’s rows could double a row at a gap’s edge');
   assert.equal(clockSkew(new Map([['BTC/perps-book', entries(polls(0, 10_000))]])), null, 'no row with both times: nothing to judge by');
   assert.equal(clockSkew(new Map([['BTC/coinbase-book', entries(tops(0, 10_000, 30))]])), 80);
   // BTC was filled by an earlier run that stopped before ETH. The stretch is still one in which the archive recorded
@@ -137,6 +141,8 @@ test('nothing is taken from a machine whose clock is off, and rows filled in ear
   const once = planHour(HOUR, new Map(), new Map([['ZEC/perps-funding', entries(funding)]]), 'b');
   const filled = new Map([['ZEC/perps-funding', once.additions.get('ZEC/perps-funding').map(add => ({ line: add.line, r: add.r, row: JSON.parse(add.line) }))]]);
   assert.equal(planHour(HOUR, filled, new Map([['ZEC/perps-funding', entries(funding)]]), 'b').additions.size, 0);
+  // Nor when the second machine is given another name the next time.
+  assert.equal(planHour(HOUR, filled, new Map([['ZEC/perps-funding', entries(funding)]]), 'another-name').additions.size, 0);
 });
 
 test('a venue that kept recording gives nothing, whatever the other venue lost', () => {
@@ -317,6 +323,23 @@ test('rows go one way: from a short-lived copy into an archive, and never around
       assert.throws(() => checkFolders(overlap, f.into), error => error.code === 'EOVERLAP', overlap);
     }
     assert.throws(() => checkFolders(f.from, f.from), error => error.code === 'ENOTARCHIVE');
+    // A link to the archive, a folder not made yet under such a link, and the archive itself reached through a link.
+    symlinkSync(f.into, join(f.root, 'link-to-archive'));
+    symlinkSync(f.root, join(f.root, 'link-to-parent'));
+    for (const hidden of [join(f.root, 'link-to-archive'), join(f.root, 'link-to-archive', 'new', 'deeper'), join(f.root, 'link-to-parent', 'archive', 'standby')]) {
+      assert.throws(() => checkFolders(hidden, f.into), error => error.code === 'EOVERLAP', hidden);
+    }
+    assert.throws(() => checkFolders(join(f.into, 'new'), join(f.root, 'link-to-archive')), error => error.code === 'EOVERLAP');
+    // On a disk that ignores case, the same folder spelled otherwise is the same folder.
+    const shouted = join(dirname(f.into), 'ARCHIVE');
+    if (existsSync(shouted)) assert.throws(() => checkFolders(join(shouted, 'standby'), f.into), error => error.code === 'EOVERLAP');
+    // A folder this tool began to fill and could not finish is still its own.
+    mkdirSync(join(f.root, 'cut-off', 'SOL'), { recursive: true });
+    writeFileSync(join(f.root, 'cut-off', COPY_SENTINEL), '');
+    assert.deepEqual(checkFolders(join(f.root, 'cut-off'), f.into), { fresh: true });
+    assert.equal(sameDisk(f.into, statSync(f.into).dev), true);
+    assert.equal(sameDisk(f.into, statSync(f.into).dev + 1), false, 'a folder on another disk is not the archive');
+    assert.equal(sameDisk(join(f.root, 'absent'), statSync(f.into).dev), false);
   } finally { f.cleanup(); }
 });
 
@@ -360,7 +383,9 @@ test('a recorder folder is listed by hour, with files of other names ignored and
 
 test('the options are checked before anything runs, and --pull cannot be read as an rsync option', () => {
   assert.deepEqual(parseFillArgs(['--from', '/a/b/', '--pull', '5080:CoinTradingStandby', '--host', 'spare', '--dry-run']),
-    { into: '/Volumes/dasdata/CoinTradingData', from: '/a/b', pull: '5080:CoinTradingStandby/', host: 'spare', dryRun: true });
+    { into: '/Volumes/dasdata/CoinTradingData', from: '/a/b', pull: '5080:CoinTradingStandby/', host: 'spare', dryRun: true, pullTimeout: 300 });
+  assert.equal(parseFillArgs(['--from', '/a', '--pull-timeout', '45']).pullTimeout, 45);
+  for (const bad of ['0', 'soon', '3601', '']) assert.throws(() => parseFillArgs(['--from', '/a', '--pull-timeout', bad]), RangeError, bad);
   assert.equal(parseFillArgs(['--help']).help, true);
   for (const bad of [[], ['--from', 'relative'], ['--from', '/a', '--into', '/a'], ['--from', '/a', '--pull', '-e sh:x'], ['--from', '/a', '--pull', '--rsh=x:y'],
     ['--from', '/a', '--pull', 'host'], ['--from', '/a', '--pull', 'host:a b'], ['--from', '/a', '--host', 'a/b'], ['--from'], ['--from', '/a', '--nope', 'x']]) {
@@ -474,7 +499,7 @@ test('the copy step runs only into a folder this tool filled, never deletes on a
     // A stand-in for rsync: it writes down how it was called, and copies a prepared folder or fails.
     const bin = join(f.root, 'bin'), log = join(f.root, 'rsync.log'), source = join(f.root, 'source');
     mkdirSync(bin);
-    writeFileSync(join(bin, 'rsync'), '#!/bin/sh\nprintf \'%s\\n\' "$*" >> "$FAKE_LOG"\n[ -n "$FAKE_FAIL" ] && exit 23\nfor last; do :; done\n[ -n "$FAKE_SRC" ] && cp -R "$FAKE_SRC"/. "$last"\nexit 0\n', { mode: 0o755 });
+    writeFileSync(join(bin, 'rsync'), '#!/bin/sh\nprintf \'%s\\n\' "$*" >> "$FAKE_LOG"\n[ -n "$FAKE_SLEEP" ] && sleep "$FAKE_SLEEP"\n[ -n "$FAKE_FAIL" ] && exit 23\nfor last; do :; done\n[ -n "$FAKE_PART" ] && { cp -R "$FAKE_SRC"/SOL "$last"; exit 23; }\n[ -n "$FAKE_SRC" ] && cp -R "$FAKE_SRC"/. "$last"\nexit 0\n', { mode: 0o755 });
     const run = (args, env = {}) => spawnSync(process.execPath, [TOOL, ...args], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_LOG: log, ...env } });
     const calls = () => existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [];
     f.put(f.into, 'SOL', 'oracle', ticks('SOL', 0, 3000, 0, '20200101T01'), '20200101T01');
@@ -515,10 +540,11 @@ test('the copy step runs only into a folder this tool filled, never deletes on a
     assert.equal(first.status, 0, first.stderr);
     const report = JSON.parse(first.stdout);
     assert.deepEqual([report.pulled, report.host, report.hours.map(hour => [hour.hour, hour.added])], [true, 'spare', [['20200101T00', 6]]]);
-    assert.match(calls().at(-1), /^-a --timeout=60 -e ssh -o BatchMode=yes -o ConnectTimeout=15 -- spare:CoinTradingStandby\/ .*copy\/$/);
+    assert.match(calls().at(-1), /^-a --exclude=\/\.market-recorder-copy --timeout=60 -e ssh -o BatchMode=yes -o ConnectTimeout=15 -- spare:CoinTradingStandby\/ .*copy\/$/);
     const second = run(['--from', copy, '--into', f.into, '--pull', 'spare:CoinTradingStandby'], { FAKE_SRC: source });
     assert.equal(second.status, 0, second.stderr);
-    assert.match(calls().at(-1), /^-a --delete --timeout=60 /);
+    assert.match(calls().at(-1), /^-a --delete --exclude=\/\.market-recorder-copy --timeout=60 /);
+    assert.equal(existsSync(join(copy, COPY_SENTINEL)), true);
 
     // The other machine is away: the run says so, exits 3, and marks no hour as done.
     f.put(copy, 'SOL', 'oracle', ticks('SOL', 0, 3000, 0, '20200101T02'), '20200101T02');
@@ -529,6 +555,57 @@ test('the copy step runs only into a folder this tool filled, never deletes on a
     assert.deepEqual(JSON.parse(away.stdout).hours.map(hour => [hour.hour, hour.added]), [['20200101T00', 0], ['20200101T02', 6]]);
     assert.equal('20200101T02' in JSON.parse(readFileSync(join(f.into, '_recorder', 'fill-state.json'), 'utf8')).done, false);
     assert.equal(existsSync(join(f.into, '_recorder', 'fill.lock')), false);
+
+    // A first copy cut off before the other machine's marker arrived: the next run takes it up again, still without deletion.
+    const cut = join(f.root, 'cut');
+    const partial = run(['--from', cut, '--into', f.into, '--pull', 'spare:CoinTradingStandby'], { FAKE_SRC: source, FAKE_PART: '1' });
+    assert.equal(partial.status, 3, partial.stderr);
+    assert.deepEqual([existsSync(join(cut, 'SOL')), existsSync(join(cut, '_recorder', 'standby')), existsSync(join(cut, COPY_SENTINEL))], [true, false, true]);
+    const resumed = run(['--from', cut, '--into', f.into, '--pull', 'spare:CoinTradingStandby'], { FAKE_SRC: source });
+    assert.equal(resumed.status, 0, resumed.stderr);
+    assert.equal(calls().at(-1).includes('--delete'), false);
+    assert.equal(existsSync(join(cut, '_recorder', 'standby')), true);
+
+    // A copy that takes too long is given up, said so, and counted as failed. The tool itself keeps running meanwhile.
+    const started = Date.now();
+    const slow = run(['--from', copy, '--into', f.into, '--pull', 'spare:CoinTradingStandby', '--pull-timeout', '1'], { FAKE_SRC: source, FAKE_SLEEP: '6' });
+    assert.equal(slow.status, 3, slow.stderr);
+    assert.match(slow.stderr, /no result within 1 seconds/);
+    assert.ok(Date.now() - started < 5000, 'the run did not wait for the slow copy to finish');
+    const tool = readFileSync(TOOL, 'utf8');
+    // The copy must not block the process (its hang watchdog counts turns of the event loop), and the watchdog is running before any folder is touched.
+    assert.equal(/spawnSync/.test(tool), false);
+    assert.ok(tool.indexOf('await watchdog.ready') > 0 && tool.indexOf('await watchdog.ready') < tool.indexOf('checkFolders(options.from'));
+  } finally { f.cleanup(); }
+});
+
+test('a file that changes under the merge is left alone and tried again; a disk that goes away mid-run stops it', () => {
+  const f = folders();
+  try {
+    const target = f.put(f.into, 'BTC', 'oracle', holed(ticks('BTC', 0, HOUR_MS)));
+    f.put(f.from, 'BTC', 'oracle', ticks('BTC', 0, HOUR_MS, 30));
+    const statePath = join(f.into, '_recorder', 'fill-state.json');
+    // A state file somebody edited: a key that is not an hour is dropped, not tripped over.
+    writeFileSync(statePath, JSON.stringify({ done: { 'not-an-hour': 'x' } }));
+    // The recorder adds a late row to the hour after it was read and before it is written.
+    const late = { a: 'BTC', p: 1, e: START + 59 * MIN, r: START + 59 * MIN + 59_999 };
+    const first = fill({ from: f.from, into: f.into, now: LATER, afterRead: () => appendFileSync(target, gzipSync(`${JSON.stringify(late)}\n`)) });
+    assert.deepEqual(first.hours.map(hour => [hour.added, hour.files, hour.refused]), [[0, 0, 1]]);
+    assert.equal(f.rows(target).length, 7200 - 240 + 1, 'the file the recorder changed was not replaced');
+    assert.deepEqual(JSON.parse(readFileSync(statePath, 'utf8')).done, {}, 'and the hour is not marked as done');
+    // Another program's files named like this tool's temporary ones are no obstacle: each run names its own.
+    mkdirSync(`${target}.fill`);
+    mkdirSync(`${statePath}.tmp`);
+    // The disk goes away once the hour has been read: nothing is written, and the run stops with an error.
+    let there = true;
+    assert.throws(() => fill({ from: f.from, into: f.into, now: LATER, present: () => there, afterRead: () => { there = false; } }), error => error.code === 'ENODISK');
+    assert.equal(f.rows(target).length, 7200 - 240 + 1);
+    assert.equal(existsSync(join(f.into, '_recorder', 'fills.jsonl')), false);
+    // The next run sees the file as it now is and fills it, keeping the late row.
+    const second = fill({ from: f.from, into: f.into, now: LATER });
+    assert.deepEqual(second.hours.map(hour => [hour.added, hour.files, hour.refused]), [[237, 1, 0]]);
+    assert.equal(f.rows(target).filter(row => row.h === undefined).at(-1).r, late.r);
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(statePath, 'utf8')).done), [HOUR]);
   } finally { f.cleanup(); }
 });
 

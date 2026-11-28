@@ -1,7 +1,27 @@
 # Work continuation
 
-Version: 741
-Delta: v740 to v741. Record the five follow-up questions on the scalp recordings (combinations, agreement, large moves, the order book, coins) and what they measured (study 1.6.0). Earlier:
+Version: 742
+Delta: v741 to v742. Record the market recorder to the NAS, the short-lived second copy on the 5080 and the fill job that takes rows from it, and what is not yet verified. Earlier:
+
+## Market recorder to the NAS, with a second copy that fills gaps · 2026-11-28
+
+Request (`prompts.md` v348): record all data, streaming, for the coins on Jupiter Perps and the 1000x list, to `/Volumes/dasdata/CoinTradingData` per coin; say whether a database would be better; then keep it running continuously; then add a parallel listener on the 5080 that keeps an hour or two and is used to fill gaps and validate. The recorder stays on this Mac, and the owner accepts gaps from a restart.
+
+Done:
+- `extension/tools/market-recorder.mjs` (`tools/lib/market-recorder.mjs`, `tools/lib/market-recorder-run.mjs`): eight streams per coin as hourly gzipped JSON lines: the Jupiter oracle, the 1000x catalog, the Perps book, funding and pool, and Coinbase's best bid and ask, trades and depth for the coins it lists. Public reads only. It never writes around a missing disk, compresses crash-safely, holds a folder lock, and ends itself if a network disk hangs.
+- `--keep-hours N` (1 to 24): a short-lived copy. The only thing that deletes: compressed hours of its own naming, only in a folder it marked (`_recorder/standby`) while empty. A marked folder does not start without it.
+- `extension/tools/market-recorder-fill.mjs` (`tools/lib/market-recorder-fill.mjs`): copies the second machine's folder with rsync, then adds its rows to the archive only inside a stretch in which the archive recorded nothing from a venue for more than 15 seconds (oracle, Jupiter's polled reads and Coinbase judged apart). A row added carries `h`. It also writes an hourly comparison of the two recordings to `_recorder/compare.jsonl`.
+- `docs/MARKET-RECORDER.md`, including why files and not a database: files are the capture store; Parquet with DuckDB when queries get slow; a MongoDB time series collection as a copy loaded from the files.
+
+Decisions: gaps are defined per venue, not per file, because a stream that writes on change is quiet for minutes on a healthy recorder. Outside a gap the two recordings are compared, never merged, so the archive stays what one listener saw. The second copy keeps three hours, not one or two: the fill job runs every half hour and needs each hour finished plus ten minutes. The 5080 gets the recorder's three files copied to `~/market-recorder/`; its own checkout of this repository is left alone.
+
+Independent review: recorder, five passes (4 High and 11 Medium; 3 High and 4 Medium; 3 High and 5 Medium; 3 Medium; then with the fill tool). Fill tool, two passes: 1 Critical (the copy step ran `rsync --delete` before anything had checked its target), 1 High and 10 Medium; then 8 Medium. All fixed. The last fixes were not reviewed again when this was written.
+
+Verification: 939 extension tests, 64 of them the recorder's and the fill job's, 24 of 24 runs under parallel load; `npm run check:js` clean. The recorder has run against the real venues and the NAS since 2026-11-28T10:5xZ, from the branch's worktree, with no backlog and no failed compression.
+
+Not verified when this was written: the launchd agent, the copy on the 5080, and a real fill run against the NAS. See the pull request and `docs/MARKET-RECORDER.md` for their state.
+
+Earlier delta, v740 to v741. Record the five follow-up questions on the scalp recordings (combinations, agreement, large moves, the order book, coins) and what they measured (study 1.6.0). Earlier:
 
 ## Scalp follow-up: combinations, agreement, large moves, the order book, coins · 2026-11-28
 

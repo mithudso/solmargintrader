@@ -9,13 +9,12 @@
  *
  * FILL_USAGE in lib/market-recorder-fill.mjs says what is taken and what is not.
  */
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FILL_USAGE, checkFolders, fill, parseFillArgs } from './lib/market-recorder-fill.mjs';
+import { COPY_SENTINEL, FILL_USAGE, checkFolders, fill, parseFillArgs } from './lib/market-recorder-fill.mjs';
 import { startWatchdog } from './lib/market-recorder-run.mjs';
 
-const PULL_TIMEOUT_MS = 300_000;
 const REFUSED = ['ENOFOLDER', 'ENOTSTANDBY', 'ENOTARCHIVE', 'EBADHOST', 'EOVERLAP'];
 
 let options;
@@ -24,6 +23,31 @@ if (options.help) { console.log(FILL_USAGE); process.exit(0); }
 // A network disk that hangs would hold this run, and every later one, for good. The watchdog ends it instead.
 const watchdog = startWatchdog();
 await watchdog.ready;
+
+/**
+ * Run rsync without blocking this process: the watchdog counts turns of the event loop, and a copy over a slow
+ * link may take minutes. Resolves with whether it succeeded and, if not, why. Past the time limit rsync is ended.
+ */
+function copy(args, timeoutMs) {
+  return new Promise(resolve => {
+    const child = spawn('rsync', args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    let said = '', late = false;
+    child.stderr.on('data', chunk => { said = (said + chunk).slice(-2000); });
+    const timer = setTimeout(() => {
+      late = true;
+      child.kill('SIGTERM');
+      setTimeout(() => child.kill('SIGKILL'), 2000).unref();
+      // Not waited for: something rsync started may hold its output open long after rsync itself has gone.
+      child.stderr.destroy();
+      resolve({ ok: false, why: `no result within ${timeoutMs / 1000} seconds` });
+    }, timeoutMs);
+    child.on('error', error => { clearTimeout(timer); resolve({ ok: false, why: error.message }); });
+    child.on('close', code => {
+      clearTimeout(timer);
+      resolve({ ok: code === 0 && !late, why: late ? `no result within ${timeoutMs / 1000} seconds` : said.trim().split('\n').at(-1) || `rsync exit ${code}` });
+    });
+  });
+}
 
 let pulled = null;
 // A dry run writes nothing, so it copies nothing either: it looks at the copy as it is.
@@ -35,14 +59,17 @@ if (options.pull && !options.dryRun) {
   catch (error) { console.error(error.message); process.exit(REFUSED.includes(error.code) ? 2 : 1); }
   // The copy is this machine's own folder, so it may be created. The archive never is.
   mkdirSync(options.from, { recursive: true });
+  // Marked as this tool's own before the first file arrives: a first copy that is cut off, before the other machine's
+  // marker has come, can then be taken up again and need not be emptied by hand.
+  if (fresh) writeFileSync(join(options.from, COPY_SENTINEL), 'A copy of a short-lived market recording, made by market-recorder-fill.\n');
   // --delete keeps the copy as short-lived as its source. Not on the first copy into an empty folder: until the
   // other machine's marker has arrived, nothing shows that the source is a short-lived recording at all.
-  const args = ['-a', ...(fresh ? [] : ['--delete']), '--timeout=60', '-e', 'ssh -o BatchMode=yes -o ConnectTimeout=15', '--', options.pull, `${options.from}/`];
-  const run = spawnSync('rsync', args, { stdio: ['ignore', 'ignore', 'pipe'], timeout: PULL_TIMEOUT_MS, encoding: 'utf8' });
-  pulled = run.status === 0;
+  const args = ['-a', ...(fresh ? [] : ['--delete']), `--exclude=/${COPY_SENTINEL}`, '--timeout=60', '-e', 'ssh -o BatchMode=yes -o ConnectTimeout=15', '--', options.pull, `${options.from}/`];
+  const done = await copy(args, options.pullTimeout * 1000);
+  pulled = done.ok;
   // The other machine being away is not the end of this run: hours already copied are still looked at, but none is
   // marked as done, because the copy may be missing files.
-  if (!pulled) console.error(`Could not copy from ${options.pull} (${String(run.error?.message ?? run.stderr ?? '').trim().split('\n').at(-1) || `rsync exit ${run.status}`}). Using the copy as it is.`);
+  if (!pulled) console.error(`Could not copy from ${options.pull} (${done.why}). Using the copy as it is.`);
   if (!existsSync(join(options.from, '_recorder', 'standby'))) {
     console.error(`${options.pull} is not a short-lived recording: no _recorder/standby marker came with it. Start the recorder there with --keep-hours.`);
     process.exit(pulled ? 2 : 3);
