@@ -1,0 +1,100 @@
+
+=== SOL: 7746 s of Pyth oracle (2.15 h), 1 s sd 0.59 bp
+return autocorrelation (noise +-0.023): 1s:+0.073 2s:+0.012 3s:+0.027 5s:+0.004 10s:+0.025 15s:+0.007 20s:+0.003 25s:+0.003 30s:+0.000 35s:-0.007 40s:+0.002 60s:+0.007 90s:+0.006 120s:+0.015
+Coinbase trades read: 11750, USD 4,396,337
+
+SOL oracle events
+  k  events  median move bp | mean forward return in the move's direction, bp | share corrected (fwd < 0)
+                                  |      5s     15s     30s     60s    120s |     5s    15s    30s    60s   120s
+  2      19            5.7  |    0.25    0.66   -0.39    0.91    1.52 |    16%    37%    47%    47%    53%
+                                    deepest pullback inside 120 s as a share of the move: median 0.43; >=50% in 42% of events, >=100% in 21%
+                                    the same at random times, no event:                  median 0.52; >=50% in 53%, >=100% in 30%
+                                    size of the next 60 s move, either way: 5.0 bp after an event, 3.9 bp on average
+  3       8            7.1  |    1.71    3.36    2.61    1.35    2.86 |    25%    25%    38%    62%    50%
+                                    deepest pullback inside 120 s as a share of the move: median 0.35; >=50% in 38% of events, >=100% in 25%
+                                    the same at random times, no event:                  median 0.42; >=50% in 44%, >=100% in 21%
+                                    size of the next 60 s move, either way: 6.3 bp after an event, 3.9 bp on average
+  4       4           17.5  |   -0.42    2.68    1.27    3.47    5.23 |    50%    25%    25%    25%    25%
+                                    deepest pullback inside 120 s as a share of the move: median 0.10; >=50% in 0% of events, >=100% in 0%
+                                    the same at random times, no event:                  median 0.17; >=50% in 13%, >=100% in 3%
+                                    size of the next 60 s move, either way: 5.5 bp after an event, 3.9 bp on average
+
+=== BTC: 7743 s of Pyth oracle (2.15 h), 1 s sd 0.41 bp
+return autocorrelation (noise +-0.023): 1s:+0.047 2s:+0.097 3s:+0.016 5s:+0.047 10s:+0.024 15s:-0.007 20s:+0.007 25s:+0.027 30s:+0.015 35s:-0.008 40s:+0.010 60s:+0.010 90s:+0.002 120s:-0.003
+Coinbase trades read: 59524, USD 47,446,810
+
+BTC oracle events
+  k  events  median move bp | mean forward return in the move's direction, bp | share corrected (fwd < 0)
+                                  |      5s     15s     30s     60s    120s |     5s    15s    30s    60s   120s
+  2      22            3.4  |    0.18    0.81    0.70    0.37    0.36 |    32%    45%    64%    55%    68%
+                                    deepest pullback inside 120 s as a share of the move: median 0.67; >=50% in 55% of events, >=100% in 32%
+                                    the same at random times, no event:                  median 0.64; >=50% in 58%, >=100% in 34%
+                                    size of the next 60 s move, either way: 2.9 bp after an event, 2.8 bp on average
+  3      12            4.5  |    0.22    1.18    0.78    1.16    2.09 |    33%    25%    33%    50%    58%
+                                    deepest pullback inside 120 s as a share of the move: median 0.34; >=50% in 42% of events, >=100% in 25%
+                                    the same at random times, no event:                  median 0.48; >=50% in 49%, >=100% in 22%
+                                    size of the next 60 s move, either way: 3.6 bp after an event, 2.8 bp on average
+  4       4           10.8  |    1.29    0.80    0.95    3.27    9.26 |    25%    50%    25%    25%    25%
+                                    deepest pullback inside 120 s as a share of the move: median 0.04; >=50% in 0% of events, >=100% in 0%
+                                    the same at random times, no event:                  median 0.20; >=50% in 15%, >=100% in 4%
+                                    size of the next 60 s move, either way: 4.8 bp after an event, 2.8 bp on average
+
+=== ETH: 7744 s of Pyth oracle (2.15 h), 1 s sd 0.53 bp
+return autocorrelation (noise +-0.023): 1s:+0.078 2s:+0.049 3s:+0.013 5s:+0.026 10s:+0.017 15s:-0.001 20s:-0.001 25s:+0.019 30s:+0.005 35s:-0.022 40s:+0.004 60s:+0.006 90s:+0.011 120s:-0.015
+Coinbase trades read: 12580, USD 23,386,533
+
+ETH oracle events
+  k  events  median move bp | mean forward return in the move's direction, bp | share corrected (fwd < 0)
+                                  |      5s     15s     30s     60s    120s |     5s    15s    30s    60s   120s
+  2      23            4.9  |    0.62    0.68   -0.32   -0.77   -1.18 |    30%    39%    57%    74%    70%
+                                    deepest pullback inside 120 s as a share of the move: median 0.66; >=50% in 70% of events, >=100% in 30%
+                                    the same at random times, no event:                  median 0.61; >=50% in 57%, >=100% in 28%
+                                    size of the next 60 s move, either way: 3.6 bp after an event, 3.4 bp on average
+  3      10            6.5  |    0.28    1.69    0.13    0.17    1.84 |    30%    50%    60%    60%    60%
+                                    deepest pullback inside 120 s as a share of the move: median 0.50; >=50% in 50% of events, >=100% in 20%
+                                    the same at random times, no event:                  median 0.46; >=50% in 47%, >=100% in 17%
+                                    size of the next 60 s move, either way: 4.5 bp after an event, 3.4 bp on average
+  4       4           11.8  |    0.18    4.42    2.28    5.32    4.38 |    75%    25%    50%    50%    50%
+                                    deepest pullback inside 120 s as a share of the move: median 0.21; >=50% in 25% of events, >=100% in 0%
+                                    the same at random times, no event:                  median 0.26; >=50% in 20%, >=100% in 5%
+                                    size of the next 60 s move, either way: 5.7 bp after an event, 3.4 bp on average
+
+=== ZEC: 7748 s of Pyth oracle (2.15 h), 1 s sd 1.17 bp
+return autocorrelation (noise +-0.023): 1s:+0.098 2s:+0.053 3s:+0.039 5s:+0.008 10s:-0.002 15s:-0.003 20s:+0.009 25s:-0.025 30s:+0.022 35s:-0.007 40s:+0.012 60s:+0.011 90s:+0.007 120s:-0.004
+Coinbase trades read: 4380, USD 3,212,488
+
+ZEC oracle events
+  k  events  median move bp | mean forward return in the move's direction, bp | share corrected (fwd < 0)
+                                  |      5s     15s     30s     60s    120s |     5s    15s    30s    60s   120s
+  2      26           14.2  |   -0.08   -0.95   -1.59   -3.45   -2.01 |    54%    62%    54%    65%    54%
+                                    deepest pullback inside 120 s as a share of the move: median 0.75; >=50% in 62% of events, >=100% in 35%
+                                    the same at random times, no event:                  median 0.57; >=50% in 55%, >=100% in 31%
+                                    size of the next 60 s move, either way: 12.1 bp after an event, 8.6 bp on average
+  3      14           19.9  |   -0.58   -1.66   -2.08   -0.84    3.09 |    50%    57%    57%    57%    36%
+                                    deepest pullback inside 120 s as a share of the move: median 0.68; >=50% in 71% of events, >=100% in 14%
+                                    the same at random times, no event:                  median 0.41; >=50% in 43%, >=100% in 17%
+                                    size of the next 60 s move, either way: 11.2 bp after an event, 8.6 bp on average
+  4       3           22.6  |    1.52    5.66    3.12    6.27   -0.86 |    33%    33%    33%    33%    33%
+                                    deepest pullback inside 120 s as a share of the move: median 0.03; >=50% in 33% of events, >=100% in 0%
+                                    the same at random times, no event:                  median 0.36; >=50% in 39%, >=100% in 14%
+                                    size of the next 60 s move, either way: 15.8 bp after an event, 8.6 bp on average
+
+=== HYPE: 7745 s of Pyth oracle (2.15 h), 1 s sd 0.72 bp
+return autocorrelation (noise +-0.023): 1s:+0.185 2s:+0.035 3s:+0.040 5s:+0.041 10s:+0.001 15s:-0.009 20s:-0.010 25s:+0.015 30s:+0.007 35s:+0.004 40s:+0.005 60s:+0.003 90s:-0.003 120s:+0.008
+Coinbase trades read: 1647, USD 1,379,493
+
+HYPE oracle events
+  k  events  median move bp | mean forward return in the move's direction, bp | share corrected (fwd < 0)
+                                  |      5s     15s     30s     60s    120s |     5s    15s    30s    60s   120s
+  2      30            8.2  |    0.41    0.31    0.34    0.67    3.00 |    33%    57%    43%    43%    40%
+                                    deepest pullback inside 120 s as a share of the move: median 0.45; >=50% in 47% of events, >=100% in 23%
+                                    the same at random times, no event:                  median 0.66; >=50% in 58%, >=100% in 33%
+                                    size of the next 60 s move, either way: 5.4 bp after an event, 5.8 bp on average
+  3       9           12.2  |    0.86    2.07    2.19    3.27    0.33 |    33%    56%    33%    33%    56%
+                                    deepest pullback inside 120 s as a share of the move: median 0.35; >=50% in 22% of events, >=100% in 0%
+                                    the same at random times, no event:                  median 0.44; >=50% in 45%, >=100% in 16%
+                                    size of the next 60 s move, either way: 6.8 bp after an event, 5.8 bp on average
+  4       3           17.1  |    1.16    2.36    4.07    2.56   -0.71 |    33%    33%    33%    67%    67%
+                                    deepest pullback inside 120 s as a share of the move: median 0.36; >=50% in 33% of events, >=100% in 0%
+                                    the same at random times, no event:                  median 0.32; >=50% in 31%, >=100% in 7%
+                                    size of the next 60 s move, either way: 8.2 bp after an event, 5.8 bp on average

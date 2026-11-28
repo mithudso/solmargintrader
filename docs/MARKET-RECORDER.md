@@ -33,6 +33,14 @@ Which coins get which folders depends on what each venue lists. The lists are re
 
 Jupiter's feed has no order book and no trades of its own for the 1000x and oracle-priced Perps markets: those are priced by an oracle. That is why Coinbase is recorded beside it. In [the scalp study](../research/papers/SCALP-1S-STUDY.md) Coinbase's book moved about a second before the oracle did, and most of that lead is gone by the time an order could fill.
 
+## What the first recordings showed
+
+Read these before using a stream (full figures in [the lag study](../research/papers/LAG-STUDY.md)):
+
+- `gum-trades` is mostly one bot. For 11 of 12 coins one account made at least 83% of the trades at a single size, one every 20.0 seconds, $5 to $8 each. It is not user flow and not a stand-in for volume. `gum-book` is a separate stream and was not tested.
+- `1000x-market` `totalVolume` is the only recorded signal of Jupiter user volume. It steps down in about one reading in ten; use the rises. It trails price moves by 45 to 75 seconds.
+- `coinbase-trades` `side` is the maker's side, as Coinbase's `matches` channel reports it. `buy` means a seller took the trade.
+
 ## Files
 
 ```

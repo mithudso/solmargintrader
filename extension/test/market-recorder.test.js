@@ -650,6 +650,8 @@ test('the Perps order book and trades are recorded from the stream the Perps pag
     feed.say({ type: 'trades', data: { symbol: 'ZEC', side: 'Ask', price: '727.6', size: '0.5', txid: 'TX1', time: 1795885001, tradingAccounts: ['A'] }, ts: 1795885001000 });
     feed.say({ type: 'trades', data: { symbol: 'ZEC', side: 'Ask', price: '727.6', size: '0.5', txid: 'TX1', time: 1795885001, tradingAccounts: ['A'] }, ts: 1795885001000 });
     await h.advance(1000);
+    // The rows are written to real files; a slow disk can outlast the harness's fixed number of turns.
+    await h.until(() => h.rows('ZEC', 'gum-book').length >= 2 && h.rows('ANT', 'gum-book').length >= 1 && h.rows('ZEC', 'gum-trades').length >= 1);
     assert.deepEqual(h.rows('ZEC', 'gum-book').map(row => row.bids[0][0]), [727.5, 727.6], 'a repeated book is not written twice');
     assert.deepEqual(h.rows('ANT', 'gum-book').map(row => row.asks[0][0]), [91.7]);
     assert.deepEqual(h.rows('SOL', 'gum-book'), [], 'a coin that is not in the catalog is not recorded');
@@ -666,6 +668,7 @@ test('the Perps order book and trades are recorded from the stream the Perps pag
     // A trade the old socket already gave is not written again on the new one.
     h.state.perpsStream[1].say({ type: 'trades', data: { symbol: 'ZEC', side: 'Ask', price: '727.6', size: '0.5', txid: 'TX1', time: 1795885001, tradingAccounts: ['A'] }, ts: 1795885001000 });
     await h.advance(1000);
+    await h.until(() => h.rows('ZEC', 'gum-book').length >= 3);
     assert.equal(h.rows('ZEC', 'gum-book').length, 3, 'a new connection starts from its own first book');
     assert.equal(h.rows('ZEC', 'gum-trades').length, 1);
     await h.recorder.stop('test');

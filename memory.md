@@ -1,7 +1,27 @@
 # Work continuation
 
-Version: 744
-Delta: v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+Version: 745
+Delta: v744 to v745. Record the lag study: big moves are not corrected, there is no 30 second gap in exchange activity, Jupiter 1000x volume lags price by about a minute, and the Perps page trades are one bot. Earlier:
+
+Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+
+## Lag study: big moves, correction and a 30 second gap · 2026-11-28
+
+Request (`prompts.md` v350): treat trades closing now as opened about 30 seconds ago in response to a move; look at what follows big moves, whether a response gap fits the data, and whether a big move is always corrected, and by how much.
+
+Result, in [the paper](research/papers/LAG-STUDY.md) and [the outputs](research/json/lag-study-20261128/):
+- Not corrected. 27 days of Binance 1 s candles, five coins, 4 sigma moves over 30 s: 49% to 59% went back over the next 30 s, mean change −1.5 to +0.3 bp on moves of 12 to 41 bp. Deeper pullbacks follow only because the next minute moves 1.3 to 2.0 times as far, both ways.
+- No 30 s gap in exchange volume or taker flow: both follow price at once and fade smoothly. Flow follows price; price does not follow flow.
+- Jupiter 1000x `totalVolume` (15 s samples, 2.15 h, Saturday) lags price moves by 45 to 75 s, peak 60 s; best-of-nine-lags chance 2.6%; at 30 s alone p = 0.17. The counter cannot say opens from closes, so a 30 s reaction plus a 30 s hold would fit.
+- Coinbase volume does not track the 1000x counter at the same moment (−0.02 to +0.09); one minute earlier it does for SOL (+0.20) and little elsewhere.
+- Perps page trades (`gum-trades`): for 11 of 12 coins one account, one size, every 20.0 s, $5 to $8 each, $82,000 in 2 h. Bot heartbeat, not user flow. Correction to the earlier note that the stream carries trades worth studying: it carries them, and they are not users.
+- `coinbase-trades` `side` is the maker's side (signed volume moved against price: SOL −0.28, ZEC −0.22).
+
+Done: `research/scripts/lag_study.py` (four commands: `binance`, `tick`, `1000x`, `gum`), 15 tests in `research/tests/test_lag_study.py`, paper, outputs, a recorder-doc note. The first optimizer pass found and fixed null-field crashes in the loaders, an unsorted-rows assumption in the 1000x series, per-file timestamp units, silent gaps in Binance files, and a hard-coded SOL; every number was unchanged except one header.
+
+Not verified: a weekday 1000x sample (the recorder is collecting it); Binance against the Pyth oracle second by second; what the 1000x counter counts.
+
+Remaining: re-run `1000x` on a weekday archive. Reaching the 5080 from another network needs its Tailscale address (100.68.37.56, with `-o HostKeyAlias=192.168.50.63`); `5080.local` only resolves on its own network.
 
 Earlier delta, v742 to v743. Record the third review of the fill job, its two fixes, and that the recorder and its second copy now run as services. Earlier:
 

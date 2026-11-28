@@ -9,6 +9,10 @@
 
 [One-second bars and the next 30 seconds on Jupiter 1000x](papers/SCALP-1S-STUDY.md) scores sixteen trend readings, a slope ladder and its second derivative against the next 30 seconds on recorded Jupiter oracle ticks, and prices a 30 second call with the product's payout formula. `python -m research.scalp_1s_study` writes [the tables](json/scalp-1s-20261127/summary.json), the extension's model constants and its parity fixture. The Chrome window built on it is described in [the 1s scalp window guide](../docs/JUPITER-1000X-SCALP.md). `python -m research.scalp_1s_questions` and `python -m research.scalp_1s_coins` write the paper's follow-up section ([tables](json/scalp-1s-questions-20261128/summary.json)): combinations of readings, agreement, large moves, Coinbase's book against the oracle, and one coin against another.
 
+## After a big move
+
+[After a big move: is there a correction, and is there a 30 second gap?](papers/LAG-STUDY.md) tests whether big moves are corrected and whether activity follows price with a gap, on 27 days of Binance 1 second candles and the recorder's first two hours. `python -m research.lag_study` (commands `binance`, `tick`, `1000x`, `gum`) writes [the tables](json/lag-study-20261128/).
+
 ## HYPE study
 
 The working paper is [What holds up on HYPE? Strategies, patterns and price levels](papers/HYPE-STRATEGIES-PATTERNS-LEVELS.md), published with two figures at https://oraclebot.io/papers/hype-strategies-patterns-levels.pdf . Rebuild its figures with `python -m research.hype_paper_figures` and its PDF with `python -m website.scripts.build_paper research/json/hype-paper-20261127/paper.json`.

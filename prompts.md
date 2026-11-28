@@ -1,7 +1,15 @@
 # Prompt history
 
-Version: 349
-Delta: v348 to v349. Record the owner's follow-ups on the market recorder: the Coinbase volume stand-in, recording the 1000x and Perps order streams tick by tick, and running the recording on the 5080 so the laptop can leave.
+Version: 350
+Delta: v349 to v350. Record the owner's request to analyse the recorded data on the assumption that trades closing now were opened about 30 seconds ago in response to a move: what happens after big moves, whether there is a response gap, and whether a big move is always corrected.
+
+Earlier delta, v348 to v349. Record the owner's follow-ups on the market recorder: the Coinbase volume stand-in, recording the 1000x and Perps order streams tick by tick, and running the recording on the 5080 so the laptop can leave.
+
+## After a big move: correction and a 30 second gap · 2026-11-28
+
+```text
+Do an analysis of the data, that's 30s delayed. What I mean by that is the trades the trades that are closing right now were iniated 30s ago by another user, most probably in respose to some movement that happened 30s ago. So a few things to look into: 1) what happens after big price movements, 2) Does the data make more sense if we assume that there is a necesary gap in response to an event. Does a big price movement always result in a correction? If so how big?
+```
 
 ## Market recorder: volume stand-in, the order stream, the 5080 · 2026-11-28
 
