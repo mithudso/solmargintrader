@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T17:17:50+00:00",
+  "generatedAt": "2026-11-28T19:26:14+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,12 +161,12 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4258,
+      "matchingFiles": 4263,
       "shown": 30,
       "files": [
         {
           "path": "memory.md",
-          "hits": 507
+          "hits": 508
         },
         {
           "path": "llms-executable.txt",
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 3973,
+      "matchingFiles": 3974,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1662,
+      "matchingFiles": 1664,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1606,
+      "matchingFiles": 1613,
       "shown": 30,
       "files": [
         {
@@ -920,7 +920,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 47
+          "hits": 52
         },
         {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1442,
+      "matchingFiles": 1447,
       "shown": 30,
       "files": [
         {
@@ -1011,7 +1011,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 641
+          "hits": 647
         },
         {
           "path": "research/json/strategy_experiment/results/results.json",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 293
+          "hits": 289
         },
         {
           "path": "FILES.md",
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 936,
+      "matchingFiles": 937,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 858,
+      "matchingFiles": 860,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 734,
+      "matchingFiles": 736,
       "shown": 30,
       "files": [
         {
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 657,
+      "matchingFiles": 661,
       "shown": 30,
       "files": [
         {
@@ -2485,7 +2485,7 @@
         "vwap_reversion",
         "ou_reversion"
       ],
-      "matchingFiles": 248,
+      "matchingFiles": 250,
       "shown": 30,
       "files": [
         {
