@@ -1,0 +1,22 @@
+bin 15 s, about 503 bins per coin; noise band per coin +-0.089
+
+1000x volume now vs |price move| L seconds earlier (a bump at 30 s would be the response gap)
+            0s     15s     30s     45s     60s     75s     90s    105s    120s
+SOL     +0.046  +0.141  +0.057  +0.053  +0.233  +0.034  +0.028  -0.045  -0.015
+BTC     +0.019  +0.006  -0.019  +0.035  +0.089  +0.110  +0.018  +0.009  +0.031
+ETH     -0.017  +0.014  +0.015  +0.112  +0.065  +0.092  -0.001  +0.133  +0.051
+ZEC     -0.013  -0.024  +0.072  +0.060  +0.060  -0.009  +0.002  -0.042  +0.033
+HYPE    -0.050  +0.094  -0.040  +0.057  +0.019  +0.026  +0.050  -0.001  -0.020
+pool    -0.003  +0.046  +0.017  +0.063  +0.093  +0.051  +0.020  +0.011  +0.016
+
+same, with the volume series slid by a random 10+ minutes (3000 times) to see what chance gives:
+p/lag    0.508   0.018   0.169   0.011   0.003   0.015   0.139   0.258   0.203
+largest of the 9 lags: +0.093 at 60 s; chance of one that big at any lag: p = 0.026
+the 30 s lag alone: +0.017, p = 0.169
+
+1000x volume now vs Coinbase USD volume L seconds earlier
+SOL     +0.086  +0.151  +0.056  +0.058  +0.203
+BTC     +0.040  -0.015  +0.014  +0.004  +0.002
+ETH     -0.008  -0.006  -0.001  +0.000  +0.001
+ZEC     +0.064  +0.004  +0.048  +0.029  +0.094
+HYPE    -0.016  -0.014  -0.013  +0.154  -0.012
