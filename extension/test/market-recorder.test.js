@@ -361,7 +361,7 @@ function harness({ minutes = 0, gzip = true, at = T0, keepHours = 0, openFile } 
   const ended = async () => { for (let i = 0; i < 2000 && !state.exits.length; i++) await new Promise(resolve => setTimeout(resolve, 5)); };
   // Retried: a run that is still ending may write its last file while the folder is being removed, and a failure
   // here would hide the assertion that failed before it.
-  const cleanup = () => rmSync(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  const cleanup = () => rmSync(out, { recursive: true, force: true, maxRetries: 40, retryDelay: 100 });
   /** Wait for something the recorder does on its own, in real time: its sweeps read folders off the main thread. */
   const until = async check => { for (let i = 0; i < 1000 && !check(); i++) { await new Promise(resolve => setTimeout(resolve, 5)); await recorder.compressed; } return check(); };
   return { out, state, recorder, settle, advance, file, rows, socket, ended, cleanup, until };

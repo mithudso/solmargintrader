@@ -1,11 +1,25 @@
 # Work continuation
 
-Version: 746
-Delta: v745 to v746. Record Auto trading and the big-move timer in the scalp window (extension 0.25.0), and what Jupiter's volume counts. Earlier:
+Version: 747
+Delta: v746 to v747. Record the 15 and 20 second timeframes and the radio closing rules in the scalp window (extension 0.26.0). Earlier:
+
+Earlier delta, v745 to v746. Record Auto trading and the big-move timer in the scalp window (extension 0.25.0), and what Jupiter's volume counts. Earlier:
 
 Earlier delta, v744 to v745. Record the lag study: big moves are not corrected, there is no 30 second gap in exchange activity, Jupiter 1000x volume lags price by about a minute, and the Perps page trades are one bot. Earlier:
 
 Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+
+## Scalp window: timeframes 15 / 20 / 30 and radio closing rules · 2026-11-28
+
+Request (`prompts.md` v352): add 15 and 20 second timeframes; make the closing rules radio buttons, and if any of them is triggered it closes.
+
+Done (extension 0.26.0, `docs/JUPITER-1000X-SCALP.md` 2.9.0):
+- Timeframe select (15, 20, 30; remembered): `weightedCall({ horizon })` weighs each reading by its hit rate at that horizon (recorded priors exist at 15 and 20 for every setting); `ScoreBook(retain, horizon)`; `cone({ horizon })`; `MoveTimer.setTimeframe` makes the move, countdown and window that long and starts the count again. The tier figures ("a strong call was right x%", the likely line) were recorded for 30 only, so at 15 and 20 the call says it has no recorded figure. Tile switching and the two 30 s aggregates are unchanged by it. Locked while Auto is on.
+- Closing rules are On/Off radio pairs; any rule that fires closes (the guard's `requestClose` plus take profit and stop loss in Press Close mode). A line under them lists what will close the trade.
+- Fixed a gap in the first Auto: a stop loss counted as a way out even in Alert only mode, where nothing is pressed. It now counts only with Press Close.
+- Jupiter's documentation (owner's note): volume is notional on positions opened and closed, a casino-like product with up to 1,000x leverage against a single pool that pays profits from its liquidity: no order book on Jupiter's side. Added to the lag paper.
+
+Not verified: any trading edge at 15 or 20 seconds (none has been measured; use Paper); Auto on the real Jupiter page.
 
 ## Scalp window: Auto, reversal and opposite-call closes, big-move timer · 2026-11-28
 

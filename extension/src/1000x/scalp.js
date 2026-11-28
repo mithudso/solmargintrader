@@ -17,7 +17,7 @@ import { SCALP_EXPERIMENTS, VARIANTS, KINDS, HORIZONS, DEFAULT_ASSIGNMENTS, PROM
   readSlots, weightedCall, measuredFor, findPromotions, leaderboard } from './scalp-experiments.js';
 import { ExitGuard, parseLevel, parseDistance, resolveLevels, priceLike, positionKey, quoteFresh } from './exit-guard.js';
 import { EntryTracker, validateEntry } from './entry-plan.js';
-import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS } from './scalp-auto.js';
+import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES } from './scalp-auto.js';
 import { POWERED_BY } from '../jupiter/attribution.js';
 import { MARKETS as PERPS_MARKETS } from '../perps/model.js';
 import { createChart, CandlestickSeries, LineSeries, LineStyle } from '../../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs';
@@ -86,8 +86,10 @@ const voteName = vote => vote === null || vote === undefined ? 'warming' : vote 
 const clock = ms => new Date(ms).toLocaleTimeString(undefined, { hour12: false });
 const windowLabel = seconds => seconds >= 60 && seconds % 60 === 0 ? `${seconds / 60}m` : `${seconds}s`;
 
-const seconds = new SecondBars(), book = new ScoreBook(), slopeHistory = new SlopeHistory(), slopeScore = new SlopeScore();
+const seconds = new SecondBars(), slopeHistory = new SlopeHistory(), slopeScore = new SlopeScore();
 const experiments = new ExperimentBook(), tally = new CallTally();
+// How far ahead the call looks: 15, 20 or 30 seconds. The session score judges each call this long after it was made.
+let timeframe = HORIZON_S, book = new ScoreBook(600, timeframe);
 // Which setting each tile of the grid uses, the rule that changes it, and whether a reading under 50% votes the other way.
 let assignments = { ...DEFAULT_ASSIGNMENTS }, slotLocks = {}, tuneLog = [], switchRule = PROMOTION.rule, inverseVotes = false, activeTab = 'live';
 let experimentsSavedMs = Date.now(), experimentsDrawnMs = 0, rankHorizon = HORIZON_S, kindFilter = '', boardOrder = '', forgetArmedMs = 0;
@@ -131,7 +133,7 @@ let feed, latest = null, lastQuoteMs = 0, view = null, disposed = false, drawQue
 let attached = false, linked = false, pageState = { ok: false, reason: 'not_started' }, positions = [], polling = false, lastPollMs = 0, closing = false;
 // Only these are remembered between windows. The size is never stored: every window starts at a quarter,
 // whatever the last one was left at.
-const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false });
+const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S });
 let settings = { ...DEFAULT_SETTINGS }, audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
 
@@ -153,7 +155,7 @@ const bands = {
   outerLow: chart.addSeries(LineSeries, { ...quiet, color: '#8fa3c766', lineWidth: 1, lineStyle: LineStyle.Dotted }),
   innerHigh: chart.addSeries(LineSeries, { ...quiet, color: COLORS.band, lineWidth: 1 }),
   innerLow: chart.addSeries(LineSeries, { ...quiet, color: COLORS.band, lineWidth: 1 }),
-  // The most likely price line: labelled on the price axis with where it ends in 30 seconds.
+  // The most likely price line: labelled on the price axis with where it ends at the timeframe.
   mid: chart.addSeries(LineSeries, { ...quiet, color: COLORS.flat, lineWidth: 3, lastValueVisible: true, title: 'likely' }),
 };
 
@@ -165,7 +167,7 @@ function drawChart() {
   const last = bars.at(-1);
   const steps = last && view?.call.ready && numeric(view.sigma)
     // The centre line follows the average path after weighted calls of this tier; with none measured it stays flat.
-    ? cone({ price: last.close, sigmaBps: view.sigma, direction: view.call.direction, tier: view.call.tier, path: view.call.measured?.path_bps ?? [] }) : [];
+    ? cone({ price: last.close, sigmaBps: view.sigma, direction: view.call.direction, tier: view.call.tier, path: view.call.measured?.path_bps ?? [], horizon: timeframe }) : [];
   for (const [key, series] of Object.entries(bands)) {
     series.setData(steps.length ? [{ time: last.time, value: last.close }, ...steps.map(step => ({ time: last.time + step.seconds, value: step[key] }))] : []);
   }
@@ -348,6 +350,9 @@ function drawCall(live) {
   const liveCheck = stat => stat.live ? ` On a separate short live check: ${percent(stat.live)} ± ${(stat.live.hit_se * 100).toFixed(1)}.` : '';
   // The weighted tiers' own replay figures; a tier too rare to measure shows none, never the unweighted one.
   const measured = call?.ready ? call.measured ?? null : null;
+  // The tier figures were recorded for 30 seconds only. At 15 or 20 the call has none, and says so.
+  const noFigure = timeframe === HORIZON_S ? 'This tier was too rare on the recording to measure.'
+    : `The ${timeframe} second timeframe has no recorded figure for how often a call of this tier is right; only each reading’s own hit rate was recorded at ${timeframe} seconds.`;
   let direction = 'flat', tier = 'warming', mark = '·', text, detail;
   if (!live) {
     text = 'No live price'; detail = 'The read-out resumes when the oracle stream is fresh again.';
@@ -363,32 +368,32 @@ function drawCall(live) {
     if (tier === 'mixed') {
       mark = '◆'; text = 'MIXED';
       detail = `Readings disagree once weighed (${call.up} up, ${call.down} down, weighted score ${score}). `
-        + (measured ? `${basis} was a coin flip: ${percent(measured)} right.${liveCheck(measured)}` : 'This tier was too rare on the recording to measure.');
+        + (measured ? `${basis} was a coin flip: ${percent(measured)} right.${liveCheck(measured)}` : noFigure);
     } else {
       mark = direction === 'up' ? '▲' : '▼';
       text = tier === 'strong' ? `${direction.toUpperCase()} · strong` : `${direction} · lean`;
       detail = `The weighted score is ${score} (${call.up} readings up, ${call.down} down). `
         + (measured ? `${basis} was right ${percent(measured)} of the time over the next 30 s (average move ${signed(measured.mean_follow_bps, 2)} bp).${liveCheck(measured)}`
-          : 'This tier was too rare on the recording to measure.');
+          : noFigure);
       const breakout = view.tiles.find(tile => tile.kind === 'breakout' && tile.vote && (tile.vote > 0) === (direction === 'up'));
       if (breakout) detail += ` ${breakout.label} is in play; breakouts have the best record and the most say.`;
     }
     const switched = view.tiles.filter(tile => tile.tuned).length, turned = call.inverted.filter(Boolean).length;
     if (switched) detail += ` ${switched} reading${switched === 1 ? ' uses' : 's use'} a setting the Experiments tab switched in.`;
     if (turned) detail += ` ${turned} reading${turned === 1 ? ' is' : 's are'} under 50% and vote${turned === 1 ? 's' : ''} the other way.`;
-    if (numeric(view.sigma)) detail += ` Typical 30 s move now: ±${(SCALP_MODEL.cone.p50 * view.sigma * Math.sqrt(HORIZON_S)).toFixed(1)} bp.`;
+    if (numeric(view.sigma)) detail += ` Typical ${timeframe} s move now: ±${(SCALP_MODEL.cone.p50 * view.sigma * Math.sqrt(timeframe)).toFixed(1)} bp.`;
   }
   section.dataset.direction = direction; section.dataset.tier = tier;
   $('call-arrow').textContent = mark; $('call-text').textContent = text;
   // The explanation lives in the hover text; the line under the call keeps only the numbers.
-  section.title = `${detail} The call weighs each of the sixteen readings by how far its running 30 second hit rate is ${inverseVotes ? 'from 50%; a reading under 50% votes the other way' : 'above 50%; a reading at or under 50% has no say'}. `
+  section.title = `${detail} The call weighs each of the sixteen readings by how far its running ${timeframe} second hit rate is ${inverseVotes ? 'from 50%; a reading under 50% votes the other way' : 'above 50%; a reading at or under 50% has no say'}. `
     + 'A weighted score of 75% or more one way is strong, 37.5% or more is a lean, less is mixed. '
     + (VIEW_ONLY ? 'It is a lean: the average move after a strong call was under one basis point on the recording, less than the fees to open and close a Perps position (about 7 bp of position size on HYPE and ZEC, more on SOL, ETH and BTC). The figures were measured on the 1000x oracle price, not on the Perps mark price.'
       : 'It is a lean: the 1000x payout needs a hit rate far above these figures.');
   $('call-meta').textContent = !live || readoutError || !call?.ready ? ''
     : `${call.up}▲ ${call.down}▼ · weighted ${signed(call.score * 100, 0)}%`
       + (measured ? ` · recorded ${percent(measured)}${measured.live ? ` · live check ${percent(measured.live)} ± ${(measured.live.hit_se * 100).toFixed(1)}` : ''}` : ' · not measured')
-      + `${numeric(view.sigma) ? ` · typical move ±${(SCALP_MODEL.cone.p50 * view.sigma * Math.sqrt(HORIZON_S)).toFixed(1)} bp` : ''}`;
+      + `${numeric(view.sigma) ? ` · typical move ±${(SCALP_MODEL.cone.p50 * view.sigma * Math.sqrt(timeframe)).toFixed(1)} bp` : ''}`;
   const stats = book.stats(), rate = row => `${row.hit}/${row.n} ${(row.rate * 100).toFixed(0)}%`;
   $('call-score').textContent = stats.all.n ? `session: ${stats.strong.n ? `strong ${rate(stats.strong)} · ` : ''}all ${rate(stats.all)}` : '';
   return { mark, text };
@@ -891,7 +896,7 @@ function fillLevel(button) {
 /* ------------------------------------------------------------------ entry -- */
 
 function saveSettings() {
-  settings = { mode: mode(), unit: unit(), takeProfit: $('guard-tp').value.trim(), stopLoss: $('guard-sl').value.trim(), muted: settings.muted === true };
+  settings = { mode: mode(), unit: unit(), takeProfit: $('guard-tp').value.trim(), stopLoss: $('guard-sl').value.trim(), muted: settings.muted === true, timeframe };
   void persist();
 }
 
@@ -1028,6 +1033,7 @@ function onOpened({ position, request }) {
   if (byAuto) {
     if (auto.opened({ side: position.side, price: position.entry, nowMs: Date.now() })) autoKey = positionKey(position);
     if (!result.ok) stopAuto(`it could not watch the new position (${result.errors.join(' ')})`);
+    drawAuto();
   }
   if (result.ok) {
     void record(guard.snapshot());
@@ -1055,8 +1061,21 @@ function autoBlock() {
 }
 
 /** The exit options as typed. A stop loss counts only as a distance in bp, the only kind a new position can have. */
-const autoOptions = () => ({ closeOnReversal: $('auto-reversal').checked, closeOnOpposite: $('auto-opposite').checked,
-  hasStop: unit() === 'bp' && parseDistance($('guard-sl').value.trim()) !== null, maxTrades: Number($('auto-max').value) });
+const ruleOn = name => document.querySelector(`input[name="auto-${name}"]:checked`)?.value === 'on';
+const setRule = (name, on) => { document.querySelector(`input[name="auto-${name}"][value="${on ? 'on' : 'off'}"]`).checked = true; };
+// A stop loss is a way out only when the window presses Close at a level: in alert-only mode it just sounds.
+const autoOptions = () => ({ closeOnReversal: ruleOn('reversal'), closeOnOpposite: ruleOn('opposite'),
+  hasStop: unit() === 'bp' && mode() === 'close' && parseDistance($('guard-sl').value.trim()) !== null, maxTrades: Number($('auto-max').value) });
+
+/** What will close the trade, in plain words: the first of these to happen does it. */
+function exitsText() {
+  const o = autoOptions(), parts = [], close = mode() === 'close';
+  const level = (label, text) => { if (unit() === 'bp' && parseDistance(text.trim()) !== null) parts.push(`${label} ${text.trim()} bp${close ? '' : ' (alert only: choose Press Close)'}`); };
+  level('stop loss', $('guard-sl').value); level('take profit', $('guard-tp').value);
+  if (o.closeOnReversal) parts.push('the first reversal against the trade');
+  if (o.closeOnOpposite) parts.push('the next strong opposite call');
+  return parts.length ? `The trade closes at the first of: ${parts.join(' · ')}.` : 'No way out chosen yet: turn a closing rule On, or type a stop loss and choose Press Close.';
+}
 
 /** Stop acting, say why, and say loudly when that leaves a trade with nothing to close it. */
 function stopAuto(reason) {
@@ -1108,6 +1127,9 @@ function drawAuto() {
   $('auto').dataset.state = mode;
   for (const input of document.querySelectorAll('input[name="auto-mode"]')) input.checked = input.value === mode;
   $('auto-max').disabled = running;
+  $('timeframe').disabled = running;
+  const exits = exitsText();
+  if ($('auto-exits').textContent !== exits) $('auto-exits').textContent = exits;
   const summary = auto.summary(), results = summary.n ? ` Results: ${summary.wins} of ${summary.n} up, ${signed(summary.bp, 1)} bp in total${paper ? ' (no fees)' : ' (estimated from the last price seen, before fees)'}.` : '';
   const text = `${auto.status()}${results}${autoNote ? ` ${autoNote}` : ''}`;
   const status = $('auto-status');
@@ -1149,7 +1171,7 @@ function onAutoOption() {
   if (auto.mode === 'off') { drawAuto(); return; }
   const { maxTrades, ...exits } = autoOptions(), result = auto.update(exits);
   // Refused: put the box back, because turning the only exit rule off would leave a trade with no way out.
-  if (!result.ok) { $('auto-reversal').checked = auto.snapshot().options.closeOnReversal; $('auto-opposite').checked = auto.snapshot().options.closeOnOpposite; autoNote = result.errors.join(' '); }
+  if (!result.ok) { setRule('reversal', auto.snapshot().options.closeOnReversal); setRule('opposite', auto.snapshot().options.closeOnOpposite); autoNote = result.errors.join(' '); }
   else autoNote = '';
   drawAuto();
 }
@@ -1167,6 +1189,19 @@ function chime() {
   } catch { /* no audio device */ }
 }
 
+/** Change the timeframe: the call, its session score and the move timer all take the new length at once. */
+function setTimeframe(next) {
+  if (!TIMEFRAMES.includes(next) || (auto.mode !== 'off' && next !== timeframe)) return false;
+  timeframe = next;
+  $('timeframe').value = String(next);
+  // The session score judged calls at the old length: it starts again, as it does when the inverse-vote choice changes.
+  book = new ScoreBook(600, next);
+  mover.setTimeframe(next);
+  // The read-out stays until the next closed bar makes the call for the new timeframe, under a second away.
+  barsVersion++;
+  return true;
+}
+
 function drawMove() {
   const snap = mover.snapshot(Date.now()), box = $('move'), line = $('move-text');
   box.dataset.phase = snap.phase;
@@ -1174,13 +1209,13 @@ function drawMove() {
   let text;
   if (snap.phase === 'counting') {
     const t = snap.trigger;
-    text = `${t.dir === 'up' ? '▲' : '▼'} Big move: ${signed(t.bp, 1)} bp in 30 s (${Math.abs(t.z).toFixed(1)}× usual). Expect movement in ${secs(snap.remainingMs)}; direction unknown.`;
+    text = `${t.dir === 'up' ? '▲' : '▼'} Big move: ${signed(t.bp, 1)} bp in ${snap.timeframe} s (${Math.abs(t.z).toFixed(1)}× usual). Expect movement in ${secs(snap.remainingMs)}; direction unknown.`;
   } else if (snap.phase === 'open') {
     text = `MOVE WINDOW NOW · ${secs(snap.remainingMs)} left. Expect movement; direction unknown.`;
   } else {
-    text = `Big move timer: waiting for a ${snap.threshold}× move.`;
+    text = `Big move timer: waiting for a ${snap.threshold}× move over ${snap.timeframe} s.`;
     if (last?.abandoned) text += ` Last window dropped (${last.abandoned}).`;
-    else if (last) text += ` Last window: moved ${last.movedBp.toFixed(1)} bp, a typical 30 s is ${last.typicalBp.toFixed(1)} bp.`;
+    else if (last) text += ` Last window: moved ${last.movedBp.toFixed(1)} bp, a typical ${snap.timeframe} s is ${last.typicalBp.toFixed(1)} bp.`;
     if (tally.n) text += ` More than typical in ${tally.bigger} of ${tally.n}; chance alone gives about half.`;
   }
   if (line.textContent !== text) line.textContent = text;
@@ -1198,7 +1233,8 @@ function onClosed(count) {
     // Both aggregates are made every second from the same tiles, so the inverse-vote experiment never stops; one of them is the call.
     const sitout = weightedCall(tiles, experiments, { measured: measuredFor({ rule: switchRule }) });
     const inverse = weightedCall(tiles, experiments, { inverse: true, measured: measuredFor({ rule: switchRule, inverse: true }) });
-    const call = inverseVotes ? inverse : sitout;
+    // The two aggregates are always the 30 second ones (their recorded figures exist for 30 only); the call follows the timeframe.
+    const call = timeframe !== HORIZON_S ? weightedCall(tiles, experiments, { inverse: inverseVotes, horizon: timeframe, measured: null }) : inverseVotes ? inverse : sitout;
     tally.observe(bar, { sitout, inverse });
     book.observe(bar, call);
     slopeHistory.observe(slopes);
@@ -1371,10 +1407,12 @@ try {
   const stored = (await chrome.storage.local.get(STORAGE))[STORAGE];
   if (stored && typeof stored === 'object') {
     settings = { mode: ['alert', 'close'].includes(stored.mode) ? stored.mode : 'alert', unit: ['bp', 'price'].includes(stored.unit) ? stored.unit : 'bp',
-      takeProfit: typeof stored.takeProfit === 'string' ? stored.takeProfit.slice(0, 24) : '', stopLoss: typeof stored.stopLoss === 'string' ? stored.stopLoss.slice(0, 24) : '', muted: stored.muted === true };
+      takeProfit: typeof stored.takeProfit === 'string' ? stored.takeProfit.slice(0, 24) : '', stopLoss: typeof stored.stopLoss === 'string' ? stored.stopLoss.slice(0, 24) : '', muted: stored.muted === true,
+      timeframe: TIMEFRAMES.includes(stored.timeframe) ? stored.timeframe : HORIZON_S };
   }
 } catch { /* defaults: alert only */ }
 document.querySelector(`input[name="guard-mode"][value="${settings.mode}"]`).checked = true;
+setTimeframe(settings.timeframe);
 $('guard-unit').value = settings.unit;
 $('guard-tp').value = settings.takeProfit; $('guard-sl').value = settings.stopLoss;
 
@@ -1404,7 +1442,8 @@ for (const input of document.querySelectorAll('input[name="guard-mode"], input[n
 }
 for (const side of ['long', 'short']) $(`entry-${side}`).addEventListener('click', pressSide);
 for (const input of document.querySelectorAll('input[name="auto-mode"]')) input.addEventListener('change', onAutoMode);
-for (const id of ['auto-reversal', 'auto-opposite']) $(id).addEventListener('change', onAutoOption);
+for (const input of document.querySelectorAll('input[name="auto-reversal"], input[name="auto-opposite"]')) input.addEventListener('change', onAutoOption);
+$('timeframe').addEventListener('change', () => { if (!setTimeframe(Number($('timeframe').value))) $('timeframe').value = String(timeframe); else saveSettings(); drawAuto(); queueDraw(); });
 $('move-k').addEventListener('change', () => { if (!mover.setThreshold(Number($('move-k').value))) $('move-k').value = String(mover.threshold); drawMove(); });
 for (const button of document.querySelectorAll('.chips button')) button.addEventListener('click', () => fillLevel(button));
 // Closing the window ends the guard, so ask first while one is live.

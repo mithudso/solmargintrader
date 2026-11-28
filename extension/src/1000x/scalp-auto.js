@@ -48,8 +48,8 @@ export function optionErrors(mode, options) {
     errors.push(`Max trades must be a whole number from 1 to ${AUTO_LIMITS.maxTradesCeiling}.`);
   }
   const signalExit = o.closeOnReversal || o.closeOnOpposite;
-  if (mode === 'paper' && !signalExit) errors.push('A paper trade has no stop loss, so tick a close option or it would never end.');
-  if (mode === 'live' && !signalExit && !o.hasStop) errors.push('A live auto trade needs a way out: a stop loss, or a close option. Without one nothing would end the trade but the bust.');
+  if (mode === 'paper' && !signalExit) errors.push('A paper trade has no stop loss, so turn a closing rule On or it would never end.');
+  if (mode === 'live' && !signalExit && !o.hasStop) errors.push('A live auto trade needs a way out: a stop loss with Press Close chosen, or a closing rule turned On. Without one nothing would end the trade but the bust.');
   return errors;
 }
 
@@ -206,11 +206,12 @@ export class AutoTrader {
   }
 }
 
+/** The timeframes the window offers: how far ahead a call looks, and the length of the timer's move, countdown and window. */
+export const TIMEFRAMES = Object.freeze([15, 20, 30]);
+
 export const MOVE_LIMITS = Object.freeze({
+  // The defaults, for the 30 second timeframe. The move, the countdown and the window all take the chosen timeframe.
   windowS: 30,
-  // The move is expected this long after the big move, and the window stays open this long.
-  delayMs: 30_000,
-  openMs: 30_000,
   // The usual noise is measured on the bars before the move, never on the move itself.
   sigmaBars: 600,
   minSigmaBars: 300,
@@ -224,12 +225,14 @@ export const MOVE_LIMITS = Object.freeze({
 });
 
 /**
- * A big move is a 30 second move of k times the usual 30 second noise. It starts a countdown to the
- * moment the move's followers are expected, then holds a window open and scores it afterwards.
+ * A big move is a move over one timeframe (30 seconds unless chosen otherwise) of k times the usual noise over that
+ * time. It starts a countdown of one timeframe to the moment the move's followers are expected, then holds a window
+ * of one timeframe open and scores it afterwards.
  * Direction is not predicted: the study found the next minute moves 1.3 to 2 times as far, either way.
  */
 export class MoveTimer {
   #k = MOVE_LIMITS.kDefault;
+  #windowS = MOVE_LIMITS.windowS;
   #phase = 'idle';
   #trigger = null;
   #dueMs = 0;
@@ -248,10 +251,23 @@ export class MoveTimer {
     return true;
   }
 
+  get timeframe() { return this.#windowS; }
+
+  /** Change the timeframe. Anything under way is dropped: its countdown and scoring were for the other length. */
+  setTimeframe(seconds) {
+    if (!TIMEFRAMES.includes(seconds)) return false;
+    this.#windowS = seconds;
+    this.reset();
+    // Scored against a different length: counts from the other timeframe would not mean the same.
+    this.#tally = { n: 0, bigger: 0 };
+    this.#last = null;
+    return true;
+  }
+
   /** Closed bars so far (oldest first, each with a `close`). Returns 'triggered' on the bar that starts a countdown. */
   onBars(bars, nowMs) {
     if (this.#phase !== 'idle' || nowMs < this.#lockUntilMs) return null;
-    const W = MOVE_LIMITS.windowS, last = bars.length - 1;
+    const W = this.#windowS, last = bars.length - 1;
     if (last < W + MOVE_LIMITS.minSigmaBars) return null;
     const close = i => bars[i].close;
     if (![close(last), close(last - W)].every(positive)) return null;
@@ -268,7 +284,7 @@ export class MoveTimer {
     const z = move / (sd * Math.sqrt(W));
     if (Math.abs(z) < this.#k) return null;
     this.#trigger = { atMs: nowMs, dir: move > 0 ? 'up' : 'down', bp: move, z, sigmaBp: sd };
-    this.#dueMs = nowMs + MOVE_LIMITS.delayMs;
+    this.#dueMs = nowMs + this.#windowS * 1000;
     this.#phase = 'counting';
     return 'triggered';
   }
@@ -278,9 +294,9 @@ export class MoveTimer {
     if (this.#phase === 'counting' && nowMs >= this.#dueMs) {
       if (!positive(price)) { this.#abandon(nowMs, 'no price'); return 'done'; }
       this.#phase = 'open';
-      this.#untilMs = nowMs + MOVE_LIMITS.openMs;
+      this.#untilMs = nowMs + this.#windowS * 1000;
       this.#startPrice = price;
-      this.#typicalBp = MOVE_LIMITS.medianAbs * this.#trigger.sigmaBp * Math.sqrt(MOVE_LIMITS.openMs / 1000);
+      this.#typicalBp = MOVE_LIMITS.medianAbs * this.#trigger.sigmaBp * Math.sqrt(this.#windowS);
       return 'open';
     }
     if (this.#phase === 'open' && nowMs >= this.#untilMs) {
@@ -314,7 +330,7 @@ export class MoveTimer {
 
   snapshot(nowMs) {
     const remainingMs = this.#phase === 'counting' ? Math.max(0, this.#dueMs - nowMs) : this.#phase === 'open' ? Math.max(0, this.#untilMs - nowMs) : null;
-    return { phase: this.#phase, threshold: this.#k, trigger: this.#trigger ? { ...this.#trigger } : null, remainingMs,
+    return { phase: this.#phase, threshold: this.#k, timeframe: this.#windowS, trigger: this.#trigger ? { ...this.#trigger } : null, remainingMs,
       last: this.#last ? { ...this.#last } : null, tally: { ...this.#tally } };
   }
 }

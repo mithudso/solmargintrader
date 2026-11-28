@@ -167,3 +167,8 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #auto-status[data-state=paper]{border-color:#79ddf1}
 #auto-log ol{margin:4px 0;padding-left:18px;font-size:11px;color:var(--muted);max-height:140px;overflow:auto}
 #guard[data-venue=perps] #auto,#guard[data-venue=perps] #auto-status,#guard[data-venue=perps] #auto-log{display:none}
+#timeframe-label{display:flex;align-items:center;gap:6px;margin:4px 0}
+#timeframe{min-height:24px;font-size:11px}
+#auto .rule{display:flex;align-items:center;gap:8px;flex-basis:100%}
+#auto .rule>span:first-child{flex:1 1 auto}
+#auto-exits{margin:2px 0}

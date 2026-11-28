@@ -279,11 +279,11 @@ export function likelyMoveBps(tier, seconds, path = SCALP_MODEL.measured[tier]?.
  * centre (`mid`) is the most likely line: the price plus the average move that
  * followed calls of this tier in the recording, a fraction of a basis point.
  */
-export function cone({ price, sigmaBps, direction = 'flat', tier = 'mixed', path = undefined }) {
+export function cone({ price, sigmaBps, direction = 'flat', tier = 'mixed', path = undefined, horizon = HORIZON_S }) {
   if (!(price > 0) || !(sigmaBps >= 0) || !Number.isFinite(sigmaBps)) return [];
   const sign = direction === 'flat' ? 0 : direction === 'up' ? 1 : -1;
   const at = bps => price * (1 + bps / 1e4);
-  return Array.from({ length: HORIZON_S }, (_, i) => {
+  return Array.from({ length: horizon }, (_, i) => {
     const seconds = i + 1, sigma = sigmaBps * Math.sqrt(seconds), centre = sign * likelyMoveBps(tier, seconds, path);
     return { seconds, mid: at(centre),
       innerLow: at(centre - SCALP_MODEL.cone.p68 * sigma), innerHigh: at(centre + SCALP_MODEL.cone.p68 * sigma),
@@ -298,20 +298,22 @@ export function cone({ price, sigmaBps, direction = 'flat', tier = 'mixed', path
 export class ScoreBook {
   #entries = [];
   #retain;
+  #horizon;
 
-  constructor(retainSeconds = 600) { this.#retain = retainSeconds; }
+  /** `horizon`: how many seconds after a call it is scored (the window's timeframe; 30 unless chosen otherwise). */
+  constructor(retainSeconds = 600, horizon = HORIZON_S) { this.#retain = retainSeconds; this.#horizon = horizon; }
 
-  /** Record the call made at this closed bar and settle calls that are now 30 s old. */
+  /** Record the call made at this closed bar and settle calls that are now one horizon old. */
   observe(bar, call) {
     if (!bar || !Number.isSafeInteger(bar.time) || !(bar.close > 0)) return;
     const last = this.#entries.at(-1);
     if (last && bar.time <= last.time) return;
     for (const entry of this.#entries) {
-      if (entry.outcome === null && entry.time + HORIZON_S === bar.time) {
+      if (entry.outcome === null && entry.time + this.#horizon === bar.time) {
         entry.move = (bar.close / entry.price - 1) * 1e4;
         entry.outcome = entry.direction === 'flat' ? 'none'
           : entry.move === 0 ? 'flat' : (entry.move > 0) === (entry.direction === 'up') ? 'hit' : 'miss';
-      } else if (entry.outcome === null && entry.time + HORIZON_S < bar.time) entry.outcome = 'unknown';
+      } else if (entry.outcome === null && entry.time + this.#horizon < bar.time) entry.outcome = 'unknown';
     }
     this.#entries.push({ time: bar.time, price: bar.close, direction: call?.ready ? call.direction : 'flat',
       tier: call?.ready ? call.tier : 'warming', net: call?.ready ? call.net : 0, outcome: null, move: null });
