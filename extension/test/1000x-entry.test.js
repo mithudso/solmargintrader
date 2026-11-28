@@ -10,7 +10,7 @@ const bridge = globalThis.__smt1000xBridge;
 const NOW = 1_800_000_000_000;
 const form = (over = {}) => ({ recognized: true, mode: 'Classic', busy: false, longEnabled: true, shortEnabled: true, leverage: 1000, ...over });
 const plan = (over = {}) => ({ side: 'long', fraction: 0.5, takeProfitBps: 10, stopLossBps: 5, bustBps: bustFraction(1000) * 1e4,
-  form: form(), guardLive: false, pending: false, ...over });
+  form: form(), closing: false, pending: false, ...over });
 const row = (over = {}) => ({ coin: 'SOL', side: 'long', leverage: 1000, entry: 100, entryText: '$100.0000', bust: 99.902, ...over });
 
 test('levels in basis points become prices on the right side of the entry', () => {
@@ -44,9 +44,8 @@ test('an entry is checked before anything is sent', () => {
   assert.deepEqual(SIZE_FRACTIONS, [0.25, 0.5, 0.75, 1]);
   for (const [over, pattern] of [
     [{ side: 'up' }, /long or short/], [{ fraction: 0.6 }, /Choose a size/], [{ pending: true }, /already out/],
-    [{ guardLive: true }, /Disarm it first/], [{ form: { recognized: false } }, /could not be read/], [{ form: null }, /could not be read/],
+    [{ closing: true }, /close is being pressed/], [{ form: { recognized: false } }, /could not be read/], [{ form: null }, /could not be read/],
     [{ form: form({ mode: 'Blitz' }) }, /Only Classic/], [{ form: form({ busy: true }) }, /busy/],
-    [{ form: form({ longEnabled: false }) }, /Long button disabled/], [{ side: 'short', form: form({ shortEnabled: false }) }, /Short button disabled/],
     [{ takeProfitBps: -1 }, /positive distance/], [{ form: form({ leverage: null }) }, /leverage could not be read/], [{ stopLossBps: 9.8 }, /beyond the bust distance \(9\.8 bp\)/],
     [{ stopLossBps: 12 }, /liquidated first/], [{ bustBps: null }, /leverage could not be read/],
   ]) {
@@ -66,32 +65,32 @@ test('a Perps order form must be on its Market tab, as a 1000x page must be in C
   assert.match(validateEntry(plan({ form: form({ mode: 'Market' }) })).errors.join(' '), /Only Classic/);
 });
 
-test('the first press only arms the button; the second sends once', () => {
+test('one press sends once, and nothing is sent again while that request is out', () => {
   const tracker = new EntryTracker();
-  const request = { side: 'long', fraction: 0.5, takeProfitBps: 10, stopLossBps: 5, mode: 'close', before: ['a'], confirm: true };
-  assert.deepEqual(tracker.begin({ ...request, nowMs: NOW }), { send: false, reason: 'confirm' });
-  assert.equal(tracker.snapshot().state, 'confirming');
-  assert.deepEqual(tracker.begin({ ...request, side: 'short', nowMs: NOW + 500 }), { send: false, reason: 'confirm' }, 'another side starts over');
-  assert.deepEqual(tracker.begin({ ...request, side: 'short', fraction: 1, nowMs: NOW + 900 }), { send: false, reason: 'confirm' }, 'another size starts over');
-  assert.deepEqual(tracker.begin({ ...request, side: 'short', fraction: 1, nowMs: NOW + 900 + ENTRY_LIMITS.confirmMs + 1 }), { send: false, reason: 'confirm' }, 'a late second press is a new first press');
-  assert.equal(tracker.onTick(NOW + 20_000), true, 'an unconfirmed press lapses');
-  assert.equal(tracker.snapshot().state, 'idle');
-  tracker.begin({ ...request, nowMs: NOW + 30_000 });
-  assert.deepEqual(tracker.begin({ ...request, nowMs: NOW + 30_150 }), { send: false, reason: 'confirm' }, 'the second half of a double-click does not confirm');
-  assert.deepEqual(tracker.begin({ ...request, nowMs: NOW + 30_000 + ENTRY_LIMITS.confirmGapMs - 1 }), { send: false, reason: 'confirm' });
-  assert.equal(tracker.snapshot().state, 'confirming');
-  assert.deepEqual(tracker.begin({ ...request, nowMs: NOW + 31_000 }), { send: true });
+  const request = { side: 'long', fraction: 0.5, takeProfitBps: 10, stopLossBps: 5, mode: 'close', before: ['a'] };
+  assert.deepEqual(tracker.begin({ ...request, nowMs: NOW }), { send: true }, 'no unlock, no second press');
+  assert.equal(tracker.snapshot().state, 'sent');
   assert.equal(tracker.pending, true);
-  assert.deepEqual(tracker.begin({ ...request, nowMs: NOW + 31_100 }), { send: false, reason: 'pending' }, 'no second request while one is out');
+  assert.deepEqual(tracker.begin({ ...request, nowMs: NOW + 100 }), { send: false, reason: 'pending' }, 'no second request while one is out');
+  assert.deepEqual(tracker.begin({ ...request, side: 'short', nowMs: NOW + 200 }), { send: false, reason: 'pending' }, 'the other side neither');
   assert.equal(tracker.reset(), false, 'a request that is out cannot be dropped');
-  const quick = new EntryTracker();
-  assert.deepEqual(quick.begin({ ...request, confirm: false, nowMs: NOW }), { send: true });
+  assert.equal('confirmMs' in ENTRY_LIMITS || 'confirmGapMs' in ENTRY_LIMITS, false, 'there is no confirm stage left');
+});
+
+test('the page keeping its own Long and Short disabled before a press does not stand in the way', () => {
+  // The Jupiter page disables both until an amount is in its field. The amount is set as part of the press,
+  // so a form read with nothing typed must still validate; the bridge checks the button after setting the size.
+  for (const side of ['long', 'short']) {
+    assert.deepEqual(validateEntry(plan({ side, form: form({ longEnabled: false, shortEnabled: false }) })), { ok: true, errors: [] });
+  }
+  // A take profit or stop loss live on another position does not stand in the way either: only a close being pressed does.
+  assert.deepEqual(validateEntry(plan({ guardLive: true })), { ok: true, errors: [] });
 });
 
 test('the opened position is the one new row for that market and side', () => {
   const tracker = new EntryTracker();
   const before = [row({ entryText: '$99.0000' }), row({ coin: 'BTC', entryText: '$60,000.00' })];
-  tracker.begin({ side: 'long', fraction: 1, takeProfitBps: 10, stopLossBps: null, mode: 'alert', before: before.map(positionKey), confirm: false, nowMs: NOW });
+  tracker.begin({ side: 'long', fraction: 1, takeProfitBps: 10, stopLossBps: null, mode: 'alert', before: before.map(positionKey), nowMs: NOW });
   const ask = (positions, nowMs) => tracker.onPositions({ positions, coin: 'SOL', keyOf: positionKey, nowMs });
   assert.equal(ask([...before, row()], NOW + 100), null, 'nothing counts before the page confirmed the press');
   tracker.onReply({ clicked: true, amountText: '7.9', leverage: 1000 }, NOW + 200);
@@ -114,21 +113,21 @@ test('the opened position is the one new row for that market and side', () => {
 
 test('a press that fails or is never listed is reported and never repeated', () => {
   const failed = new EntryTracker();
-  failed.begin({ side: 'short', fraction: 0.25, before: [], confirm: false, nowMs: NOW });
+  failed.begin({ side: 'short', fraction: 0.25, before: [], nowMs: NOW });
   failed.onReply({ clicked: false, reason: 'side_disabled' }, NOW + 100);
   assert.deepEqual([failed.snapshot().state, failed.snapshot().note, failed.pending], ['failed', 'side_disabled', false]);
   // No answer is not a "no": the page may have pressed. The entry stays out and watched.
   for (const reply of [null, { clicked: false, reason: 'page_timeout' }, { clicked: false, reason: 'page_unreachable' }, { clicked: false, reason: 'extension_unreachable' }]) {
     const silent = new EntryTracker();
-    silent.begin({ side: 'short', fraction: 0.25, before: [], confirm: false, nowMs: NOW });
+    silent.begin({ side: 'short', fraction: 0.25, before: [], nowMs: NOW });
     silent.onReply(reply, NOW + 100);
     assert.deepEqual([silent.snapshot().state, silent.pending, silent.snapshot().request.uncertain], ['sent', true, true]);
-    assert.deepEqual(silent.begin({ side: 'short', fraction: 0.25, before: [], confirm: false, nowMs: NOW + 200 }), { send: false, reason: 'pending' });
+    assert.deepEqual(silent.begin({ side: 'short', fraction: 0.25, before: [], nowMs: NOW + 200 }), { send: false, reason: 'pending' });
     const late = silent.onPositions({ positions: [row({ side: 'short' })], coin: 'SOL', keyOf: positionKey, nowMs: NOW + 9000 });
     assert.equal(late.position.side, 'short', 'the position it did open is still found and protected');
   }
   const unseen = new EntryTracker();
-  unseen.begin({ side: 'long', fraction: 0.25, before: [], confirm: false, nowMs: NOW });
+  unseen.begin({ side: 'long', fraction: 0.25, before: [], nowMs: NOW });
   unseen.onReply({ clicked: true }, NOW + 100);
   assert.equal(unseen.onPositions({ positions: [], coin: 'SOL', keyOf: positionKey, nowMs: NOW + 100 + ENTRY_LIMITS.appearMs - 1 }), null);
   assert.equal(unseen.snapshot().state, 'sent');
@@ -139,7 +138,7 @@ test('a press that fails or is never listed is reported and never repeated', () 
   const adopted = unseen.onPositions({ positions: [row()], coin: 'SOL', keyOf: positionKey, nowMs: NOW + 100 + ENTRY_LIMITS.appearMs + 30_000 });
   assert.equal(adopted.position.entryText, '$100.0000');
   const stale = new EntryTracker();
-  stale.begin({ side: 'long', fraction: 0.25, before: [], confirm: false, nowMs: NOW });
+  stale.begin({ side: 'long', fraction: 0.25, before: [], nowMs: NOW });
   stale.onReply({ clicked: true }, NOW + 100);
   stale.onPositions({ positions: [], coin: 'SOL', keyOf: positionKey, nowMs: NOW + 100 + ENTRY_LIMITS.appearMs });
   stale.onPositions({ positions: [], coin: 'SOL', keyOf: positionKey, nowMs: NOW + 100 + ENTRY_LIMITS.lateMs });

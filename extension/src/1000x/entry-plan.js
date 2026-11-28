@@ -9,10 +9,6 @@
  */
 
 export const ENTRY_LIMITS = Object.freeze({
-  // How long a first click stays armed waiting for the confirming click.
-  confirmMs: 4000,
-  // The confirming click must come at least this long after the first: a double-click is one decision, not two.
-  confirmGapMs: 600,
   // How long to wait for the new position to be listed before saying it was not seen.
   appearMs: 60_000,
   // A wallet prompt can be answered late. A position listed within this time is still adopted and its levels armed.
@@ -33,20 +29,21 @@ const positive = value => typeof value === 'number' && Number.isFinite(value) &&
  * position is listed with its real entry. `bustBps` is the adverse move that
  * liquidates at the page's current leverage.
  */
-export function validateEntry({ side, fraction, takeProfitBps = null, stopLossBps = null, bustBps, form, guardLive, pending, expectMode = 'Classic' }) {
+export function validateEntry({ side, fraction, takeProfitBps = null, stopLossBps = null, bustBps, form, closing = false, pending, expectMode = 'Classic' }) {
   const errors = [];
   if (side !== 'long' && side !== 'short') errors.push('Choose long or short.');
   if (!SIZE_FRACTIONS.includes(fraction)) errors.push('Choose a size: a quarter, half, three quarters or all.');
   if (pending) errors.push('An entry request is already out. Wait for it to finish.');
-  if (guardLive) errors.push('A take profit or stop loss is live on another position. Disarm it first.');
+  // Only a close that is being pressed this moment stands in the way: two presses on one page at once could cross.
+  if (closing) errors.push('A close is being pressed on the Jupiter page right now. Press again in a moment.');
   if (!form?.recognized) errors.push('The order form on the Jupiter tab could not be read.');
   else {
     if (!positive(form.leverage)) errors.push('The page’s leverage could not be read.');
     // 1000x must be in its Classic mode; a Perps order form must be on its Market tab.
     if (form.mode !== expectMode) errors.push(expectMode === 'Classic' ? 'Only Classic mode is supported. Switch the Jupiter page to Classic.' : `Only ${expectMode} orders are supported. Select ${expectMode} on the Jupiter order form.`);
     if (form.busy) errors.push('The Jupiter page is busy with another request.');
-    if (side === 'long' && !form.longEnabled) errors.push('The page has its Long button disabled.');
-    if (side === 'short' && !form.shortEnabled) errors.push('The page has its Short button disabled.');
+    // Whether the page's own Long or Short button is enabled is not asked here. The page keeps it disabled until an
+    // amount is in its field, and the amount is set as part of the press: the bridge checks the button after that.
   }
   for (const [label, value] of [['Take profit', takeProfitBps], ['Stop loss', stopLossBps]]) {
     if (value !== null && !positive(value)) errors.push(`${label} must be a positive distance in basis points.`);
@@ -76,7 +73,7 @@ export function newPosition({ before, positions, coin, side, leverage = null, ke
 }
 
 /**
- * One entry at a time: idle -> confirming -> sent -> opened | unseen | failed.
+ * One entry at a time: idle -> sent -> opened | unseen | failed. One press sends.
  * A request that is out is never repeated. A reply that does not say whether
  * the page pressed leaves the entry out and watched, never marked as failed.
  */
@@ -85,19 +82,9 @@ export class EntryTracker {
   #request = null;
   #note = '';
 
-  /** First click. With `confirm` off the request is ready to send at once. */
-  begin({ side, fraction, takeProfitBps, stopLossBps, mode, before, confirm, nowMs }) {
+  /** A press. The request goes out at once, unless one is already out. */
+  begin({ side, fraction, takeProfitBps, stopLossBps, mode, before, nowMs }) {
     if (this.#state === 'sent') return { send: false, reason: 'pending' };
-    const same = this.#state === 'confirming' && this.#request.side === side && this.#request.fraction === fraction
-      && nowMs - this.#request.at <= ENTRY_LIMITS.confirmMs;
-    // Too soon after the first press: the same gesture, not a confirmation.
-    if (confirm && same && nowMs - this.#request.at < ENTRY_LIMITS.confirmGapMs) return { send: false, reason: 'confirm' };
-    if (confirm && !same) {
-      this.#state = 'confirming';
-      this.#request = { side, fraction, takeProfitBps, stopLossBps, mode, before: [...before], at: nowMs };
-      this.#note = '';
-      return { send: false, reason: 'confirm' };
-    }
     this.#state = 'sent';
     this.#request = { side, fraction, takeProfitBps, stopLossBps, mode, before: [...before], at: nowMs };
     this.#note = '';
@@ -124,7 +111,6 @@ export class EntryTracker {
    * Returns the opened position once, or null.
    */
   onPositions({ positions, coin, keyOf, nowMs }) {
-    this.onTick(nowMs);
     const watching = (this.#state === 'sent' || this.#state === 'unseen') && this.#request?.clickedAt;
     if (!watching) return null;
     const opened = Array.isArray(positions) ? newPosition({ before: this.#request.before, positions, coin, side: this.#request.side,
@@ -138,12 +124,6 @@ export class EntryTracker {
     // After the late window nothing listed can be tied to this request any more.
     if (this.#state === 'unseen' && waited >= ENTRY_LIMITS.lateMs) this.#request = { ...this.#request, clickedAt: null };
     return null;
-  }
-
-  /** A first click that was not confirmed in time is dropped. */
-  onTick(nowMs) {
-    if (this.#state === 'confirming' && nowMs - this.#request.at > ENTRY_LIMITS.confirmMs) { this.#state = 'idle'; this.#request = null; return true; }
-    return false;
   }
 
   reset() {

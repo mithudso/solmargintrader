@@ -1,6 +1,6 @@
 # Jupiter 1000x: 1s scalp window and exit guard
 
-Version: 2.6.0. Delta: on the Perps page the window now opens positions and runs a take profit and stop loss for HYPE and ZEC, where Jupiter offers none; a mute button; extension 0.22.0, 2026-11-28.
+Version: 2.7.0. Delta: Long and Short are pressed once, with no Unlock and no confirming second press, and are never greyed out: the owner asked for the stages to be removed after they kept the buttons unusable. One of the things that disabled them was a mistake: the window waited for the Jupiter page to enable its own Long and Short, which the page does only once an amount is in its field, and the window sets the amount as part of the press; extension 0.24.0, 2026-11-28. Earlier: on the Perps page the window now opens positions and runs a take profit and stop loss for HYPE and ZEC, where Jupiter offers none; a mute button; extension 0.22.0, 2026-11-28.
 
 ## What it is
 
@@ -12,7 +12,7 @@ A separate Chrome window for https://jup.ag/1000x . It does three things.
    accuracy gauge, and a score of its own calls.
 2. **Opens a position from the window.** Long and Short press the Jupiter
    page's own order form: its size button, then its Long or Short button, at the
-   leverage the page shows. They are locked until you unlock them.
+   leverage the page shows. One press sends: there is no unlock and no second press.
 3. **Adds the take profit and stop loss the page lacks.** You set either or both,
    as distances from entry or as prices. A position opened from the window gets
    them armed from its real entry as soon as it is listed. When the oracle price
@@ -394,19 +394,17 @@ In short, on the Jupiter 1000x tab (not the Perps page):
 1. Put the Jupiter page on the market you want, in **Classic** mode, with its **Positions** tab showing, and connect your wallet there.
 2. Press **1s scalp** on the overlay. The window must be opened this way; a window opened by its address alone cannot reach the page.
 3. In the window choose **Size** and **Leverage**, and type a take profit and stop loss if you want them (or press **No TP/SL**).
-4. Tick **Unlock**. Until then Long and Short stay off.
-5. Press **Long** or **Short**. With **Confirm** ticked the first press arms the button and a second press within four seconds sends it.
-6. Approve in your wallet if it asks. When the position is listed, the levels you typed are armed from its real entry.
+4. Press **Long** or **Short** once. That sends the order to the Jupiter page.
+5. Approve in your wallet if it asks. When the position is listed, the levels you typed are armed from its real entry.
 
-The line under the buttons always says why they are off ("Long and Short are off: …") or that they are ready. The badge beside **Order** is only the take profit and stop loss watch: **TP/SL off** means no level is being watched and does not block an entry. **Arm** is for a position that is already listed; it is off while none is.
+Long and Short are never greyed out. The line under them says that they are ready, or why a press would not go through ("A press would not go through: …"); a press that cannot go through reaches nothing on the Jupiter page and shows the reason. The badge beside **Order** is only the take profit and stop loss watch: **TP/SL off** means no level is being watched and does not block an entry. **Arm** is for a position that is already listed; it is off while none is.
 
 | Step | What happens |
 | --- | --- |
-| Unlock | Tick **Unlock**. Long and Short are disabled until you do, in every window: Unlock, Confirm and the size are never remembered, so each window starts locked, confirming and at a quarter. Hover a disabled button to see why it is disabled. |
 | Size | Choose ¼, ½, ¾ or All of the funds available for the pay token selected on the Jupiter page. A quarter, half and all press the page's own **25%**, **Half** and **Max**. Three quarters has no page button: the window presses **Max**, reads the amount, types three quarters of it and waits for the page's own line under the amount to change. In every case the amount the page then shows must be within 85% to 100% of that share of the balance it shows, or nothing is pressed. |
 | Leverage | **Page** uses whatever the Jupiter page's order form shows. **500×** or **1,000×** presses that preset on the page before the size is set, and refuses if the page does not switch. The choice is never remembered: each window starts on Page. |
 | Levels | Leave **as** on *bp from entry* and type a take profit and a stop loss in basis points, or press **No TP**, **No SL** or **No TP/SL**. A stop loss at or beyond the bust distance (9.8 bp at 1,000×, 19.8 bp at 500×) is refused before anything is sent. |
-| Press | With **Confirm** ticked, the first press turns the button into *Confirm long ½* for four seconds and a second press at least 0.6 seconds later sends. A double-click does not confirm. Untick it for one-press entries. |
+| Press | One real click on **Long** or **Short** sends. A scripted click does nothing, and the second half of a double-click is not a second order. While a request is out, another press sends nothing. A take profit or stop loss live on another position does not stand in the way: the new position then opens without levels, and the line under the buttons says so beforehand. |
 | Send | The window asks the Jupiter tab once. The tab checks that it is on this window's market and in Classic mode, sets the size, waits for the page to accept it and presses the page's own Long or Short button. The page uses the leverage it shows. |
 | Arm | When exactly one new position for that market, side and leverage is listed, the window selects it and arms the levels from its real entry price, in the mode chosen under **At a level**. If price has already passed a level by then, the guard arms anyway and acts on the next quote. If arming fails, it says the position is open without its levels, with a notification and tone. |
 
@@ -434,9 +432,19 @@ after. Chrome asks before closing the window while an entry is out.
 
 ### Rails, in code
 
-- **Alert only is the default, and entries are locked.** A fresh install presses
-  nothing: Long and Short need the Unlock tick, a real click and, by default, a
-  confirming second press.
+- **Alert only is the default for levels. Entries take one real click.** Until
+  2026-11-28 Long and Short also needed an Unlock tick and, by default, a
+  confirming second press. The owner had both removed: they made the buttons
+  unusable, and the wallet's own approval is the confirmation that counts. What
+  is left is what keeps a press from doing something other than what was asked:
+  a real click only, one request at a time and never repeated, the amount and
+  the page's own button checked on the Jupiter page before it is pressed, and a
+  stop loss refused if it lies at or beyond the bust distance.
+- **The page's own Long and Short being disabled does not disable the window's.**
+  The Jupiter page keeps them disabled until an amount is in its field. The
+  window sets the amount as part of the press, and the page bridge checks the
+  page's button after that. Checking it before, as the window did until
+  0.24.0, could never succeed on an empty form.
 - **Entries use the page's own controls.** The window presses the page's size
   button and its Long or Short button. It types an amount only for three
   quarters, from the page's own Max, and refuses if the page does not show that
@@ -547,13 +555,14 @@ and a loopback oracle stream. It checks that the window opens on a real click
 only, that the order form sits beside the chart and every tile and column has
 hover text, that alert mode presses nothing, that close mode presses the row's
 own Close exactly once after the hold lock clears and never "Close all", that a
-stale price shows the unprotected warning, that Long and Short stay locked until
-unlocked and need the confirming press, that a confirmed Long presses the page's
-Max, types three quarters, presses Long once and arms the levels from the new
-entry, that the slope gauge fills in, and that the Experiments tab lists 380
+stale price shows the unprotected warning, that Long and Short are ready with no
+unlock while the stand-in page keeps its own side buttons disabled for want of an
+amount, that a scripted press does nothing, that one real press of Long presses the
+page's Max, types three quarters, presses Long once and arms the levels from the new
+entry, that a press on the wrong market or outside Classic reaches nothing and says why, that the slope gauge fills in, and that the Experiments tab lists 380
 settings at 12 intervals with live results, filters them by reading and shows
 the inverse-vote experiment while the call and the order panel stay on screen, that the window opened from a SOL, ETH or BTC Perps route shows the
-read-outs with no order control, that on a ZEC Perps stand-in a confirmed Long
+read-outs with no order control, that on a ZEC Perps stand-in one press of Long
 presses the page's side, preset, HALF and submit buttons once with nothing typed,
 the levels are armed from the listed entry, and a stop presses Quick close once
 and Confirm once, and that the mute button is kept. `--full` also waits out the warm-up.

@@ -1,7 +1,28 @@
 # Work continuation
 
-Version: 739
-Delta: v738 to v739. Record the wider scalp experiment grid (380 settings), the highest-hit-rate switch rule as the default, the inverse-vote experiment and what the replay measured (extension 0.23.0). Earlier:
+Version: 740
+Delta: v739 to v740. Record that Long and Short in the scalp window are one press with no Unlock or Confirm stage and are never greyed out, and the mistake that had kept them disabled (extension 0.24.0). Earlier:
+
+## Scalp window: Long and Short are one press, never greyed out · 2026-11-28
+
+The owner reported for the fourth time that Long and Short were greyed out and unusable, and told us to remove the unlock and confirm stages completely (`prompts.md` v346). The screenshot showed Unlock ticked and the status line reading "Ready", with both buttons disabled.
+
+Cause: `drawEntry` in `extension/src/1000x/scalp.js` disabled each button whenever the Jupiter page's own Long or Short was disabled, and `validateEntry` in `extension/src/1000x/entry-plan.js` refused the same way. The Jupiter 1000x page keeps those buttons disabled until an amount is in its field. The window sets the amount only as part of the press (`openPosition` in `extension/src/1000x/page-bridge.js`, which then waits for the page's button and checks it). On an empty order form the buttons could therefore never be pressed, and the status line did not say so. The earlier fix that put the reason on screen (0.22.x) listed every other reason and missed this one. The stand-in page of the browser test had its side buttons always enabled, so no test saw it.
+
+Done (0.24.0):
+- The pre-press check of the page's side buttons is gone from the window and from `validateEntry`. The bridge's own check after the amount is set is unchanged.
+- The Unlock and Confirm checkboxes, the two-press state of `EntryTracker` and its limits are removed. `begin` sends on the first press.
+- Long and Short are never disabled. A press that cannot go through (not opened from the Jupiter tab, wrong market, not Classic, form or positions unreadable, no fresh price, a request already out, a close being pressed at that moment, a Perps position already open) reaches nothing on the page and shows the reason.
+- A take profit or stop loss live on another position no longer blocks an entry. The new position opens without levels, and the status line says so beforehand.
+- Kept: a real click only, one request at a time and never repeated, the amount and page checks in the bridge, the stop loss refused at or beyond the bust distance.
+
+Do not put an unlock, confirm or arming stage back in front of Long and Short, and do not grey them out. The owner has asked four times.
+
+Verification: 875 extension tests; `npm run e2e:scalp -- --full` 19 of 19 in Chrome for Testing, with the stand-in page now keeping its side buttons disabled until an amount is set; `npm run check:js` clean.
+
+Not verified: a press on the real Jupiter page with the owner's wallet. That is the owner's to do; nothing here signs or sends by itself.
+
+Earlier delta, v738 to v739. Record the wider scalp experiment grid (380 settings), the highest-hit-rate switch rule as the default, the inverse-vote experiment and what the replay measured (extension 0.23.0). Earlier:
 
 ## Scalp experiments: highest hit rate wins, 380 settings, inverse votes · 2026-11-28
 

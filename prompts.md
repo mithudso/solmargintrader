@@ -1,5 +1,16 @@
 # Prompt history
 
+Version: 346
+Delta: v345 to v346. Record the owner's fourth report that Long and Short are greyed out in the scalp window, and the instruction to remove the unlock and confirm stages.
+
+## Scalp window: Long and Short greyed out, remove the unlock and confirm stages · 2026-11-28
+
+> For the 4th time, why is the Long/Short buttons greyed out and unuseable? Completely remove your bullshit armed confirm multistage denial setup.
+
+With a screenshot of the Order panel on SOL at 1,000×, Classic: Unlock ticked, Confirm unticked, the line under the buttons reading "Ready: press Long or Short once to open ½ of the available funds", and both buttons greyed out.
+
+Read as: find what still disables the buttons when the window itself says they are ready, and take the Unlock and Confirm stages out altogether, so that one press sends.
+
 Version: 345
 Delta: v344 to v345. Record the owner's mid-task choice of a calmer switch rule.
 
