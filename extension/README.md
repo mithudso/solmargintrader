@@ -127,7 +127,7 @@ See [design, formulas and verification](../docs/JUPITER-1000X-OVERLAY.md),
 [optimized execution prompt](../docs/JUPITER-1000X-OVERLAY-PROMPT.md), and
 [SDK create/close capabilities and remaining gates](../docs/JUPITER-1000X-SDK.md).
 
-## Jupiter 1000x 1s scalp window, entries and exit guard (0.23.0)
+## Jupiter 1000x 1s scalp window, entries and exit guard (0.24.0)
 
 The Indicators overlay on `https://jup.ag/1000x` has a **1s scalp** button. It
 opens a separate window for that market: read-outs on the left, the order form
@@ -170,8 +170,9 @@ A **Sound on / Muted** button in the window's header silences its alert tone,
 the only sound any extension page makes. Alerts still show on screen and as
 silent notifications.
 
-It opens a position on request. **Long** and **Short** are locked until you tick
-Unlock and, by default, need a confirming second press. A quarter, half or all
+It opens a position on request. One press of **Long** or **Short** sends the
+order: there is no unlock and no second press, and the buttons are never greyed
+out (0.24.0). A quarter, half or all
 of the available funds press the page's own 25%, Half and Max buttons; three
 quarters is typed from the page's Max. The window then presses the page's own
 Long or Short button once, at the leverage the page shows or at its 500× or

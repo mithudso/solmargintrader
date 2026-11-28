@@ -1,7 +1,7 @@
 # Prompt history
 
-Version: 346
-Delta: v345 to v346. Record the owner's request for a continuous market recorder to the NAS, the database question, and the follow-ups about gaps and a second listener.
+Version: 348
+Delta: v347 to v348. Record the owner's request for a continuous market recorder to the NAS, the database question, and the follow-ups about gaps and a second listener.
 
 ## Market recorder to the NAS, and which store suits it · 2026-11-28
 
@@ -22,6 +22,30 @@ Then:
 > Or setup a parallel listener on the 5080 and have it keep its data for an hour or two till it rotates it off, so it can be used to fill in gaps and validate
 
 Read as: the recorder stays on this Mac and gaps from a restart are acceptable; a second, short-lived copy on the 5080 machine that fills gaps and checks the first is wanted as a follow-up.
+
+Version: 347
+Delta: v346 to v347. Record three follow-up questions about the scalp read-out and the request for combinations, strong-call counts, large-move pointers, volume and order book, and a per-coin recording.
+
+## Scalp read-out: inverse votes, strong calls, combinations, large moves, book, per coin · 2026-11-28
+
+> How does the voting the other way test out in the backtest?
+
+> Are the strong buy/sells more likely to be correct?
+
+> From the backtests and currently running experiments, can you identify any combination of the indicators that when tested together are right more often? Do higher humber of strong calls lead to more hits than singletons? Is there any indication before a large move that would indicate a direction? Is volume or the order book available from the feed you read from? Can you record from the different coins and find out if one of them has a higher success rate than the others using the sclaper methodology?
+
+The first two were answered from the study's existing tables. The third started a 24 hour five-market recording and a new analysis module.
+
+Version: 346
+Delta: v345 to v346. Record the owner's fourth report that Long and Short are greyed out in the scalp window, and the instruction to remove the unlock and confirm stages.
+
+## Scalp window: Long and Short greyed out, remove the unlock and confirm stages · 2026-11-28
+
+> For the 4th time, why is the Long/Short buttons greyed out and unuseable? Completely remove your bullshit armed confirm multistage denial setup.
+
+With a screenshot of the Order panel on SOL at 1,000×, Classic: Unlock ticked, Confirm unticked, the line under the buttons reading "Ready: press Long or Short once to open ½ of the available funds", and both buttons greyed out.
+
+Read as: find what still disables the buttons when the window itself says they are ready, and take the Unlock and Confirm stages out altogether, so that one press sends.
 
 Version: 345
 Delta: v344 to v345. Record the owner's mid-task choice of a calmer switch rule.

@@ -100,7 +100,6 @@ footer{font-size:10px;color:var(--muted);margin-top:8px}
 .sides button{min-height:38px;font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
 #entry-long:not(:disabled){background:#1b7056;border-color:var(--up)}
 #entry-short:not(:disabled){background:#873d48;border-color:var(--down)}
-.sides button[data-confirming]{outline:3px solid #e5c575;outline-offset:1px}
 #entry-status{font-weight:650}
 #entry-status:empty{margin:0}
 #entry-status[data-state=failed],#entry-status[data-state=unseen]{color:#ffbbbb}

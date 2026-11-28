@@ -154,13 +154,11 @@
         <label><input type="radio" name="guard-mode" value="close"> Press Close</label>
       </fieldset>
 
-      <fieldset title="Long and Short open a real leveraged position with real funds. They stay locked until you tick Unlock. With Confirm on, the first press arms the button and a second press within four seconds sends it.">
+      <fieldset title="Long and Short open a real leveraged position with real funds. One press sends the order to the Jupiter page: there is no unlock and no second press.">
         <legend>Open</legend>
-        <label><input type="checkbox" id="entry-unlock"> Unlock</label>
-        <label><input type="checkbox" id="entry-confirm" checked> Confirm</label>
         <div class="sides">
-          <button id="entry-long" type="button" data-side="long" disabled title="Open a long: the window sets the size on the Jupiter page's order form and presses its Long button once, at the leverage the page shows. When the position is listed, the take profit and stop loss above are armed from its real entry.">Long</button>
-          <button id="entry-short" type="button" data-side="short" disabled title="Open a short: the window sets the size on the Jupiter page's order form and presses its Short button once, at the leverage the page shows. When the position is listed, the take profit and stop loss above are armed from its real entry.">Short</button>
+          <button id="entry-long" type="button" data-side="long" title="Open a long: the window sets the size on the Jupiter page's order form and presses its Long button once, at the leverage the page shows. When the position is listed, the take profit and stop loss above are armed from its real entry.">Long</button>
+          <button id="entry-short" type="button" data-side="short" title="Open a short: the window sets the size on the Jupiter page's order form and presses its Short button once, at the leverage the page shows. When the position is listed, the take profit and stop loss above are armed from its real entry.">Short</button>
         </div>
       </fieldset>
       <p id="entry-status" role="status" aria-live="assertive"></p>
