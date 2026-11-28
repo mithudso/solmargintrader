@@ -258,10 +258,11 @@ export function measuredFor({ rule = 'off', inverse = false } = {}) {
  * inverse-vote experiment. With no tile carrying an edge the vote is unweighted.
  * `measured` is the replayed record to quote for the result (`measuredFor`).
  */
-export function weightedCall(tiles, book, { inverse = false, measured = SCALP_EXPERIMENTS.measured } = {}) {
+export function weightedCall(tiles, book, { inverse = false, measured = SCALP_EXPERIMENTS.measured, horizon = CALL_HORIZON } = {}) {
   const total = tiles.length, ready = tiles.every(tile => tile.ready);
   const up = tiles.filter(tile => tile.vote === 1).length, down = tiles.filter(tile => tile.vote === -1).length;
-  const raw = tiles.map(tile => book.blended(tile.variant) - 0.5);
+  // Each reading weighs in by its hit rate over the same horizon the call is made for.
+  const raw = tiles.map(tile => book.blended(tile.variant, horizon) - 0.5);
   const edges = raw.map(edge => inverse ? Math.abs(edge) : Math.max(0, edge));
   const sum = edges.reduce((a, b) => a + b, 0);
   const weights = edges.map(edge => sum > 0 ? edge / sum : 1 / total);

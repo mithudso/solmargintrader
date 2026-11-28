@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, strongSignal, reversalAgainst, optionErrors } from '../src/1000x/scalp-auto.js';
+import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, strongSignal, reversalAgainst, optionErrors } from '../src/1000x/scalp-auto.js';
+import { weightedCall, ExperimentBook, CALL_HORIZON } from '../src/1000x/scalp-experiments.js';
+import { ScoreBook, cone, HORIZON_S } from '../src/1000x/scalp-model.js';
 import { ExitGuard } from '../src/1000x/exit-guard.js';
 
 const T0 = 1_800_000_000_000;
@@ -33,6 +35,7 @@ test('a reversal is a lean or strong call against the position, never a mixed on
 test('a live auto trade needs a way out, a paper one needs a closing rule, and the trade cap is bounded', () => {
   const bare = { closeOnReversal: false, closeOnOpposite: false, hasStop: false, maxTrades: 3 };
   assert.match(optionErrors('live', bare).join(' '), /needs a way out/);
+  assert.match(optionErrors('live', bare).join(' '), /Press Close/, 'a stop loss only counts when the window presses Close');
   assert.deepEqual(optionErrors('live', { ...bare, hasStop: true }), []);
   assert.deepEqual(optionErrors('live', { ...bare, closeOnOpposite: true }), []);
   assert.match(optionErrors('paper', { ...bare, hasStop: true }).join(' '), /never end/);
@@ -186,7 +189,7 @@ test('a move of four times the usual noise starts a countdown, and a small one d
   assert.equal(snap.phase, 'counting');
   assert.equal(snap.trigger.dir, 'up');
   assert.ok(snap.trigger.z >= 4);
-  assert.equal(snap.remainingMs, MOVE_LIMITS.delayMs - 10_000);
+  assert.equal(snap.remainingMs, 30_000 - 10_000);
 });
 
 test('the usual noise is read from before the move, and a fall is a move too', () => {
@@ -277,4 +280,70 @@ test('a signal can close a position that has levels too, and nothing closes when
   assert.equal(guard.requestClose({ reason: 'opposite', price: null, nowMs: T0 }), null, 'no price, no close');
   assert.equal(guard.requestClose({ reason: 'opposite', price: 100.01, nowMs: T0 }).type, 'close');
   assert.equal(guard.snapshot().mode, 'close');
+});
+
+/* ----------------------------------------------------------- timeframes -- */
+
+test('the timeframes are 15, 20 and 30 seconds, and nothing else is accepted', () => {
+  assert.deepEqual([...TIMEFRAMES], [15, 20, 30]);
+  const timer = new MoveTimer();
+  assert.equal(timer.timeframe, 30);
+  for (const bad of [10, 25, 45, 0, NaN, '15', null]) assert.equal(timer.setTimeframe(bad), false, String(bad));
+  assert.equal(timer.timeframe, 30);
+});
+
+test('a shorter timeframe shortens the move, the countdown and the window together', () => {
+  const timer = new MoveTimer();
+  assert.equal(timer.setTimeframe(15), true);
+  const bars = jump(steady(500), 0.01), price = bars.at(-1).close;
+  // The same 30 bars climbing now make a 15 second move twice as steep per second: a 15 s move of at least k sigma.
+  assert.equal(timer.onBars(bars, T0), 'triggered');
+  assert.equal(timer.snapshot(T0).timeframe, 15);
+  assert.equal(timer.snapshot(T0 + 5000).remainingMs, 10_000);
+  assert.equal(timer.step({ nowMs: T0 + 14_000, price }), null);
+  assert.equal(timer.step({ nowMs: T0 + 15_000, price }), 'open');
+  assert.equal(timer.snapshot(T0 + 20_000).remainingMs, 10_000);
+  assert.equal(timer.step({ nowMs: T0 + 29_000, price }), null);
+  assert.equal(timer.step({ nowMs: T0 + 30_000, price }), 'done');
+  assert.equal(timer.snapshot(T0 + 30_000).tally.n, 1);
+});
+
+test('changing the timeframe drops what was under way and the counts of the other length', () => {
+  const timer = new MoveTimer(), bars = jump(steady(500), 0.01), price = bars.at(-1).close;
+  timer.onBars(bars, T0); timer.step({ nowMs: T0 + 30_000, price }); timer.step({ nowMs: T0 + 60_000, price });
+  assert.equal(timer.snapshot(T0 + 60_000).tally.n, 1);
+  timer.onBars(bars, T0 + 200_000);
+  assert.equal(timer.snapshot(T0 + 200_000).phase, 'counting');
+  assert.equal(timer.setTimeframe(20), true);
+  const snap = timer.snapshot(T0 + 200_000);
+  assert.equal(snap.phase, 'idle');
+  assert.deepEqual(snap.tally, { n: 0, bigger: 0 });
+  assert.equal(snap.last, null);
+});
+
+const tile = (id, vote) => ({ variant: id, vote, ready: true });
+
+test('a reading is weighed by its hit rate over the timeframe the call is made for', () => {
+  // Two readings vote opposite ways. One is good at 15 seconds and poor at 30; the other the reverse.
+  const book = { blended: (id, horizon) => ({ a: { 15: 0.6, 30: 0.5 }, b: { 15: 0.5, 30: 0.6 } })[id][horizon] };
+  const tiles = [tile('a', 1), tile('b', -1)];
+  assert.equal(weightedCall(tiles, book, { horizon: 15 }).direction, 'up');
+  assert.equal(weightedCall(tiles, book, { horizon: 30 }).direction, 'down');
+  assert.equal(CALL_HORIZON, 30);
+  assert.equal(weightedCall(tiles, book).direction, 'down', 'the default is still 30');
+  const real = new ExperimentBook();
+  assert.ok(Number.isFinite(real.blended('roc_1', 15)) && Number.isFinite(real.blended('roc_1', 20)), 'recorded rates exist at 15 and 20');
+});
+
+test('the session score judges each call one timeframe later, and the projection covers the timeframe', () => {
+  const call = { ready: true, direction: 'up', tier: 'strong', net: 5 };
+  const bars = Array.from({ length: 40 }, (_, i) => ({ time: 1000 + i, close: 100 + (i < 20 ? i * 0.01 : 0.2) }));
+  const at = (horizon) => { const b = new ScoreBook(600, horizon); for (const bar of bars) b.observe(bar, call); return b.stats().all; };
+  assert.equal(HORIZON_S, 30);
+  assert.ok(at(15).n > at(30).n, 'a shorter horizon settles more calls in the same bars');
+  const first = new ScoreBook(600, 15);
+  for (const bar of bars.slice(0, 16)) first.observe(bar, call);
+  assert.equal(first.recent(20)[0].outcome, 'hit', 'settled exactly 15 seconds after it was made');
+  for (const horizon of [15, 20, 30]) assert.equal(cone({ price: 100, sigmaBps: 1, horizon }).length, horizon);
+  assert.equal(cone({ price: 100, sigmaBps: 1 }).length, 30);
 });

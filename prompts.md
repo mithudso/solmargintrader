@@ -1,11 +1,21 @@
 # Prompt history
 
-Version: 351
-Delta: v350 to v351. Record the owner's request for auto trading in the scalp window (next strong signal, close at the first reversal, close at the next strong opposite signal, and a big-move timer), and the owner's note on what Jupiter's volume counts.
+Version: 352
+Delta: v351 to v352. Record the owner's request for 15 and 20 second timeframes and for On/Off radio closing rules where any rule that fires closes, and the owner's note that Jupiter's volume is notional on positions opened and closed against a single pool.
+
+Earlier delta, v350 to v351. Record the owner's request for auto trading in the scalp window (next strong signal, close at the first reversal, close at the next strong opposite signal, and a big-move timer), and the owner's note on what Jupiter's volume counts.
 
 Earlier delta, v349 to v350. Record the owner's request to analyse the recorded data on the assumption that trades closing now were opened about 30 seconds ago in response to a move: what happens after big moves, whether there is a response gap, and whether a big move is always corrected.
 
 Earlier delta, v348 to v349. Record the owner's follow-ups on the market recorder: the Coinbase volume stand-in, recording the 1000x and Perps order streams tick by tick, and running the recording on the 5080 so the laptop can leave.
+
+## Scalp window: 15 and 20 second timeframes, radio closing rules · 2026-11-28
+
+```text
+Also add 15 and 20 second timeframes. Make the closing rules radio buttons and if any of them are triggered then it closes.  
+
+Jupiter's trading documentation defines leaderboard volume as the notional volume on positions opened and closed. This experimental, casino-like product simulates trades with up to 1,000x leverage on major cryptocurrencies using a single-pool model that pays out profits from a liquidity pool.
+```
 
 ## Scalp window: auto trade, reversal close and a big-move timer · 2026-11-28
 
