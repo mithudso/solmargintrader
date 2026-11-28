@@ -1180,21 +1180,21 @@
       "component": "extension",
       "kind": "other",
       "summary": "Entry script of the fill job: options, the optional rsync copy from the second machine, the JSON report",
-      "lines": 91
+      "lines": 99
     },
     {
       "path": "extension/tools/lib/market-recorder-fill.mjs",
       "component": "extension",
       "kind": "other",
       "summary": "Fills an archive's gaps from a short-lived second recording and compares the two: venue outages, rows taken, checked replacement of an hour file",
-      "lines": 505
+      "lines": 514
     },
     {
       "path": "extension/test/market-recorder-fill.test.js",
       "component": "extension",
       "kind": "javascript",
       "summary": "Which stretches are gaps, which rows are taken, no line of an hour file lost, a second run adds nothing, comparison counts, folders the wrong way round refused",
-      "lines": 619
+      "lines": 633
     },
     {
       "path": "docs/MARKET-RECORDER.md",

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T12:42:28+00:00",
+  "generatedAt": "2026-11-28T12:56:17+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -1067,7 +1067,7 @@
         },
         {
           "path": "extension/test/market-recorder-fill.test.js",
-          "hits": 128
+          "hits": 129
         },
         {
           "path": "skills/trading-and-investing/references/jupiter-swap-routing-and-orders.md",
