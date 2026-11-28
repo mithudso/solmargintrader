@@ -19,7 +19,7 @@ Nothing here was traded. Every figure is a count over recorded prices or the pag
 | Does a reading that is usually wrong work as an inverse reading? | No. No setting was reliably wrong: the worst of 380 was right 48.9% of the time. Betting against the 26 that were under 50% on the first 60% was right 49.7% ± 0.9 afterwards. Turning under-50% readings round inside the call changed strong calls from 54.4% to 54.6% on fewer seconds. |
 | Is some combination of readings right more often than the call? | Not measurably. The best pairs and triples are a breakout of the last 120 seconds confirmed by fast readings: 55.3% to 56.2% on 6% to 12% of seconds afterwards, against 55.3% ± 3.1 for that breakout alone and 54.4% ± 2.2 for the strong call on 20% of seconds. A weighted fit of all 380 settings looked best where it was fitted (59.5%) and was 52.7% ± 2.1 afterwards. |
 | Do more strong calls, or more agreement, mean more hits? | More agreeing readings, yes, weakly: all sixteen agreeing was right 55.6% ± 2.9, fourteen or fifteen 53.3%, fewer than twelve about 50%. More strong calls in a row, no: one strong call in the last 30 seconds was right 54.9% ± 6.9, six to fifteen 55.3% ± 3.0, sixteen or more 50.2% ± 7.4. BTC and ZEC both strong the same way was 57.0% ± 4.6 against 52.9% ± 2.5 for one alone, and that did not repeat on the second live recording. |
-| Does anything point the right way before a large move? | Nothing that can be used. Looking back from the largest 5% of moves, the strong call had been right 61.3% ± 4.2 and the 60 second breakout 63.9% ± 4.4, but those seconds are picked by the move that followed. Looking forward, high volatility says a large move is coming (17.4% of seconds in the most volatile fifth against 1.6% in the calmest) and says nothing about which way: the strong call was right 52.6% there and 57.1% in the calmest fifth. |
+| Does anything point the right way before a large move? | Nothing that can be used. Looking back from the largest 5% of moves, the strong call had been right 61.3% ± 6.3 and the 60 second breakout 63.9% ± 6.9, but those seconds are picked by the move that followed. Looking forward, high volatility says a large move is coming (17.4% of seconds in the most volatile fifth against 1.6% in the calmest) and says nothing about which way: the strong call was right 52.6% there and 57.1% in the calmest fifth. |
 | Does the feed carry volume or an order book? | No. The Jupiter oracle stream is a price and a time. Coinbase's best bid and ask, recorded beside it in the base capture, moved before the oracle did: the book's own 2 second change called the oracle's next 3 seconds 62.0% of the time. With the 2 second wait an order has, that is 53.6%, and with the book one second late the lead is mostly gone. |
 | Is the call right more often on one coin? | Not that these recordings can show. Base capture, 33 hours each, scored with rates chosen on that same capture: BTC 54.8% ± 1.4, ZEC 52.4% ± 1.8. Live, an hour and a half each: HYPE 57.1% ± 8.3, the other four 48.8% to 50.4% ± 7 to 9. Telling two coins two points apart takes about nine days of ticks per coin. |
 | Would following the call have made money at 1000x? | No. One call every 30 seconds lost 5.3% of collateral per trade on the held-out slice, with one trade in five liquidated inside 30 seconds. Strong calls alone averaged +0.7% with a standard error of 3.8, which is not distinguishable from zero. |
@@ -286,13 +286,13 @@ A large move is one of the largest 5% of 30 second moves of its market, with the
 
 | Reading | Right before a large move | Spoke before | Right over all seconds |
 |---|---|---|---|
-| 60 s breakout | 63.9% ± 4.4 | 18.6% | 55.0% ± 2.5 |
-| Strong call | 61.3% ± 4.2 | 23.3% | 54.4% ± 2.2 |
-| Any call | 56.3% ± 3.4 | 100% | 51.6% ± 1.3 |
-| 5 s momentum | 55.9% ± 3.4 | 99.9% | 51.8% ± 1.3 |
-| 60 s momentum | 53.7% ± 3.4 | 100% | 51.0% ± 1.3 |
+| 60 s breakout | 63.9% ± 6.9 | 18.6% | 55.0% ± 2.5 |
+| Strong call | 61.3% ± 6.3 | 23.3% | 54.4% ± 2.2 |
+| Any call | 56.3% ± 4.2 | 100% | 51.6% ± 1.3 |
+| 5 s momentum | 55.9% ± 4.2 | 99.9% | 51.8% ± 1.3 |
+| 60 s momentum | 53.7% ± 4.2 | 100% | 51.0% ± 1.3 |
 
-These are not usable figures. The seconds were picked by what followed them: a large move is a continuation more often than a small one is, so any trend reading scores higher when only large outcomes are counted. On the live recordings the strong call before a large move was right 45.9% ± 13.1 and 55.6% ± 12.4, and the breakout 43.7% ± 14.2 and 66.7% ± 13.4, on 14 and 25 looks.
+These are not usable figures. The error bars allow for the calls before large moves coming in runs of uneven length: a reading that speaks through one long volatile stretch has had one long look, not many. The seconds were picked by what followed them: a large move is a continuation more often than a small one is, so any trend reading scores higher when only large outcomes are counted. On the live recordings the strong call before a large move was right 45.9% ± 23.6 and 55.6% ± 21.1, and the breakout 43.7% ± 24.9 and 66.7% ± 23.4, on 14 and 25 looks.
 
 The usable form of the question is what can be seen beforehand. Volatility over the last 30 seconds, cut into fifths on the first 60%:
 

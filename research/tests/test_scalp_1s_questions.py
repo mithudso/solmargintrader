@@ -462,6 +462,10 @@ class LargeMoveTests(unittest.TestCase):
             close[at:] += 1.0
         votes = {k: np.ones(n) for k in READERS}
         votes["breakout_60"] = np.r_[np.ones(2500), np.zeros(n - 2500)]
+        # A reading that speaks only in the five seconds before each jump: one look per move, not a sixth of one.
+        votes["roc_5"] = np.zeros(n)
+        for at in jumps:
+            votes["roc_5"][at - 5 : at] = 1.0
         frame = _plain(close, votes)
         frame["features"] = {"rv_30": np.linspace(1.0, 2.0, n)}
         row = _series(0, [0.9] * n, X.forward_sign(close, H).astype(float))
@@ -477,6 +481,24 @@ class LargeMoveTests(unittest.TestCase):
         )
         # One look per move, wherever the thirty seconds before it fall on the clock.
         self.assertEqual(out["large_independent"], 20)
+        self.assertEqual(out["large"]["momentum_5"]["spoke_share"], 5 / H)
+        self.assertAlmostEqual(
+            out["large"]["momentum_5"]["se"], math.sqrt(0.25 / 20), places=12
+        )
+        # Runs of uneven length: twenty runs of thirty calls and 194 single calls 31 seconds apart.
+        # Counted as 214 equal looks the error would be 0.034; the long runs carry most of the rate.
+        uneven = {s: 1 for at in range(0, 20_000, 1000) for s in range(at, at + 30)}
+        uneven.update({100_000 + 31 * k: 1 for k in range(194)})
+        self.assertAlmostEqual(
+            Q.run_weighted_error(uneven), 0.5 * math.sqrt(20 * 900 + 194) / 794
+        )
+        self.assertGreater(Q.run_weighted_error(uneven), 2 * math.sqrt(0.25 / 214))
+        self.assertEqual(Q.run_weighted_error({}), 0.5)
+        # Two markets calling in the same seconds double every count and change nothing.
+        self.assertAlmostEqual(
+            Q.run_weighted_error({s: 2 * c for s, c in uneven.items()}),
+            Q.run_weighted_error(uneven),
+        )
         self.assertAlmostEqual(
             out["large"]["breakout_60"]["se"], math.sqrt(0.25 / 5), places=12
         )
@@ -902,6 +924,30 @@ class CoinTests(unittest.TestCase):
             )
             self.assertEqual(code, 2)
             self.assertIn("lacks 5 settings", err)
+            # Rates for another horizon, a setting with a rate missing, and a file of the wrong shape
+            # are each refused the same way, with no traceback.
+            good = json.loads(C.SHIPPED.read_text(encoding="utf-8"))
+            other = dict(good, call_horizon_s=good["horizons"][0])
+            short = dict(
+                good,
+                variants=[
+                    dict(good["variants"][0], prior=[0.5]),
+                    *good["variants"][1:],
+                ],
+            )
+            for name, model, said in (
+                ("other.json", other, "seconds, not 30"),
+                ("short.json", short, "no rate for every horizon"),
+                ("list.json", [1, 2], "prior"),
+                ("null.json", dict(good, variants=None), "prior"),
+            ):
+                bad = Path(folder) / name
+                bad.write_text(json.dumps(model), encoding="utf-8")
+                code, _, err = self._main(
+                    "--ticks", long, "--prior", bad, "--out", nothing
+                )
+                self.assertEqual(code, 2, name)
+                self.assertIn(said, err, name)
             for argv in (
                 ["--out", nothing],
                 ["--ticks", long, "--prior", absent, "--out", nothing],

@@ -26,6 +26,7 @@ import itertools
 import json
 import math
 import zlib
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -74,6 +75,26 @@ def looks(seconds, horizon: int = HORIZON) -> float:
         return 0.0
     run = np.r_[0, np.cumsum(np.diff(times) > horizon)]
     return float(np.maximum(1.0, np.bincount(run) / horizon).sum())
+
+
+def run_weighted_error(calls_by_second, horizon: int = HORIZON) -> float:
+    """The error of a hit rate whose calls came in runs of uneven length, as the calls
+    before large moves do: `calls_by_second` maps a clock second to the calls made in it.
+
+    Seconds no more than `horizon` apart are one run, taken to move together, and a run
+    counts as `looks` would count it. The hit rate weights every call alike, so a run of
+    thirty calls weighs thirty times a run of one, and a few long runs carry most of it.
+    The error allows for that: 0.5 * sqrt(sum(calls^2 / looks)) / sum(calls) over runs.
+    With runs of equal size this is sqrt(0.25 / looks); with uneven ones it is larger.
+    """
+    if not calls_by_second:
+        return 0.5
+    times = np.array(sorted(calls_by_second), dtype=np.int64)
+    counts = np.array([calls_by_second[t] for t in times.tolist()], dtype=np.float64)
+    run = np.r_[0, np.cumsum(np.diff(times) > horizon)]
+    calls = np.bincount(run, weights=counts)
+    per_run = np.maximum(1.0, np.bincount(run) / horizon)
+    return float(min(0.5, 0.5 * math.sqrt((calls**2 / per_run).sum()) / calls.sum()))
 
 
 def _keep(fr, horizon, lo, hi, span):
@@ -444,7 +465,7 @@ def large_moves(groups, series, edges, vol_edges, lo=0.0, hi=1.0, span=None) -> 
     # Counted per reading: one that spoke before few large moves must not borrow the
     # error bar of one that spoke before all. Clock seconds, so that two markets moving
     # together in the same seconds are one look.
-    before_large = {name: set() for name in readers}
+    before_large = {name: Counter() for name in readers}
     seconds = {"large": 0, "all": 0}
     large_seconds = set()
     # Per volatility fifth: seconds, large moves, strong calls, strong hits, stretches with a strong call.
@@ -494,9 +515,10 @@ def large_moves(groups, series, edges, vol_edges, lo=0.0, hi=1.0, span=None) -> 
             name: {
                 "hit": hits / n,
                 "spoke_share": n / total,
-                # Before a large move a reading speaks for a few seconds of each move, so the
-                # moves it spoke before are the count; over all seconds the usual rule applies.
-                "se": math.sqrt(0.25 / max(1.0, looks(before_large[name])))
+                # Before a large move a reading speaks for a few seconds of each move, in runs of
+                # uneven length, so the runs are what is counted, weighted by their calls; over
+                # all seconds the usual rule applies.
+                "se": run_weighted_error(before_large[name])
                 if which == "large"
                 else standard_error(len(spoken[name])),
             }

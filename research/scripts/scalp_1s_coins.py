@@ -169,8 +169,16 @@ def main(argv=None) -> int:
     # Read the rates first: a missing file should fail before the ticks are read, not after.
     try:
         prior = shipped_prior(args.prior)
-    except (OSError, KeyError, ValueError) as error:
-        parser.error(f"--prior {args.prior}: {error}")
+    except (
+        OSError,
+        KeyError,
+        ValueError,
+        TypeError,
+        AttributeError,
+        IndexError,
+    ) as error:
+        # A file of the wrong shape is refused as an option error, like one that is missing.
+        parser.error(f"--prior {args.prior}: {error!r}")
     missing = {variant["id"] for variant in F.VARIANTS} - set(prior)
     if missing:
         parser.error(
