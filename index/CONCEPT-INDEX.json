@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T12:56:17+00:00",
+  "generatedAt": "2026-11-28T17:17:50+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -205,12 +205,12 @@
           "hits": 122
         },
         {
-          "path": "research/json/results/shape_spot_20261111_manifest.json",
-          "hits": 97
+          "path": "extension/test/market-recorder.test.js",
+          "hits": 116
         },
         {
-          "path": "extension/test/market-recorder.test.js",
-          "hits": 92
+          "path": "research/json/results/shape_spot_20261111_manifest.json",
+          "hits": 97
         },
         {
           "path": "research/json/tradingview-card-coverage.json",
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1661,
+      "matchingFiles": 1662,
       "shown": 30,
       "files": [
         {
@@ -814,7 +814,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 61
+          "hits": 63
         },
         {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
@@ -919,12 +919,12 @@
           "hits": 60
         },
         {
-          "path": "research/json/strategy_experiment/results/auxiliary.json",
+          "path": "memory.md",
           "hits": 47
         },
         {
-          "path": "memory.md",
-          "hits": 46
+          "path": "research/json/strategy_experiment/results/auxiliary.json",
+          "hits": 47
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-c.jsonl",
@@ -1011,7 +1011,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 628
+          "hits": 641
         },
         {
           "path": "research/json/strategy_experiment/results/results.json",
@@ -1026,12 +1026,12 @@
           "hits": 408
         },
         {
-          "path": "FILES.md",
-          "hits": 284
+          "path": "prompts.md",
+          "hits": 293
         },
         {
-          "path": "prompts.md",
-          "hits": 282
+          "path": "FILES.md",
+          "hits": 284
         },
         {
           "path": ".cdo/reviews-2026-11-12/oracle.json",
