@@ -6,7 +6,7 @@ second without looking ahead (scalp_1s_experiments.call_series, as in the shadow
 horizon the window uses by default. Prior hit rates are learned on the first 60% of the base recording, or on the whole
 of it for the live recordings.
 
-One JSON line per contiguous stretch (gzipped): {"set", "group", "time": [...], "high", "low", "close", "score", "ready"}.
+One JSON line per contiguous stretch (gzipped): {"set", "group", "coin", "time": [...], "high", "low", "close", "score", "ready"}.
 Every figure is from recorded prices. Nothing trades or reads the network.
 """
 
@@ -22,7 +22,7 @@ from research import scalp_1s_features as F
 from research import scalp_1s_study as S
 
 
-def frames_out(name, series, frames, lo=None, hi=None, span=None):
+def frames_out(name, series, frames, lo=None, hi=None, span=None, coins=None):
     for row, fr in zip(series, frames):
         time = fr["time"]
         keep = slice(None)
@@ -36,6 +36,7 @@ def frames_out(name, series, frames, lo=None, hi=None, span=None):
         yield {
             "set": name,
             "group": int(row["group"]),
+            "coin": coins[int(row["group"])] if coins else None,
             "time": [int(t) for t in time[keep]],
             "high": [float(v) for v in fr["high"][keep]],
             "low": [float(v) for v in fr["low"][keep]],
@@ -90,7 +91,7 @@ def main(argv=None) -> int:
                 "base_first_60pct": (0.0, S.SPLIT[0]),
                 "base_after_60pct": (S.SPLIT[0], 1.0),
             }.items():
-                for line in frames_out(name, series, ordered, lo, hi, span):
+                for line in frames_out(name, series, ordered, lo, hi, span, list(base)):
                     out.write(json.dumps(line) + "\n")
                     count += 1
         for path in args.live:
@@ -105,7 +106,10 @@ def main(argv=None) -> int:
                 S.HORIZON,
             )
             for line in frames_out(
-                path.name, series, [fr for frs in groups for fr in frs]
+                path.name,
+                series,
+                [fr for frs in groups for fr in frs],
+                coins=list(live),
             ):
                 out.write(json.dumps(line) + "\n")
                 count += 1
