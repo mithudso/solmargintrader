@@ -10,6 +10,8 @@
 
 export const ENDPOINTS = Object.freeze({
   yoloMarkets: 'https://yolo-api.jup.ag/markets',
+  // Every open 1000x position and a line per market: the source of the page's Top uPnL list (src/1000x/crowd.js).
+  yoloPositions: 'https://yolo-api.jup.ag/positions',
   oracleStream: 'wss://perps-api.jup.ag/v1/pyth/stream',
   gumMarkets: 'https://api.gum.ag/app/perps/markets',
   gumFunding: 'https://api.gum.ag/app/perps/fundingRate/',
@@ -26,7 +28,7 @@ export const JLP_MARKETS = Object.freeze({
   BTC: { feedId: 1, mint: '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh' },
 });
 
-export const STREAMS = Object.freeze(['oracle', 'perps-book', 'perps-funding', '1000x-market', 'perps-pool', 'coinbase-book', 'coinbase-trades', 'coinbase-depth', 'gum-book', 'gum-trades']);
+export const STREAMS = Object.freeze(['oracle', 'perps-book', 'perps-funding', '1000x-market', 'perps-pool', 'coinbase-book', 'coinbase-trades', 'coinbase-depth', 'gum-book', 'gum-trades', '1000x-crowd']);
 
 const COIN = /^[A-Z0-9]{1,16}$/;
 const DIGITS = /^\d{1,24}$/;
@@ -398,13 +400,13 @@ export const backoffMs = failures => Math.min(60_000, 500 * 2 ** Math.max(0, Mat
 
 // An hour between reads is already far more than any of these needs; a typo of many zeros should be refused, not obeyed.
 const MAX_EVERY_S = 3600;
-const OPTION_NAMES = new Map([['--out', 'out'], ['--minutes', 'minutes'], ['--book-every', 'bookEvery'], ['--catalog-every', 'catalogEvery'],
+const OPTION_NAMES = new Map([['--out', 'out'], ['--minutes', 'minutes'], ['--book-every', 'bookEvery'], ['--catalog-every', 'catalogEvery'], ['--crowd-every', 'crowdEvery'],
   ['--funding-every', 'fundingEvery'], ['--pool-every', 'poolEvery'], ['--keep-hours', 'keepHours']]);
 /** A short-lived copy keeps at most a day: the hourly sweep that drops old hours looks at the last two days. */
 const MAX_KEEP_HOURS = 24;
 
 /** Command-line options. Every interval is in seconds; `--minutes 0` records until stopped. */
-export function parseArgs(argv, defaults = { out: '/Volumes/dasdata/CoinTradingData', minutes: 0, bookEvery: 2, catalogEvery: 15, fundingEvery: 60, poolEvery: 30, gzip: true,
+export function parseArgs(argv, defaults = { out: '/Volumes/dasdata/CoinTradingData', minutes: 0, bookEvery: 2, catalogEvery: 15, crowdEvery: 1, fundingEvery: 60, poolEvery: 30, gzip: true,
   keepHours: 0 }) {
   const out = { ...defaults };
   for (let i = 0; i < argv.length; i++) {
@@ -431,7 +433,7 @@ export function parseArgs(argv, defaults = { out: '/Volumes/dasdata/CoinTradingD
 export const USAGE = `Record every Jupiter 1000x and Perps market to one folder per coin.
 
   node tools/market-recorder.mjs [--out /Volumes/dasdata/CoinTradingData] [--minutes 0]
-       [--book-every 2] [--catalog-every 15] [--funding-every 60] [--pool-every 30] [--no-gzip]
+       [--book-every 2] [--catalog-every 15] [--crowd-every 1] [--funding-every 60] [--pool-every 30] [--no-gzip]
        [--keep-hours N]
 
 --minutes 0 (the default) records until stopped. The -every options are seconds between reads.
@@ -455,6 +457,8 @@ recorder stops with an error instead of writing somewhere else; start it again w
   <COIN>/coinbase-depth/ Coinbase size resting within 5 and 25 basis points of the middle, once a second
   <COIN>/gum-book/       Perps order book, 25 levels each side, as the Jupiter Perps page streams it (about 100 ms), a row each time it changes
   <COIN>/gum-trades/     every Perps trade: price, size, side, transaction id
+  <COIN>/1000x-crowd/    the coin's ten open 1000x positions with the highest unrealized PnL (the page's Top uPnL list): how many
+                         are long or short and at 1000x, 500x or another leverage, each one's side, leverage and PnL, and every open position's count and notional
   _recorder/             status.json, rewritten every ten seconds; events.jsonl; and lock, which names the
                          one recorder writing here (a second one is refused)
 

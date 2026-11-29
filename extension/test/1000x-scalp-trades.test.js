@@ -30,6 +30,7 @@ test('a record holds every time, price and term the result came from', () => {
     moveBp: 20, bestBp: 20, worstBp: -10, payout: 'perps', leverage: 50, feeBps: 7, bufferBps: 20, liquidationBp: 166,
     netPct: 3, liquidated: false, reason: 'reversal', oppositeCalls: 0, rules: 'reversal+take-5s', afterHold: 'showing', cooldownS: 30, swingOn: false,
     openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10,
+    crowdTop: null, crowdLong: null, crowdShort: null, crowd1000: null, crowd500: null, shapeAtCall: null, shapeWindowS: null, veryStrong: null, veryStrongAgree: null,
   });
   assert.deepEqual(Object.keys(record), TRADE_FIELDS.map(field => field.key), 'every field has a column, in order');
 });
@@ -47,6 +48,15 @@ test('CSV has a header of field names and one quoted-where-needed row per trade;
   const tsv = toTsv([{ ...record, reason: 'tab\there' }]).split('\n');
   assert.equal(tsv[0].split('\t').length, TRADE_FIELDS.length);
   assert.match(tsv[1], /\ttab here\t/);
+});
+
+test('the crowd, the shape and Very strong at the call are kept, and anything malformed is left empty', () => {
+  const result = { ...paperResult(), context: { crowdTop: 10, crowdLong: 7, crowdShort: 3, crowd1000: 6, crowd500: 3, shape: 'trend_up', shapeWindowS: 30, veryStrong: 'up', veryStrongAgree: 5 } };
+  const record = tradeRecord(result, { symbol: 'SOL', page: '1000x', timeframeS: 30 });
+  assert.deepEqual([record.crowdTop, record.crowdLong, record.crowdShort, record.crowd1000, record.crowd500, record.shapeAtCall, record.shapeWindowS, record.veryStrong, record.veryStrongAgree],
+    [10, 7, 3, 6, 3, 'trend_up', 30, 'up', 5]);
+  const bad = tradeRecord({ ...result, context: { crowdLong: -1, shape: '=cmd()', veryStrong: 'sideways' } }, { symbol: 'SOL', page: '1000x', timeframeS: 30 });
+  assert.deepEqual([bad.crowdLong, bad.shapeAtCall, bad.veryStrong], [null, null, null]);
 });
 
 test('stored records are read back defensively and capped', () => {

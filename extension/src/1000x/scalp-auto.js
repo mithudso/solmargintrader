@@ -289,7 +289,7 @@ export class AutoTrader {
    * Returns { type: 'open', side, paper } or { type: 'close', reason } or null. A paper action also carries when it
    * lands (`landsMs`); a paper close also carries when Close was pressed (`pressMs`, the moment of the signal: it is never queued behind the hold).
    */
-  onCall({ call, nowMs, block = '', price = null, slopes = null }) {
+  onCall({ call, nowMs, block = '', price = null, slopes = null, context = null }) {
     if (this.#mode === 'off') return null;
     const signal = strongSignal(call), fresh = signal !== null && signal !== this.#lastSignal;
     this.#lastSignal = signal;
@@ -304,19 +304,10 @@ export class AutoTrader {
         if (!position.holdNoted) { position.holdNoted = true; this.#note('hold', { side: position.side, untilS: (position.holdUntilMs - nowMs) / 1000 }, nowMs); }
         return null;
       }
-      const against = opposite(position.side);
       let reason = null;
       // 'fresh': a rule fires only on the bar it turns against the trade. 'showing': any bar against it counts.
       const freshOnly = this.#options.afterHold === 'fresh', was = position.seen;
-      const nowOpposite = signal === against, nowReversal = reversalAgainst(call, position.side);
-      position.seen = { opposite: nowOpposite, reversal: nowReversal };
-      // Strong calls against the trade since the hold, each counted on the bar it turns so. Under 'showing' a call already
-      // against it when the hold ends is the first; under 'fresh' only one that turns after the hold counts. Its own
-      // record of the bar before, so that a retried close does not count the same call twice.
-      const before = position.counting ? position.lastOpposite : freshOnly ? was.opposite : false;
-      position.counting = true;
-      position.lastOpposite = nowOpposite;
-      if (nowOpposite && !before) position.oppositeCalls += 1;
+      const { nowOpposite, nowReversal } = this.#track(position, call, signal);
       if (this.#options.closeOnOpposite && nowOpposite && (!freshOnly || !was.opposite)) reason = 'opposite';
       else if (this.#options.closeOnSecondOpposite && position.oppositeCalls >= 2) reason = 'second';
       else if (this.#options.closeOnReversal && nowReversal && (!freshOnly || !was.reversal)) reason = 'reversal';
@@ -357,9 +348,41 @@ export class AutoTrader {
     this.#pending = true;
     const side = signal === 'up' ? 'long' : 'short', paper = this.#mode === 'paper';
     this.#entry = { side, pressedMs: nowMs, landsMs: paper ? nowMs + this.#timing.openS * 1000 : null,
-      callTier: call?.tier ?? null, callNet: finite(call?.net) ? call.net : null, swing: swinging };
+      callTier: call?.tier ?? null, callNet: finite(call?.net) ? call.net : null, swing: swinging,
+      // What else the window read at the call (the crowd, the shape, Very strong), kept with the trade for analysis.
+      context: context && typeof context === 'object' ? { ...context } : null };
     this.#note('entry-signal', { signal, ...(swinging ? { swing: true } : {}), ...(paper ? { landsInS: this.#timing.openS } : {}) }, nowMs);
     return paper ? { type: 'open', side, paper, landsMs: this.#entry.landsMs } : { type: 'open', side, paper };
+  }
+
+  /**
+   * Read a call against an open position past its hold: what it shows now, and one more strong call against the trade
+   * when it turns so. Under 'showing' a strong call already against the trade when the hold ends is the first; under
+   * 'fresh' only one that turns after the hold counts. Its own record of the bar before, so that a retried close does
+   * not count the same call twice.
+   */
+  #track(position, call, signal) {
+    const freshOnly = this.#options.afterHold === 'fresh', was = position.seen;
+    const nowOpposite = signal === opposite(position.side), nowReversal = reversalAgainst(call, position.side);
+    position.seen = { opposite: nowOpposite, reversal: nowReversal };
+    const before = position.counting ? position.lastOpposite : freshOnly ? was.opposite : false;
+    position.counting = true;
+    position.lastOpposite = nowOpposite;
+    if (nowOpposite && !before) position.oppositeCalls += 1;
+    return { nowOpposite, nowReversal };
+  }
+
+  /**
+   * A bar that closed in the same batch as a later one (the feed skipped a second and both closed at once): only the
+   * last bar is acted on, but each is counted, so that a strong call against the trade on an earlier bar of the batch
+   * is not missed by "the second strong opposite call". It never opens or closes anything.
+   */
+  noteCall({ call, nowMs }) {
+    const position = this.#position;
+    if (this.#mode === 'off' || !position || position.closing) return;
+    const signal = strongSignal(call);
+    if (nowMs < position.holdUntilMs) { position.seen = { opposite: signal === opposite(position.side), reversal: reversalAgainst(call, position.side) }; return; }
+    this.#track(position, call, signal);
   }
 
   /**
@@ -388,6 +411,7 @@ export class AutoTrader {
     this.#position = { side, entry: price, atMs: nowMs, pressedMs, closing: false,
       holdUntilMs: nowMs + (paper ? this.#timing.holdS : LIVE_HOLD_S) * 1000, close: null, holdNoted: false, seen: { opposite: false, reversal: false },
       leverage: Number.isInteger(leverage) && leverage > 0 ? leverage : null, counting: false, lastOpposite: false, oppositeCalls: 0, callTier: from?.callTier ?? null, callNet: from?.callNet ?? null, swing: from?.swing === true,
+      context: from?.context ?? null,
       // Paper only: how far the price has gone for and against the trade while open, and where it is liquidated.
       bestBp: paper ? 0 : null, worstBp: paper ? 0 : null, liqBps: paper ? liquidationBps(this.#payout) : null };
     this.#trades += 1;
@@ -458,13 +482,13 @@ export class AutoTrader {
       callMs: position.pressedMs, openMs: position.atMs, holdUntilMs: position.holdUntilMs, callTier: position.callTier, callNet: position.callNet, swing: position.swing,
       oppositeCalls: position.oppositeCalls, bestBp: position.bestBp, worstBp: position.worstBp, liqBps: position.liqBps,
       netPct: net ? net.percent : null, liquidated: net ? net.liquidated : null, payout: terms.model, leverage: terms.leverage, feeBps: terms.feeBps, bufferBps: terms.bufferBps,
-      options: { ...this.#options }, timing: paper ? { ...this.#timing } : null };
+      options: { ...this.#options }, timing: paper ? { ...this.#timing } : null, context: position.context ? { ...position.context } : null };
     this.#results.push(result);
     if (this.#results.length > 200) this.#results.shift();
     this.#note('closed', { reason, bp, ...(net ? { netPct: net.percent } : {}), ...(paper ? { tookS: result.tookMs / 1000 } : {}) }, nowMs);
     // Swing: the call that closed the trade opens the next one, once the close has landed.
     if (this.#options.swing && (reason === 'opposite' || reason === 'second') && this.#mode !== 'off') this.#swing = { direction: opposite(position.side), noted: false };
-    return { ...result, options: { ...result.options }, timing: result.timing ? { ...result.timing } : null };
+    return { ...result, options: { ...result.options }, timing: result.timing ? { ...result.timing } : null, context: result.context ? { ...result.context } : null };
   }
 
   /** A short line for the window. With the time, a paper trade says how long until its next step. */
@@ -477,7 +501,10 @@ export class AutoTrader {
     if (this.#position) {
       const p = this.#position;
       if (timed && p.close) {
-        return `Paper: ${p.side} from ${p.entry}, closing (${p.close.reason}): the close lands in ${secs(p.close.landsMs - nowMs)}. Trades ${left}.`;
+        // A close lands only on a fresh price: with none, it waits, and the line says so instead of counting past zero.
+        const overdue = nowMs - p.close.landsMs;
+        return overdue > 2000 ? `Paper: ${p.side} from ${p.entry}, closing (${p.close.reason}): the close is ${secs(overdue)} overdue, waiting for a fresh price. Trades ${left}.`
+          : `Paper: ${p.side} from ${p.entry}, closing (${p.close.reason}): the close lands in ${secs(p.close.landsMs - nowMs)}. Trades ${left}.`;
       }
       const hold = timed && nowMs < p.holdUntilMs ? `, no close for ${secs(p.holdUntilMs - nowMs)}` : '';
       const liq = p.liqBps !== null ? `, liquidated ${p.liqBps.toFixed(1)} bp against` : '';
@@ -502,12 +529,13 @@ export class AutoTrader {
     return { mode: this.#mode, options: { ...this.#options }, timing: { ...this.#timing }, payout: { ...this.#payout }, swing: this.#swing ? { ...this.#swing } : null,
       position: this.position, pending: this.#pending,
       entry: this.#entry ? { ...this.#entry } : null, trades: this.#trades,
-      results: this.#results.map(r => ({ ...r, options: { ...r.options }, timing: r.timing ? { ...r.timing } : null })), log: this.#log.map(e => ({ ...e })), stopped: this.#stopped };
+      results: this.#results.map(r => ({ ...r, options: { ...r.options }, timing: r.timing ? { ...r.timing } : null, context: r.context ? { ...r.context } : null })), log: this.#log.map(e => ({ ...e })), stopped: this.#stopped };
   }
 }
 
 /** The timeframes the window offers: how far ahead a call looks, and the length of the timer's move, countdown and window. */
-export const TIMEFRAMES = Object.freeze([15, 20, 30]);
+// 5, 10 and 60 seconds were added on 2026-11-29 (the owner): every reading has a recorded hit rate at each of them too.
+export const TIMEFRAMES = Object.freeze([5, 10, 15, 20, 30, 60]);
 
 export const MOVE_LIMITS = Object.freeze({
   // The defaults, for the 30 second timeframe. The move, the countdown and the window all take the chosen timeframe.

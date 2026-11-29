@@ -27,6 +27,17 @@ export function rulesText(options) {
   return on.join('+');
 }
 
+const count = value => Number.isInteger(value) && value >= 0 ? value : null;
+const word = (value, allowed) => allowed.includes(value) ? value : null;
+
+/** What the window read at the call (crowd.js, scalp-shapes.js, very-strong.js): the crowd's top ten, the shape, Very strong. */
+function contextFields(context) {
+  const c = context ?? {};
+  return { crowdTop: count(c.crowdTop), crowdLong: count(c.crowdLong), crowdShort: count(c.crowdShort), crowd1000: count(c.crowd1000), crowd500: count(c.crowd500),
+    shapeAtCall: typeof c.shape === 'string' && /^[a-z_]{1,20}$/.test(c.shape) ? c.shape : null, shapeWindowS: count(c.shapeWindowS),
+    veryStrong: word(c.veryStrong, ['up', 'down']), veryStrongAgree: count(c.veryStrongAgree) };
+}
+
 /** A result from AutoTrader.closed, with the window's own context, as one flat record. */
 export function tradeRecord(result, { symbol, page, timeframeS }) {
   const r = result, t = r.timing ?? {};
@@ -42,12 +53,13 @@ export function tradeRecord(result, { symbol, page, timeframeS }) {
     reason: r.reason ?? null, oppositeCalls: r.oppositeCalls ?? null,
     rules: rulesText(r.options), afterHold: r.options?.afterHold ?? null, cooldownS: r.options?.cooldownS ?? null, swingOn: r.options?.swing === true,
     openS: t.openS ?? null, holdS: t.holdS ?? null, closeMinS: t.closeMinS ?? null, closeMaxS: t.closeMaxS ?? null,
+    ...contextFields(r.context),
   };
 }
 
 /** Column order and what each column means. The header row of an export is these keys. */
 export const TRADE_FIELDS = Object.freeze([
-  ['id', 'Trade number in the window that made it'], ['symbol', 'Coin'], ['page', 'Jupiter page the window was opened from'],
+  ['id', 'Trade number on this coin, counting on past cleared rows'], ['symbol', 'Coin'], ['page', 'Jupiter page the window was opened from'],
   ['mode', 'paper or live'], ['timeframeS', 'Seconds ahead the call looked'], ['side', 'long or short'],
   ['callAt', 'When the strong call came and the entry was pressed (UTC)'], ['openAt', 'When the position started'],
   ['holdEndsAt', 'When the hold ended'], ['closeSignalAt', 'When a closing rule fired'], ['closePressAt', 'When Close was pressed'],
@@ -62,6 +74,9 @@ export const TRADE_FIELDS = Object.freeze([
   ['reason', 'What closed it'], ['oppositeCalls', 'Strong calls against it after the hold'], ['rules', 'Closing rules that were On'],
   ['afterHold', 'showing or fresh'], ['cooldownS', 'Cooldown, s'], ['swingOn', 'Swing was On'],
   ['openS', 'Paper open delay, s'], ['holdS', 'Paper hold, s'], ['closeMinS', 'Shortest paper close delay, s'], ['closeMaxS', 'Longest paper close delay, s'],
+  ['crowdTop', 'Positions in the crowd read at the call (up to 10)'], ['crowdLong', 'Of those, long'], ['crowdShort', 'Of those, short'],
+  ['crowd1000', 'Of those, at 1000x'], ['crowd500', 'Of those, at 500x'], ['shapeAtCall', 'Chart shape over the timeframe at the call'],
+  ['shapeWindowS', 'Seconds the shape was read over'], ['veryStrong', 'Very strong direction at the call, if any'], ['veryStrongAgree', 'Very strong votes with the call, of 5'],
 ].map(([key, meaning]) => Object.freeze({ key, meaning })));
 
 /**

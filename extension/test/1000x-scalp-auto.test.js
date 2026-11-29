@@ -433,6 +433,34 @@ test('take what you can get values a live trade by the page payout at its listed
   assert.equal(live(1000).onCall({ call: mixed(), nowMs: T0 + 10_000, price: 100.05, slopes: flat }), null, 'the page\'s 15 s hold');
 });
 
+test('a bar that closed in a batch is counted for the second opposite call, though only the last bar is acted on', () => {
+  const second = { ...exits, closeOnReversal: false, closeOnSecondOpposite: true };
+  const auto = paperAuto({ options: second });
+  bar(auto, call('up'), 1); step(auto, 6, 100);
+  bar(auto, mixed(), 22);
+  // Two bars closed at once: strong down then a lean. The first is only noted; the second is the one acted on.
+  auto.noteCall({ call: call('down'), nowMs: at(23) });
+  assert.equal(bar(auto, call('down', 'lean'), 24), null);
+  assert.equal(bar(auto, call('down'), 25)?.reason, 'second', 'the call on the batched bar was the first');
+  // noteCall never acts, and does nothing with no trade open or inside the hold.
+  const idle = paperAuto({ options: second });
+  assert.equal(idle.noteCall({ call: call('down'), nowMs: at(1) }), undefined);
+  bar(idle, call('up'), 1); step(idle, 6, 100);
+  idle.noteCall({ call: call('down'), nowMs: at(10) });
+  assert.equal(idle.position.oppositeCalls, 0, 'inside the hold nothing counts');
+});
+
+test('what the window read at the call goes with the trade, and an overdue paper close says it waits for a price', () => {
+  const auto = paperAuto();
+  auto.onCall({ call: call('up'), nowMs: at(1), context: { crowdLong: 7, crowdShort: 3, shape: 'trend_up', veryStrong: 'up' } });
+  step(auto, 6, 100);
+  bar(auto, call('down', 'lean'), 22);
+  assert.match(auto.status(at(27)), /the close lands in 0 s/);
+  assert.match(auto.status(at(40)), /the close is 13 s overdue, waiting for a fresh price/);
+  step(auto, 41, 100);
+  assert.deepEqual(auto.snapshot().results.at(-1).context, { crowdLong: 7, crowdShort: 3, shape: 'trend_up', veryStrong: 'up' });
+});
+
 test('a paper result carries what the trades table needs', () => {
   const auto = paperAuto({ payout: { ...PERPS_SOL }, options: { ...exits, cooldownS: 30 } });
   auto.onCall({ call: { ...call('up'), net: 0.42 }, nowMs: at(1) });
@@ -722,11 +750,11 @@ test('a signal can close a position that has levels too, and nothing closes when
 
 /* ----------------------------------------------------------- timeframes -- */
 
-test('the timeframes are 15, 20 and 30 seconds, and nothing else is accepted', () => {
-  assert.deepEqual([...TIMEFRAMES], [15, 20, 30]);
+test('the timeframes are 5, 10, 15, 20, 30 and 60 seconds, and nothing else is accepted', () => {
+  assert.deepEqual([...TIMEFRAMES], [5, 10, 15, 20, 30, 60]);
   const timer = new MoveTimer();
   assert.equal(timer.timeframe, 30);
-  for (const bad of [10, 25, 45, 0, NaN, '15', null]) assert.equal(timer.setTimeframe(bad), false, String(bad));
+  for (const bad of [3, 25, 45, 90, 0, NaN, '15', null]) assert.equal(timer.setTimeframe(bad), false, String(bad));
   assert.equal(timer.timeframe, 30);
 });
 

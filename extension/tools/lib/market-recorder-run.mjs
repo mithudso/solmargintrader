@@ -19,6 +19,7 @@ import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
 import { ENDPOINTS, JLP_MARKETS, STREAMS, backoffMs, changed, coinbaseDepth, coinbaseRows, coinbaseSubscription, feedMap, gumRows, gumSubscription, hourOf, hourStart, oracleSubscription,
   oracleTicks, parseCoinbaseProducts, parseFunding, parseGumMarkets, parsePool, parseYoloMarkets, relativePath, safeCoin } from './market-recorder.mjs';
+import { readCrowd, crowdRow } from '../../src/1000x/crowd.js';
 
 export const STREAM_SILENCE_MS = 20_000;
 export const WATCH_EVERY_MS = 10_000;
@@ -540,6 +541,22 @@ export class Recorder {
     if (!same && this.#oracle.socket) this.#oracle.restart('the market list changed', true); else this.#oracle.connect();
   }
 
+  /** The page's Top uPnL list, per coin: who is winning, long or short, at what leverage (src/1000x/crowd.js). */
+  async #readCrowd() {
+    const payload = await this.#fetchJson(ENDPOINTS.yoloPositions);
+    const coins = Array.isArray(payload?.markets) ? payload.markets.map(row => row?.market).filter(coin => typeof coin === 'string') : [];
+    if (!coins.length) throw new Error('the positions read named no market');
+    let written = 0;
+    for (const coin of coins) {
+      const crowd = readCrowd(payload, coin);
+      if (!crowd.ok) continue;
+      const { r, ...row } = crowdRow(crowd, this.#now());
+      this.#snapshot(coin, '1000x-crowd', row);
+      written += 1;
+    }
+    if (!written) throw new Error('no market in the positions read could be used');
+  }
+
   async #readBook() {
     const markets = parseGumMarkets(await this.#fetchJson(ENDPOINTS.gumMarkets));
     this.#perpsCoins = markets.map(market => market.coin);
@@ -652,6 +669,7 @@ export class Recorder {
     // read some folder is not that once: the next one looks at everything again.
     this.#every('sweep', SWEEP_EVERY_S, async () => { if (await this.sweep({ full: this.#fullSweepDue })) this.#fullSweepDue = false; });
     this.#every('1000x-market', this.#options.catalogEvery, () => this.#readCatalog());
+    this.#every('1000x-crowd', this.#options.crowdEvery, () => this.#readCrowd());
     this.#every('perps-book', this.#options.bookEvery, () => this.#readBook());
     // Funding is read per coin, and the coins come from the book's first read.
     this.#every('perps-funding', this.#options.fundingEvery, () => this.#readFunding(), FIRST_FUNDING_MS);

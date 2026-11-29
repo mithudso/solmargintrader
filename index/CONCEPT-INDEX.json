@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T10:43:51+00:00",
+  "generatedAt": "2026-11-29T11:05:36+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -51,7 +51,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 178
+          "hits": 179
         },
         {
           "path": "llms-filemap.txt",
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4267,
+      "matchingFiles": 4268,
       "shown": 30,
       "files": [
         {
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 3975,
+      "matchingFiles": 3976,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 1962,
+      "matchingFiles": 1971,
       "shown": 30,
       "files": [
         {
@@ -679,6 +679,10 @@
           "hits": 132
         },
         {
+          "path": "extension/test/fixtures/1000x-scalp-shapes-parity.json",
+          "hits": 129
+        },
+        {
           "path": "TRADINGVIEW-CARD-COVERAGE.md",
           "hits": 116
         },
@@ -692,10 +696,6 @@
         },
         {
           "path": "docs/TRADINGVIEW-REFERENCE.md",
-          "hits": 114
-        },
-        {
-          "path": "research/papers/results/tables.md",
           "hits": 114
         }
       ],
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1618,
+      "matchingFiles": 1619,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1452,
+      "matchingFiles": 1454,
       "shown": 30,
       "files": [
         {
@@ -1043,7 +1043,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 214
+          "hits": 215
         },
         {
           "path": ".cdo/reviews-2026-11-12/ecosystem-combined-full-final.json",
