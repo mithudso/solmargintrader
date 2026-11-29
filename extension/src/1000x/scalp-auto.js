@@ -27,7 +27,9 @@ const positive = value => finite(value) && value > 0;
 
 export const AUTO_LIMITS = Object.freeze({
   maxTradesDefault: 3,
+  // Live stops after at most this many trades: a cap on real money. Paper may run far longer, or for ever (the owner, 2026-11-29).
   maxTradesCeiling: 20,
+  paperMaxTradesCeiling: 10_000,
   // After a close, no new entry for this long, so a flickering call cannot turn into a stream of trades. The owner
   // chooses it (2026-11-29): 0 lets the next strong call in at once; longer suits holding out for a bigger swing.
   cooldownDefaultS: 60,
@@ -170,6 +172,8 @@ const clean = options => ({
   swingSlopeS: TAKE_SLOPES.includes(options?.swingSlopeS) ? options.swingSlopeS : TAKE_SLOPE_DEFAULT_S,
   hasStop: options?.hasStop === true,
   maxTrades: options?.maxTrades,
+  // Paper only: no trade cap; it runs until switched off or stopped by something it cannot explain.
+  forever: options?.forever === true,
   // What counts as a closing signal once the hold is over (the owner asked for both to be tried, 2026-11-28):
   // 'showing' closes on a call that is against the trade on a bar after the hold, however long it has been so;
   // 'fresh' closes only on a signal that begins after the hold: the call has to turn against the trade on a bar when it was not
@@ -190,8 +194,10 @@ const slopeVote = (slopes, window) => {
 /** Why these options cannot run in this mode, as a list of plain sentences; empty when they can. */
 export function optionErrors(mode, options) {
   const errors = [], o = clean(options);
-  if (!Number.isInteger(o.maxTrades) || o.maxTrades < 1 || o.maxTrades > AUTO_LIMITS.maxTradesCeiling) {
-    errors.push(`Max trades must be a whole number from 1 to ${AUTO_LIMITS.maxTradesCeiling}.`);
+  const ceiling = mode === 'paper' ? AUTO_LIMITS.paperMaxTradesCeiling : AUTO_LIMITS.maxTradesCeiling;
+  if (o.forever && mode !== 'paper') errors.push(`Run forever is for Paper only: a live run stops after at most ${AUTO_LIMITS.maxTradesCeiling} trades.`);
+  else if (!o.forever && (!Number.isInteger(o.maxTrades) || o.maxTrades < 1 || o.maxTrades > ceiling)) {
+    errors.push(`Max trades must be a whole number from 1 to ${ceiling.toLocaleString('en-US')}${mode === 'paper' ? '' : ' for a live run'}.`);
   }
   if (!Number.isInteger(o.cooldownS) || o.cooldownS < 0 || o.cooldownS > AUTO_LIMITS.cooldownMaxS) {
     errors.push(`The cooldown must be whole seconds from 0 to ${AUTO_LIMITS.cooldownMaxS}.`);
@@ -336,7 +342,7 @@ export class AutoTrader {
     if (this.#swing && signal !== this.#swing.direction) this.#swing = null;
     const swinging = this.#swing !== null;
     if (!fresh && !swinging) return null;
-    if (this.#trades >= this.#options.maxTrades) {
+    if (!this.#options.forever && this.#trades >= this.#options.maxTrades) {
       this.stop(`reached its limit of ${this.#options.maxTrades} trade${this.#options.maxTrades === 1 ? '' : 's'}`, nowMs);
       return null;
     }
@@ -515,7 +521,7 @@ export class AutoTrader {
 
   /** A short line for the window. With the time, a paper trade says how long until its next step. */
   status(nowMs = null) {
-    const o = this.#options, left = `${this.#trades}/${o.maxTrades}`;
+    const o = this.#options, left = `${this.#trades}/${o.forever ? '∞' : o.maxTrades}`;
     if (this.#mode === 'off') return this.#stopped ? `Auto stopped: ${this.#stopped}.` : 'Auto is off.';
     const mode = this.#mode === 'paper' ? 'Paper' : 'LIVE', timed = this.#mode === 'paper' && finite(nowMs);
     const secs = ms => `${Math.max(0, Math.ceil(ms / 1000))} s`;

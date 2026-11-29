@@ -499,6 +499,26 @@ test('what the window read at the call goes with the trade, and an overdue paper
   assert.deepEqual(auto.snapshot().results.at(-1).context, { crowdLong: 7, crowdShort: 3, shape: 'trend_up', veryStrong: 'up' });
 });
 
+test('paper may run up to 10,000 trades or for ever; live keeps its cap of 20', () => {
+  assert.deepEqual(optionErrors('paper', { ...exits, maxTrades: 10_000 }), []);
+  assert.match(optionErrors('paper', { ...exits, maxTrades: 10_001 }).join(' '), /from 1 to 10,000/);
+  assert.match(optionErrors('live', { ...exits, maxTrades: 21 }).join(' '), /from 1 to 20 for a live run/);
+  assert.deepEqual(optionErrors('paper', { ...exits, maxTrades: NaN, forever: true }), [], 'for ever needs no cap');
+  assert.match(optionErrors('live', { ...exits, forever: true }).join(' '), /Run forever is for Paper only/);
+  // For ever: past any number of trades, a new strong call still opens one.
+  const auto = paperAuto({ options: { ...exits, maxTrades: 1, forever: true, cooldownS: 0 } });
+  for (let i = 0; i < 5; i++) {
+    const s0 = 1 + i * 60;
+    assert.equal(bar(auto, mixed(), s0)?.type, undefined);
+    assert.equal(bar(auto, call('up'), s0 + 1)?.type, 'open', `trade ${i + 1}`);
+    step(auto, s0 + 6, 100);
+    bar(auto, call('down', 'lean'), s0 + 22);
+    assert.equal(step(auto, s0 + 27, 100), 'closed');
+  }
+  assert.equal(auto.mode, 'paper');
+  assert.match(auto.status(at(400)), /Trades 5\/∞/);
+});
+
 test('a paper result carries what the trades table needs', () => {
   const auto = paperAuto({ payout: { ...PERPS_SOL }, options: { ...exits, cooldownS: 30 } });
   auto.onCall({ call: { ...call('up'), net: 0.42 }, nowMs: at(1) });

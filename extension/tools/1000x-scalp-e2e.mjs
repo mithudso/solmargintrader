@@ -418,6 +418,7 @@ try {
     for (const name of ['auto-swing-slope', 'auto-swing-very', 'auto-swing', 'auto-opposite']) await trustedClick(scalp, `document.querySelector('input[name="${name}"][value="off"]')`);
     assert(await state(`document.getElementById('auto-take-slope').value`) === '5', 'take slope default');
     assert(await state(`document.getElementById('auto-cooldown').value`) === '60', 'cooldown default');
+    assert(await state(`document.getElementById('auto-max').max + ',' + document.querySelector('input[name="auto-forever"]:checked').value`) === '10000,off', 'paper max and run forever defaults');
     await setInput(scalp, 'auto-cooldown', '0');
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.cooldownS)`)) === 0, 'cooldown saved');
     await setInput(scalp, 'auto-cooldown', '60');
