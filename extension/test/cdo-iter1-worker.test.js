@@ -59,6 +59,34 @@ test('files changed under the loaded extension are a quiet notice with a reload 
     assert.ok(!events.some(e=>e.type==='background-failure'));
   } finally { console.error=originalError; console.info=originalInfo; globalThis.fetch=originalFetch; }
 });
+test('a packaged file that cannot be read mid-update is the same quiet notice as a changed one',async()=>{
+  let fail=false; const originalFetch=globalThis.fetch;
+  globalThis.fetch=async()=>{ if(fail) throw new TypeError('Failed to fetch'); return {ok:true,text:async()=>'loaded'}; };
+  const errors=[], infos=[], originalError=console.error, originalInfo=console.info;
+  try{
+    const fresh=await worker({getURL:path=>`chrome-extension://fixture/${path}`,connectNative:()=>{throw new Error('no native host in this test');}});
+    console.error=(...args)=>errors.push(args); console.info=(...args)=>infos.push(args);
+    fail=true;
+    await fresh.listeners.alarm({name:'solmargintrader-manager'});
+    for(let i=0;i<80;i++)await Promise.resolve();
+    await new Promise(resolve=>setTimeout(resolve,20));
+    assert.deepEqual(errors,[]); assert.equal(infos.length,1);
+    assert.ok(!(await fresh.store.recentEvents()).some(e=>e.type==='background-failure'));
+  } finally { console.error=originalError; console.info=originalInfo; globalThis.fetch=originalFetch; }
+});
+test('a real failure names its class or a fixed sentence, never the message itself',async()=>{
+  const originalError=console.error;
+  for(const [thrown,expected] of [[new Error('synthetic-secret-must-not-leak'),'Error'],[new TypeError('synthetic-secret-must-not-leak'),'TypeError'],[new Error('browser identity integrity failed'),'browser identity integrity failed']]){
+    const f=await worker(), errors=[]; console.error=(...args)=>errors.push(args);
+    f.data.set('browserManager',{});
+    chrome.storage.local.get=async()=>{throw thrown;};
+    try{await f.listeners.alarm({name:'solmargintrader-manager'});for(let i=0;i<40;i++)await Promise.resolve();}
+    finally{console.error=originalError;}
+    assert.ok(!JSON.stringify(errors).includes('synthetic-secret'));
+    assert.deepEqual(errors.at(-1),['[smt] background operation failed','manager-poll',expected]);
+    assert.ok((await f.store.recentEvents()).some(e=>e.type==='background-failure'&&e.operation==='manager-poll'&&e.reason===expected));
+  }
+});
 test('CDO-7947b7c6b5 actual installed listener forwards update details and preserves owner KILL',async()=>{
   const f=await worker(); f.data.set('runtime',{armed:true,killSwitch:true});f.data.set('config',{mode:'full-auto'});
   await f.listeners.installed({reason:'update',previousVersion:'fixture-old'}); for(let i=0;i<50;i++)await Promise.resolve();
