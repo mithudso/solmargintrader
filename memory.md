@@ -20,7 +20,7 @@ Report (`prompts.md` v374). Diagnosis only; no code change.
 - Chrome Beta's Secure Preferences show the permission granted and active (withholding_permissions false). curl got 200 with no redirect.
 - Probe: the unpacked 0.41.0 in Chrome for Testing 156 and in 159.0.8154.33 (the owner's Beta build) gave 30 of 30 reads at 200 from `scalp.html#market=ZEC`, no CORS log, and a live crowd read.
 - The CORS wording means the exemption was absent for that request. The likely moment is the extension reload while a scalp window was open; the error's context is chrome://newtab/. Chrome logs it even though `pollCrowd` catches the failure and retries a second later.
-- If it recurs with the window steady: the crowd plate stops updating, and the probe is `scratchpad/cors/probe.mjs` (pattern: e2e/lib/cdp.mjs launch with real network).
+- If it recurs with the window steady, the crowd plate stops updating. Check with `node extension/tools/1000x-cors-probe.mjs` (read-only; real network; exit 1 on any blocked read). Documented in `docs/JUPITER-1000X-SCALP.md` 2.27.1, Verification.
 
 ## Hand call with its own TP/SL while Auto runs · 2026-11-29
 
