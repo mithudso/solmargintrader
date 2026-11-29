@@ -521,12 +521,12 @@ try {
     await ev(scalp, `(() => { const r = document.querySelector('input[name="auto-mode"][value="paper"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await sleep(300);
     assert(await mode() === 'off', 'a scripted change switched Auto on');
-    // Live with no stop loss and no close rule has no way out, so it will not start. Nor will paper without a close rule.
+    // With no stop loss and no close rule there is no way out, so neither live nor paper will start.
     await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="live"]')`);
     await until(() => state(`/needs a way out/.test(document.getElementById('auto-status').textContent)`), 'live refused without a way out');
     assert(await mode() === 'off', 'live started with no way out');
     await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="paper"]')`);
-    await until(() => state(`/never end/.test(document.getElementById('auto-status').textContent)`), 'paper refused without a close rule');
+    await until(() => state(`/needs a way out: Auto’s stop loss, or a closing rule/.test(document.getElementById('auto-status').textContent)`), 'paper refused without a way out');
     assert(await mode() === 'off', 'paper started with no close rule');
     // Take what you can get never closes a losing trade, so on its own it is no way out.
     await trustedClick(scalp, `document.querySelector('input[name="auto-take"][value="on"]')`);
@@ -823,7 +823,7 @@ try {
     await setInput(scalp, 'auto-tp', '8'); await setInput(scalp, 'auto-sl', '8');
     await setInput(scalp, 'guard-tp', '5'); await setInput(scalp, 'guard-sl', '5');
     await trustedClick(scalp, `document.querySelector('input[name="guard-mode"][value="close"]')`);
-    assert(/Auto’s stop loss 8 bp \(live only\)/.test(await text(scalp, 'auto-exits')), `exits do not name Auto’s own stop loss: ${await text(scalp, 'auto-exits')}`);
+    assert(/Auto’s stop loss 8 bp/.test(await text(scalp, 'auto-exits')) && !/live only/.test(await text(scalp, 'auto-exits')), `exits do not name Auto’s own stop loss: ${await text(scalp, 'auto-exits')}`);
     // The results line counts the whole session (an earlier live run may be in it); the trade count restarts with each run.
     const [, winsBefore = '0', doneBefore = '0'] = /Results: ([0-9]+) of ([0-9]+) up/.exec(await text(scalp, 'auto-status')) ?? [];
     await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="live"]')`);
@@ -874,6 +874,37 @@ try {
       fixture.state.price = 100;
       await until(() => state(`!['armed', 'triggered', 'clicked'].includes(document.getElementById('guard').dataset.state)`), 'the hand watch let go', 15_000).catch(() => {});
       if (await state(`!document.getElementById('auto-watch-stop').hidden`)) await trustedClick(scalp, `document.getElementById('auto-watch-stop')`);
+    }
+  });
+
+  await check('Paper closes at Auto’s own stop loss as live would: the level presses Close, the close lands after the paper delay, and the page is never touched', async () => {
+    try {
+      for (const name of ['reversal', 'opposite', 'second', 'take']) await trustedClick(scalp, `document.querySelector('input[name="auto-${name}"][value="off"]')`);
+      await setInput(scalp, 'auto-tp', '10'); await setInput(scalp, 'auto-sl', '4.95');
+      const exitsLine = await text(scalp, 'auto-exits');
+      assert(/Auto’s stop loss 4\.95 bp · Auto’s take profit 10 bp/.test(exitsLine) && !/live only/.test(exitsLine), `exits: ${exitsLine}`);
+      const before = await clicks();
+      await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="paper"]')`);
+      await until(() => state(`document.getElementById('auto').dataset.state === 'paper'`), 'paper started on Auto’s stop loss alone');
+      assert(await state(`document.getElementById('auto-tp').disabled && document.getElementById('auto-sl').disabled`), 'Auto’s levels can change under a paper run');
+      for (const end = Date.now() + 150_000; !/Paper: long (pressed|open)/.test(await text(scalp, 'auto-status')) && Date.now() < end;) { fixture.state.price += 0.03; await sleep(1000); }
+      await until(async () => /Paper: long open from/.test(await text(scalp, 'auto-status')), 'the paper long started', 20_000);
+      const open = await text(scalp, 'auto-status'), entryPx = Number(/open from ([0-9.]+)/.exec(open)?.[1]);
+      assert(entryPx > 0 && /take profit 10 bp, stop loss 4\.95 bp/.test(open), `paper trade without Auto’s levels: ${open}`);
+      await until(() => state(`/Paper trade watched: TP [0-9.]+ · SL [0-9.]+ · will press Close, as live\./.test(document.getElementById('auto-watch').textContent)`), 'the paper trade watched with Auto’s levels');
+      // 6 bp against: past the 4.95 bp stop, inside the 9.8 bp bust at 1,000x.
+      fixture.state.price = entryPx * (1 - 6e-4);
+      await until(() => state(`/closing \\(stop loss\\)/.test(document.getElementById('auto-status').textContent) && /Paper trade: Stop loss at/.test(document.getElementById('auto-watch').textContent)`), 'the stop pressed Close', 20_000);
+      const store = JSON.stringify(`jupiter1000xScalpTrades.${'SOL'}`);
+      await until(() => state(`chrome.storage.local.get(${store}).then(stored => { const r = (stored[${store}] ?? []).at(-1); return r?.mode === 'paper' && r.reason === 'stopLoss' && r.stopLossBps === 4.95 && r.takeProfitBps === 10 && r.closeSignalAt !== null && r.closePressAt >= r.holdEndsAt; })`),
+        'the paper trade closed at its stop, pressed no sooner than the hold ended, and was recorded', 40_000);
+      const after = await clicks();
+      assert(JSON.stringify(after) === JSON.stringify(before), `paper pressed the page: ${JSON.stringify({ before, after })}`);
+      return { open, entryPx };
+    } finally {
+      if (await state(`document.querySelector('input[name="auto-mode"]:checked').value`) !== 'off') await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="off"]')`);
+      await setInput(scalp, 'auto-tp', ''); await setInput(scalp, 'auto-sl', '');
+      fixture.state.price = 100;
     }
   });
 

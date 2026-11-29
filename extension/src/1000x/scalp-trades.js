@@ -52,7 +52,10 @@ export function tradeRecord(result, { symbol, page, timeframeS }) {
     payout: r.payout ?? null, leverage: r.leverage ?? null, feeBps: r.feeBps ?? null, bufferBps: r.bufferBps ?? null, liquidationBp: round(r.liqBps, 3),
     netPct: round(r.netPct, 4), liquidated: r.liquidated === null || r.liquidated === undefined ? null : r.liquidated === true,
     reason: r.reason ?? null, oppositeCalls: r.oppositeCalls ?? null,
-    rules: rulesText(r.options), afterHold: r.options?.afterHold ?? null, cooldownS: r.options?.cooldownS ?? null, swingOn: r.options?.swing === true,
+    rules: rulesText(r.options),
+    // Auto's take profit and stop loss for the run, bp from entry (null: none). Paper plays them as live does (0.42.0).
+    takeProfitBps: finite(r.takeProfitBps) && r.takeProfitBps > 0 ? r.takeProfitBps : null, stopLossBps: finite(r.stopLossBps) && r.stopLossBps > 0 ? r.stopLossBps : null,
+    afterHold: r.options?.afterHold ?? null, cooldownS: r.options?.cooldownS ?? null, swingOn: r.options?.swing === true,
     openS: t.openS ?? null, holdS: t.holdS ?? null, closeMinS: t.closeMinS ?? null, closeMaxS: t.closeMaxS ?? null,
     ...contextFields(r.context),
     // Live and hand trades: the position on Jupiter, and its real result once read from the history (live-results.js).
@@ -82,6 +85,7 @@ export const TRADE_FIELDS = Object.freeze([
   ['bufferBps', 'Perps liquidation buffer, bp'], ['liquidationBp', 'Distance from entry to liquidation, bp'],
   ['netPct', 'Result after fees and the payout rules, % of collateral'], ['liquidated', 'Liquidated'],
   ['reason', 'What closed it'], ['oppositeCalls', 'Strong calls against it after the hold'], ['rules', 'Closing rules that were On'],
+  ['takeProfitBps', 'Auto’s take profit for the run, bp from entry'], ['stopLossBps', 'Auto’s stop loss for the run, bp from entry'],
   ['afterHold', 'showing or fresh'], ['cooldownS', 'Cooldown, s'], ['swingOn', 'Swing was On'],
   ['openS', 'Paper open delay, s'], ['holdS', 'Paper hold, s'], ['closeMinS', 'Shortest paper close delay, s'], ['closeMaxS', 'Longest paper close delay, s'],
   ['crowdTop', 'Positions in the crowd read at the call (up to 10)'], ['crowdLong', 'Of those, long'], ['crowdShort', 'Of those, short'],

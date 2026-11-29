@@ -32,13 +32,14 @@ test('a reversal is a lean or strong call against the position, never a mixed on
   assert.equal(reversalAgainst(call('down', 'lean', false), 'long'), false);
 });
 
-test('a live auto trade needs a way out, a paper one needs a closing rule, and the trade cap is bounded', () => {
+test('an auto trade needs a way out, a closing rule or Auto’s stop loss, in Paper as live; and the trade cap is bounded', () => {
   const bare = { closeOnReversal: false, closeOnOpposite: false, hasStop: false, maxTrades: 3 };
   assert.match(optionErrors('live', bare).join(' '), /needs a way out/);
   assert.match(optionErrors('live', bare).join(' '), /Auto’s stop loss/, 'without a closing rule, live needs Auto’s stop loss');
   assert.deepEqual(optionErrors('live', { ...bare, hasStop: true }), []);
   assert.deepEqual(optionErrors('live', { ...bare, closeOnOpposite: true }), []);
-  assert.match(optionErrors('paper', { ...bare, hasStop: true }).join(' '), /never end/);
+  assert.deepEqual(optionErrors('paper', { ...bare, hasStop: true }), [], 'Paper plays Auto’s stop loss too (0.42.0)');
+  assert.match(optionErrors('paper', bare).join(' '), /needs a way out: Auto’s stop loss, or a closing rule/);
   for (const bad of [0, 21, 1.5, NaN, undefined, '3']) assert.match(optionErrors('live', { ...exits, maxTrades: bad }).join(' '), /Max trades/, String(bad));
   const auto = new AutoTrader();
   assert.equal(auto.start({ mode: 'live', options: bare, call: mixed(), nowMs: T0 }).ok, false);
@@ -557,9 +558,9 @@ test('a paper result carries what the trades table needs', () => {
 const LOW = Object.freeze({ model: '1000x', leverage: 10 });
 // These tests count the steps of a 5 s open, the default until 2026-11-29; the default itself is checked separately.
 const T5 = Object.freeze({ openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10 });
-const paperAuto = ({ options = exits, timing = T5, draw = () => 0, payout = LOW } = {}) => {
+const paperAuto = ({ options = exits, timing = T5, draw = () => 0, payout = LOW, levels = null } = {}) => {
   const auto = new AutoTrader({ random: draw });
-  assert.deepEqual(auto.start({ mode: 'paper', options, call: mixed(), nowMs: T0, payout, timing }).errors, []);
+  assert.deepEqual(auto.start({ mode: 'paper', options, call: mixed(), nowMs: T0, payout, timing, levels }).errors, []);
   return auto;
 };
 const at = s => T0 + s * 1000;
@@ -629,6 +630,90 @@ test('after the hold a close is pressed at once and still takes its delay', () =
   bar(auto, call('up'), 1); step(auto, 6, 100);
   assert.deepEqual(bar(auto, call('down', 'lean'), 40), { type: 'close', reason: 'reversal', paper: true, pressMs: at(40), landsMs: at(46) });
   assert.match(auto.status(at(41)), /closing \(reversal\): the close lands in 5 s/);
+});
+
+/* ------------------------------------------------ Auto's levels in Paper -- */
+
+// The owner's levels (10 bp take profit, 4.95 bp stop loss) at 500x, where the liquidation is 19.8 bp away.
+const X500 = Object.freeze({ model: '1000x', leverage: 500 });
+const OWNER_LEVELS = Object.freeze({ takeProfitBps: 10, stopLossBps: 4.95 });
+
+test('Paper plays Auto’s stop loss as live: crossed inside the hold, Close is pressed when the hold ends and lands after its delay', () => {
+  const auto = paperAuto({ payout: X500, levels: OWNER_LEVELS });
+  bar(auto, call('up'), 1);
+  assert.equal(step(auto, 6, 100), 'opened');
+  assert.match(auto.status(at(6)), /take profit 10 bp, stop loss 4\.95 bp/);
+  near(auto.position.levels.takeProfit, 100.1, 'resolved from the entry as the live watch resolves it');
+  near(auto.position.levels.stopLoss, 99.9505);
+  assert.equal(step(auto, 7, 99.96), null, '4 bp against is inside the stop');
+  assert.equal(step(auto, 8, 99.95), 'level', 'the first price past the stop, inside the hold');
+  const close = auto.position.close;
+  assert.deepEqual({ reason: close.reason, signalMs: close.signalMs, pressMs: close.pressMs, landsMs: close.landsMs, price: close.price },
+    { reason: 'stopLoss', signalMs: at(8), pressMs: at(21), landsMs: at(26), price: 99.95 }, 'pressed as the 15 s hold ends, landing 5 s later');
+  assert.match(auto.status(at(9)), /closing \(stop loss\): Close is pressed when the hold ends in 12 s, and the close lands in 17 s/);
+  assert.equal(step(auto, 10, 100.05), null, 'a trigger is not taken back when the price returns, as live');
+  assert.equal(bar(auto, call('down', 'lean'), 22), null, 'a close already out is not asked for again');
+  assert.equal(step(auto, 25.75, 100.1), null, 'pressed, still landing');
+  assert.equal(step(auto, 26, 100.02), 'closed');
+  const r = auto.snapshot().results.at(-1);
+  assert.deepEqual({ reason: r.reason, exit: r.exit, closeSignalMs: r.closeSignalMs, closePressMs: r.closePressMs, takeProfitBps: r.takeProfitBps, stopLossBps: r.stopLossBps },
+    { reason: 'stopLoss', exit: 100.02, closeSignalMs: at(8), closePressMs: at(21), takeProfitBps: 10, stopLossBps: 4.95 }, 'the exit is the price when the close lands');
+});
+
+test('after the hold a level presses Close at once; a short’s levels are mirrored', () => {
+  const long = paperAuto({ payout: X500, levels: OWNER_LEVELS, draw: () => 0.5 });
+  bar(long, call('up'), 1); step(long, 6, 100);
+  assert.equal(step(long, 30, 100.1), 'level');
+  assert.deepEqual({ reason: long.position.close.reason, pressMs: long.position.close.pressMs, landsMs: long.position.close.landsMs }, { reason: 'takeProfit', pressMs: at(30), landsMs: at(37.5) });
+  assert.equal(step(long, 37.5, 100.12), 'closed');
+  assert.equal(long.snapshot().results.at(-1).reason, 'takeProfit');
+  const short = paperAuto({ payout: X500, levels: OWNER_LEVELS });
+  bar(short, call('down'), 1); step(short, 6, 100);
+  assert.equal(short.position.side, 'short');
+  assert.equal(step(short, 30, 99.91), null, 'a fall is in a short’s favour: 9 bp is short of the take profit');
+  assert.equal(step(short, 31, 100.05), 'level');
+  assert.equal(short.position.close.reason, 'stopLoss', 'the stop of a short is above its entry');
+});
+
+test('a closing rule already out keeps its close; a level does not press a second one', () => {
+  const auto = paperAuto({ payout: X500, levels: OWNER_LEVELS });
+  bar(auto, call('up'), 1); step(auto, 6, 100);
+  assert.equal(bar(auto, call('down', 'lean'), 22).reason, 'reversal');
+  assert.equal(step(auto, 23, 99.9), null);
+  assert.equal(auto.position.close.reason, 'reversal');
+  assert.equal(step(auto, 27, 99.9), 'closed');
+  assert.equal(auto.snapshot().results.at(-1).reason, 'reversal');
+});
+
+test('a stop pressed inside the hold can still be overtaken by the liquidation, as on the page', () => {
+  const auto = paperAuto({ payout: { model: '1000x', leverage: 1000 }, levels: OWNER_LEVELS });
+  bar(auto, call('up'), 1); step(auto, 6, 100);
+  assert.equal(step(auto, 8, 99.95), 'level');
+  assert.equal(step(auto, 9, 99.9), 'liquidated', '10 bp against passes the 9.8 bp bust before the close lands');
+  assert.equal(auto.snapshot().results.at(-1).reason, 'liquidated');
+});
+
+test('with no close delay, a level after the hold closes on the same price', () => {
+  const auto = paperAuto({ payout: X500, levels: OWNER_LEVELS, timing: { openS: 0, holdS: 0, closeMinS: 0, closeMaxS: 0 } });
+  bar(auto, call('up'), 1);
+  assert.equal(step(auto, 1, 100), 'opened');
+  assert.equal(step(auto, 2, 99.95), 'closed');
+  const r = auto.snapshot().results.at(-1);
+  assert.deepEqual({ reason: r.reason, exit: r.exit }, { reason: 'stopLoss', exit: 99.95 });
+});
+
+test('Paper refuses a stop at or beyond its liquidation, a level that is not a distance, and a claimed stop it was not given', () => {
+  const bare = { closeOnReversal: false, closeOnOpposite: false, hasStop: false, maxTrades: 3 };
+  const start = (levels, options = bare, payout = { model: '1000x', leverage: 1000 }) => new AutoTrader().start({ mode: 'paper', options, call: mixed(), nowMs: T0, payout, levels });
+  assert.match(start({ stopLossBps: 10 }).errors.join(' '), /at or beyond the liquidation distance \(9\.8 bp at 1,000×\)/, 'as a live entry refuses one at or beyond the bust');
+  assert.match(start({ stopLossBps: 9.8 }).errors.join(' '), /at or beyond/);
+  const alone = new AutoTrader();
+  assert.deepEqual(alone.start({ mode: 'paper', options: bare, call: mixed(), nowMs: T0, payout: { model: '1000x', leverage: 1000 }, levels: { stopLossBps: 4.95 } }).errors, [], 'a stop alone is a way out');
+  assert.equal(alone.snapshot().options.hasStop, true);
+  assert.deepEqual(alone.levels, { takeProfitBps: null, stopLossBps: 4.95 });
+  assert.match(start(null, { ...bare, hasStop: true }).errors.join(' '), /needs a way out/, 'the box saying so is not enough: Paper must be given the stop');
+  assert.match(start({ takeProfitBps: -1, stopLossBps: 4.95 }).errors.join(' '), /take profit must be a positive distance/);
+  assert.deepEqual(start({ takeProfitBps: 10 }, { ...bare, closeOnOpposite: true }).errors, [], 'a take profit alone needs a closing rule beside it');
 });
 
 test('a paper close waits for a fresh price; a paper entry with none stops auto and is not counted', () => {

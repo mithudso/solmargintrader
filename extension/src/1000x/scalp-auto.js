@@ -21,6 +21,7 @@
  */
 
 import { payoutPercent, bustFraction, SCORE_HORIZONS } from './scalp-model.js';
+import { resolveLevels, crossed } from './exit-guard.js';
 
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const positive = value => finite(value) && value > 0;
@@ -178,6 +179,9 @@ const cleanPayout = payout => ({ model: payout.model, leverage: payout.leverage,
  * nothing that happens inside the hold counts: a signal in it is dropped, not saved up for the moment the hold ends.
  * The closing rules are read again on each bar from then on. A close then lands a random `closeMinS` to `closeMaxS`
  * after Close is pressed. A trade from a 15 second call therefore takes at least 25 seconds.
+ * Auto's own take profit and stop loss are the exception, as they are live (0.42.0, the owner: "paper should act exactly
+ * like live"): the live watch triggers on the first fresh quote past a level, even inside the hold, and keeps pressing
+ * Close until the page's lock ends. So a paper level crossed inside the hold presses Close the moment the hold ends.
  */
 // Open 2 s after the call: about what a measured live press took to land (fill-delay.js; it was 5 s to 2026-11-29).
 export const PAPER_TIMING = Object.freeze({ openS: 2, holdS: 15, closeMinS: 5, closeMaxS: 10 });
@@ -270,18 +274,46 @@ export function optionErrors(mode, options) {
     errors.push(`The cooldown must be whole seconds from 0 to ${AUTO_LIMITS.cooldownMaxS}.`);
   }
   // Take what you can get is not counted as a way out: it never closes a trade that is losing.
-  const signalExit = o.closeOnReversal || o.closeOnOpposite || o.closeOnSecondOpposite, way = signalExit || (mode === 'live' && o.hasStop);
-  if (!way && o.closeOnTake) errors.push(`Take what you can get closes only a trade in profit, so it is not a way out on its own: turn another closing rule On${mode === 'live' ? ', or set Auto’s stop loss' : ''}.`);
-  else if (mode === 'paper' && !way) errors.push('A paper trade has no stop loss, so turn a closing rule On or it would never end.');
+  // Auto's stop loss is a way out in Paper as it is live (0.42.0). The paper bots never carry one (hasStop false).
+  const signalExit = o.closeOnReversal || o.closeOnOpposite || o.closeOnSecondOpposite, way = signalExit || o.hasStop;
+  if (!way && o.closeOnTake) errors.push('Take what you can get closes only a trade in profit, so it is not a way out on its own: turn another closing rule On, or set Auto’s stop loss.');
+  else if (mode === 'paper' && !way) errors.push('A paper trade needs a way out: Auto’s stop loss, or a closing rule turned On. Without one it would never end.');
   else if (mode === 'live' && !way) errors.push('A live auto trade needs a way out: Auto’s stop loss, or a closing rule turned On. Without one nothing would end the trade but the bust.');
   return errors;
 }
+
+/** Auto's take profit and stop loss for a run, as distances in bp from entry: each a positive number or null (no level). */
+export const cleanLevels = levels => {
+  const one = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+  return { takeProfitBps: one(levels?.takeProfitBps), stopLossBps: one(levels?.stopLossBps) };
+};
+
+/**
+ * Why Auto's levels cannot be played in Paper on these terms; empty when they can. The live entry refuses a stop at or
+ * beyond the bust distance (entry-plan.js validateEntry), so Paper refuses one at or beyond its liquidation distance.
+ */
+export function paperLevelErrors(levels, payout) {
+  const errors = [];
+  for (const [key, label] of [['takeProfitBps', 'Auto’s take profit'], ['stopLossBps', 'Auto’s stop loss']]) {
+    const value = levels?.[key];
+    if (value !== null && value !== undefined && !(typeof value === 'number' && Number.isFinite(value) && value > 0)) errors.push(`${label} must be a positive distance in basis points.`);
+  }
+  const stop = cleanLevels(levels).stopLossBps, liq = payout ? liquidationBps(payout) : null;
+  if (stop !== null && liq !== null && stop >= liq) errors.push(`Auto’s stop loss is at or beyond the liquidation distance (${liq.toFixed(1)} bp at ${payout.leverage.toLocaleString('en-US')}×); the trade would be liquidated first.`);
+  return errors;
+}
+
+const LEVEL_LABEL = Object.freeze({ takeProfit: 'take profit', stopLoss: 'stop loss' });
+const closeLabel = reason => LEVEL_LABEL[reason] ?? reason;
 
 export class AutoTrader {
   #mode = 'off';
   #options = clean({});
   #timing = { ...PAPER_TIMING };
   #payout = cleanPayout(PAYOUT_DEFAULT);
+  // Auto's take profit and stop loss for the run, in bp from entry. Paper plays them; a live run only records them here,
+  // because the window's own watch (exit-guard.js) acts on the live trade.
+  #levels = cleanLevels(null);
   #random;
   // After a close on a strong call the other way, with Swing on: { direction } of that call, until it stops showing.
   #swing = null;
@@ -308,15 +340,22 @@ export class AutoTrader {
   }
 
   /** Start waiting for the next strong call. A strong call that is already showing does not count: it must clear or turn first. */
-  start({ mode, options, call, nowMs, timing = PAPER_TIMING, payout = PAYOUT_DEFAULT }) {
+  start({ mode, options, call, nowMs, timing = PAPER_TIMING, payout = PAYOUT_DEFAULT, levels = null }) {
     if (mode !== 'paper' && mode !== 'live') return { ok: false, errors: ['Unknown auto mode.'] };
     if (this.#mode !== 'off') return { ok: false, errors: ['Auto is already running.'] };
-    const errors = optionErrors(mode, options);
-    if (mode === 'paper') errors.push(...paperTimingErrors(timing), ...payoutErrors(payout));
+    const lv = cleanLevels(levels);
+    // In Paper the stop that counts as a way out is the one this run plays, not what the box claims.
+    const opts = mode === 'paper' ? { ...options, hasStop: lv.stopLossBps !== null } : options;
+    const errors = optionErrors(mode, opts);
+    if (mode === 'paper') {
+      const payoutBad = payoutErrors(payout);
+      errors.push(...paperTimingErrors(timing), ...payoutBad, ...(payoutBad.length ? [] : paperLevelErrors(levels, payout)));
+    }
     if (this.#position || this.#pending) errors.push('A trade from this window is still open.');
     if (errors.length) return { ok: false, errors };
     this.#mode = mode;
-    this.#options = clean(options);
+    this.#options = clean(opts);
+    this.#levels = lv;
     // Fixed for the run: a trade under way keeps the timing it started with.
     if (mode === 'paper') { this.#timing = Object.fromEntries(TIMING_KEYS.map(key => [key, timing[key]])); this.#payout = cleanPayout(payout); }
     this.#lastSignal = strongSignal(call);
@@ -324,7 +363,7 @@ export class AutoTrader {
     this.#trades = 0;
     this.#lastCloseMs = null;
     this.#stopped = '';
-    this.#note('started', { mode, ...this.#options, ...(mode === 'paper' ? { ...this.#timing, payout: this.#payout.model, leverage: this.#payout.leverage } : {}) }, nowMs);
+    this.#note('started', { mode, ...this.#options, ...this.#levels, ...(mode === 'paper' ? { ...this.#timing, payout: this.#payout.model, leverage: this.#payout.leverage } : {}) }, nowMs);
     return { ok: true, errors: [] };
   }
 
@@ -357,10 +396,14 @@ export class AutoTrader {
   }
 
   get mode() { return this.#mode; }
-  get position() { return this.#position ? { ...this.#position, ...(this.#position.close ? { close: { ...this.#position.close } } : {}) } : null; }
+  get position() {
+    const p = this.#position;
+    return p ? { ...p, ...(p.close ? { close: { ...p.close } } : {}), ...(p.levels ? { levels: { ...p.levels } } : {}) } : null;
+  }
   get busy() { return this.#pending || Boolean(this.#position); }
   get timing() { return { ...this.#timing }; }
   get payout() { return { ...this.#payout }; }
+  get levels() { return { ...this.#levels }; }
 
   /**
    * One closed bar. `block` is why an entry could not be pressed right now ('' when it could). `price` is the fresh oracle
@@ -515,7 +558,9 @@ export class AutoTrader {
       leverage: Number.isInteger(leverage) && leverage > 0 ? leverage : null, counting: false, lastOpposite: false, oppositeCalls: 0, callTier: from?.callTier ?? null, callNet: from?.callNet ?? null, swing: from?.swing === true,
       context: from?.context ?? null,
       // Paper only: how far the price has gone for and against the trade while open, and where it is liquidated.
-      bestBp: paper ? 0 : null, worstBp: paper ? 0 : null, liqBps: paper ? liquidationBps(this.#payout) : null };
+      bestBp: paper ? 0 : null, worstBp: paper ? 0 : null, liqBps: paper ? liquidationBps(this.#payout) : null,
+      // Paper only: Auto's levels as prices from this entry, resolved exactly as the live watch resolves them.
+      levels: paper ? this.#paperLevels(side, price) : null };
     this.#trades += 1;
     this.#note('opened', { side, price, ...(this.#mode === 'paper' ? { lateS: (nowMs - pressedMs) / 1000 } : {}) }, nowMs);
     return true;
@@ -525,7 +570,8 @@ export class AutoTrader {
    * Move a paper trade on the clock. An entry lands once its time has come, at the price then; with no fresh price at
    * that moment its entry is unknown and auto stops, as it does for a live entry it cannot state. A close lands at the
    * first fresh price from its time on: the position stays open until a price can end it.
-   * Returns 'opened', 'closed', 'failed' or null.
+   * Returns 'opened', 'level' (Auto's take profit or stop loss was reached and Close is pressed), 'closed', 'liquidated',
+   * 'failed' or null.
    */
   paperStep({ nowMs, price }) {
     if (this.#mode !== 'paper') return null;
@@ -546,12 +592,27 @@ export class AutoTrader {
         return 'liquidated';
       }
     }
+    // Auto's take profit and stop loss, as the live watch plays them: the first fresh price past a level presses Close,
+    // inside the hold too (the press waits for the hold to end, as the live one waits out the page's lock). A close
+    // already out, from a level or a rule, is never pressed twice.
+    let pressed = false;
+    if (position && !position.closing && position.levels && positive(price)) {
+      const reason = crossed({ side: position.side, price, ...position.levels });
+      if (reason) {
+        const t = this.#timing, pressMs = Math.max(nowMs, position.holdUntilMs);
+        const delayMs = Math.round((t.closeMinS + this.#random() * (t.closeMaxS - t.closeMinS)) * 1000);
+        position.closing = true;
+        position.close = { reason, signalMs: nowMs, pressMs, landsMs: pressMs + delayMs, price, level: position.levels[reason] };
+        this.#note('level', { reason, side: position.side, price, level: position.levels[reason], pressInS: (pressMs - nowMs) / 1000, landsInS: (pressMs + delayMs - nowMs) / 1000 }, nowMs);
+        pressed = true;
+      }
+    }
     const close = position?.close;
     if (close && nowMs >= close.landsMs && positive(price)) {
       this.closed({ price, nowMs, reason: close.reason });
       return 'closed';
     }
-    return null;
+    return pressed ? 'level' : null;
   }
 
   /** A close signal could not be acted on this second (no fresh price): let the next bar raise it again. */
@@ -564,6 +625,13 @@ export class AutoTrader {
     this.#pending = false;
     this.#entry = null;
     this.stop(`the entry did not go through (${reason})`, nowMs);
+  }
+
+  #paperLevels(side, entry) {
+    const { takeProfitBps: tp, stopLossBps: sl } = this.#levels;
+    if (tp === null && sl === null) return null;
+    const out = resolveLevels({ unit: 'bp', takeProfitText: tp === null ? '' : String(tp), stopLossText: sl === null ? '' : String(sl), position: { side, entry } });
+    return out.errors.length ? null : { takeProfit: out.takeProfit, stopLoss: out.stopLoss };
   }
 
   /** The trade has ended. `price` is the last price seen, so a live result is an estimate. */
@@ -584,6 +652,7 @@ export class AutoTrader {
       callMs: position.pressedMs, openMs: position.atMs, holdUntilMs: position.holdUntilMs, callTier: position.callTier, callNet: position.callNet, swing: position.swing,
       oppositeCalls: position.oppositeCalls, bestBp: position.bestBp, worstBp: position.worstBp, liqBps: position.liqBps,
       netPct: net ? net.percent : null, liquidated: net ? net.liquidated : null, payout: terms.model, leverage: terms.leverage, feeBps: terms.feeBps, bufferBps: terms.bufferBps,
+      takeProfitBps: this.#levels.takeProfitBps, stopLossBps: this.#levels.stopLossBps,
       options: { ...this.#options }, timing: paper ? { ...this.#timing } : null, context: position.context ? { ...position.context } : null };
     this.#results.push(result);
     if (this.#results.length > 200) this.#results.shift();
@@ -605,12 +674,14 @@ export class AutoTrader {
       if (timed && p.close) {
         // A close lands only on a fresh price: with none, it waits, and the line says so instead of counting past zero.
         const overdue = nowMs - p.close.landsMs;
-        return overdue > 2000 ? `Paper: ${p.side} from ${p.entry}, closing (${p.close.reason}): the close is ${secs(overdue)} overdue, waiting for a fresh price. Trades ${left}.`
-          : `Paper: ${p.side} from ${p.entry}, closing (${p.close.reason}): the close lands in ${secs(p.close.landsMs - nowMs)}. Trades ${left}.`;
+        const why = closeLabel(p.close.reason), waits = p.close.pressMs > nowMs ? `Close is pressed when the hold ends in ${secs(p.close.pressMs - nowMs)}, and ` : '';
+        return overdue > 2000 ? `Paper: ${p.side} from ${p.entry}, closing (${why}): the close is ${secs(overdue)} overdue, waiting for a fresh price. Trades ${left}.`
+          : `Paper: ${p.side} from ${p.entry}, closing (${why}): ${waits}the close lands in ${secs(p.close.landsMs - nowMs)}. Trades ${left}.`;
       }
       const hold = timed && nowMs < p.holdUntilMs ? `, no close for ${secs(p.holdUntilMs - nowMs)}` : '';
       const liq = p.liqBps !== null ? `, liquidated ${p.liqBps.toFixed(1)} bp against` : '';
-      return `${mode}: ${p.side} open from ${p.entry}${hold}${liq}${p.closing ? ', closing now' : ''}. Trades ${left}.`;
+      const lv = this.#levels, levels = p.levels ? `, ${[lv.takeProfitBps !== null ? `take profit ${lv.takeProfitBps} bp` : '', lv.stopLossBps !== null ? `stop loss ${lv.stopLossBps} bp` : ''].filter(Boolean).join(', ')}` : '';
+      return `${mode}: ${p.side} open from ${p.entry}${hold}${levels}${liq}${p.closing ? ', closing now' : ''}. Trades ${left}.`;
     }
     if (this.#swing) {
       const side = this.#swing.direction === 'up' ? 'long' : 'short';
@@ -632,7 +703,7 @@ export class AutoTrader {
   }
 
   snapshot() {
-    return { mode: this.#mode, options: { ...this.#options }, timing: { ...this.#timing }, payout: { ...this.#payout }, swing: this.#swing ? { ...this.#swing } : null,
+    return { mode: this.#mode, options: { ...this.#options }, timing: { ...this.#timing }, payout: { ...this.#payout }, levels: { ...this.#levels }, swing: this.#swing ? { ...this.#swing } : null,
       position: this.position, pending: this.#pending,
       entry: this.#entry ? { ...this.#entry } : null, trades: this.#trades,
       results: this.#results.map(r => ({ ...r, options: { ...r.options }, timing: r.timing ? { ...r.timing } : null, context: r.context ? { ...r.context } : null })), log: this.#log.map(e => ({ ...e })), stopped: this.#stopped };
