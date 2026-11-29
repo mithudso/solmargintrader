@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T14:43:03+00:00",
+  "generatedAt": "2026-11-29T14:52:45+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4506,
+      "matchingFiles": 4508,
       "shown": 30,
       "files": [
         {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4274,
+      "matchingFiles": 4277,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 1975,
+      "matchingFiles": 1976,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1467,
+      "matchingFiles": 1470,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 673
+          "hits": 680
         },
         {
           "path": "docs/design/oracle-ui-2399/report.json",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 301
+          "hits": 305
         },
         {
           "path": "FILES.md",
@@ -1106,12 +1106,12 @@
           "hits": 105
         },
         {
-          "path": "research/json/zec-expanded-20261113.llms/special-runner-summary.json",
+          "path": "docs/JUPITER-1000X-SCALP.md",
           "hits": 104
         },
         {
-          "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 102
+          "path": "research/json/zec-expanded-20261113.llms/special-runner-summary.json",
+          "hits": 104
         }
       ],
       "source": "curated-from-repo-vocabulary"
