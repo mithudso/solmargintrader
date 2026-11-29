@@ -1089,7 +1089,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "The 1s scalp window: feed to bars to read-outs, chart with cone, weighted grid, slope ladder, the Experiments tab and the guard panel",
-      "lines": 1842
+      "lines": 1847
     },
     {
       "path": "extension/src/bg/jupiter-scalp-window.js",
@@ -1145,7 +1145,7 @@
       "component": "extension",
       "kind": "other",
       "summary": "Chrome for Testing gate: trusted-click arming, alert mode presses nothing, close mode presses the row's Close once",
-      "lines": 875
+      "lines": 877
     },
     {
       "path": "extension/tools/market-recorder.mjs",
