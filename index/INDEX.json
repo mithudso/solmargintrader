@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-29T03:55:45+00:00",
+  "generatedAt": "2026-11-29T04:04:24+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "4dbd928",
+  "commit": "3b92374",
   "counts": {
     "files": 8133,
-    "bytes": 296784412,
+    "bytes": 296784697,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1459,
@@ -65647,7 +65647,7 @@
       "summarySource": "derived",
       "bytes": 81349,
       "lines": 2550,
-      "sha1": "cb1cee42ce5511774c80eea3154bc3671d380fd8",
+      "sha1": "3c66330eb2db8fb7d271e40e57d6d99f8f557c56",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -76040,9 +76040,9 @@
       "title": "market-recorder.test",
       "summary": "",
       "summarySource": "none",
-      "bytes": 75922,
-      "lines": 1121,
-      "sha1": "67c4db84a091cf409353ff5459b9be46d92dc81c",
+      "bytes": 76207,
+      "lines": 1123,
+      "sha1": "4cc90c81c3c05b532f1ced504f43f876e5069ad2",
       "symbols": [
         "HOUR",
         "RUN",
@@ -250559,5 +250559,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "d28431247f81a1672b0e1ae44bc3b9fc85b032bc8d36bd8451f2fec748e67421"
+  "textSha256": "2de6a022f6774a59232e829803478ec8610c68c424ae0e6503d6685c8543c52c"
 }
