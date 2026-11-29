@@ -224,8 +224,15 @@
    * must change before the press. Anything unexpected stops before the press.
    * One call at a time, never within five seconds of the last, never late.
    */
+  // An exact dollar amount (entry-plan.js usdAmount): $5 to $100,000, at most two decimals. It is typed only into a field
+  // whose pay token is a dollar stablecoin, and only when the page shows at least that much available.
+  const DOLLAR_TOKENS = ['USDC', 'USDT', 'JupUSD'];
+  const usdOk = usd => typeof usd === 'string' && /^\d{1,6}(\.\d{1,2})?$/.test(usd) && Number(usd) >= 5 && Number(usd) <= 100000;
+
   async function openPosition(doc, request, { now = Date.now, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), stillValid = () => true } = {}) {
-    if (!request || !['long', 'short'].includes(request.side) || ![0.25, 0.5, 0.75, 1].includes(request.fraction)
+    const exact = request?.usd !== undefined && request?.usd !== null;
+    if (!request || !['long', 'short'].includes(request.side) || (exact ? !usdOk(request.usd) || request.fraction !== undefined && request.fraction !== null
+          : ![0.25, 0.5, 0.75, 1].includes(request.fraction))
         || ![undefined, null, 500, 1000].includes(request.leverage)) {
       return { clicked: false, reason: 'invalid_request' };
     }
@@ -262,6 +269,27 @@
         if (!preset || preset.disabled) return { clicked: false, reason: 'leverage_button_unavailable' };
         preset.click();
         if (!await settle(() => parts.leverage === request.leverage)) return { clicked: false, reason: parts ? 'leverage_not_set' : 'order_form_not_found' };
+      }
+      if (exact) {
+        // No size button: the dollar amount is typed, and the page's derived line must show it took it.
+        if (!DOLLAR_TOKENS.includes(String(parts.balanceText).split(' ')[1])) return { clicked: false, reason: 'pay_token_not_dollar' };
+        if (Number(request.usd) > balance) return { clicked: false, reason: 'amount_over_balance' };
+        const before = parts.hint, already = Number(amount(parts.input.value)) === Number(request.usd);
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(parts.input), 'value').set.call(parts.input, request.usd);
+        parts.input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (!await settle(() => Number(amount(parts.input.value)) === Number(request.usd) && parts.hint !== '' && (parts.hint !== before || already))) {
+          return { clicked: false, reason: parts ? 'amount_not_accepted' : 'order_form_not_found' };
+        }
+        await settle(() => parts.error !== '' || !parts[request.side].disabled);
+        if (!parts || !parts.input) return { clicked: false, reason: 'order_form_not_found' };
+        if (parts.error) return { clicked: false, reason: 'amount_rejected', detail: parts.error.slice(0, 120) };
+        const button = parts[request.side];
+        if (!button || button.disabled) return { clicked: false, reason: 'side_disabled' };
+        if (Number(amount(parts.input.value)) !== Number(request.usd)) return { clicked: false, reason: 'amount_unexpected' };
+        if (now() - started > OPEN_DEADLINE_MS) return { clicked: false, reason: 'too_slow' };
+        if (parts.mode !== 'Classic' || !stillValid() || (request.leverage && parts.leverage !== request.leverage)) return { clicked: false, reason: 'page_changed' };
+        button.click();
+        return { clicked: true, amountText: amount(parts.input.value), leverage: parts.leverage };
       }
       const typed = request.fraction === 0.75;
       const label = typed ? 'Max' : SIZE_BUTTON[request.fraction];

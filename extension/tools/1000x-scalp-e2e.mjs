@@ -609,6 +609,37 @@ try {
     return counted;
   });
 
+  await check('an exact dollar amount: $4 is refused before anything is pressed; $5 is typed into the page and Long is pressed once', async () => {
+    await ev(portal, `document.getElementById('rows').innerHTML = ''`);
+    await until(() => state(`document.getElementById('guard-position').options.length === 0`), 'no position listed', 10_000);
+    await sleep(5200); // the bridge refuses a second entry within five seconds of the last
+    const before = await clicks();
+    // Typing a figure chooses $.
+    await setInput(scalp, 'entry-usd', '4');
+    assert(await state(`document.querySelector('input[name="entry-size"]:checked').value`) === 'usd', 'typing a dollar figure did not choose $');
+    await trustedClick(scalp, `document.getElementById('entry-long')`);
+    await until(() => state(`/from \\$5 to \\$100,000/.test(document.getElementById('guard-errors').textContent)`), '$4 refused');
+    await sleep(400);
+    const refused = await clicks();
+    assert(refused.long === before.long && refused.amounts.length === before.amounts.length, `$4 reached the page: ${JSON.stringify(refused)}`);
+    await setInput(scalp, 'entry-usd', '5');
+    await until(() => state(`/opens \\$5 at/.test(document.getElementById('entry-status').textContent)`), 'ready line names $5');
+    await trustedClick(scalp, `document.getElementById('entry-long')`);
+    try { await until(async () => (await clicks()).long === before.long + 1, 'one Long press on the page'); }
+    catch (error) { throw new Error(`${error.message}: ${JSON.stringify(await state(`({ status: document.getElementById('entry-status').textContent, errors: document.getElementById('guard-errors').textContent, log: [...document.querySelectorAll('#guard-log li')].slice(-4).map(li => li.textContent) })`))}`); }
+    const counted = await clicks();
+    assert(counted.amounts.at(-1) === '5' && counted.quick.length === before.quick.length, `not $5, or a size button was pressed: ${JSON.stringify(counted)}`);
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.entryUsd + '|' + stored.jupiter1000xScalp?.entrySize)`)) === '5|usd', 'the dollar figure and the choice of $ are remembered');
+    await until(() => state(`document.getElementById('guard-position').options.length === 1`), 'the $5 position listed', 20_000);
+    // The stand-in unlocks the row's Close 1.5 s after listing it; take the row away only after that, or its timer finds no row.
+    await until(() => ev(portal, `document.querySelector('#rows .row-close')?.textContent === 'Close'`), 'the $5 position unlocked', 10_000);
+    await ev(portal, `document.getElementById('rows').innerHTML = ''`);
+    await trustedClick(scalp, `document.querySelector('input[name="entry-size"][value="0.25"]')`);
+    // A share is not remembered: back on a quarter, the choice of $ is forgotten.
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => String(stored.jupiter1000xScalp?.entrySize))`)) === 'null', 'a share is not remembered');
+    return { amount: counted.amounts.at(-1) };
+  });
+
   await check('the slope ladder shows a running accuracy gauge once calls settle', async () => {
     const cell = await until(() => state(`(() => { const td = document.querySelector('#slopes tbody tr td.hit'); return /[0-9]+% · [0-9]+/.test(td.textContent) ? { text: td.textContent, width: td.querySelector('.gauge i').style.width, title: td.title } : null; })()`), 'a settled 5s slope call', 60_000);
     assert(/matched the move over the next 30 seconds/.test(cell.title), 'the gauge does not explain itself');
@@ -780,7 +811,7 @@ try {
       leverage: [...document.querySelectorAll('input[name="entry-leverage"]')].map(input => input.value), long: document.getElementById('entry-long').disabled,
       why: document.getElementById('entry-status').textContent, chips: [...document.querySelectorAll('.chips button[data-sl]')].map(chip => chip.textContent) })`);
     assert(panel.market === '1s scalp · Perps' && /Market/.test(panel.page) && /runs them itself/.test(panel.note) && /only while this window/.test(panel.note), JSON.stringify(panel));
-    assert(JSON.stringify(panel.sizes) === JSON.stringify([['0.25', true, false], ['0.5', false, true], ['0.75', true, false], ['1', false, false]]), `sizes: ${JSON.stringify(panel.sizes)}`);
+    assert(JSON.stringify(panel.sizes) === JSON.stringify([['0.25', true, false], ['0.5', false, true], ['0.75', true, false], ['1', false, false], ['usd', true, false]]) && await state(`document.getElementById('entry-usd').disabled`) === true, `sizes: ${JSON.stringify(panel.sizes)}`);
     assert(panel.leverage.join() === ',25,50' && !panel.long && /^Ready: one press/.test(panel.why) && panel.chips.every(text => /liq\./.test(text)), JSON.stringify(panel));
     await trustedClick(scalp, `document.querySelector('input[name="entry-leverage"][value="25"]')`);
     await trustedClick(scalp, `document.querySelector('.chips [data-tp="50"]')`);

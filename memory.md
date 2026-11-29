@@ -1,7 +1,7 @@
 # Work continuation
 
-Version: 756
-Delta: v755 to v756. Record the swing filters and the Turn read-out (extension 0.32.0). Earlier: Earlier delta, v754 to v755. Record the signal shadow by context (Very strong, slope before the call, shape, V in its last third) and the follow-the-crowd task. Earlier: Earlier delta, v753 to v754. Record that all three recorders now write `1000x-crowd` (the Mac's restarted; the 5080's two units given the fourth file, `src/1000x/crowd.js`, and restarted), and the owner's answers: restart the recorder, and keep swing and a 0 s cooldown available to Live. Earlier: Earlier delta, v752 to v753. Record Crowd watch, the Crowd meter, Very strong, the chart shapes over 5 to 60 seconds and the 5/10/60 s timeframes (extension 0.31.0), and the review fixes to 0.30.0. Earlier: Earlier delta, v751 to v752. Record paper payout, leverage, cooldown, swing, second-opposite and take-what-you-can-get exits, the trades table (extension 0.30.0) and the signal shadow study. Earlier: Earlier delta, v750 to v751. Record the manager-poll error report and its fix (extension 0.29.1). Earlier: Earlier delta, v749 to v750. Record the After-the-hold choice (extension 0.29.0): the call showing or a new signal only, both offered so the owner can test them. Earlier: Earlier delta, v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
+Version: 757
+Delta: v756 to v757. Record the exact dollar amount for entries (extension 0.33.0) and the two-clock Very strong and Turn scores (0.32.0). Earlier: Earlier delta, v755 to v756. Record the swing filters and the Turn read-out (extension 0.32.0). Earlier: Earlier delta, v754 to v755. Record the signal shadow by context (Very strong, slope before the call, shape, V in its last third) and the follow-the-crowd task. Earlier: Earlier delta, v753 to v754. Record that all three recorders now write `1000x-crowd` (the Mac's restarted; the 5080's two units given the fourth file, `src/1000x/crowd.js`, and restarted), and the owner's answers: restart the recorder, and keep swing and a 0 s cooldown available to Live. Earlier: Earlier delta, v752 to v753. Record Crowd watch, the Crowd meter, Very strong, the chart shapes over 5 to 60 seconds and the 5/10/60 s timeframes (extension 0.31.0), and the review fixes to 0.30.0. Earlier: Earlier delta, v751 to v752. Record paper payout, leverage, cooldown, swing, second-opposite and take-what-you-can-get exits, the trades table (extension 0.30.0) and the signal shadow study. Earlier: Earlier delta, v750 to v751. Record the manager-poll error report and its fix (extension 0.29.1). Earlier: Earlier delta, v749 to v750. Record the After-the-hold choice (extension 0.29.0): the call showing or a new signal only, both offered so the owner can test them. Earlier: Earlier delta, v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
 
 Earlier delta, v747 to v748. Record Paper timing in the scalp window (extension 0.27.0): a paper auto trade starts 5 s after the call, cannot close for 15 s, and its close lands 5 to 10 s after Close is pressed. Earlier:
 
@@ -12,6 +12,17 @@ Earlier delta, v745 to v746. Record Auto trading and the big-move timer in the s
 Earlier delta, v744 to v745. Record the lag study: big moves are not corrected, there is no 30 second gap in exchange activity, Jupiter 1000x volume lags price by about a minute, and the Perps page trades are one bot. Earlier:
 
 Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+
+## Scalp window: exact dollar amount for live trades · 2026-11-29
+
+Request (`prompts.md` v361): try live trades and options against reality at the smallest entry, $5. Shipped as extension 0.33.0.
+- Size **$** in the order panel, with `#entry-usd` (min $5, two decimals). Typing a figure chooses $. The figure (`entryUsd`) and the choice of $ (`entrySize`) are remembered, after a side-agent note that a new window would otherwise fall back to ¼ of the balance under Live Auto. A share is never remembered. The Live status line says what each trade opens.
+- Checked at four layers: `entry-plan.js` `validateEntry` (usdAmount; pay token must be USDC, USDT or JupUSD per `balanceOf`; within the balance), the registry `jupiterScalpWindow` (`usd` param, exactly one of fraction or usd), the worker relay (1000x only, format), and `page-bridge.js` `openPosition` (dollar token, balance, typed with the prototype setter, pressed only after the page's own hint line changes to show it took the figure; final amount check before the press).
+- Not on the Perps page: it is never typed into.
+
+Also in 0.32.0 (from a side-agent note): the Very strong and Turn live scores count from a trade's entry (the paper open delay after the call) as well as from the call, entry first.
+
+Live verification: the stand-in page only (e2e). A real $5 entry on jup.ag has not been run by me. The owner will try it.
 
 ## Scalp window: swing filters and Turn · 2026-11-29
 

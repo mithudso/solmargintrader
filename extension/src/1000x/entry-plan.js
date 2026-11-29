@@ -24,15 +24,47 @@ export const SIZE_FRACTIONS = Object.freeze([0.25, 0.5, 0.75, 1]);
 const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
 
 /**
+ * An exact amount in dollars (the owner, 2026-11-29: to test live trades at the page's smallest entry, $5). The page's
+ * amount field is in the pay token selected on the page, so a dollar amount is typed only when that token is a dollar
+ * stablecoin: "5" in a SOL field would be 5 SOL.
+ */
+export const MIN_USD = 5;
+export const MAX_USD = 100_000;
+export const DOLLAR_TOKENS = Object.freeze(['USDC', 'USDT', 'JupUSD']);
+
+/** A typed dollar amount as the plain decimal the page is given ("5", "12.5"), or null: at most two decimals, $5 to $100,000. */
+export function usdAmount(text) {
+  const match = /^\s*\$?\s*(\d{1,6}(?:\.\d{1,2})?)\s*$/.exec(String(text ?? ''));
+  if (!match) return null;
+  const value = Number(match[1]);
+  if (!(value >= MIN_USD && value <= MAX_USD)) return null;
+  return String(value);
+}
+
+/** The pay token and the amount available, from the page's balance line ("15.80352 JupUSD"), or nulls. */
+export function balanceOf(balanceText) {
+  const match = /^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s+([A-Za-z][A-Za-z0-9]{1,11})$/.exec(String(balanceText ?? '').trim());
+  return match ? { amount: Number(match[1].replaceAll(',', '')), token: match[2] } : { amount: null, token: null };
+}
+
+/**
  * Check an entry before anything is sent. `levels` are distances in basis
  * points from the fill (null for none); they become prices only once the
  * position is listed with its real entry. `bustBps` is the adverse move that
  * liquidates at the page's current leverage.
  */
-export function validateEntry({ side, fraction, takeProfitBps = null, stopLossBps = null, bustBps, form, closing = false, pending, expectMode = 'Classic' }) {
+export function validateEntry({ side, fraction, usd = null, takeProfitBps = null, stopLossBps = null, bustBps, form, closing = false, pending, expectMode = 'Classic' }) {
   const errors = [];
   if (side !== 'long' && side !== 'short') errors.push('Choose long or short.');
-  if (!SIZE_FRACTIONS.includes(fraction)) errors.push('Choose a size: a quarter, half, three quarters or all.');
+  if (usd !== null) {
+    // An exact dollar amount instead of a share of the balance.
+    if (usdAmount(usd) === null) errors.push(`Type a dollar amount from $${MIN_USD} to $${MAX_USD.toLocaleString('en-US')}, with at most two decimals.`);
+    else if (form?.recognized) {
+      const { amount, token } = balanceOf(form.balanceText);
+      if (!DOLLAR_TOKENS.includes(token)) errors.push(`An exact dollar amount needs a dollar pay token selected on the Jupiter page (${DOLLAR_TOKENS.join(', ')}); it shows ${token ?? 'none that can be read'}.`);
+      else if (amount === null || Number(usdAmount(usd)) > amount) errors.push(`$${usdAmount(usd)} is more than the ${amount ?? '?'} ${token} available on the Jupiter page.`);
+    }
+  } else if (!SIZE_FRACTIONS.includes(fraction)) errors.push('Choose a size: a quarter, half, three quarters, all, or an exact dollar amount.');
   if (pending) errors.push('An entry request is already out. Wait for it to finish.');
   // Only a close that is being pressed this moment stands in the way: two presses on one page at once could cross.
   if (closing) errors.push('A close is being pressed on the Jupiter page right now. Press again in a moment.');
@@ -83,10 +115,10 @@ export class EntryTracker {
   #note = '';
 
   /** A press. The request goes out at once, unless one is already out. */
-  begin({ side, fraction, takeProfitBps, stopLossBps, mode, before, nowMs }) {
+  begin({ side, fraction, usd = null, takeProfitBps, stopLossBps, mode, before, nowMs }) {
     if (this.#state === 'sent') return { send: false, reason: 'pending' };
     this.#state = 'sent';
-    this.#request = { side, fraction, takeProfitBps, stopLossBps, mode, before: [...before], at: nowMs };
+    this.#request = { side, fraction, usd, takeProfitBps, stopLossBps, mode, before: [...before], at: nowMs };
     this.#note = '';
     return { send: true };
   }

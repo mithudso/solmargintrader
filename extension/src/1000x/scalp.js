@@ -16,7 +16,7 @@ import { SCALP_MODEL, HORIZON_S, readSlopes, SlopeHistory, SlopeScore, SCORE_HOR
 import { SCALP_EXPERIMENTS, VARIANTS, KINDS, HORIZONS, DEFAULT_ASSIGNMENTS, PROMOTION, RULES, WARMUP_BARS, ExperimentBook, CallTally, variantById, validAssignments,
   readSlots, weightedCall, measuredFor, findPromotions, leaderboard } from './scalp-experiments.js';
 import { ExitGuard, parseLevel, parseDistance, resolveLevels, priceLike, positionKey, quoteFresh } from './exit-guard.js';
-import { EntryTracker, validateEntry } from './entry-plan.js';
+import { EntryTracker, validateEntry, usdAmount } from './entry-plan.js';
 import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, PAPER_TIMING_MAX_S, paperTimingErrors,
   PAYOUT_DEFAULT, LEVERAGE_MAX, payoutErrors, liquidationBps, TAKE_SLOPE_DEFAULT_S } from './scalp-auto.js';
 import { tradeRecord, toCsv, toTsv, cleanRecords, tradeTotals } from './scalp-trades.js';
@@ -67,11 +67,11 @@ const REASONS = {
   no_reply: 'no reply from the Jupiter tab', still_listed: 'the position is still listed',
   market_mismatch: 'the Jupiter tab is showing another market', mode_not_classic: 'the Jupiter page is not in Classic mode',
   page_busy: 'the Jupiter page is busy with another request', size_button_unavailable: 'the page’s size button is unavailable (no balance read yet?)',
-  amount_not_set: 'the page did not fill in an amount', amount_not_accepted: 'the page did not accept the three-quarter amount',
+  amount_not_set: 'the page did not fill in an amount', amount_not_accepted: 'the page did not accept the amount typed', pay_token_not_dollar: 'the pay token on the Jupiter page is not a dollar stablecoin', amount_over_balance: 'the dollar amount is more than the page shows available',
   amount_rejected: 'the page rejected the amount', side_disabled: 'the page has that button disabled',
   recently_opened: 'an entry was pressed moments ago', order_form_not_found: 'the order form is not visible on the Jupiter tab',
   position_not_seen: 'no new position was listed', invalid_request: 'the request was not valid', pending: 'an entry request is already out',
-  amount_unexpected: 'the amount the page showed was not the chosen share of the balance', balance_unreadable: 'the available balance could not be read',
+  amount_unexpected: 'the amount the page showed was not the size chosen', balance_unreadable: 'the available balance could not be read',
   too_slow: 'the Jupiter page took too long to accept the size (is its tab hidden?)',
   leverage_button_unavailable: 'the page has no such leverage preset', leverage_not_set: 'the page did not switch leverage',
   guard_live: 'a take profit or stop loss is live', page_changed: 'the Jupiter page changed market or mode',
@@ -152,7 +152,7 @@ const payoutDefault = () => PERPS_MARKET?.venue === 'GUM'
   ? { model: PERPS_BETA ? 'perps' : '1000x', leverage: PERPS_BETA ? PERPS_MARKET.max : PAYOUT_DEFAULT.leverage, feeBps: PERPS_TERMS[SYMBOL]?.takerBps ?? 3.5, bufferBps: (PERPS_TERMS[SYMBOL]?.maintenanceBps ?? 100) + 75 }
   : { ...PAYOUT_DEFAULT };
 const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: 'showing',
-  cooldownS: AUTO_LIMITS.cooldownDefaultS, payouts: {} });
+  cooldownS: AUTO_LIMITS.cooldownDefaultS, payouts: {}, entryUsd: '5', entrySize: null });
 let settings = { ...DEFAULT_SETTINGS }, trades = [], clearedTrades = null, tradesKey = '', audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
 
@@ -618,7 +618,9 @@ const currentPrice = () => latest?.quote && quoteFresh(latest.quote, Date.now())
 const mode = () => document.querySelector('input[name="guard-mode"]:checked').value;
 const decimalsOf = position => Math.max(4, (/\.(\d+)$/.exec(position?.entryText ?? '')?.[1].length) ?? 4);
 const unit = () => $('guard-unit').value;
-const size = () => Number(document.querySelector('input[name="entry-size"]:checked').value);
+const size = () => { const value = document.querySelector('input[name="entry-size"]:checked').value; return value === 'usd' ? 'usd' : Number(value); };
+/** The size as a request: a share of the balance, or an exact dollar amount (the typed figure, checked by validateEntry). */
+const sizeRequest = () => size() === 'usd' ? { usd: usdAmount($('entry-usd').value) ?? $('entry-usd').value.trim() } : { fraction: size() };
 const form = () => pageState?.ok ? pageState.form ?? null : null;
 /** Leverage chosen for the next entry: 500, 1000, or null to use what the page shows. */
 const chosenLeverage = () => Number(document.querySelector('input[name="entry-leverage"]:checked').value) || null;
@@ -920,6 +922,10 @@ function saveSettings() {
   settings = { mode: mode(), unit: unit(), takeProfit: $('guard-tp').value.trim(), stopLoss: $('guard-sl').value.trim(), muted: settings.muted === true, timeframe,
     paperTiming: paperTimingErrors(timing).length ? settings.paperTiming : timing, afterHold: afterHold(),
     cooldownS: Number.isInteger(cooldown()) && cooldown() >= 0 && cooldown() <= AUTO_LIMITS.cooldownMaxS ? cooldown() : settings.cooldownS,
+    // The dollar figure is remembered, and so is choosing $: a new window must not fall back to a share of the balance
+    // after the owner has been trading a fixed small amount. A share (¼ to all) is never remembered: it starts on ¼.
+    entryUsd: usdAmount($('entry-usd').value) ?? settings.entryUsd,
+    entrySize: size() === 'usd' ? 'usd' : null,
     // The payout is kept per coin: its Perps terms are that coin's. An unusable one is not saved.
     payouts: { ...settings.payouts, ...(SYMBOL_OK && !payoutErrors(paperPayout()).length ? { [SYMBOL]: storedPayout(paperPayout()) } : {}) } };
   void persist();
@@ -959,7 +965,7 @@ function drawEntry(guardLive) {
     button.dataset.help ??= button.title;
     button.title = block ? `${block} — ${button.dataset.help}` : button.dataset.help;
   }
-  for (const input of document.querySelectorAll('input[name="entry-size"], input[name="entry-leverage"]')) input.disabled = entry.pending || opening || input.dataset.unavailable === 'true';
+  for (const input of document.querySelectorAll('input[name="entry-size"], input[name="entry-leverage"], #entry-usd')) input.disabled = entry.pending || opening || input.dataset.unavailable === 'true';
   const request = snap.request, status = $('entry-status');
   status.dataset.state = snap.state;
   const planned = chosenLeverage() ?? order?.leverage;
@@ -973,7 +979,7 @@ function drawEntry(guardLive) {
           : snap.state === 'failed' ? `NOT OPENED: ${reasonText(snap.note)}. The page’s ${request.side} button was not pressed.`
             // Idle: say in plain sight what is needed to open, or that the buttons are ready. Hover is not enough.
             : block ? `A press would not go through: ${block}`
-              : `Ready: one press of Long or Short opens ${label[size()]} of the available funds at ${planned ? `${planned.toLocaleString()}×` : 'the page’s leverage'}.${guardLive
+              : `Ready: one press of Long or Short opens ${size() === 'usd' ? `$${usdAmount($('entry-usd').value) ?? $('entry-usd').value.trim()}` : `${label[size()]} of the available funds`} at ${planned ? `${planned.toLocaleString()}×` : 'the page’s leverage'}.${guardLive
                 ? ' A take profit or stop loss is live on another position, so the new one opens without levels until that one is disarmed.' : ''}`;
 }
 
@@ -1004,7 +1010,7 @@ async function openSide(side, { byAuto = false } = {}) {
   if (!errors.length) {
     // On Perps the oracle the stop is judged on can sit up to the basis limit from the page's mark, so the stop must clear the
     // estimated liquidation by at least that much.
-    errors.push(...validateEntry({ side, fraction: size(), takeProfitBps, stopLossBps, bustBps: PERPS_BETA && bustBps(leverage) !== null ? Math.max(0, bustBps(leverage) - MAX_BASIS_BPS) : bustBps(leverage),
+    errors.push(...validateEntry({ side, ...sizeRequest(), takeProfitBps, stopLossBps, bustBps: PERPS_BETA && bustBps(leverage) !== null ? Math.max(0, bustBps(leverage) - MAX_BASIS_BPS) : bustBps(leverage),
       form: order, closing: closePressing, pending: entry.pending, expectMode: PERPS_BETA ? 'Market' : 'Classic' }).errors);
   }
   $('guard-errors').textContent = errors.join(' ');
@@ -1013,17 +1019,17 @@ async function openSide(side, { byAuto = false } = {}) {
     drawGuard(); return;
   }
   const before = (pageState.positions ?? []).map(positionKey);
-  const step = entry.begin({ side, fraction: size(), takeProfitBps, stopLossBps, mode: mode(), before, nowMs: Date.now() });
+  const step = entry.begin({ side, ...sizeRequest(), takeProfitBps, stopLossBps, mode: mode(), before, nowMs: Date.now() });
   saveSettings();
   try { audio ??= new AudioContext(); void audio.resume(); } catch { /* no audio device */ }
   if (!step.send) { if (byAuto) stopAuto('an entry request was already out'); drawGuard(); return; }
   opening = true;
   autoEntering = byAuto;
-  note('entry-requested', { side, fraction: size(), leverage, takeProfitBps, stopLossBps, mode: mode(), auto: byAuto });
+  note('entry-requested', { side, ...sizeRequest(), leverage, takeProfitBps, stopLossBps, mode: mode(), auto: byAuto });
   drawGuard();
   try {
     // One request, never repeated: a missing reply is reported, and the owner checks the Jupiter tab.
-    const reply = await send('openPosition', { side, fraction: size(), ...(chosenLeverage() ? { leverage: chosenLeverage() } : {}) });
+    const reply = await send('openPosition', { side, ...sizeRequest(), ...(chosenLeverage() ? { leverage: chosenLeverage() } : {}) });
     entry.onReply(reply?.ok === false ? { clicked: false, reason: reply.reason } : reply, Date.now());
     const snap = entry.snapshot();
     if (snap.state === 'failed') { note('entry-failed', { reason: snap.note, detail: reply?.detail }); alertOwner(`${SYMBOL} ${side} was not opened`, `Reason: ${reasonText(snap.note)}.`); }
@@ -1233,7 +1239,9 @@ function drawAuto() {
   const results = !summary.n ? '' : summary.paid
     ? ` Results: ${summary.ahead} of ${summary.paid} made money after fees, ${signed(summary.netPct, 1)}% of one trade's collateral in total at ${paidAt}${summary.liquidated ? `, ${summary.liquidated} liquidated` : ''}; the price moved ${signed(summary.bp, 1)} bp in total.`
     : ` Results: ${summary.wins} of ${summary.n} up, ${signed(summary.bp, 1)} bp in total (estimated from the last price seen, before fees).`;
-  const text = `${auto.status(Date.now())}${results}${autoNote ? ` ${autoNote}` : ''}`;
+  // Live trades open at the order panel's size: say which, so a share of the balance is never a surprise.
+  const liveSize = live ? ` Each live trade opens ${size() === 'usd' ? `$${usdAmount($('entry-usd').value) ?? $('entry-usd').value.trim()}` : `${{ 0.25: '¼', 0.5: '½', 0.75: '¾', 1: 'all' }[size()]} of the funds available`}.` : '';
+  const text = `${auto.status(Date.now())}${liveSize}${results}${autoNote ? ` ${autoNote}` : ''}`;
   const status = $('auto-status');
   status.dataset.state = mode;
   if (status.textContent !== text) status.textContent = text;
@@ -1716,7 +1724,8 @@ try {
       paperTiming: paperTimingErrors(stored.paperTiming).length ? { ...PAPER_TIMING } : { ...PAPER_TIMING, ...Object.fromEntries(Object.keys(PAPER_TIMING).map(key => [key, stored.paperTiming[key]])) },
       afterHold: stored.afterHold === 'fresh' ? 'fresh' : 'showing',
       cooldownS: Number.isInteger(stored.cooldownS) && stored.cooldownS >= 0 && stored.cooldownS <= AUTO_LIMITS.cooldownMaxS ? stored.cooldownS : AUTO_LIMITS.cooldownDefaultS,
-      payouts: stored.payouts && typeof stored.payouts === 'object' && !Array.isArray(stored.payouts) ? stored.payouts : {} };
+      payouts: stored.payouts && typeof stored.payouts === 'object' && !Array.isArray(stored.payouts) ? stored.payouts : {},
+      entryUsd: usdAmount(stored.entryUsd) ?? '5', entrySize: stored.entrySize === 'usd' ? 'usd' : null };
   }
 } catch { /* defaults: alert only */ }
 try { if (SYMBOL_OK) trades = cleanRecords((await chrome.storage.local.get(tradesStorageKey()))[tradesStorageKey()]); } catch { /* an empty table */ }
@@ -1727,6 +1736,10 @@ $('guard-unit').value = settings.unit;
 $('guard-tp').value = settings.takeProfit; $('guard-sl').value = settings.stopLoss;
 for (const [key, id] of Object.entries(PAPER_INPUTS)) { $(id).max = String(PAPER_TIMING_MAX_S); $(id).value = String(settings.paperTiming[key]); }
 $('auto-cooldown').max = String(AUTO_LIMITS.cooldownMaxS); $('auto-cooldown').value = String(settings.cooldownS);
+$('entry-usd').value = settings.entryUsd;
+if (settings.entrySize === 'usd' && !PERPS) document.querySelector('input[name="entry-size"][value="usd"]').checked = true;
+// Typing a dollar figure chooses $: the figure is what the owner means to spend.
+$('entry-usd').addEventListener('input', () => { document.querySelector('input[name="entry-size"][value="usd"]').checked = true; entry.reset(); saveSettings(); drawGuard(); });
 $('auto-take-slope').value = String(TAKE_SLOPE_DEFAULT_S);
 {
   // This coin's saved payout, if it is still a usable one; else this coin's defaults.
@@ -1816,6 +1829,7 @@ if (PERPS_BETA) {
     if (!['0.5', '1'].includes(input.value)) { input.dataset.unavailable = 'true'; input.disabled = true; input.parentElement.title = 'Not available on the Perps page: its order form has only HALF and MAX buttons, and this window never types an amount there.'; }
     input.checked = input.value === '0.5';
   }
+  $('entry-usd').dataset.unavailable = 'true'; $('entry-usd').disabled = true;
   $('entry-size').title = 'How much of the USDC available on the Jupiter Perps page to put up as collateral. Half and All press the page’s own HALF and MAX buttons. A quarter and three quarters are not offered here because the page has no button for them and this window never types an amount on it.';
   // Leverage: the page's own presets for this market.
   const radios = [...document.querySelectorAll('input[name="entry-leverage"]')].filter(input => input.value !== '');
