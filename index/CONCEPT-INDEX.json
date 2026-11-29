@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T04:04:24+00:00",
+  "generatedAt": "2026-11-29T10:43:51+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4263,
+      "matchingFiles": 4267,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3822,
+      "matchingFiles": 3824,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1665,
+      "matchingFiles": 1668,
       "shown": 30,
       "files": [
         {
@@ -810,7 +810,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 64
+          "hits": 65
         },
         {
           "path": "extension/README.md",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1614,
+      "matchingFiles": 1618,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1449,
+      "matchingFiles": 1452,
       "shown": 30,
       "files": [
         {
@@ -1011,7 +1011,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 657
+          "hits": 662
         },
         {
           "path": "research/json/strategy_experiment/results/results.json",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 293
+          "hits": 294
         },
         {
           "path": "FILES.md",
@@ -1042,12 +1042,12 @@
           "hits": 228
         },
         {
-          "path": ".cdo/reviews-2026-11-12/ecosystem-combined-full-final.json",
-          "hits": 187
+          "path": "extension/src/1000x/scalp.js",
+          "hits": 214
         },
         {
-          "path": "extension/src/1000x/scalp.js",
-          "hits": 183
+          "path": ".cdo/reviews-2026-11-12/ecosystem-combined-full-final.json",
+          "hits": 187
         },
         {
           "path": "skills/trading-and-investing/references/jupiter-jlp-pool.md",
@@ -1095,7 +1095,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 110
+          "hits": 111
         },
         {
           "path": "skills/trading-and-investing/SKILL.md",

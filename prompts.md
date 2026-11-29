@@ -1,7 +1,7 @@
 # Prompt history
 
-Version: 356
-Delta: v355 to v356. Record the owner's report of the extension error `[smt] background operation failed manager-poll`. Earlier: Earlier delta, v354 to v355. Record the owner's answer: set up both readings of a closing signal after the hold, to test both. Earlier: Earlier delta, v353 to v354. Record the owner's request that nothing inside the 15 second hold counts: a closing signal that comes in it is ignored and the normal rules apply after it. Earlier: Earlier delta, v352 to v353. Record the owner's request to time Paper auto trades in the scalp window like a real fill: the position lands 5 seconds after the open press, it cannot be closed for 15 seconds whatever the signal, and a close lands 5 to 10 seconds after it is pressed.
+Version: 358
+Delta: v357 to v358. Record the owner's follow-ups: a "take what you can get" exit (in profit, slope no longer going the trade's way), and that none of the requested options had shipped. Earlier: Earlier delta, v356 to v357. Record the owner's request for paper fees, leverage 1 to 1000, a chosen cooldown, an exportable trades table, a second-opposite-signal exit and the signal shadow. Earlier: Earlier delta, v355 to v356. Record the owner's report of the extension error `[smt] background operation failed manager-poll`. Earlier: Earlier delta, v354 to v355. Record the owner's answer: set up both readings of a closing signal after the hold, to test both. Earlier: Earlier delta, v353 to v354. Record the owner's request that nothing inside the 15 second hold counts: a closing signal that comes in it is ignored and the normal rules apply after it. Earlier: Earlier delta, v352 to v353. Record the owner's request to time Paper auto trades in the scalp window like a real fill: the position lands 5 seconds after the open press, it cannot be closed for 15 seconds whatever the signal, and a close lands 5 to 10 seconds after it is pressed.
 
 Earlier delta, v351 to v352. Record the owner's request for 15 and 20 second timeframes and for On/Off radio closing rules where any rule that fires closes, and the owner's note that Jupiter's volume is notional on positions opened and closed against a single pool.
 
@@ -10,6 +10,22 @@ Earlier delta, v350 to v351. Record the owner's request for auto trading in the 
 Earlier delta, v349 to v350. Record the owner's request to analyse the recorded data on the assumption that trades closing now were opened about 30 seconds ago in response to a move: what happens after big moves, whether there is a response gap, and whether a big move is always corrected.
 
 Earlier delta, v348 to v349. Record the owner's follow-ups on the market recorder: the Coinbase volume stand-in, recording the 1000x and Perps order streams tick by tick, and running the recording on the 5080 so the laptop can leave.
+
+## Scalp window: paper fees, leverage, cooldown, trades table, second opposite signal, signal shadow · 2026-11-29
+
+```text
+Incorporate the fees into the trades. Also, let me choose the leverage from 0 to 1000 since I can do the perps page as well, and the liquidation price gets more favorable the lower your leverage. Also let me choose the cooldown time. A swing bid may be the right choice at times. Also give the paper trades a proper exportable table for analysis. Also add a closing signal option of "2nd opposite signal."
+
+Also instead of only looking at the 30s mark after a strong signal - after a strong signal how long after the signal is it more likely for it to go that direction? We can call that the signal shadow. How long and how strong is the signal shadow after 1 strong signal, 2? 3? 4?
+```
+
+```text
+Add another failsafe conditional exit: If the position is profitable, and the slope isn't positive (for longs) or negative (for shorts), then close. This will be a "take what you can get" conditional.
+```
+
+```text
+None of the new options are in the 29.1 build, which is the same build number it was brefore. This isn't a new build. I asked for a "take what you can get" conditional, the ability to set the margin, an exit signal of 2nd signal against, an analysis of the the strong signal shadow. None of those have been produced.
+```
 
 ## Scalp window: Paper trades timed like a real fill · 2026-11-28
 

@@ -166,7 +166,7 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #auto-status[data-state=live]{border-color:var(--down)}
 #auto-status[data-state=paper]{border-color:#79ddf1}
 #auto-log ol{margin:4px 0;padding-left:18px;font-size:11px;color:var(--muted);max-height:140px;overflow:auto}
-#guard[data-venue=perps] #auto,#guard[data-venue=perps] #auto-status,#guard[data-venue=perps] #auto-log{display:none}
+#guard[data-venue=perps] #auto,#guard[data-venue=perps] #auto-status,#guard[data-venue=perps] #auto-log,#guard[data-venue=perps] #auto-trades,#guard[data-venue=perps] #auto-exits{display:none}
 #timeframe-label{display:flex;align-items:center;gap:6px;margin:4px 0}
 #timeframe{min-height:24px;font-size:11px}
 #auto .rule{display:flex;align-items:center;gap:8px;flex-basis:100%}
@@ -178,3 +178,17 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #auto .timing .range{display:flex;align-items:center;gap:4px;white-space:nowrap}
 #paper-timing-text{flex-basis:100%;margin:0}
 #paper-timing-text[data-state=error]{color:var(--down)}
+#auto .payout{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;flex-basis:100%}
+#auto .payout>span:first-child{flex-basis:100%}
+#auto .payout input[type=number]{width:52px}
+#auto .payout label[data-off=true]{opacity:.45}
+#auto .rule select{min-height:22px;font-size:11px}
+#paper-payout-text{flex-basis:100%;margin:0}
+#paper-payout-text[data-state=error]{color:var(--down)}
+#auto-trades .actions{margin:4px 0}
+#trades-totals{margin:2px 0;font-variant-numeric:tabular-nums}
+#auto-trades .table-wrap{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:5px}
+#trades-table thead th{position:sticky;top:0;background:#141e2d}
+#trades-table td[data-sign=up]{color:#9ff0cf}
+#trades-table td[data-sign=down]{color:#ffb3b3}
+#trades-table tr[data-liquidated=true] td{background:var(--down-bg)}
