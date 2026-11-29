@@ -35,7 +35,8 @@ function contextFields(context) {
   const c = context ?? {};
   return { crowdTop: count(c.crowdTop), crowdLong: count(c.crowdLong), crowdShort: count(c.crowdShort), crowd1000: count(c.crowd1000), crowd500: count(c.crowd500),
     shapeAtCall: typeof c.shape === 'string' && /^[a-z_]{1,20}$/.test(c.shape) ? c.shape : null, shapeWindowS: count(c.shapeWindowS),
-    veryStrong: word(c.veryStrong, ['up', 'down']), veryStrongAgree: count(c.veryStrongAgree) };
+    veryStrong: word(c.veryStrong, ['up', 'down']), veryStrongAgree: count(c.veryStrongAgree),
+    turn: word(c.turn, ['up', 'down']), turnBest: typeof c.turnBest === 'boolean' ? c.turnBest : null };
 }
 
 /** A result from AutoTrader.closed, with the window's own context, as one flat record. */
@@ -77,6 +78,7 @@ export const TRADE_FIELDS = Object.freeze([
   ['crowdTop', 'Positions in the crowd read at the call (up to 10)'], ['crowdLong', 'Of those, long'], ['crowdShort', 'Of those, short'],
   ['crowd1000', 'Of those, at 1000x'], ['crowd500', 'Of those, at 500x'], ['shapeAtCall', 'Chart shape over the timeframe at the call'],
   ['shapeWindowS', 'Seconds the shape was read over'], ['veryStrong', 'Very strong direction at the call, if any'], ['veryStrongAgree', 'Very strong votes with the call, of 5'],
+  ['turn', 'Turn direction at the call, if any'], ['turnBest', 'The Turn was a V in its last third out of the prior slope the other way'],
 ].map(([key, meaning]) => Object.freeze({ key, meaning })));
 
 /**

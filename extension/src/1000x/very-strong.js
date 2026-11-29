@@ -10,6 +10,15 @@
  * Nothing here was measured before it was built: the crowd has no recording yet. VeryStrongScore keeps the window's
  * own live record of how each Very strong call turned out one timeframe later.
  *
+ * Turn (the owner, 2026-11-29) is the other kind of strong call: one that marks a turn rather than extending a move. On the
+ * recordings, counted from an entry 5 seconds late, these kept more of their move than calls that extended one, and Very
+ * strong calls kept less (research/papers/SIGNAL-SHADOW.md, "By context"). A strong call is a Turn when any of these holds:
+ * the slope over the 30 seconds before it is against it; the slope over the 30 seconds that ended 10 seconds before it is
+ * against it; the chart was a range over the last 30 seconds; or the chart is a V in its last third over 10, 30 or 60
+ * seconds (a V rebound with price back in the top third of its range for an up call, an inverted V in the bottom third for
+ * a down call). A V in its last third that came out of the prior slope the other way was the best of these on the
+ * recordings, and is marked as such. TurnScore keeps the live record, as for Very strong.
+ *
  * Pure.
  */
 
@@ -44,11 +53,42 @@ export function veryStrong({ call, slopes, shapes, crowd, timeframe, nowMs }) {
   return { direction: strong && agree === parts.length ? strong : null, agree, of: parts.length, parts };
 }
 
+const sign = direction => direction === 'up' ? 1 : -1;
+const V_WINDOWS = Object.freeze([10, 30, 60]);
+
+/** A V in its last third for a call this way, over one window's shape (scalp-shapes.js shapeAt). */
+function lateV(row, direction) {
+  if (!row || row.position === null || row.position === undefined) return false;
+  return direction === 'up' ? row.shape === 'v_rebound' && row.position > 2 / 3 : row.shape === 'inverted_v' && row.position < 1 / 3;
+}
+
+/**
+ * { direction: 'up' | 'down' | null, reasons: [...], best }. `priorSlopeVote` is the sign (+1, -1, 0, or null when not
+ * ready) of the slope over the 30 seconds that ended 10 seconds before now. `best` is a V in its last third coming out of
+ * that prior slope the other way.
+ */
+export function turnRead({ call, slopes, shapes, priorSlopeVote }) {
+  const strong = strongSignal(call);
+  if (!strong) return { direction: null, reasons: [], best: false };
+  const s = sign(strong), rows = Array.isArray(shapes) ? shapes : [];
+  const trailing = (Array.isArray(slopes) ? slopes : []).find(row => row?.window === 30 && row.ready)?.slopeVote;
+  const priorAgainst = priorSlopeVote === -s, shape30 = rows.find(row => row?.window === 30)?.shape;
+  const vWindows = V_WINDOWS.filter(window => lateV(rows.find(row => row?.window === window), strong));
+  const reasons = [
+    ...(trailing === -s ? ['the 30 s slope is against it'] : []),
+    ...(priorAgainst ? ['the 30 s before the last 10 went the other way'] : []),
+    ...(shape30 === 'range' || shape30 === 'compression' ? ['it comes out of a 30 s range'] : []),
+    ...(vWindows.length ? [`a V in its last third over ${vWindows.join(', ')} s`] : []),
+  ];
+  return { direction: reasons.length ? strong : null, reasons, best: priorAgainst && vWindows.length > 0 };
+}
+
 /**
  * The window's live record of Very strong calls: each one that begins (the first second it shows, or a turn the other
  * way) is scored against the price one timeframe later. Seconds inside one run are not counted again.
  */
 export class VeryStrongScore {
+  // Also the record of Turn calls: the same scoring, a second instance.
   #pending = [];
   #last = null;
   #tally = { hit: 0, miss: 0, flat: 0 };

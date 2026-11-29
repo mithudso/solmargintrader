@@ -373,6 +373,7 @@ try {
     // The shapes table has a row for each window, and Very strong says what it is waiting for.
     assert(await state(`[...document.querySelectorAll('#shapes tbody tr')].map(row => row.cells[0].textContent).join()`) === '5 s,10 s,15 s,20 s,30 s,60 s', 'shapes rows');
     assert(await state(`/^(VERY STRONG|Very strong: )/.test(document.getElementById('very-strong').textContent)`), 'very strong line');
+    assert(await state(`/^(TURN (UP|DOWN)|Turn: )/.test(document.getElementById('turn').textContent)`), 'turn line');
     await setSelect('timeframe', '15');
     await until(() => state(`/over 15 s/.test(document.getElementById('move-text').textContent) && /Typical 15 s move|warming|Warming/i.test(document.getElementById('call').title + document.getElementById('call-text').textContent)`), 'timeframe 15 applied');
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.timeframe)`)) === 15, 'timeframe saved');
