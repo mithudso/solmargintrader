@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T23:25:20+00:00",
+  "generatedAt": "2026-11-29T23:43:26+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -51,7 +51,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 183
+          "hits": 184
         },
         {
           "path": "llms-filemap.txt",
@@ -161,12 +161,12 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4287,
+      "matchingFiles": 4288,
       "shown": 30,
       "files": [
         {
           "path": "memory.md",
-          "hits": 514
+          "hits": 518
         },
         {
           "path": "llms-executable.txt",
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 1985,
+      "matchingFiles": 1986,
       "shown": 30,
       "files": [
         {
@@ -822,7 +822,7 @@
         },
         {
           "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 65
+          "hits": 64
         },
         {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1623,
+      "matchingFiles": 1625,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1482,
+      "matchingFiles": 1483,
       "shown": 30,
       "files": [
         {
@@ -2348,7 +2348,7 @@
         "obv",
         "volume-flow"
       ],
-      "matchingFiles": 253,
+      "matchingFiles": 254,
       "shown": 30,
       "files": [
         {

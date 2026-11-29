@@ -47,7 +47,7 @@ python3 -m research.scalp_1s_export_calls --base ~/.local/state/oracle-leverage/
 cd extension && node tools/scalp-backtest.mjs --calls /tmp/scalp-calls.jsonl.gz --out ../research/json/scalp-1s-backtest-20261129/summary.json
 ```
 
-`research/json/scalp-1s-backtest-20261129/summary.json` holds every strategy's trades, mean and standard error of the net %, win rate, liquidations, mean move and mean time from call to close, on each sample.
+Add `--sides` to also run each strategy short-only and long-only and split its trades by side ([SHORT-ONLY-SCALP.md](SHORT-ONLY-SCALP.md)). `research/json/scalp-1s-backtest-20261129/summary.json` holds every strategy's trades, mean and standard error of the net %, win rate, liquidations, mean move and mean time from call to close, on each sample.
 
 ## By each setting
 

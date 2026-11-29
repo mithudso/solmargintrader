@@ -16,7 +16,7 @@
  * Pure apart from what it is given.
  */
 
-import { AutoTrader } from '../../src/1000x/scalp-auto.js';
+import { AutoTrader, strongSignal } from '../../src/1000x/scalp-auto.js';
 import { readSlopes } from '../../src/1000x/scalp-model.js';
 import { readShapes } from '../../src/1000x/scalp-shapes.js';
 import { turnRead } from '../../src/1000x/very-strong.js';
@@ -69,8 +69,17 @@ export function seeded(seed) {
   return () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 2 ** 32; };
 }
 
-/** Run one strategy over prepared stretches. Returns every closed paper trade's result. */
-export function runStrategy(stretches, strategy, seed = 7) {
+/** The sides a run may enter: both (null), or one only, the other's entries refused as a busy page would refuse them. */
+export const SIDES = Object.freeze([null, 'short', 'long']);
+
+/**
+ * Run one strategy over prepared stretches. Returns every closed paper trade's result. `only` 'short' or 'long'
+ * refuses every entry the other way, swings included, through the AutoTrader's own `block`; closing rules and
+ * everything else are unchanged (the owner, 2026-11-29: does the short-only pattern hold on the scalp?).
+ */
+export function runStrategy(stretches, strategy, seed = 7, { only = null } = {}) {
+  if (!SIDES.includes(only)) throw new Error(`only must be 'short', 'long' or null, not ${only}`);
+  const refused = only === 'short' ? 'up' : only === 'long' ? 'down' : null;
   const results = [];
   for (const bars of stretches) {
     const auto = new AutoTrader({ random: seeded(seed) });
@@ -82,7 +91,8 @@ export function runStrategy(stretches, strategy, seed = 7) {
       // Each result is taken as it closes: the AutoTrader keeps only its last 200, and a long stretch has more.
       const event = auto.paperStep({ nowMs, price: bar.close });
       if (event === 'closed' || event === 'liquidated') results.push(auto.snapshot().results.at(-1));
-      auto.onCall({ call: bar.call, nowMs, price: bar.close, slopes: bar.slopes, context: { veryStrong: bar.very, turn: bar.turn } });
+      const block = refused && strongSignal(bar.call) === refused ? `${only} only` : '';
+      auto.onCall({ call: bar.call, nowMs, price: bar.close, slopes: bar.slopes, context: { veryStrong: bar.very, turn: bar.turn }, block });
       if (auto.mode === 'off') break;
     }
     if (auto.mode !== 'off') auto.stop('end of the recording', ((bars.at(-1)?.time ?? 0) + 1) * 1000);
