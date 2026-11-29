@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T14:21:04+00:00",
+  "generatedAt": "2026-11-29T14:32:26+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 674
+          "hits": 673
         },
         {
           "path": "docs/design/oracle-ui-2399/report.json",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 298
+          "hits": 301
         },
         {
           "path": "FILES.md",
@@ -1110,8 +1110,8 @@
           "hits": 104
         },
         {
-          "path": ".cdo/scope-20261111-task1423.json",
-          "hits": 99
+          "path": "docs/JUPITER-1000X-SCALP.md",
+          "hits": 102
         }
       ],
       "source": "curated-from-repo-vocabulary"
