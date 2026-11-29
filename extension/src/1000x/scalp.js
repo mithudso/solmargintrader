@@ -30,6 +30,7 @@ import { SCALP_BOT_SUITE } from './scalp-bots-data.js';
 import { veryStrong, VeryStrongScore, shapeWindowFor, turnRead } from './very-strong.js';
 import { POWERED_BY } from '../jupiter/attribution.js';
 import { MARKETS as PERPS_MARKETS } from '../perps/model.js';
+import { LIVE_WATCH_PREFIX, LIVE_WATCH_BEAT_MS, UPDATE_WAITING_KEY, currentUpdateWaiting } from '../core/live-watch.js';
 import { createChart, CandlestickSeries, LineSeries, LineStyle } from '../../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs';
 
 const $ = id => document.getElementById(id);
@@ -2043,6 +2044,7 @@ async function startFeed() {
 function tick() {
   if (disposed) return;
   const now = Date.now(), snap = guard.snapshot(), autoSnap = autoGuard.snapshot();
+  try { beatLiveWatch(now); } catch { /* the heartbeat must never cost a guard step */ }
   for (const g of guards()) {
     if (g.onTimeout(now)) { void record(g.snapshot()); alertOwner(`${SYMBOL} guard could not close${g === autoGuard ? ' (auto trade)' : ''}`, 'The Close button stayed unavailable. The position may still be open.'); }
   }
@@ -2107,7 +2109,37 @@ function queueDraw() {
   if (document.hidden) setTimeout(draw, 200); else requestAnimationFrame(draw);
 }
 
-$('version').textContent = `v${chrome.runtime.getManifest().version}`;
+/*
+ * An extension reload closes this window, and with it the watch on a live position. While this window watches one
+ * (a take profit or stop loss on a live position, an entry out, or live Auto: the same test as the close warning),
+ * it renews a heartbeat in chrome.storage.session, and the service worker's auto-reload waits for it (live-watch.js).
+ * The version badge says when an update is waiting for that.
+ */
+const LIVE_WATCH_KEY = `${LIVE_WATCH_PREFIX}${crypto.randomUUID()}`;
+let liveBeat = { atMs: 0, what: '' }, updateWaiting = null;
+const liveWatchWhat = () => [anyLive() && 'a take profit or stop loss', (entry.pending || opening) && 'an entry', auto.mode === 'live' && 'live Auto'].filter(Boolean).join(', ');
+function beatLiveWatch(now) {
+  const session = chrome.storage?.session;
+  if (!session) return;
+  const what = liveWatchWhat();
+  // At once when what is watched changes, so a reload cannot slip in after an arm; otherwise every few seconds.
+  if (what === liveBeat.what && now - liveBeat.atMs < LIVE_WATCH_BEAT_MS) return;
+  const was = liveBeat.what;
+  liveBeat = { atMs: now, what };
+  if (what) void session.set({ [LIVE_WATCH_KEY]: { atMs: now, symbol: SYMBOL, what } }).catch(() => {});
+  else if (was) void session.remove(LIVE_WATCH_KEY).catch(() => {});
+  void session.get(UPDATE_WAITING_KEY).then(got => { updateWaiting = currentUpdateWaiting(got?.[UPDATE_WAITING_KEY], Date.now()); drawVersion(); }).catch(() => {});
+}
+function drawVersion() {
+  const badge = $('version'), version = `v${chrome.runtime.getManifest().version}`;
+  const text = updateWaiting ? `${version} · update waiting` : version;
+  if (badge.textContent !== text) badge.textContent = text;
+  badge.dataset.state = updateWaiting ? 'waiting' : '';
+  badge.title = updateWaiting
+    ? `Version of the loaded extension. A newer one is on disk: it loads by itself once no window watches a live position, because loading it closes this window and its take profit and stop loss with it. Waiting since ${clock(updateWaiting.sinceMs)}.`
+    : 'Version of the loaded extension.';
+}
+drawVersion();
 
 /** The coin dropdown: the public catalog's markets, with the watched one selected. */
 async function loadCoins() {
@@ -2288,7 +2320,7 @@ window.addEventListener('beforeunload', event => {
   if (anyLive() || entry.pending || opening || auto.mode === 'live') { event.preventDefault(); event.returnValue = ''; }
 });
 window.addEventListener('resize', drawRibbon);
-window.addEventListener('pagehide', () => { void saveExperiments(); disposed = true; clearInterval(timer); releaseLock?.(); feed?.stop(); chart.remove(); }, { once: true });
+window.addEventListener('pagehide', () => { void chrome.storage?.session?.remove(LIVE_WATCH_KEY).catch(() => {}); void saveExperiments(); disposed = true; clearInterval(timer); releaseLock?.(); feed?.stop(); chart.remove(); }, { once: true });
 
 const timer = setInterval(() => { tick(); queueDraw(); }, 250);
 

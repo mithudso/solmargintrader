@@ -591,8 +591,13 @@ try {
     await setInput(scalp, 'guard-tp', '5');
     await trustedClick(scalp, `document.getElementById('guard-arm')`);
     await until(async () => await guardState(scalp) === 'armed', 'armed');
+    // A watched live position holds the auto-reload back: the window renews a heartbeat while the guard is armed.
+    const beats = () => state(`chrome.storage.session.get(null).then(items => Object.entries(items).filter(([key]) => key.startsWith('liveWatch:')).map(([, value]) => value))`);
+    await until(async () => (await beats()).some(beat => beat.symbol === 'SOL' && /take profit or stop loss/.test(beat.what) && Math.abs(Date.now() - beat.atMs) < 20_000), 'the armed watch writes a live-watch heartbeat');
     fixture.state.price = 100.07;
     await until(async () => await guardState(scalp) === 'alerted', 'alerted');
+    // Alerted, nothing is watched any more: the heartbeat goes, so an update can load.
+    await until(async () => (await beats()).length === 0, 'the heartbeat is removed once nothing live is watched');
     await sleep(1500);
     const counted = await clicks();
     assert(counted.close === 0 && counted.all === 0, `alert mode pressed a button: ${JSON.stringify(counted)}`);

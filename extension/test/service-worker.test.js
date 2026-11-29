@@ -241,6 +241,34 @@ test('runBuildCheck: first observation stores the hash, a change on an idle engi
   assert.deepEqual(Object.keys(reload).sort(), ['armed', 'from', 'killSwitch', 'to', 'tsMs', 'type'].sort());
 });
 
+test('runBuildCheck: a fresh scalp-window heartbeat holds the reload, marks the update waiting once, and a stale one does not', async () => {
+  reset();
+  const store = new MemoryStore();
+  const reloads = [];
+  const items = new Map();
+  const session = {
+    async get(key) { return key === null ? Object.fromEntries(items) : (items.has(key) ? { [key]: items.get(key) } : {}); },
+    async set(obj) { for (const [k, v] of Object.entries(obj)) items.set(k, v); },
+    async remove(key) { items.delete(key); },
+  };
+  let t = 1_800_000_000_000;
+  const common = { store, reload: () => reloads.push(1), hold: async () => {}, session, now: () => t };
+  await runBuildCheck({ ...common, soltui: hostReporting(H1) });
+  items.set('liveWatch:w1', { atMs: t - 3_000, symbol: 'SOL', what: 'a take profit or stop loss' });
+  assert.equal(await runBuildCheck({ ...common, soltui: hostReporting(H2) }), 'deferred-live-watch');
+  t += 60_000; items.set('liveWatch:w1', { atMs: t - 1_000, symbol: 'SOL', what: 'a take profit or stop loss' });
+  assert.equal(await runBuildCheck({ ...common, soltui: hostReporting(H2) }), 'deferred-live-watch');
+  assert.equal(reloads.length, 0, 'the window watching a live stop stays open');
+  const waiting = items.get('updateWaiting');
+  assert.deepEqual({ to: waiting.to, watches: waiting.watches, sinceMs: waiting.sinceMs, lastMs: waiting.lastMs }, { to: H2.slice(0, 12), watches: 1, sinceMs: t - 60_000, lastMs: t });
+  const events = (await store.recentEvents(10)).filter((e) => e.type === 'auto-reload-waiting');
+  assert.equal(events.length, 1, 'one event per waiting update, not one a minute');
+  // The window stopped beating (closed, or the trade settled): the heartbeat goes stale and the update loads.
+  t += 30_000;
+  assert.equal(await runBuildCheck({ ...common, soltui: hostReporting(H2) }), 'reloaded');
+  assert.equal(reloads.length, 1);
+});
+
 test('runBuildCheck: no reload while the real engine lock is busy, then reload once it is idle', async () => {
   reset();
   const store = new MemoryStore();
