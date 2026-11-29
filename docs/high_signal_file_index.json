@@ -1145,7 +1145,7 @@
       "component": "extension",
       "kind": "other",
       "summary": "Chrome for Testing gate: trusted-click arming, alert mode presses nothing, close mode presses the row's Close once",
-      "lines": 1049
+      "lines": 1052
     },
     {
       "path": "extension/tools/market-recorder.mjs",
