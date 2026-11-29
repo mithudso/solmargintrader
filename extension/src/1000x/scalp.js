@@ -152,7 +152,7 @@ const payoutDefault = () => PERPS_MARKET?.venue === 'GUM'
   ? { model: PERPS_BETA ? 'perps' : '1000x', leverage: PERPS_BETA ? PERPS_MARKET.max : PAYOUT_DEFAULT.leverage, feeBps: PERPS_TERMS[SYMBOL]?.takerBps ?? 3.5, bufferBps: (PERPS_TERMS[SYMBOL]?.maintenanceBps ?? 100) + 75 }
   : { ...PAYOUT_DEFAULT };
 const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: 'showing',
-  cooldownS: AUTO_LIMITS.cooldownDefaultS, payouts: {}, entryUsd: '5' });
+  cooldownS: AUTO_LIMITS.cooldownDefaultS, payouts: {}, entryUsd: '5', entrySize: null });
 let settings = { ...DEFAULT_SETTINGS }, trades = [], clearedTrades = null, tradesKey = '', audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
 
@@ -922,8 +922,10 @@ function saveSettings() {
   settings = { mode: mode(), unit: unit(), takeProfit: $('guard-tp').value.trim(), stopLoss: $('guard-sl').value.trim(), muted: settings.muted === true, timeframe,
     paperTiming: paperTimingErrors(timing).length ? settings.paperTiming : timing, afterHold: afterHold(),
     cooldownS: Number.isInteger(cooldown()) && cooldown() >= 0 && cooldown() <= AUTO_LIMITS.cooldownMaxS ? cooldown() : settings.cooldownS,
-    // The dollar figure is remembered; choosing $ is not (no size choice is: each window starts on a quarter).
+    // The dollar figure is remembered, and so is choosing $: a new window must not fall back to a share of the balance
+    // after the owner has been trading a fixed small amount. A share (¼ to all) is never remembered: it starts on ¼.
     entryUsd: usdAmount($('entry-usd').value) ?? settings.entryUsd,
+    entrySize: size() === 'usd' ? 'usd' : null,
     // The payout is kept per coin: its Perps terms are that coin's. An unusable one is not saved.
     payouts: { ...settings.payouts, ...(SYMBOL_OK && !payoutErrors(paperPayout()).length ? { [SYMBOL]: storedPayout(paperPayout()) } : {}) } };
   void persist();
@@ -1237,7 +1239,9 @@ function drawAuto() {
   const results = !summary.n ? '' : summary.paid
     ? ` Results: ${summary.ahead} of ${summary.paid} made money after fees, ${signed(summary.netPct, 1)}% of one trade's collateral in total at ${paidAt}${summary.liquidated ? `, ${summary.liquidated} liquidated` : ''}; the price moved ${signed(summary.bp, 1)} bp in total.`
     : ` Results: ${summary.wins} of ${summary.n} up, ${signed(summary.bp, 1)} bp in total (estimated from the last price seen, before fees).`;
-  const text = `${auto.status(Date.now())}${results}${autoNote ? ` ${autoNote}` : ''}`;
+  // Live trades open at the order panel's size: say which, so a share of the balance is never a surprise.
+  const liveSize = live ? ` Each live trade opens ${size() === 'usd' ? `$${usdAmount($('entry-usd').value) ?? $('entry-usd').value.trim()}` : `${{ 0.25: '¼', 0.5: '½', 0.75: '¾', 1: 'all' }[size()]} of the funds available`}.` : '';
+  const text = `${auto.status(Date.now())}${liveSize}${results}${autoNote ? ` ${autoNote}` : ''}`;
   const status = $('auto-status');
   status.dataset.state = mode;
   if (status.textContent !== text) status.textContent = text;
@@ -1721,7 +1725,7 @@ try {
       afterHold: stored.afterHold === 'fresh' ? 'fresh' : 'showing',
       cooldownS: Number.isInteger(stored.cooldownS) && stored.cooldownS >= 0 && stored.cooldownS <= AUTO_LIMITS.cooldownMaxS ? stored.cooldownS : AUTO_LIMITS.cooldownDefaultS,
       payouts: stored.payouts && typeof stored.payouts === 'object' && !Array.isArray(stored.payouts) ? stored.payouts : {},
-      entryUsd: usdAmount(stored.entryUsd) ?? '5' };
+      entryUsd: usdAmount(stored.entryUsd) ?? '5', entrySize: stored.entrySize === 'usd' ? 'usd' : null };
   }
 } catch { /* defaults: alert only */ }
 try { if (SYMBOL_OK) trades = cleanRecords((await chrome.storage.local.get(tradesStorageKey()))[tradesStorageKey()]); } catch { /* an empty table */ }
@@ -1733,6 +1737,7 @@ $('guard-tp').value = settings.takeProfit; $('guard-sl').value = settings.stopLo
 for (const [key, id] of Object.entries(PAPER_INPUTS)) { $(id).max = String(PAPER_TIMING_MAX_S); $(id).value = String(settings.paperTiming[key]); }
 $('auto-cooldown').max = String(AUTO_LIMITS.cooldownMaxS); $('auto-cooldown').value = String(settings.cooldownS);
 $('entry-usd').value = settings.entryUsd;
+if (settings.entrySize === 'usd' && !PERPS) document.querySelector('input[name="entry-size"][value="usd"]').checked = true;
 // Typing a dollar figure chooses $: the figure is what the owner means to spend.
 $('entry-usd').addEventListener('input', () => { document.querySelector('input[name="entry-size"][value="usd"]').checked = true; entry.reset(); saveSettings(); drawGuard(); });
 $('auto-take-slope').value = String(TAKE_SLOPE_DEFAULT_S);

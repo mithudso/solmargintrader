@@ -16,7 +16,7 @@ Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's
 ## Scalp window: exact dollar amount for live trades · 2026-11-29
 
 Request (`prompts.md` v361): try live trades and options against reality at the smallest entry, $5. Shipped as extension 0.33.0.
-- Size **$** in the order panel, with `#entry-usd` (min $5, two decimals). Typing a figure chooses $. The figure is remembered (`entryUsd`); the choice is not (each window starts on ¼). Live Auto uses the same size.
+- Size **$** in the order panel, with `#entry-usd` (min $5, two decimals). Typing a figure chooses $. The figure (`entryUsd`) and the choice of $ (`entrySize`) are remembered, after a side-agent note that a new window would otherwise fall back to ¼ of the balance under Live Auto. A share is never remembered. The Live status line says what each trade opens.
 - Checked at four layers: `entry-plan.js` `validateEntry` (usdAmount; pay token must be USDC, USDT or JupUSD per `balanceOf`; within the balance), the registry `jupiterScalpWindow` (`usd` param, exactly one of fraction or usd), the worker relay (1000x only, format), and `page-bridge.js` `openPosition` (dollar token, balance, typed with the prototype setter, pressed only after the page's own hint line changes to show it took the figure; final amount check before the press).
 - Not on the Perps page: it is never typed into.
 

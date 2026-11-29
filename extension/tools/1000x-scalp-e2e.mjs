@@ -629,12 +629,14 @@ try {
     catch (error) { throw new Error(`${error.message}: ${JSON.stringify(await state(`({ status: document.getElementById('entry-status').textContent, errors: document.getElementById('guard-errors').textContent, log: [...document.querySelectorAll('#guard-log li')].slice(-4).map(li => li.textContent) })`))}`); }
     const counted = await clicks();
     assert(counted.amounts.at(-1) === '5' && counted.quick.length === before.quick.length, `not $5, or a size button was pressed: ${JSON.stringify(counted)}`);
-    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.entryUsd)`)) === '5', 'the dollar figure is remembered');
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.entryUsd + '|' + stored.jupiter1000xScalp?.entrySize)`)) === '5|usd', 'the dollar figure and the choice of $ are remembered');
     await until(() => state(`document.getElementById('guard-position').options.length === 1`), 'the $5 position listed', 20_000);
     // The stand-in unlocks the row's Close 1.5 s after listing it; take the row away only after that, or its timer finds no row.
     await until(() => ev(portal, `document.querySelector('#rows .row-close')?.textContent === 'Close'`), 'the $5 position unlocked', 10_000);
     await ev(portal, `document.getElementById('rows').innerHTML = ''`);
     await trustedClick(scalp, `document.querySelector('input[name="entry-size"][value="0.25"]')`);
+    // A share is not remembered: back on a quarter, the choice of $ is forgotten.
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => String(stored.jupiter1000xScalp?.entrySize))`)) === 'null', 'a share is not remembered');
     return { amount: counted.amounts.at(-1) };
   });
 
