@@ -148,4 +148,4 @@ There is no winning strategy to run. The paper-bot suite (extension 0.36.0) ther
 | E | enter very · reversal+take5 · fresh · cd0 · swing off · 100x | Third least bad by its worst sample | −1.19 ± 0.16 / −0.88 ± 0.23 / −0.72 ± 0.45 / −1.33 ± 0.31 |
 | F | enter turn · reversal+take5 · showing · cd0 · swing off · 100x | Best Turn entry by its worst sample | −1.03 ± 0.15 / −1.15 ± 0.23 / −1.38 ± 0.49 / −0.91 ± 0.32 |
 
-In the window, Very strong also counts the crowd, which the backtest could not, so C, D and E enter on a stricter call there. A forward test needs hundreds of trades per bot before a few points of net % can be told apart (the standard errors above).
+Since extension 0.37.0 the window starts on C's settings, the least bad by its worst sample (the owner, 2026-11-29). In the window, Very strong also counts the crowd, which the backtest could not, so C, D and E enter on a stricter call there. A forward test needs hundreds of trades per bot before a few points of net % can be told apart (the standard errors above).

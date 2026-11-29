@@ -18,7 +18,7 @@ import { SCALP_EXPERIMENTS, VARIANTS, KINDS, HORIZONS, DEFAULT_ASSIGNMENTS, PROM
 import { ExitGuard, parseLevel, parseDistance, resolveLevels, priceLike, positionKey, quoteFresh } from './exit-guard.js';
 import { EntryTracker, validateEntry, usdAmount } from './entry-plan.js';
 import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, PAPER_TIMING_MAX_S, paperTimingErrors,
-  PAYOUT_DEFAULT, LEVERAGE_MAX, payoutErrors, liquidationBps, TAKE_SLOPE_DEFAULT_S, optionErrors } from './scalp-auto.js';
+  PAYOUT_DEFAULT, LEVERAGE_MAX, payoutErrors, liquidationBps, TAKE_SLOPE_DEFAULT_S, optionErrors, AUTO_DEFAULTS, DEFAULTS_VERSION, moveToDefaults } from './scalp-auto.js';
 import { tradeRecord, toCsv, toTsv, cleanRecords, tradeTotals } from './scalp-trades.js';
 import { CROWD_ENDPOINT, CROWD_STALE_MS, readCrowd, crowdLean, CrowdHistory } from './crowd.js';
 import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
@@ -161,9 +161,9 @@ let attached = false, linked = false, pageState = { ok: false, reason: 'not_star
 const PERPS_MARKET = Object.hasOwn(PERPS_MARKETS, SYMBOL) ? PERPS_MARKETS[SYMBOL] : null;
 const payoutDefault = () => PERPS_MARKET?.venue === 'GUM'
   ? { model: PERPS_BETA ? 'perps' : '1000x', leverage: PERPS_BETA ? PERPS_MARKET.max : PAYOUT_DEFAULT.leverage, feeBps: PERPS_TERMS[SYMBOL]?.takerBps ?? 3.5, bufferBps: (PERPS_TERMS[SYMBOL]?.maintenanceBps ?? 100) + 75 }
-  : { ...PAYOUT_DEFAULT };
-const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: 'showing',
-  cooldownS: AUTO_LIMITS.cooldownDefaultS, payouts: {}, entryUsd: '5', entrySize: null, resultsWallet: null, bots: [] });
+  : { ...PAYOUT_DEFAULT, leverage: AUTO_DEFAULTS.leverage };
+const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: AUTO_DEFAULTS.afterHold,
+  cooldownS: AUTO_DEFAULTS.cooldownS, payouts: {}, entryUsd: '5', entrySize: null, resultsWallet: null, bots: [] });
 let settings = { ...DEFAULT_SETTINGS }, trades = [], clearedTrades = null, tradesKey = '', audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
 
@@ -946,7 +946,8 @@ function saveSettings() {
     resultsWallet: walletOk(settings.resultsWallet) ? settings.resultsWallet : null,
     bots: Array.isArray(settings.bots) ? settings.bots : [],
     // The payout is kept per coin: its Perps terms are that coin's. An unusable one is not saved.
-    payouts: { ...settings.payouts, ...(SYMBOL_OK && !payoutErrors(paperPayout()).length ? { [SYMBOL]: storedPayout(paperPayout()) } : {}) } };
+    payouts: { ...settings.payouts, ...(SYMBOL_OK && !payoutErrors(paperPayout()).length ? { [SYMBOL]: storedPayout(paperPayout()) } : {}) },
+    defaults: DEFAULTS_VERSION };
   void persist();
 }
 
@@ -1906,17 +1907,18 @@ $('exp-forget').addEventListener('click', event => {
   view = null; barsVersion++; void saveExperiments(); drawExperiments(); queueDraw();
 });
 try {
-  const stored = (await chrome.storage.local.get(STORAGE))[STORAGE];
+  const stored = moveToDefaults((await chrome.storage.local.get(STORAGE))[STORAGE]);
   if (stored && typeof stored === 'object') {
     settings = { mode: ['alert', 'close'].includes(stored.mode) ? stored.mode : 'alert', unit: ['bp', 'price'].includes(stored.unit) ? stored.unit : 'bp',
       takeProfit: typeof stored.takeProfit === 'string' ? stored.takeProfit.slice(0, 24) : '', stopLoss: typeof stored.stopLoss === 'string' ? stored.stopLoss.slice(0, 24) : '', muted: stored.muted === true,
       timeframe: TIMEFRAMES.includes(stored.timeframe) ? stored.timeframe : HORIZON_S,
       paperTiming: paperTimingErrors(stored.paperTiming).length ? { ...PAPER_TIMING } : { ...PAPER_TIMING, ...Object.fromEntries(Object.keys(PAPER_TIMING).map(key => [key, stored.paperTiming[key]])) },
       afterHold: stored.afterHold === 'fresh' ? 'fresh' : 'showing',
-      cooldownS: Number.isInteger(stored.cooldownS) && stored.cooldownS >= 0 && stored.cooldownS <= AUTO_LIMITS.cooldownMaxS ? stored.cooldownS : AUTO_LIMITS.cooldownDefaultS,
+      cooldownS: Number.isInteger(stored.cooldownS) && stored.cooldownS >= 0 && stored.cooldownS <= AUTO_LIMITS.cooldownMaxS ? stored.cooldownS : AUTO_DEFAULTS.cooldownS,
       payouts: stored.payouts && typeof stored.payouts === 'object' && !Array.isArray(stored.payouts) ? stored.payouts : {},
       entryUsd: usdAmount(stored.entryUsd) ?? '5', entrySize: stored.entrySize === 'usd' ? 'usd' : null, resultsWallet: walletOk(stored.resultsWallet) ? stored.resultsWallet : null,
-      bots: Array.isArray(stored.bots) ? stored.bots.filter(bot => bot && typeof bot === 'object' && typeof bot.id === 'string' && /^custom-\d+$/.test(bot.id)).slice(0, MAX_CUSTOM_BOTS) : [] };
+      bots: Array.isArray(stored.bots) ? stored.bots.filter(bot => bot && typeof bot === 'object' && typeof bot.id === 'string' && /^custom-\d+$/.test(bot.id)).slice(0, MAX_CUSTOM_BOTS) : [],
+      defaults: DEFAULTS_VERSION };
   }
 } catch { /* defaults: alert only */ }
 try { if (SYMBOL_OK) trades = cleanRecords((await chrome.storage.local.get(tradesStorageKey()))[tradesStorageKey()]); } catch { /* an empty table */ }
@@ -1931,7 +1933,13 @@ $('entry-usd').value = settings.entryUsd;
 if (settings.entrySize === 'usd' && !PERPS) document.querySelector('input[name="entry-size"][value="usd"]').checked = true;
 // Typing a dollar figure chooses $: the figure is what the owner means to spend.
 $('entry-usd').addEventListener('input', () => { document.querySelector('input[name="entry-size"][value="usd"]').checked = true; entry.reset(); saveSettings(); drawGuard(); });
-$('auto-take-slope').value = String(TAKE_SLOPE_DEFAULT_S);
+$('auto-take-slope').value = String(AUTO_DEFAULTS.takeSlopeS);
+// The closing rules, entry and swing start on the backtest's least bad strategy (AUTO_DEFAULTS), whatever the page markup says.
+for (const [name, on] of [['reversal', AUTO_DEFAULTS.closeOnReversal], ['opposite', AUTO_DEFAULTS.closeOnOpposite], ['second', AUTO_DEFAULTS.closeOnSecondOpposite],
+  ['take', AUTO_DEFAULTS.closeOnTake], ['swing', AUTO_DEFAULTS.swing], ['swing-very', AUTO_DEFAULTS.swingNeed === 'very'], ['swing-slope', AUTO_DEFAULTS.swingSlope]]) {
+  document.querySelector(`input[name="auto-${name}"][value="${on ? 'on' : 'off'}"]`).checked = true;
+}
+document.querySelector(`input[name="auto-entry"][value="${AUTO_DEFAULTS.entryNeed}"]`).checked = true;
 {
   // This coin's saved payout, if it is still a usable one; else this coin's defaults.
   const saved = SYMBOL_OK ? settings.payouts[SYMBOL] : null, fallback = payoutDefault();

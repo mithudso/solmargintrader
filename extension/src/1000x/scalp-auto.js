@@ -25,6 +25,32 @@ import { payoutPercent, bustFraction, SCORE_HORIZONS } from './scalp-model.js';
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const positive = value => finite(value) && value > 0;
 
+/**
+ * The window's starting settings: the least bad of the 936 paper strategies in the backtest (bot C in the suite,
+ * research/papers/SCALP-PAPER-BACKTEST.md; the owner, 2026-11-29: "Make the least bad strategy options the default").
+ * Enter on a Very strong call; close at the first reversal, or in profit once the 5 s slope stops going the trade's way;
+ * read a closing signal by the call showing after the hold; no cooldown; no swing; the 1000x payout at 100x. It lost the
+ * least in its worst recording (about -0.7% to -1.3% of the collateral per trade). It still lost on every one: least bad
+ * is not a winner. The backtest's Very strong had no crowd vote; the window's has one, so it enters less often.
+ * Only the window reads these: the engine's own fallbacks are unchanged.
+ */
+export const AUTO_DEFAULTS = Object.freeze({ entryNeed: 'very', closeOnReversal: true, closeOnOpposite: false, closeOnSecondOpposite: false,
+  closeOnTake: true, takeSlopeS: 5, afterHold: 'showing', cooldownS: 0, swing: false, swingNeed: 'strong', swingSlope: false, leverage: 100 });
+// Saved settings carry this; one saved before it moves values still on the old defaults to these, once.
+export const DEFAULTS_VERSION = 2;
+
+/**
+ * Saved window settings from before AUTO_DEFAULTS: a cooldown still on the old 60 s default becomes 0, and a coin's
+ * 1000x payout still on the old 1,000x default becomes 100x. Anything the owner changed from those is kept. Pure.
+ */
+export function moveToDefaults(stored) {
+  if (!stored || typeof stored !== 'object' || stored.defaults === DEFAULTS_VERSION) return stored;
+  const payouts = stored.payouts && typeof stored.payouts === 'object' && !Array.isArray(stored.payouts)
+    ? Object.fromEntries(Object.entries(stored.payouts).map(([coin, p]) => [coin, p?.model === '1000x' && p.leverage === 1000 ? { ...p, leverage: AUTO_DEFAULTS.leverage } : p]))
+    : stored.payouts;
+  return { ...stored, cooldownS: stored.cooldownS === 60 || stored.cooldownS === undefined ? AUTO_DEFAULTS.cooldownS : stored.cooldownS, payouts, defaults: DEFAULTS_VERSION };
+}
+
 export const AUTO_LIMITS = Object.freeze({
   maxTradesDefault: 3,
   // Live stops after at most this many trades: a cap on real money. Paper may run far longer, or for ever (the owner, 2026-11-29).
