@@ -56,7 +56,7 @@ export function prepare(stretch) {
     const priorSlopeVote = buffer.length >= 40 ? vote(slopeBps(buffer.slice(0, buffer.length - 10), 30)) : null;
     const turn = turnRead({ call, slopes, shapes, priorSlopeVote });
     out.push({ time: bar.time, close: bar.close, call, slopes: slopes.map(({ window, ready, slopeVote }) => ({ window, ready, slopeVote })),
-      very: veryNoCrowd(call, slopes, shapes), turn: turn.direction });
+      very: veryNoCrowd(call, slopes, shapes), turn: turn.direction, shape30: shapes.find(row => row.window === 30)?.direction ?? null });
   }
   return out;
 }

@@ -1,6 +1,6 @@
 # Blitz at 15 seconds: what comes before a big move, and what calls its direction
 
-Version: 1.0.0. Data:
+Version: 1.1.0 (section 4: signals combined, a hedge at two leverages, and Perps at 25× and 50×). Earlier: 1.0.0. Data:
 - Binance 1 second candles for SOL, BTC, ETH, ZEC and HYPE, 2026-11-01 to 2026-11-28 (28 days; BTC lacks 2026-11-15).
 - The Pyth oracle price that 1000x trades against, from the market recorder, 2026-11-28 10:37 to 2026-11-29 13:51 UTC (24 hours with a few gaps, the same five coins).
 - The scalp study's base (BTC and ZEC, 33 hours) and live recordings.
@@ -179,6 +179,72 @@ A pair loses on an ordinary move: both pay the close fee, and the winner earns l
 
 With each second's high and low on Binance as the path (trade wicks inside a second, which the oracle need not show), every figure is worse; the files have both. Whether 1000x lets one wallet hold a long and a short Blitz on the same coin at once was not checked; it allows any number of positions.
 
+## 4. Signals combined, a hedge at two leverages, and Perps at 25× to 50×
+
+The owner asked (2026-11-29):
+- Hedge the risk: 1,000× on the side more likely to win, and 500× on the other side.
+- Combine slope, shape and BTC as a few-second predictor.
+- Do all this on Perps at 25× to 50×.
+
+`extension/tools/scalp-blitz-combos.mjs` measures it on the oracle recordings with the window's own code. Each second gets six votes, each its way or none:
+- the strong call;
+- the 5 s and 10 s slopes;
+- the chart's shape over 30 s;
+- BTC's last 5 s move, when it is at least twice its usual 5 s move (for the other coins);
+- the coin's own last 1 s move, when it is at least its usual one.
+
+Signals are single votes and combinations that must all agree. Each trade is paid six ways:
+- Blitz at 1,000× and at 500×.
+- The hedge: the signal's side at 1,000× plus the other side at 500×, equal collateral, net per pair.
+- Perps at 25× and 50×: the leveraged move less a taker fee each way. That is 6 bp plus at least 1 bp of impact on Jupiter Perps for SOL, BTC and ETH, and 3.5 bp on GUM for ZEC and HYPE.
+- Perps at 25× with GUM's 0.5 bp maker fee each way, as if both orders filled resting on the book.
+
+On the 24 hours of oracle data (cells: mean net, % of collateral per trade):
+
+| Signal | Fill after | Trades | Hit | Move its way (bp) | Blitz 1,000× | Blitz 500× | Hedge: 1,000× its way + 500× the other | Perps 25× | Perps 50× | Perps 25×, maker fees |
+|---|---|---|---|---|---|---|---|---|---|---|
+| strong call | 0 s | 14806 | 59.2% | +0.73 | −2.71 ± 0.36 | −1.52 | −4.79 | −2.61 | −5.21 | −0.07 ± 0.01 |
+| strong call | 2 s | 13761 | 54.6% | +0.39 | −5.04 ± 0.36 | −2.75 | −5.31 | −2.69 | −5.39 | −0.15 ± 0.01 |
+| BTC lead | 0 s | 6648 | 59.6% | +0.94 | −1.40 ± 0.65 | −0.92 | −4.72 | −2.39 | −4.78 | −0.02 ± 0.02 |
+| BTC lead | 2 s | 6372 | 55.0% | +0.61 | −3.97 ± 0.72 | −2.19 | −5.20 | −2.47 | −4.95 | −0.10 ± 0.02 |
+| 1 s jump | 0 s | 18107 | 58.9% | +0.65 | −3.50 ± 0.30 | −1.98 | −5.14 | −2.58 | −5.15 | −0.09 ± 0.01 |
+| 1 s jump | 2 s | 16519 | 54.6% | +0.35 | −5.25 ± 0.32 | −2.94 | −5.38 | −2.65 | −5.30 | −0.16 ± 0.01 |
+| call + 5 s slope + shape | 0 s | 13596 | 59.4% | +0.77 | −2.49 ± 0.38 | −1.40 | −4.77 | −2.60 | −5.21 | −0.06 ± 0.01 |
+| call + 5 s slope + shape | 2 s | 12670 | 55.0% | +0.43 | −4.73 ± 0.38 | −2.58 | −5.22 | −2.69 | −5.38 | −0.14 ± 0.01 |
+| call + BTC lead | 0 s | 4580 | 60.3% | +1.14 | −0.02 ± 0.91 | −0.18 | −4.28 | −2.42 | −4.84 | +0.04 ± 0.03 |
+| call + BTC lead | 2 s | 4450 | 55.0% | +0.71 | −2.95 ± 0.89 | −1.66 | −4.82 | −2.52 | −5.05 | −0.07 ± 0.03 |
+| BTC lead + 1 s jump | 0 s | 4816 | 60.2% | +1.04 | −0.69 ± 0.86 | −0.60 | −4.54 | −2.40 | −4.80 | +0.01 ± 0.03 |
+| BTC lead + 1 s jump | 2 s | 4671 | 55.0% | +0.66 | −3.25 ± 0.86 | −1.91 | −4.91 | −2.49 | −4.98 | −0.08 ± 0.03 |
+| BTC lead + 5 s slope + shape | 0 s | 5628 | 58.9% | +0.94 | −1.41 ± 0.75 | −0.90 | −4.62 | −2.43 | −4.86 | −0.01 ± 0.02 |
+| BTC lead + 5 s slope + shape | 2 s | 5436 | 54.5% | +0.61 | −3.80 ± 0.78 | −2.10 | −5.08 | −2.51 | −5.02 | −0.10 ± 0.02 |
+| call + slopes + shape + BTC lead | 0 s | 4254 | 59.4% | +1.10 | −0.38 ± 0.98 | −0.36 | −4.33 | −2.44 | −4.89 | +0.02 ± 0.03 |
+| call + slopes + shape + BTC lead | 2 s | 4142 | 54.7% | +0.69 | −3.06 ± 0.95 | −1.71 | −4.81 | −2.54 | −5.09 | −0.08 ± 0.03 |
+| 4 or more of 6 votes, none against | 0 s | 16465 | 59.3% | +0.68 | −3.15 ± 0.33 | −1.76 | −4.99 | −2.60 | −5.20 | −0.08 ± 0.01 |
+| 4 or more of 6 votes, none against | 2 s | 15155 | 54.3% | +0.38 | −5.16 ± 0.34 | −2.79 | −5.40 | −2.68 | −5.35 | −0.15 ± 0.01 |
+
+The best combination, the strong call with BTC's lead, on every recording:
+
+| Recording | Fill after | Trades | Hit | Move its way (bp) | Blitz 1,000× | Blitz 500× |
+|---|---|---|---|---|---|---|
+| Recorder 24 h | 0 s | 4580 | 60.3% | +1.14 ± 0.11 | −0.02 ± 0.91 | −0.18 ± 0.47 |
+| Recorder 24 h | 2 s | 4450 | 55.0% | +0.71 ± 0.11 | −2.95 ± 0.89 | −1.66 ± 0.46 |
+| Base 60% | 0 s | 1106 | 53.0% | +0.99 ± 0.29 | −1.94 ± 2.13 | −2.33 ± 1.18 |
+| Base 60% | 2 s | 1070 | 50.5% | +0.35 ± 0.28 | −7.79 ± 2.10 | −4.95 ± 1.15 |
+| Base 40% | 0 s | 586 | 57.0% | +1.85 ± 0.45 | +3.97 ± 3.52 | +1.11 ± 1.87 |
+| Base 40% | 2 s | 569 | 53.8% | +1.07 ± 0.46 | −0.38 ± 3.53 | −2.31 ± 1.92 |
+| Live 11-27 | 0 s | 151 | 70.5% | +1.40 ± 0.45 | +2.85 ± 3.04 | +0.58 ± 1.76 |
+| Live 11-27 | 2 s | 149 | 58.4% | +0.79 ± 0.45 | −2.03 ± 3.05 | −1.71 ± 1.78 |
+| Live 11-28 | 0 s | 146 | 51.4% | +0.02 ± 0.39 | −8.99 ± 3.03 | −4.87 ± 1.60 |
+| Live 11-28 | 2 s | 142 | 45.4% | −0.27 ± 0.37 | −10.97 ± 2.79 | −5.89 ± 1.56 |
+
+(The live recording of 11-28 overlaps the recorder's first hours.)
+
+What this means:
+- **Combining helps a little, and only at once.** The strong call with BTC's lead was the best combination. Filled at once, its average move was +1.1 bp, against +0.7 bp for the strong call alone. That was about even on Blitz over the 24 hours (−0.02% ± 0.91% at 1,000×). Two recordings were positive and two negative, each inside its error. Adding the slopes and the shape kept the same trades and added nothing. At a 2 second fill (a press takes about that long to land against the oracle), every combination lost 1.7% to 3% per trade on the 24 hours.
+- **The hedge loses more, not less.** It cut the swings but lost 4% to 5% per pair under every signal. Its second position bets against the signal, and betting against these signals lost 5% to 8% per trade (section 2). Both positions also pay the close fee. A leg with a loss expected of it can lower the variance; it cannot raise the expected result.
+- **Perps pay in a straight line, so only the average move against the fee counts.** The signals' average move is about 1 bp in 15 seconds. The round-trip taker fee is 7 bp on GUM and about 14 bp on Jupiter Perps. Every signal lost about 2.4% per trade at 25× and about 4.8% at 50×. With GUM's maker fee (1 bp round trip) every combination came out within 0.2% of even. But a resting order fills when the price comes to it, which is when the signal is wrong, so the real figure would be lower. Lower leverage only scales the loss down; it does not change its sign.
+- **The answer is the same in all three.** The edge is about 1 bp, spent within 2 seconds. The 1000x payout needs several basis points to pay, and Perps' fees are 7 to 14 bp.
+
 ## Method
 
 - **The payout** is the 1000x program's own arithmetic, which reproduced Jupiter's realized PnL to the micro-dollar on 2,825 real positions (`extension/tools/verify-1000x-payout.mjs`), with the win fee's first bracket (3%). A position is liquidated if the move against it at any second of the hold reaches the bust price.
@@ -203,12 +269,14 @@ python -m research.scalp_1s_export_calls --base ~/.local/state/oracle-leverage/d
 python -m research.blitz_15s_study --binance /Volumes/dasdata/CoinTradingData/binance-1s --calls /tmp/calls-all.jsonl.gz --out /tmp/blitz
 python -m research.blitz_15s_study --binance /Volumes/dasdata/CoinTradingData/binance-1s --binance-path close --out /tmp/blitz-close
 (cd extension && node tools/scalp-blitz.mjs --calls /tmp/calls-all.jsonl.gz --out /tmp/window-calls.json)
+(cd extension && node tools/scalp-blitz-combos.mjs --calls /tmp/calls-all.jsonl.gz --out /tmp/combos-hedge-perps.json)
 ```
 
 Results:
 - `research/json/blitz-15s-20261129/summary-candle-path.json.gz`: Binance with each second's high and low as the path, and every oracle set.
 - `summary-binance-close-path.json.gz`: Binance with closes as the path.
 - `window-calls.json`: the window's calls on every oracle set.
+- `combos-hedge-perps.json`: section 4.
 
 ## What to do with it
 
