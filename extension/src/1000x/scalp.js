@@ -1221,10 +1221,25 @@ function payoutText(p) {
 }
 
 /** What will close the trade, in plain words: the first of these to happen does it. */
+/**
+ * Auto's two level fields as distances for a run: { levels, errors }. Paper plays them on its trades; live arms them on
+ * each entry (openSide), with the same checks.
+ */
+function autoLevelInput() {
+  const errors = [], levels = { takeProfitBps: null, stopLossBps: null };
+  for (const [[label, id], key] of [[AUTO_LEVEL_FIELDS[0], 'takeProfitBps'], [AUTO_LEVEL_FIELDS[1], 'stopLossBps']]) {
+    const text = $(id).value.trim(), value = text ? parseDistance(text) : null;
+    if (text && value === null) errors.push(`${label} is not a plain distance in basis points.`);
+    levels[key] = value;
+  }
+  errors.push(...priceLikeIn(AUTO_LEVEL_FIELDS));
+  return { levels, errors };
+}
+
 function exitsText() {
   const o = autoOptions(), parts = [];
-  // Auto's own levels always press Close. Paper does not play them: they act on live trades only.
-  const level = (label, text) => { if (parseDistance(text.trim()) !== null) parts.push(`Auto’s ${label} ${text.trim()} bp (live only)`); };
+  // Auto's own levels always press Close, in Paper exactly as live (0.42.0).
+  const level = (label, text) => { if (parseDistance(text.trim()) !== null) parts.push(`Auto’s ${label} ${text.trim()} bp`); };
   level('stop loss', $('auto-sl').value); level('take profit', $('auto-tp').value);
   if (o.closeOnReversal) parts.push('the first reversal against the trade');
   if (o.closeOnOpposite) parts.push('the next strong opposite call');
@@ -1233,7 +1248,7 @@ function exitsText() {
   const when = o.afterHold === 'fresh' ? 'a new signal after the hold' : 'the call showing after the hold';
   const filters = [o.swingNeed === 'very' ? 'only if Very strong' : '', o.swingSlope ? `only with the ${o.swingSlopeS >= 60 ? `${o.swingSlopeS / 60} min` : `${o.swingSlopeS} s`} slope its way` : ''].filter(Boolean);
   const then = `${Number.isInteger(o.cooldownS) ? ` Next entry no sooner than ${o.cooldownS} s after a close` : ''}${o.swing ? `, except a swing into the call that closed it${filters.length ? ` (${filters.join(', ')})` : ''}` : ''}.`;
-  return parts.length ? `The trade closes at the first of: ${parts.join(' · ')}. Signals count from ${when}.${then}` : 'No way out chosen yet: turn a closing rule On, or (live) type Auto’s stop loss.';
+  return parts.length ? `The trade closes at the first of: ${parts.join(' · ')}. Signals count from ${when}.${then}` : 'No way out chosen yet: turn a closing rule On, or type Auto’s stop loss.';
 }
 
 /** Stop acting, say why, and say loudly when that leaves a trade with nothing to close it. */
@@ -1387,6 +1402,7 @@ function paperTick(now) {
   if (auto.mode !== 'paper') return;
   const event = auto.paperStep({ nowMs: now, price: currentPrice() });
   if (event === 'opened') { const p = auto.position; note('auto-paper-open', { side: p.side, price: p.entry }); }
+  else if (event === 'level') { const c = auto.position?.close; if (c) note('auto-paper-level', { reason: c.reason, price: c.price, level: c.level, pressInS: Math.max(0, (c.pressMs - now) / 1000) }); }
   else if (event === 'closed' || event === 'liquidated') {
     const result = auto.snapshot().results.at(-1);
     note(event === 'closed' ? 'auto-paper-close' : 'auto-paper-liquidated', { reason: result.reason, bp: result.bp === null ? null : Number(result.bp.toFixed(2)),
@@ -1448,9 +1464,24 @@ function drawAuto() {
   }
 }
 
+/** A paper level price, short enough to read: about seven significant figures. */
+const levelText = price => String(Number(price.toPrecision(7)));
+
 /** Auto's own take profit and stop loss watch, on the one live Auto trade and apart from the Order box's. */
 function drawAutoWatch() {
   const snap = autoGuard.snapshot(), line = $('auto-watch');
+  // A paper trade is watched with Auto's levels exactly as a live one is, by the paper trader itself (scalp-auto.js).
+  const paperTrade = auto.mode === 'paper' ? auto.position : null;
+  if (paperTrade?.levels) {
+    const lv = paperTrade.levels, c = paperTrade.close, now = Date.now(), byLevel = c && Object.hasOwn(c, 'level');
+    const at = [lv.takeProfit !== null ? `TP ${levelText(lv.takeProfit)}` : null, lv.stopLoss !== null ? `SL ${levelText(lv.stopLoss)}` : null].filter(Boolean).join(' · ');
+    const text = byLevel ? `Paper trade: ${reasonLabel(c.reason)} at ${c.price}. ${c.pressMs > now ? `Close is pressed when the hold ends in ${Math.ceil((c.pressMs - now) / 1000)} s` : 'Close pressed'}; it lands in ${Math.max(0, Math.ceil((c.landsMs - now) / 1000))} s.`
+      : `Paper trade watched: ${at} · will press Close, as live.`;
+    line.dataset.state = byLevel ? 'triggered' : 'armed';
+    if (line.textContent !== text) line.textContent = text;
+    $('auto-watch-stop').hidden = true;
+    return;
+  }
   line.dataset.state = snap.state;
   const levels = [snap.levels.takeProfit !== null ? `TP ${snap.levels.takeProfit}` : null, snap.levels.stopLoss !== null ? `SL ${snap.levels.stopLoss}` : null].filter(Boolean).join(' · ');
   const which = reasonLabel(snap.trigger?.reason);
@@ -1462,7 +1493,7 @@ function drawAutoWatch() {
         : snap.state === 'closed' ? `Auto’s last trade closed: ${which.toLowerCase()} at ${snap.trigger?.price}.`
           : snap.state === 'unconfirmed' ? 'Auto’s trade: Close pressed but not confirmed. Check the Jupiter tab.'
             : snap.state === 'failed' ? `Auto’s trade: COULD NOT CLOSE (${reasonText(snap.note)}). Act on the Jupiter tab.`
-              : `Auto’s levels: ${typed ? `${typed} from each live entry, pressing Close` : 'none; a live trade closes by its rules'}. Hand trades use the Order box’s.`;
+              : `Auto’s levels: ${typed ? `${typed} from each entry, pressing Close, in Paper as live` : 'none; a trade closes by its rules'}. Hand trades use the Order box’s.`;
   if (line.textContent !== text) line.textContent = text;
   // Once Auto is off its trade is the owner's: its watch can be stopped, and the position then protected from the Order box.
   $('auto-watch-stop').hidden = !(snap.state === 'armed' && auto.mode !== 'live');
@@ -1486,9 +1517,13 @@ function onAutoMode(event) {
   // Paper is paid only as a real trade could be: a 1000x payout at a leverage 1000x does not offer is refused.
   const unpayable = wanted === 'paper' ? tradeablePayoutErrors(paperPayout()) : [];
   if (unpayable.length) { autoNote = unpayable.join(' '); drawAuto(); return; }
-  const result = auto.start({ mode: wanted, options: autoOptions(), call: view?.call ?? null, nowMs: Date.now(), timing: paperTiming(), payout: paperPayout() });
+  // Paper plays Auto's levels as live does, so it refuses the ones a live entry would refuse. Live checks them on each entry.
+  const typedLevels = autoLevelInput();
+  if (wanted === 'paper' && typedLevels.errors.length) { autoNote = typedLevels.errors.join(' '); drawAuto(); return; }
+  const result = auto.start({ mode: wanted, options: autoOptions(), call: view?.call ?? null, nowMs: Date.now(), timing: paperTiming(), payout: paperPayout(),
+    levels: typedLevels.errors.length ? null : typedLevels.levels });
   if (!result.ok) autoNote = result.errors.join(' ');
-  else { try { audio ??= new AudioContext(); void audio.resume(); } catch { /* no audio device */ } note('auto-started', { mode: wanted, ...autoOptions(), ...(wanted === 'paper' ? { ...auto.timing, ...storedPayout(auto.payout) } : {}) }); }
+  else { try { audio ??= new AudioContext(); void audio.resume(); } catch { /* no audio device */ } note('auto-started', { mode: wanted, ...autoOptions(), ...auto.levels, ...(wanted === 'paper' ? { ...auto.timing, ...storedPayout(auto.payout) } : {}) }); }
   drawAuto();
 }
 function onAutoOption() {
@@ -1789,7 +1824,11 @@ function removeBot(id) {
 function addBotFromAuto() {
   if (settings.bots.length >= MAX_CUSTOM_BOTS) { botsNote = `At most ${MAX_CUSTOM_BOTS} custom bots: remove one first.`; botsKey = ''; drawBots(); return; }
   const options = botOptions(), timing = paperTiming(), payout = paperPayout();
-  const errors = [...optionErrors('paper', { ...options, forever: true }), ...paperTimingErrors(timing), ...tradeablePayoutErrors(payout)];
+  // A bot carries no take profit or stop loss (it has no live version), so only a closing rule is its way out.
+  const noRule = !(options.closeOnReversal || options.closeOnOpposite || options.closeOnSecondOpposite);
+  const errors = [...optionErrors('paper', { ...options, forever: true }).filter(error => !/needs a way out|not a way out on its own/.test(error)),
+    ...(noRule ? ['A paper bot carries no take profit or stop loss, so it needs a closing rule On (Auto’s levels are for the Auto box).'] : []),
+    ...paperTimingErrors(timing), ...tradeablePayoutErrors(payout)];
   if (errors.length) { botsNote = `Not added: ${errors.join(' ')}`; botsKey = ''; drawBots(); return; }
   const id = `custom-${Date.now()}`, rules = [options.closeOnReversal && 'reversal', options.closeOnOpposite && 'opposite', options.closeOnSecondOpposite && 'second', options.closeOnTake && `take${options.takeSlopeS}`].filter(Boolean).join('+');
   const name = `Custom ${settings.bots.length + 1} · enter ${options.entryNeed} · ${rules} · ${options.afterHold} · cd${options.cooldownS} · ${payout.leverage}x`;
@@ -1974,6 +2013,9 @@ function onUpdate(snapshot) {
     // The guard comes first: a fault in the read-outs must never cost a trigger.
     handleGuard(guard.onQuote(quote, Date.now()));
     handleGuard(autoGuard.onQuote(quote, Date.now()), autoGuard);
+    // Paper plays Auto's levels on every quote too, as the live watch does, not only on the 250 ms clock.
+    try { paperTick(Date.now()); }
+    catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
     try {
       const closed = seconds.push(quote);
       if (closed === -1) { book.reset(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); mover.reset(); veryScore.reset(); turnScore.reset(); view = null; very = null; turn = null; barsVersion++; }

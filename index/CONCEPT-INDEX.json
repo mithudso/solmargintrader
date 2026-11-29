@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T20:12:41+00:00",
+  "generatedAt": "2026-11-29T22:44:37+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -51,7 +51,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 181
+          "hits": 183
         },
         {
           "path": "llms-filemap.txt",
@@ -166,7 +166,7 @@
       "files": [
         {
           "path": "memory.md",
-          "hits": 510
+          "hits": 511
         },
         {
           "path": "llms-executable.txt",
@@ -793,6 +793,10 @@
           "hits": 92
         },
         {
+          "path": "extension/src/1000x/scalp.js",
+          "hits": 91
+        },
+        {
           "path": "soltui/tests/test_bots.py",
           "hits": 81
         },
@@ -801,16 +805,12 @@
           "hits": 81
         },
         {
+          "path": "memory.md",
+          "hits": 80
+        },
+        {
           "path": "research/json/tradingview-card-readiness.json",
           "hits": 79
-        },
-        {
-          "path": "extension/src/1000x/scalp.js",
-          "hits": 78
-        },
-        {
-          "path": "memory.md",
-          "hits": 72
         },
         {
           "path": "extension/src/core/grid.js",
@@ -818,7 +818,11 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 64
+          "hits": 65
+        },
+        {
+          "path": "docs/JUPITER-1000X-SCALP.md",
+          "hits": 59
         },
         {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
@@ -831,10 +835,6 @@
         {
           "path": "research/json/native-pairs-week-20261117/markets/ETH-USD/summary.json",
           "hits": 57
-        },
-        {
-          "path": "botmanager/tests/test_legacy.py",
-          "hits": 55
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1480,
+      "matchingFiles": 1481,
       "shown": 30,
       "files": [
         {
@@ -1082,12 +1082,12 @@
           "hits": 124
         },
         {
-          "path": "extension/tools/1000x-e2e.mjs",
+          "path": "docs/JUPITER-1000X-SCALP.md",
           "hits": 117
         },
         {
-          "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 115
+          "path": "extension/tools/1000x-e2e.mjs",
+          "hits": 117
         },
         {
           "path": "oracle_leverage/sdk/package-lock.json",
