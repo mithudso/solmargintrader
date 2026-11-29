@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T12:05:44+00:00",
+  "generatedAt": "2026-11-29T12:18:24+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -63,7 +63,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 153
+          "hits": 154
         },
         {
           "path": "extension/tools/1000x-scalp-e2e.mjs",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1454,
+      "matchingFiles": 1455,
       "shown": 30,
       "files": [
         {
@@ -1011,7 +1011,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 663
+          "hits": 664
         },
         {
           "path": "research/json/strategy_experiment/results/results.json",
@@ -1043,7 +1043,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 217
+          "hits": 221
         },
         {
           "path": ".cdo/reviews-2026-11-12/ecosystem-combined-full-final.json",
@@ -1095,7 +1095,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 111
+          "hits": 112
         },
         {
           "path": "skills/trading-and-investing/SKILL.md",
