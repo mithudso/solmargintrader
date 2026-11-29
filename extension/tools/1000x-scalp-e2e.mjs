@@ -824,6 +824,8 @@ try {
     await setInput(scalp, 'guard-tp', '5'); await setInput(scalp, 'guard-sl', '5');
     await trustedClick(scalp, `document.querySelector('input[name="guard-mode"][value="close"]')`);
     assert(/Auto’s stop loss 8 bp \(live only\)/.test(await text(scalp, 'auto-exits')), `exits do not name Auto’s own stop loss: ${await text(scalp, 'auto-exits')}`);
+    // The results line counts the whole session (an earlier live run may be in it); the trade count restarts with each run.
+    const [, winsBefore = '0', doneBefore = '0'] = /Results: ([0-9]+) of ([0-9]+) up/.exec(await text(scalp, 'auto-status')) ?? [];
     await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="live"]')`);
     await until(() => state(`document.getElementById('auto').dataset.state === 'live'`), 'live started on Auto’s stop loss alone');
     assert(await state(`document.getElementById('auto-tp').disabled && document.getElementById('auto-sl').disabled`), 'Auto’s levels can change under a running auto');
@@ -858,7 +860,8 @@ try {
     fixture.state.price = Number(autoTp) + 0.02;
     await until(async () => (await clicks()).close === before.close + 2, 'Auto’s take profit pressed Close', 20_000);
     await until(async () => await autoWatchState(scalp) === 'closed', 'Auto’s trade closed', 30_000);
-    await until(() => state(`/Trades 1\\/3/.test(document.getElementById('auto-status').textContent) && /Results: 1 of 1 up/.test(document.getElementById('auto-status').textContent)`), 'Auto’s result is recorded');
+    const recorded = `Results: ${Number(winsBefore) + 1} of ${Number(doneBefore) + 1} up`;
+    await until(() => state(`/Trades 1\\/3/.test(document.getElementById('auto-status').textContent) && document.getElementById('auto-status').textContent.includes(${JSON.stringify(recorded)})`), 'Auto’s result is recorded');
     const after = await clicks();
     assert(after.close === before.close + 2 && after.all === before.all && after.long === before.long + 1 && after.short === before.short + 1, `presses: ${JSON.stringify(after)}`);
     return { autoOpen: autoOpen.autoText, hand: both.handText, after };
