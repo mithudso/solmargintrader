@@ -28,12 +28,15 @@ export const AUTO_LIMITS = Object.freeze({
 
 /**
  * How a paper trade is timed, in whole seconds (the owner's figures, 2026-11-28). Every press lags: the position starts
- * `openS` after the call. The 1000x page will not close a position for `holdS` after it opens, whatever the signal, so
- * a closing rule that fires inside the hold presses Close the moment the hold ends. The close then lands a random
- * `closeMinS` to `closeMaxS` after that press. A trade from a 15 second call therefore takes 25 to 30 seconds.
+ * `openS` after the call. The 1000x page will not close a position for `holdS` after it opens, whatever the signal, and
+ * nothing that happens inside the hold counts: a signal in it is dropped, not saved up for the moment the hold ends.
+ * The closing rules are read again on each bar from then on. A close then lands a random `closeMinS` to `closeMaxS`
+ * after Close is pressed. A trade from a 15 second call therefore takes at least 25 seconds.
  */
 export const PAPER_TIMING = Object.freeze({ openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10 });
 export const PAPER_TIMING_MAX_S = 60;
+// The page's minimum hold on a live position. Closing rules are not looked at inside it, in either mode.
+export const LIVE_HOLD_S = 15;
 
 const TIMING_KEYS = Object.freeze(['openS', 'holdS', 'closeMinS', 'closeMaxS']);
 
@@ -163,7 +166,7 @@ export class AutoTrader {
   /**
    * One closed bar. `block` is why an entry could not be pressed right now ('' when it could).
    * Returns { type: 'open', side, paper } or { type: 'close', reason } or null. A paper action also carries when it
-   * lands (`landsMs`), and a paper close when Close is pressed (`pressMs`): paperStep lands it then.
+   * lands (`landsMs`); a paper close also carries when Close was pressed (`pressMs`, the moment of the signal: it is never queued behind the hold).
    */
   onCall({ call, nowMs, block = '' }) {
     if (this.#mode === 'off') return null;
@@ -172,6 +175,12 @@ export class AutoTrader {
     const position = this.#position;
     if (position) {
       if (position.closing) return null;
+      // Nothing inside the hold counts. A signal that started in it is read again once the hold is over, as a call
+      // showing then, not as one that fired earlier.
+      if (nowMs < position.holdUntilMs) {
+        if (!position.holdNoted) { position.holdNoted = true; this.#note('hold', { side: position.side, untilS: (position.holdUntilMs - nowMs) / 1000 }, nowMs); }
+        return null;
+      }
       const against = opposite(position.side);
       let reason = null;
       if (this.#options.closeOnOpposite && signal === against) reason = 'opposite';
@@ -179,8 +188,8 @@ export class AutoTrader {
       if (!reason) return null;
       position.closing = true;
       if (this.#mode === 'paper') {
-        // Inside the hold the press waits for the hold to end, as the real page makes it; then the close takes its delay.
-        const t = this.#timing, pressMs = Math.max(nowMs, position.holdUntilMs ?? nowMs);
+        // Past the hold: Close is pressed now, and the close takes its delay.
+        const t = this.#timing, pressMs = nowMs;
         const delayMs = Math.round((t.closeMinS + this.#random() * (t.closeMaxS - t.closeMinS)) * 1000);
         position.close = { reason, signalMs: nowMs, pressMs, landsMs: pressMs + delayMs };
         this.#note('close-signal', { reason, side: position.side, pressInS: (pressMs - nowMs) / 1000, landsInS: (pressMs + delayMs - nowMs) / 1000 }, nowMs);
@@ -216,7 +225,7 @@ export class AutoTrader {
     this.#pending = false;
     this.#entry = null;
     this.#position = { side, entry: price, atMs: nowMs, pressedMs, closing: false,
-      holdUntilMs: this.#mode === 'paper' ? nowMs + this.#timing.holdS * 1000 : null, close: null };
+      holdUntilMs: nowMs + (this.#mode === 'paper' ? this.#timing.holdS : LIVE_HOLD_S) * 1000, close: null, holdNoted: false };
     this.#trades += 1;
     this.#note('opened', { side, price, ...(this.#mode === 'paper' ? { lateS: (nowMs - pressedMs) / 1000 } : {}) }, nowMs);
     return true;
@@ -282,8 +291,7 @@ export class AutoTrader {
     if (this.#position) {
       const p = this.#position;
       if (timed && p.close) {
-        const step = nowMs < p.close.pressMs ? `Close is pressed when the hold ends, in ${secs(p.close.pressMs - nowMs)}` : `the close lands in ${secs(p.close.landsMs - nowMs)}`;
-        return `Paper: ${p.side} from ${p.entry}, closing (${p.close.reason}): ${step}. Trades ${left}.`;
+        return `Paper: ${p.side} from ${p.entry}, closing (${p.close.reason}): the close lands in ${secs(p.close.landsMs - nowMs)}. Trades ${left}.`;
       }
       const hold = timed && nowMs < p.holdUntilMs ? `, no close for ${secs(p.holdUntilMs - nowMs)}` : '';
       return `${mode}: ${p.side} open from ${p.entry}${hold}${p.closing ? ', closing now' : ''}. Trades ${left}.`;

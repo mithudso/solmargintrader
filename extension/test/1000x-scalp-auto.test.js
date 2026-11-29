@@ -109,19 +109,42 @@ test('the cooldown after a close and the trade cap are enforced', () => {
 test('close at the first reversal: a lean call against the position closes it once', () => {
   const auto = started();
   bar(auto, call('up'), 1); auto.opened({ side: 'long', price: 100, nowMs: T0 + 2000 });
-  assert.equal(bar(auto, call('up', 'lean'), 3), null);
-  assert.equal(bar(auto, mixed(), 4), null, 'a mixed call is not a reversal');
-  assert.deepEqual(bar(auto, call('down', 'lean'), 5), { type: 'close', reason: 'reversal' });
-  assert.equal(bar(auto, call('down'), 6), null, 'the close is out: it is not asked for twice');
+  assert.equal(bar(auto, call('up', 'lean'), 20), null);
+  assert.equal(bar(auto, mixed(), 21), null, 'a mixed call is not a reversal');
+  assert.deepEqual(bar(auto, call('down', 'lean'), 22), { type: 'close', reason: 'reversal' });
+  assert.equal(bar(auto, call('down'), 23), null, 'the close is out: it is not asked for twice');
   auto.retryClose();
-  assert.deepEqual(bar(auto, call('down'), 7), { type: 'close', reason: 'reversal' }, 'unless it could not be sent');
+  assert.deepEqual(bar(auto, call('down'), 24), { type: 'close', reason: 'reversal' }, 'unless it could not be sent');
+});
+
+test('nothing inside the 15 s hold counts: a signal in it is dropped, and the rules apply as normal after it', () => {
+  for (const mode of ['live', 'paper']) {
+    const both = { closeOnReversal: true, closeOnOpposite: true, hasStop: false, maxTrades: 3 };
+    const auto = mode === 'live' ? started('live', both) : paperAuto({ options: both });
+    bar(auto, call('up'), 1);
+    if (mode === 'live') auto.opened({ side: 'long', price: 100, nowMs: at(2) }); else step(auto, 6, 100);
+    const opened = mode === 'live' ? 2 : 6;
+    assert.equal(auto.position.holdUntilMs, at(opened + 15));
+    // A reversal and a strong opposite call, one second after the position starts: neither counts.
+    assert.equal(bar(auto, call('down', 'lean'), opened + 1), null, mode);
+    assert.equal(bar(auto, call('down'), opened + 2), null, mode);
+    assert.equal(auto.position.closing, false, 'nothing is queued for when the hold ends');
+    assert.equal(bar(auto, call('down'), opened + 14.9), null, 'still inside the hold');
+    assert.ok(auto.snapshot().log.some(row => row.event === 'hold'), 'it says so once');
+    assert.equal(auto.snapshot().log.filter(row => row.event === 'hold').length, 1);
+    // Calm calls through the hold do not close at its end either.
+    assert.equal(bar(auto, mixed(), opened + 15), null, 'the hold ending is not a signal');
+    assert.equal(auto.position.closing, false);
+    // After the hold the same rules close it, on a call showing then.
+    assert.equal(bar(auto, call('down'), opened + 16).type, 'close', mode);
+  }
 });
 
 test('close at the next strong opposite call: a lean one does not, a strong one does', () => {
   const auto = started('live', { closeOnReversal: false, closeOnOpposite: true, hasStop: false, maxTrades: 3 });
   bar(auto, call('down'), 1); auto.opened({ side: 'short', price: 100, nowMs: T0 + 2000 });
-  assert.equal(bar(auto, call('up', 'lean'), 3), null);
-  assert.deepEqual(bar(auto, call('up'), 4), { type: 'close', reason: 'opposite' });
+  assert.equal(bar(auto, call('up', 'lean'), 20), null);
+  assert.deepEqual(bar(auto, call('up'), 21), { type: 'close', reason: 'opposite' });
 });
 
 test('with neither close rule a trade is left to its stop loss', () => {
@@ -133,7 +156,7 @@ test('with neither close rule a trade is left to its stop loss', () => {
 test('the opposite rule wins when both fire on one bar', () => {
   const auto = started('live', { closeOnReversal: true, closeOnOpposite: true, hasStop: false, maxTrades: 3 });
   bar(auto, call('up'), 1); auto.opened({ side: 'long', price: 100, nowMs: T0 + 2000 });
-  assert.equal(bar(auto, call('down'), 3).reason, 'opposite');
+  assert.equal(bar(auto, call('down'), 20).reason, 'opposite');
 });
 
 test('the exit rules cannot be switched off while they are the only way out', () => {
@@ -207,14 +230,14 @@ test('a paper entry starts 5 s after the call, at the price of that moment, not 
   assert.equal(auto.position.holdUntilMs, at(21));
 });
 
-test('a close rule inside the hold presses Close when the hold ends; the close lands 5 to 10 s later', () => {
-  for (const [draw, landsS] of [[() => 0, 26], [() => 0.5, 28.5], [() => 0.9999, 31]]) {
+test('a close rule inside the hold does nothing; after it, Close is pressed and the close lands 5 to 10 s later', () => {
+  for (const [draw, landsS] of [[() => 0, 27], [() => 0.5, 29.5], [() => 0.9999, 32]]) {
     const auto = paperAuto({ draw });
     bar(auto, call('up'), 1); step(auto, 6, 100);
-    // The first reversal one second after the position starts: the page would not close it.
-    assert.deepEqual(bar(auto, call('down', 'lean'), 7), { type: 'close', reason: 'reversal', paper: true, pressMs: at(21), landsMs: at(landsS) });
-    assert.equal(bar(auto, call('down'), 8), null, 'the close is asked for once');
-    assert.equal(step(auto, 20, 99), null);
+    // The first reversal one second after the position starts: the page would not close it, and it does not count.
+    assert.equal(bar(auto, call('down', 'lean'), 7), null);
+    assert.deepEqual(bar(auto, call('down', 'lean'), 22), { type: 'close', reason: 'reversal', paper: true, pressMs: at(22), landsMs: at(landsS) });
+    assert.equal(bar(auto, call('down'), 23), null, 'the close is asked for once');
     assert.equal(step(auto, landsS - 0.25, 99), null, 'pressed, still landing');
     assert.equal(auto.position.side, 'long');
     assert.equal(step(auto, landsS, 99.5), 'closed');
@@ -223,8 +246,8 @@ test('a close rule inside the hold presses Close when the hold ends; the close l
     assert.ok(Math.abs(result.bp + 50) < 1e-9);
     assert.equal(result.tookMs, at(landsS) - at(1), 'from the call to the close');
     assert.equal(result.heldMs, at(landsS) - at(6));
-    assert.equal(result.closeSignalMs, at(7));
-    assert.equal(result.closePressMs, at(21));
+    assert.equal(result.closeSignalMs, at(22));
+    assert.equal(result.closePressMs, at(22));
   }
 });
 
@@ -232,7 +255,7 @@ test('the owner\'s arithmetic: a trade made on the first chance to close takes 2
   for (const draw of [() => 0, () => 0.3, () => 0.9999]) {
     const auto = paperAuto({ draw });
     bar(auto, call('up'), 0); step(auto, 5, 100);
-    bar(auto, call('down', 'lean'), 5);
+    bar(auto, call('down', 'lean'), 20);
     const close = auto.position.close;
     assert.ok(close.landsMs - at(0) >= 25_000 && close.landsMs - at(0) <= 30_000, String(close.landsMs - at(0)));
   }
@@ -265,11 +288,11 @@ test('a paper close waits for a fresh price; a paper entry with none stops auto 
 test('the cooldown counts from the moment the paper close lands', () => {
   const auto = paperAuto();
   bar(auto, call('up'), 1); step(auto, 6, 100);
-  bar(auto, call('down', 'lean'), 7); step(auto, 26, 100);
-  bar(auto, mixed(), 27);
-  assert.equal(auto.onCall({ call: call('up'), nowMs: at(26) + AUTO_LIMITS.cooldownMs - 1000 }), null, 'inside the cooldown');
+  bar(auto, call('down', 'lean'), 22); step(auto, 27, 100);
+  bar(auto, mixed(), 28);
+  assert.equal(auto.onCall({ call: call('up'), nowMs: at(27) + AUTO_LIMITS.cooldownMs - 1000 }), null, 'inside the cooldown');
   bar(auto, mixed(), 100);
-  assert.equal(auto.onCall({ call: call('up'), nowMs: at(26) + AUTO_LIMITS.cooldownMs + 1000 })?.type, 'open');
+  assert.equal(auto.onCall({ call: call('up'), nowMs: at(27) + AUTO_LIMITS.cooldownMs + 1000 })?.type, 'open');
 });
 
 test('switching off drops a paper trade under way without counting it', () => {
@@ -279,7 +302,7 @@ test('switching off drops a paper trade under way without counting it', () => {
   assert.equal(pressed.busy, false);
   assert.equal(step(pressed, 6, 100), null, 'it never lands');
   const open = paperAuto();
-  bar(open, call('up'), 1); step(open, 6, 100); bar(open, call('down', 'lean'), 7);
+  bar(open, call('up'), 1); step(open, 6, 100); bar(open, call('down', 'lean'), 22);
   assert.equal(open.stop('you switched it off', at(8)), 'position');
   assert.equal(open.position, null);
   assert.equal(open.summary().n, 0);
@@ -306,13 +329,16 @@ test('the paper status line counts down each step, and a live one has no paper t
   step(auto, 6, 100);
   assert.match(auto.status(at(8)), /long open from 100, no close for 13 s/);
   bar(auto, call('down', 'lean'), 9);
-  assert.match(auto.status(at(9)), /Close is pressed when the hold ends, in 12 s/);
-  assert.match(auto.status(at(23)), /the close lands in 3 s/);
+  assert.match(auto.status(at(9)), /long open from 100, no close for 12 s/, 'a signal in the hold changes nothing');
+  bar(auto, call('down', 'lean'), 22);
+  assert.match(auto.status(at(22)), /closing \(reversal\): the close lands in 5 s/);
+  assert.match(auto.status(at(24)), /the close lands in 3 s/);
   const live = started();
   assert.deepEqual(bar(live, call('up'), 1), { type: 'open', side: 'long', paper: false });
   live.opened({ side: 'long', price: 100, nowMs: at(3) });
-  assert.equal(live.position.holdUntilMs, null, 'the page holds a live position itself');
-  assert.deepEqual(bar(live, call('down', 'lean'), 4), { type: 'close', reason: 'reversal' });
+  assert.equal(live.position.holdUntilMs, at(18), 'the page holds a live position for 15 s too');
+  assert.equal(bar(live, call('down', 'lean'), 4), null);
+  assert.deepEqual(bar(live, call('down', 'lean'), 19), { type: 'close', reason: 'reversal' });
   assert.equal(live.paperStep({ nowMs: at(30), price: 100 }), null);
   assert.equal(live.snapshot().results.length, 0, 'paperStep never closes a live trade');
 });
