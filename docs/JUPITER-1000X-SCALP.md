@@ -833,6 +833,11 @@ network and reads the public positions list from the scalp window; it presses no
 granted is a moment without the exemption, most likely the extension reloading under an open window. The window
 catches the failed read and tries again a second later.
 
+It came back once on SOL the same day, after 0.42.0 reached the checkout Chrome loads from. Chrome Beta's profile
+showed the extension reloaded at 22:59 UTC, with the host permission granted and not withheld. The probe then gave
+30 of 30 reads on SOL on Chrome 156 and on 159, with none blocked. One such error after a reload needs no action;
+errors that keep counting up would point to a withheld permission (the extension's **Site access**).
+
 Sources:
 
 https://jup.ag/1000x?market=SOL&mode=classic
