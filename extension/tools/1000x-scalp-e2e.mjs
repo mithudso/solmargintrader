@@ -711,6 +711,9 @@ try {
     // Closed by hand: a 'hand' row, then its real result from the history (+$1.52 on $5, 30.4%), marked ✓.
     await until(() => state(`(() => { const row = document.querySelector('#trades-table tbody tr'); return row && row.cells[2].textContent === 'hand' && row.cells[10].textContent === '+30.40 ✓' && row.cells[5].textContent === '100.03 ✓'; })()`), 'the hand trade got its real result', 30_000);
     assert(await state(`document.getElementById('trades-totals').textContent.includes('Live and hand, real: 1 of 1 made money, +$1.52 on $5.00 put up (+30.4%)')`), 'real totals');
+    // The press was timed against the block it landed in, kept, and offered as the paper open delay.
+    await until(() => state(`/Your live presses landed -?[0-9.]+ s after the press \\(median of 1;/.test(document.getElementById('fill-delay-text').textContent) && !document.getElementById('fill-delay-use').hidden`), 'fill delay measured', 15_000);
+    assert(await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.fills?.length === 1 && Number.isFinite(stored.jupiter1000xScalp.fills[0].blockS))`), 'fill delay kept');
     await trustedClick(scalp, `document.querySelector('input[name="entry-size"][value="0.25"]')`);
     // A share is not remembered: back on a quarter, the choice of $ is forgotten.
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => String(stored.jupiter1000xScalp?.entrySize))`)) === 'null', 'a share is not remembered');

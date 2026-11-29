@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T14:52:45+00:00",
+  "generatedAt": "2026-11-29T15:30:03+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -920,7 +920,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 53
+          "hits": 54
         },
         {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1470,
+      "matchingFiles": 1471,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 680
+          "hits": 683
         },
         {
           "path": "docs/design/oracle-ui-2399/report.json",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 305
+          "hits": 304
         },
         {
           "path": "FILES.md",
@@ -1043,7 +1043,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 226
+          "hits": 227
         },
         {
           "path": ".cdo/reviews-2026-11-12/ecosystem-combined-full-final.json",
@@ -1098,16 +1098,16 @@
           "hits": 113
         },
         {
+          "path": "docs/JUPITER-1000X-SCALP.md",
+          "hits": 110
+        },
+        {
           "path": "skills/trading-and-investing/SKILL.md",
           "hits": 109
         },
         {
           "path": "soltui/JUPITER_ORDER_WIDGET_IMPLEMENTATION_GUIDE.md",
           "hits": 105
-        },
-        {
-          "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 104
         },
         {
           "path": "research/json/zec-expanded-20261113.llms/special-runner-summary.json",
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 621,
+      "matchingFiles": 622,
       "shown": 30,
       "files": [
         {

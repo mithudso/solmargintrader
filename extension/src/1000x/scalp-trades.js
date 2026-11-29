@@ -60,6 +60,8 @@ export function tradeRecord(result, { symbol, page, timeframeS }) {
     realExit: finite(r.realExit) ? r.realExit : null, realPnlUsd: finite(r.realPnlUsd) ? r.realPnlUsd : null, realNetPct: round(r.realNetPct, 4),
     paidUsd: finite(r.paidUsd) ? r.paidUsd : null, realCloseReason: typeof r.realCloseReason === 'string' ? r.realCloseReason : null,
     reconciled: typeof r.reconciled === 'boolean' ? r.reconciled : null,
+    // Live and hand: seconds from the press to the block it landed in, and to the first tick at its fill price (fill-delay.js).
+    fillBlockS: finite(r.fillBlockS) ? r.fillBlockS : null, fillFirstS: finite(r.fillFirstS) ? r.fillFirstS : null,
     // The paper bot that made the trade (paper-bots.js), or null for the Auto box and hand trades.
     bot: typeof r.bot === 'string' && r.bot.trim() ? r.bot.trim().slice(0, 80) : null,
   };
@@ -90,6 +92,7 @@ export const TRADE_FIELDS = Object.freeze([
   ['realExit', 'Live and hand: the price the close filled at (Jupiter history)'], ['realPnlUsd', 'Live and hand: realized PnL after fees, USDC'],
   ['realNetPct', 'Live and hand: realized PnL as % of the margin'], ['paidUsd', 'Live and hand: USDC paid back'],
   ['realCloseReason', 'Live and hand: why Jupiter says it closed'], ['reconciled', 'Live and hand: the real result was found (false: not within 3 minutes)'],
+  ['fillBlockS', 'Live and hand: seconds from the press to the block it landed in'], ['fillFirstS', 'Live and hand: seconds from the press to the first tick at its fill price'],
   ['bot', 'The paper bot that made the trade, if one did'],
 ].map(([key, meaning]) => Object.freeze({ key, meaning })));
 

@@ -21,6 +21,7 @@ export const OWNER_SOURCE_FILES = [
   "src/1000x/live-results.js",
   "src/1000x/paper-bots.js",
   "src/1000x/blitz-paper.js",
+  "src/1000x/fill-delay.js",
   "src/1000x/scalp-bots-data.js",
   "src/1000x/scalp-indicators.js",
   "src/1000x/scalp-experiments-data.js",
