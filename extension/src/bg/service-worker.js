@@ -20,6 +20,7 @@ import { buildVenue, MODE, leverageFeasibility } from '../venues/index.js';
 import { runCommand, COMMANDS, CommandError } from '../core/commands.js';
 import { withStoreLock, enginePending } from '../core/engine.js';
 import { checkForUpdate } from '../core/autoreload.js';
+import { freshLiveWatches, UPDATE_WAITING_KEY } from '../core/live-watch.js';
 import { isEnvelope } from '../core/soltui.js';
 import { createNativeTransport } from './soltui-transport.js';
 import { createZecAdvisory } from './zec-advisory.js';
@@ -267,10 +268,28 @@ async function scheduleBuildAlarm() {
  * prefix, the mode and the armed flag.
  */
 export async function runBuildCheck({
-  soltui = nativeTransport, store, reload = () => chrome.runtime.reload(), hold,
+  soltui = nativeTransport, store, reload = () => chrome.runtime.reload(), hold, session = globalThis.chrome?.storage?.session, now = Date.now,
 } = {}) {
   const target = store ?? (await Store.open());
+  const log = async (event) => {
+    try { await target.logEvent(event); } catch (err) {
+      console.warn('[smt] could not log', event.type, String(err?.message ?? err));
+    }
+  };
+  // Scalp windows watching a live position write heartbeats here (src/core/live-watch.js); a reload would close them.
+  const live = session ? {
+    liveWatches: async () => freshLiveWatches(await session.get(null), now()).length,
+    markWaiting: async (info) => {
+      const current = (await session.get(UPDATE_WAITING_KEY))?.[UPDATE_WAITING_KEY] ?? null;
+      if (info === null) { if (current) await session.remove(UPDATE_WAITING_KEY); return; }
+      const t = now(), same = current?.to === info.to;
+      await session.set({ [UPDATE_WAITING_KEY]: { to: info.to, watches: info.watches, sinceMs: same ? current.sinceMs : t, lastMs: t } });
+      // One event per waiting update, not one a minute.
+      if (!same) await log({ type: 'auto-reload-waiting', to: info.to, watches: info.watches });
+    },
+  } : {};
   return checkForUpdate({
+    ...live,
     deps: { soltui },
     state: configStore,
     // A dashboard holds replay/job state and unsaved forms. Reload only after it closes.
@@ -278,11 +297,7 @@ export async function runBuildCheck({
     withLock: (operation) => withStoreLock(target, operation),
     reload,
     ...(hold ? { hold } : {}),
-    logEvent: async (event) => {
-      try { await target.logEvent(event); } catch (err) {
-        console.warn('[smt] could not log', event.type, String(err?.message ?? err));
-      }
-    },
+    logEvent: log,
     describe: async () => {
       const runtime = await configStore.getRuntime();
       return { armed: runtime.armed === true, killSwitch: runtime.killSwitch === true };

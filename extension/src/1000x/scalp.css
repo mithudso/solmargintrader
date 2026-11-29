@@ -243,3 +243,5 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #auto-watch[data-state=failed],#auto-watch[data-state=unconfirmed]{color:var(--down);font-weight:700}
 #auto-watch-stop{min-height:22px;padding:0 8px;font-size:11px}
 #guard[data-venue=perps] #auto-watch-line{display:none}
+/* An update waits for this window's live watch to end (live-watch.js). */
+#version[data-state="waiting"]{color:#ffe1a8;background:#4a3414}

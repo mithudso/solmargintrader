@@ -11,13 +11,16 @@ const H1 = '1'.repeat(64);
 const H2 = '2'.repeat(64);
 
 /** Everything the gate touches, faked. `host` is the hash the host reports, or an Error. */
-function rig({ host = H1, saved, store = new MemoryStore() } = {}) {
+function rig({ host = H1, saved, store = new MemoryStore(), live } = {}) {
   const state = new Map(saved ? [[BUILD_STATE_KEY, saved]] : []);
   const log = [];
   const reloads = [];
   const order = [];
+  const marks = [];
   const rigState = {
     host,
+    live,
+    marks,
     store,
     state,
     log,
@@ -42,6 +45,15 @@ function rig({ host = H1, saved, store = new MemoryStore() } = {}) {
       logEvent: async (e) => { order.push(`log:${e.type}`); log.push(e); },
       describe: async () => ({ armed: false }),
       hold: async () => {},
+      // live: undefined (no live-watch source), a count, an Error (the read fails) or a function giving the count.
+      ...(rigState.live === undefined ? {} : {
+        liveWatches: async () => {
+          const v = typeof rigState.live === 'function' ? rigState.live() : rigState.live;
+          if (v instanceof Error) throw v;
+          return v;
+        },
+        markWaiting: async (info) => { order.push(`mark:${info === null ? 'clear' : info.to}`); marks.push(info); },
+      }),
     }),
   };
   return rigState;
@@ -190,4 +202,57 @@ test('if chrome.runtime.reload throws, the old hash is restored so the next minu
   assert.equal(outcome, OUTCOME.DEFERRED);
   assert.equal(state.get(BUILD_STATE_KEY).hash, H1);
   assert.deepEqual(events, ['auto-reload', 'auto-reload-failed']);
+});
+
+test('NO reload while a scalp window watches a live position; it loads once the watch ends', async () => {
+  const r = rig({ host: H2, saved: { hash: H1, hostDown: false }, live: 1 });
+  assert.equal(await r.run(), OUTCOME.DEFERRED_LIVE);
+  assert.equal(r.reloads.length, 0, 'a reload would close the window and leave the position unwatched');
+  assert.equal(r.state.get(BUILD_STATE_KEY).hash, H1, 'the new hash is not recorded, so the change is not forgotten');
+  assert.deepEqual(r.marks, [{ to: H2.slice(0, 12), watches: 1 }], 'the window is told an update waits');
+  r.live = 0;
+  assert.equal(await r.run(), OUTCOME.RELOADED);
+  assert.equal(r.reloads.length, 1);
+});
+
+test('a live watch that starts between the first check and the reload still holds it back', async () => {
+  let calls = 0;
+  const r = rig({ host: H2, saved: { hash: H1, hostDown: false }, live: () => (calls++ === 0 ? 0 : 1) });
+  assert.equal(await r.run(), OUTCOME.DEFERRED_LIVE);
+  assert.equal(calls, 2, 'checked again inside the lock');
+  assert.equal(r.reloads.length, 0);
+  assert.equal(r.state.get(BUILD_STATE_KEY).hash, H1);
+});
+
+test('a heartbeat read that fails, or that is not a count, counts as a live watch: the update waits', async () => {
+  for (const live of [new Error('storage down'), NaN, -1, 1.5, 'none']) {
+    const r = rig({ host: H2, saved: { hash: H1, hostDown: false }, live });
+    assert.equal(await r.run(), OUTCOME.DEFERRED_LIVE, String(live));
+    assert.equal(r.reloads.length, 0);
+  }
+});
+
+test('the waiting marker is cleared once the code on disk is the loaded code again, and a busy engine is checked first', async () => {
+  const same = rig({ host: H1, saved: { hash: H1, hostDown: false }, live: 1 });
+  assert.equal(await same.run(), OUTCOME.UNCHANGED);
+  assert.deepEqual(same.marks, [null]);
+  const busy = rig({ host: H2, saved: { hash: H1, hostDown: false }, live: 1 });
+  let finish;
+  const tick = withStoreLock(busy.store, () => new Promise((resolve) => { finish = resolve; }));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(await busy.run(), OUTCOME.DEFERRED);
+  assert.deepEqual(busy.marks, [], 'a busy engine defers as before, without the live marker');
+  finish(); await tick;
+});
+
+test('a failing marker write does not let the reload through', async () => {
+  const r = rig({ host: H2, saved: { hash: H1, hostDown: false }, live: 2 });
+  const outcome = await checkForUpdate({
+    deps: { soltui: { request: async (request) => fakeHandle(request, { hash: H2 }) } },
+    state: { get: async (key, fallback) => (r.state.has(key) ? r.state.get(key) : fallback), set: async (key, value) => r.state.set(key, value) },
+    pending: () => 0, withLock: (op) => op(), reload: () => r.reloads.push(1), logEvent: async () => {},
+    liveWatches: async () => 2, markWaiting: async () => { throw new Error('session full'); },
+  });
+  assert.equal(outcome, OUTCOME.DEFERRED_LIVE);
+  assert.equal(r.reloads.length, 0);
 });

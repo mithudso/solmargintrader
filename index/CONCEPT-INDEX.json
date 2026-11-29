@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T23:02:49+00:00",
+  "generatedAt": "2026-11-29T23:25:20+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -51,7 +51,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 182
+          "hits": 183
         },
         {
           "path": "llms-filemap.txt",
@@ -63,11 +63,11 @@
         },
         {
           "path": "extension/tools/1000x-scalp-e2e.mjs",
-          "hits": 136
+          "hits": 137
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 128
+          "hits": 129
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
@@ -161,12 +161,12 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4286,
+      "matchingFiles": 4287,
       "shown": 30,
       "files": [
         {
           "path": "memory.md",
-          "hits": 511
+          "hits": 514
         },
         {
           "path": "llms-executable.txt",
@@ -798,7 +798,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 82
+          "hits": 83
         },
         {
           "path": "soltui/tests/test_bots.py",
@@ -818,11 +818,11 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 65
+          "hits": 66
         },
         {
           "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 62
+          "hits": 65
         },
         {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1481,
+      "matchingFiles": 1482,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 692
+          "hits": 693
         },
         {
           "path": "docs/design/oracle-ui-2399/report.json",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 306
+          "hits": 308
         },
         {
           "path": "FILES.md",
@@ -1083,7 +1083,7 @@
         },
         {
           "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 118
+          "hits": 119
         },
         {
           "path": "extension/tools/1000x-e2e.mjs",
