@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-29T11:36:16+00:00",
+  "generatedAt": "2026-11-29T11:39:52+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "0cf6f0f",
+  "commit": "c16e5ac",
   "counts": {
     "files": 8153,
-    "bytes": 298508920,
+    "bytes": 298511819,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1461,
@@ -63581,9 +63581,9 @@
       "title": "Jupiter 1000x: 1s scalp window and exit guard",
       "summary": "Version: 2.15.0. Delta: **Swing filters**: a swing can be limited to a Very strong closing call, to the chosen slope pointing the new way, or both; until they hold the swing waits while its call shows; and a **Turn** line, a strong call that marks a turn (against the slope before it, out of a range, or out of a V in its last third), scored live; extension 0.32.0, 2026-11-29.",
       "summarySource": "opening-prose",
-      "bytes": 65434,
+      "bytes": 65745,
       "lines": 701,
-      "sha1": "3d6053ee0c7cfdffa77cc78c0354d0e532a81b95",
+      "sha1": "6225a9909c765d2c149ce8a264eb8876212a48a1",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -65647,7 +65647,7 @@
       "summarySource": "derived",
       "bytes": 81349,
       "lines": 2550,
-      "sha1": "ff0de32ae90d855719cfab948e9b84fd91126731",
+      "sha1": "d99ad2890163e19b0425d9c5bcd9ec24459c48eb",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -72649,9 +72649,9 @@
       "title": "scalp",
       "summary": "",
       "summarySource": "none",
-      "bytes": 44348,
+      "bytes": 44609,
       "lines": 272,
-      "sha1": "d23283650360bf0483310579e7666965d9af89ea",
+      "sha1": "fa1380339d653e91301c6436e8b3327b29d5d0e2",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -72667,9 +72667,9 @@
       "title": "scalp",
       "summary": "The 1s scalp window: a compact read-out of the next 30 seconds from one-second oracle bars, and a take-profit / stop-loss guard for one listed position. The call weighs each reading by its running hit rate, and the Experiments tab keeps testing other settings of every reading (scalp-experiments.js).",
       "summarySource": "docstring",
-      "bytes": 140659,
-      "lines": 1826,
-      "sha1": "9b5842d99c90aeda609e3aadf1e0a96aa81a4c50",
+      "bytes": 141086,
+      "lines": 1834,
+      "sha1": "42386bd6f9ca348a8af743e120281b910b8299e4",
       "symbols": [
         "CALL_AT",
         "COLORS",
@@ -72746,9 +72746,9 @@
       "title": "very-strong",
       "summary": "Very strong: a strong call that everything else the window reads agrees with (the owner, 2026-11-29). Five votes, each up, down or none: the call itself (strong only), the 5 second slope, the 10 second slope, the chart's shape over the call's timeframe (scalp-shapes.js), and the crowd, the coin's ten best open 1000x positions (crowd.js; mostly long or mostly short).",
       "summarySource": "docstring",
-      "bytes": 6939,
-      "lines": 117,
-      "sha1": "30b3e8e6e33db1c0674aaba0db44937d47f52595",
+      "bytes": 8165,
+      "lines": 134,
+      "sha1": "5ce4b4ca8da092e2fb85fd4c84cdeb59b3873c1e",
       "symbols": [
         "SLOPE_WINDOWS",
         "V_WINDOWS",
@@ -75040,9 +75040,9 @@
       "title": "1000x-crowd.test",
       "summary": "",
       "summarySource": "none",
-      "bytes": 9408,
-      "lines": 125,
-      "sha1": "dc0966c8ec61b61533c5517cf5af6696b36a0c39",
+      "bytes": 10082,
+      "lines": 133,
+      "sha1": "65d464d6db11d65d29c05cfbd278aa29239e9f9a",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -251083,5 +251083,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "eea19ec5edad9aedc68b91a67622dfd0228d13bf13ee1b914eb3225ccd81d8f9"
+  "textSha256": "8412a29b56c6a17e40b89e809a2aefda006143260b0261122199ffbe84c69842"
 }
