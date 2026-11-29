@@ -1348,7 +1348,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "MV3 service worker and its timer constraints",
-      "lines": 521
+      "lines": 536
     },
     {
       "path": "extension/src/jupiter/http.js",
