@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T02:15:49+00:00",
+  "generatedAt": "2026-11-29T02:31:35+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -51,7 +51,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 177
+          "hits": 178
         },
         {
           "path": "llms-filemap.txt",
@@ -1011,7 +1011,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 655
+          "hits": 656
         },
         {
           "path": "research/json/strategy_experiment/results/results.json",
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 615,
+      "matchingFiles": 616,
       "shown": 30,
       "files": [
         {
@@ -1872,15 +1872,15 @@
           "hits": 28
         },
         {
+          "path": "memory.md",
+          "hits": 26
+        },
+        {
           "path": "research/json/native-pairs-week-20261117/markets/ETH-USD/summary.json",
           "hits": 26
         },
         {
           "path": "docs/FILES.md",
-          "hits": 23
-        },
-        {
-          "path": "memory.md",
           "hits": 23
         },
         {
