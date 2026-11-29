@@ -1872,7 +1872,7 @@
       "component": "repo",
       "kind": "markdown",
       "summary": "Agent instructions and the per-component non-negotiables",
-      "lines": 264
+      "lines": 272
     },
     {
       "path": "AGENTS.md",
