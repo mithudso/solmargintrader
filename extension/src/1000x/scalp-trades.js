@@ -43,7 +43,7 @@ function contextFields(context) {
 export function tradeRecord(result, { symbol, page, timeframeS }) {
   const r = result, t = r.timing ?? {};
   return {
-    id: r.id ?? null, symbol, page, mode: r.paper ? 'paper' : 'live', timeframeS: timeframeS ?? null, side: r.side,
+    id: r.id ?? null, symbol, page, mode: r.mode === 'hand' ? 'hand' : r.paper ? 'paper' : 'live', timeframeS: timeframeS ?? null, side: r.side,
     callAt: iso(r.callMs), openAt: iso(r.openMs), holdEndsAt: iso(r.holdUntilMs), closeSignalAt: iso(r.closeSignalMs), closePressAt: iso(r.closePressMs), closeAt: iso(r.atMs),
     openDelayS: seconds(r.callMs, r.openMs), heldS: round(r.heldMs / 1000, 3), tookS: round(r.tookMs / 1000, 3),
     callTier: r.callTier ?? null, callNet: round(r.callNet, 4), swing: r.swing === true,
@@ -55,6 +55,11 @@ export function tradeRecord(result, { symbol, page, timeframeS }) {
     rules: rulesText(r.options), afterHold: r.options?.afterHold ?? null, cooldownS: r.options?.cooldownS ?? null, swingOn: r.options?.swing === true,
     openS: t.openS ?? null, holdS: t.holdS ?? null, closeMinS: t.closeMinS ?? null, closeMaxS: t.closeMaxS ?? null,
     ...contextFields(r.context),
+    // Live and hand trades: the position on Jupiter, and its real result once read from the history (live-results.js).
+    positionId: typeof r.positionId === 'string' ? r.positionId : null, marginUsd: finite(r.marginUsd) ? r.marginUsd : null,
+    realExit: finite(r.realExit) ? r.realExit : null, realPnlUsd: finite(r.realPnlUsd) ? r.realPnlUsd : null, realNetPct: round(r.realNetPct, 4),
+    paidUsd: finite(r.paidUsd) ? r.paidUsd : null, realCloseReason: typeof r.realCloseReason === 'string' ? r.realCloseReason : null,
+    reconciled: typeof r.reconciled === 'boolean' ? r.reconciled : null,
   };
 }
 
@@ -79,6 +84,10 @@ export const TRADE_FIELDS = Object.freeze([
   ['crowd1000', 'Of those, at 1000x'], ['crowd500', 'Of those, at 500x'], ['shapeAtCall', 'Chart shape over the timeframe at the call'],
   ['shapeWindowS', 'Seconds the shape was read over'], ['veryStrong', 'Very strong direction at the call, if any'], ['veryStrongAgree', 'Very strong votes with the call, of 5'],
   ['turn', 'Turn direction at the call, if any'], ['turnBest', 'The Turn was a V in its last third out of the prior slope the other way'],
+  ['positionId', 'Live and hand: the position on Jupiter'], ['marginUsd', 'Live and hand: USDC put up'],
+  ['realExit', 'Live and hand: the price the close filled at (Jupiter history)'], ['realPnlUsd', 'Live and hand: realized PnL after fees, USDC'],
+  ['realNetPct', 'Live and hand: realized PnL as % of the margin'], ['paidUsd', 'Live and hand: USDC paid back'],
+  ['realCloseReason', 'Live and hand: why Jupiter says it closed'], ['reconciled', 'Live and hand: the real result was found (false: not within 3 minutes)'],
 ].map(([key, meaning]) => Object.freeze({ key, meaning })));
 
 /**
@@ -115,7 +124,9 @@ export function cleanRecords(stored) {
 
 /** Totals for the table's caption: trades, how many made money after fees, the total, and liquidations. */
 export function tradeTotals(records) {
-  const paid = records.filter(row => finite(row.netPct));
+  const paid = records.filter(row => finite(row.netPct) && row.mode === 'paper'), real = records.filter(row => finite(row.realPnlUsd) && finite(row.marginUsd));
+  const realPnlUsd = real.reduce((sum, row) => sum + row.realPnlUsd, 0), realMarginUsd = real.reduce((sum, row) => sum + row.marginUsd, 0);
+  const realFields = { real: real.length, realAhead: real.filter(row => row.realPnlUsd > 0).length, realPnlUsd, realMarginUsd, realNetPct: realMarginUsd ? realPnlUsd / realMarginUsd * 100 : 0 };
   return { n: records.length, paid: paid.length, ahead: paid.filter(row => row.netPct > 0).length, netPct: paid.reduce((sum, row) => sum + row.netPct, 0),
-    liquidated: records.filter(row => row.liquidated === true).length, moveBp: records.reduce((sum, row) => sum + (finite(row.moveBp) ? row.moveBp : 0), 0) };
+    liquidated: records.filter(row => row.liquidated === true).length, moveBp: records.reduce((sum, row) => sum + (finite(row.moveBp) ? row.moveBp : 0), 0), ...realFields };
 }
