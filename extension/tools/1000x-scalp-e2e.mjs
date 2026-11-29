@@ -366,6 +366,12 @@ try {
     await until(() => state(`/over 30 s/.test(document.getElementById('move-text').textContent)`), 'timeframe back to 30');
     // Both closing rules are On/Off radio pairs, both Off.
     assert(await state(`['auto-reversal', 'auto-opposite'].map(n => document.querySelector('input[name="' + n + '"]:checked').value).join()`) === 'off,off', 'rules not off');
+    // After the hold, two ways to read a closing signal are offered for comparison: the call showing (default) and a new signal only.
+    assert(await state(`document.querySelector('input[name="auto-afterhold"]:checked').value`) === 'showing', 'after-hold default');
+    await trustedClick(scalp, `document.querySelector('input[name="auto-afterhold"][value="fresh"]')`);
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.afterHold)`)) === 'fresh', 'after-hold choice saved');
+    await trustedClick(scalp, `document.querySelector('input[name="auto-afterhold"][value="showing"]')`);
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.afterHold)`)) === 'showing', 'after-hold choice restored');
     // Paper timing starts on the owner's figures, is saved when changed, and a bad one keeps Paper from starting.
     assert(await state(`['paper-open', 'paper-hold', 'paper-close-min', 'paper-close-max'].map(id => document.getElementById(id).value).join()`) === '5,15,5,10', 'paper timing defaults');
     assert(await state(`/starts 5 s after the call, no close for 15 s, the close lands 5 to 10 s after it is pressed: at least 25 s/.test(document.getElementById('paper-timing-text').textContent)`), 'paper timing read-out');

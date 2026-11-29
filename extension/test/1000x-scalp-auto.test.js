@@ -140,6 +140,59 @@ test('nothing inside the 15 s hold counts: a signal in it is dropped, and the ru
   }
 });
 
+test('after the hold, "the call showing" closes on a call that turned against the trade inside the hold and stayed', () => {
+  const auto = started('live', { ...exits, afterHold: 'showing' });
+  bar(auto, call('up'), 1); auto.opened({ side: 'long', price: 100, nowMs: at(2) });
+  assert.equal(bar(auto, call('down', 'lean'), 5), null, 'inside the hold');
+  assert.equal(bar(auto, call('down', 'lean'), 16), null, 'still inside it');
+  assert.deepEqual(bar(auto, call('down', 'lean'), 18), { type: 'close', reason: 'reversal' }, 'the first bar after it');
+  assert.equal(auto.snapshot().options.afterHold, 'showing');
+  assert.equal(new AutoTrader().snapshot().options.afterHold, 'showing', 'the default');
+});
+
+test('after the hold, "a new signal only" ignores a call that turned inside the hold and stays against the trade', () => {
+  const auto = started('live', { ...exits, closeOnOpposite: true, afterHold: 'fresh' });
+  bar(auto, call('up'), 1); auto.opened({ side: 'long', price: 100, nowMs: at(2) });
+  assert.equal(bar(auto, call('down'), 5), null, 'inside the hold');
+  assert.equal(bar(auto, call('down'), 18), null, 'it began inside the hold: not a new signal');
+  assert.equal(bar(auto, call('down'), 25), null, 'and does not become one by lasting');
+  assert.equal(bar(auto, mixed(), 26), null, 'it clears');
+  assert.equal(bar(auto, call('down', 'lean'), 27).reason, 'reversal', 'then turning against the trade again is a new signal');
+});
+
+test('"a new signal only": a signal that begins on the first bar after the hold counts, and each rule is judged on its own', () => {
+  const auto = started('live', { closeOnReversal: true, closeOnOpposite: true, hasStop: false, maxTrades: 3, afterHold: 'fresh' });
+  bar(auto, call('up'), 1); auto.opened({ side: 'long', price: 100, nowMs: at(2) });
+  assert.equal(bar(auto, call('up'), 10), null);
+  assert.equal(bar(auto, call('up'), 16), null);
+  assert.equal(bar(auto, call('down', 'lean'), 18).reason, 'reversal', 'turned against it on a bar after the hold, not before');
+  const second = started('live', { closeOnReversal: true, closeOnOpposite: true, hasStop: false, maxTrades: 3, afterHold: 'fresh' });
+  bar(second, call('up'), 1); second.opened({ side: 'long', price: 100, nowMs: at(2) });
+  assert.equal(bar(second, call('down', 'lean'), 10), null, 'a lean call against it inside the hold');
+  assert.equal(bar(second, call('down', 'lean'), 18), null, 'the same call after: not new');
+  assert.equal(bar(second, call('down'), 19).reason, 'opposite', 'but a strong call is a new signal for the opposite rule');
+});
+
+test('"a new signal only": a close that could not be sent is tried again on the same signal', () => {
+  const auto = started('live', { ...exits, afterHold: 'fresh' });
+  bar(auto, call('up'), 1); auto.opened({ side: 'long', price: 100, nowMs: at(2) });
+  assert.equal(bar(auto, mixed(), 20), null);
+  assert.equal(bar(auto, call('down', 'lean'), 21).reason, 'reversal');
+  auto.retryClose();
+  assert.equal(bar(auto, call('down', 'lean'), 22).reason, 'reversal', 'no price to close at this second: not lost');
+});
+
+test('a paper trade takes the same choice', () => {
+  const run = afterHold => {
+    const auto = paperAuto({ options: { ...exits, afterHold } });
+    bar(auto, call('up'), 1); step(auto, 6, 100);
+    bar(auto, call('down', 'lean'), 10);
+    return bar(auto, call('down', 'lean'), 22);
+  };
+  assert.equal(run('showing')?.reason, 'reversal');
+  assert.equal(run('fresh'), null);
+});
+
 test('close at the next strong opposite call: a lean one does not, a strong one does', () => {
   const auto = started('live', { closeOnReversal: false, closeOnOpposite: true, hasStop: false, maxTrades: 3 });
   bar(auto, call('down'), 1); auto.opened({ side: 'short', price: 100, nowMs: T0 + 2000 });

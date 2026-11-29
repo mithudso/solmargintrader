@@ -133,7 +133,7 @@ let feed, latest = null, lastQuoteMs = 0, view = null, disposed = false, drawQue
 let attached = false, linked = false, pageState = { ok: false, reason: 'not_started' }, positions = [], polling = false, lastPollMs = 0, closing = false;
 // Only these are remembered between windows. The size is never stored: every window starts at a quarter,
 // whatever the last one was left at.
-const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING } });
+const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: 'showing' });
 let settings = { ...DEFAULT_SETTINGS }, audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
 
@@ -899,7 +899,7 @@ function saveSettings() {
   // An unusable timing is kept off the disk: the last good one stays saved, and Paper refuses to start until it is fixed.
   const timing = paperTiming();
   settings = { mode: mode(), unit: unit(), takeProfit: $('guard-tp').value.trim(), stopLoss: $('guard-sl').value.trim(), muted: settings.muted === true, timeframe,
-    paperTiming: paperTimingErrors(timing).length ? settings.paperTiming : timing };
+    paperTiming: paperTimingErrors(timing).length ? settings.paperTiming : timing, afterHold: afterHold() };
   void persist();
 }
 
@@ -1070,7 +1070,8 @@ const setRule = (name, on) => { document.querySelector(`input[name="auto-${name}
 /** The paper timing as typed, in seconds; anything that is not a number reads as NaN and is refused. */
 const PAPER_INPUTS = Object.freeze({ openS: 'paper-open', holdS: 'paper-hold', closeMinS: 'paper-close-min', closeMaxS: 'paper-close-max' });
 const paperTiming = () => Object.fromEntries(Object.entries(PAPER_INPUTS).map(([key, id]) => [key, $(id).value.trim() === '' ? NaN : Number($(id).value)]));
-const autoOptions = () => ({ closeOnReversal: ruleOn('reversal'), closeOnOpposite: ruleOn('opposite'),
+const afterHold = () => document.querySelector('input[name="auto-afterhold"]:checked')?.value === 'fresh' ? 'fresh' : 'showing';
+const autoOptions = () => ({ closeOnReversal: ruleOn('reversal'), closeOnOpposite: ruleOn('opposite'), afterHold: afterHold(),
   hasStop: unit() === 'bp' && mode() === 'close' && parseDistance($('guard-sl').value.trim()) !== null, maxTrades: Number($('auto-max').value) });
 
 /** What will close the trade, in plain words: the first of these to happen does it. */
@@ -1080,7 +1081,8 @@ function exitsText() {
   level('stop loss', $('guard-sl').value); level('take profit', $('guard-tp').value);
   if (o.closeOnReversal) parts.push('the first reversal against the trade');
   if (o.closeOnOpposite) parts.push('the next strong opposite call');
-  return parts.length ? `The trade closes at the first of: ${parts.join(' · ')}.` : 'No way out chosen yet: turn a closing rule On, or type a stop loss and choose Press Close.';
+  const when = o.afterHold === 'fresh' ? 'a new signal after the hold' : 'the call showing after the hold';
+  return parts.length ? `The trade closes at the first of: ${parts.join(' · ')}. Signals count from ${when}.` : 'No way out chosen yet: turn a closing rule On, or type a stop loss and choose Press Close.';
 }
 
 /** Stop acting, say why, and say loudly when that leaves a trade with nothing to close it. */
@@ -1438,11 +1440,13 @@ try {
     settings = { mode: ['alert', 'close'].includes(stored.mode) ? stored.mode : 'alert', unit: ['bp', 'price'].includes(stored.unit) ? stored.unit : 'bp',
       takeProfit: typeof stored.takeProfit === 'string' ? stored.takeProfit.slice(0, 24) : '', stopLoss: typeof stored.stopLoss === 'string' ? stored.stopLoss.slice(0, 24) : '', muted: stored.muted === true,
       timeframe: TIMEFRAMES.includes(stored.timeframe) ? stored.timeframe : HORIZON_S,
-      paperTiming: paperTimingErrors(stored.paperTiming).length ? { ...PAPER_TIMING } : { ...PAPER_TIMING, ...Object.fromEntries(Object.keys(PAPER_TIMING).map(key => [key, stored.paperTiming[key]])) } };
+      paperTiming: paperTimingErrors(stored.paperTiming).length ? { ...PAPER_TIMING } : { ...PAPER_TIMING, ...Object.fromEntries(Object.keys(PAPER_TIMING).map(key => [key, stored.paperTiming[key]])) },
+      afterHold: stored.afterHold === 'fresh' ? 'fresh' : 'showing' };
   }
 } catch { /* defaults: alert only */ }
 document.querySelector(`input[name="guard-mode"][value="${settings.mode}"]`).checked = true;
 setTimeframe(settings.timeframe);
+document.querySelector(`input[name="auto-afterhold"][value="${settings.afterHold}"]`).checked = true;
 $('guard-unit').value = settings.unit;
 $('guard-tp').value = settings.takeProfit; $('guard-sl').value = settings.stopLoss;
 for (const [key, id] of Object.entries(PAPER_INPUTS)) { $(id).max = String(PAPER_TIMING_MAX_S); $(id).value = String(settings.paperTiming[key]); }
@@ -1473,7 +1477,8 @@ for (const input of document.querySelectorAll('input[name="guard-mode"], input[n
 }
 for (const side of ['long', 'short']) $(`entry-${side}`).addEventListener('click', pressSide);
 for (const input of document.querySelectorAll('input[name="auto-mode"]')) input.addEventListener('change', onAutoMode);
-for (const input of document.querySelectorAll('input[name="auto-reversal"], input[name="auto-opposite"]')) input.addEventListener('change', onAutoOption);
+for (const input of document.querySelectorAll('input[name="auto-reversal"], input[name="auto-opposite"], input[name="auto-afterhold"]')) input.addEventListener('change', onAutoOption);
+for (const input of document.querySelectorAll('input[name="auto-afterhold"]')) input.addEventListener('change', saveSettings);
 $('timeframe').addEventListener('change', () => { if (!setTimeframe(Number($('timeframe').value))) $('timeframe').value = String(timeframe); else saveSettings(); drawAuto(); queueDraw(); });
 for (const id of Object.values(PAPER_INPUTS)) $(id).addEventListener('input', () => { saveSettings(); drawAuto(); });
 $('move-k').addEventListener('change', () => { if (!mover.setThreshold(Number($('move-k').value))) $('move-k').value = String(mover.threshold); drawMove(); });
