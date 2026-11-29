@@ -11,7 +11,7 @@
  * and Long or Short buttons. See exit-guard.js, entry-plan.js and page-bridge.js.
  */
 import { JupiterFeed, JUPITER_ENDPOINTS } from './feed.js';
-import { SecondBars, realizedVolBps } from './scalp-indicators.js';
+import { SecondBars, realizedVolBps, slopeBps, vote } from './scalp-indicators.js';
 import { SCALP_MODEL, HORIZON_S, readSlopes, SlopeHistory, SlopeScore, SCORE_HORIZONS, cone, ScoreBook, payoutPercent, bustFraction } from './scalp-model.js';
 import { SCALP_EXPERIMENTS, VARIANTS, KINDS, HORIZONS, DEFAULT_ASSIGNMENTS, PROMOTION, RULES, WARMUP_BARS, ExperimentBook, CallTally, variantById, validAssignments,
   readSlots, weightedCall, measuredFor, findPromotions, leaderboard } from './scalp-experiments.js';
@@ -22,7 +22,7 @@ import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMI
 import { tradeRecord, toCsv, toTsv, cleanRecords, tradeTotals } from './scalp-trades.js';
 import { CROWD_ENDPOINT, CROWD_STALE_MS, readCrowd, crowdLean, CrowdHistory } from './crowd.js';
 import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
-import { veryStrong, VeryStrongScore, shapeWindowFor } from './very-strong.js';
+import { veryStrong, VeryStrongScore, shapeWindowFor, turnRead } from './very-strong.js';
 import { POWERED_BY } from '../jupiter/attribution.js';
 import { MARKETS as PERPS_MARKETS } from '../perps/model.js';
 import { createChart, CandlestickSeries, LineSeries, LineStyle } from '../../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs';
@@ -134,8 +134,8 @@ const guard = new ExitGuard(), entry = new EntryTracker(), events = [];
 // Auto trading and the big-move timer. Auto is never remembered: every window starts with it off.
 const auto = new AutoTrader(), mover = new MoveTimer();
 // Crowd watch (crowd.js): the last read of the coin's top ten open 1000x positions, and the session's reads.
-const crowdHistory = new CrowdHistory(), veryScore = new VeryStrongScore();
-let crowd = null, crowdError = '', crowdInFlight = false, lastCrowdAskMs = 0, very = null;
+const crowdHistory = new CrowdHistory(), veryScore = new VeryStrongScore(), turnScore = new VeryStrongScore();
+let crowd = null, crowdError = '', crowdInFlight = false, lastCrowdAskMs = 0, very = null, turn = null;
 let autoKey = null, autoEntering = false, autoLogKey = '', autoNote = '';
 const REASON_LABEL = { takeProfit: 'Take profit', stopLoss: 'Stop loss', reversal: 'Reversal signal', opposite: 'Strong opposite call',
   second: 'Second strong opposite call', take: 'Take what you can get', liquidated: 'Liquidated' };
@@ -1096,6 +1096,7 @@ const afterHold = () => document.querySelector('input[name="auto-afterhold"]:che
 const cooldown = () => $('auto-cooldown').value.trim() === '' ? NaN : Number($('auto-cooldown').value);
 const autoOptions = () => ({ closeOnReversal: ruleOn('reversal'), closeOnOpposite: ruleOn('opposite'), closeOnSecondOpposite: ruleOn('second'),
   closeOnTake: ruleOn('take'), takeSlopeS: Number($('auto-take-slope').value), swing: ruleOn('swing'), afterHold: afterHold(),
+  swingNeed: ruleOn('swing-very') ? 'very' : 'strong', swingSlope: ruleOn('swing-slope'), swingSlopeS: Number($('auto-swing-slope-s').value),
   hasStop: unit() === 'bp' && mode() === 'close' && parseDistance($('guard-sl').value.trim()) !== null, maxTrades: Number($('auto-max').value), cooldownS: cooldown() });
 /** The paper payout as typed. maxLeverage is what Perps allows on this coin, or null where it has no market. */
 const numberIn = id => $(id).value.trim() === '' ? NaN : Number($(id).value);
@@ -1127,7 +1128,8 @@ function exitsText() {
   if (o.closeOnSecondOpposite) parts.push('the second strong opposite call');
   if (o.closeOnTake) parts.push(`in profit after fees with the ${o.takeSlopeS >= 60 ? `${o.takeSlopeS / 60} min` : `${o.takeSlopeS} s`} slope no longer going its way`);
   const when = o.afterHold === 'fresh' ? 'a new signal after the hold' : 'the call showing after the hold';
-  const then = `${Number.isInteger(o.cooldownS) ? ` Next entry no sooner than ${o.cooldownS} s after a close` : ''}${o.swing ? ', except a swing into the call that closed it' : ''}.`;
+  const filters = [o.swingNeed === 'very' ? 'only if Very strong' : '', o.swingSlope ? `only with the ${o.swingSlopeS >= 60 ? `${o.swingSlopeS / 60} min` : `${o.swingSlopeS} s`} slope its way` : ''].filter(Boolean);
+  const then = `${Number.isInteger(o.cooldownS) ? ` Next entry no sooner than ${o.cooldownS} s after a close` : ''}${o.swing ? `, except a swing into the call that closed it${filters.length ? ` (${filters.join(', ')})` : ''}` : ''}.`;
   return parts.length ? `The trade closes at the first of: ${parts.join(' · ')}. Signals count from ${when}.${then}` : 'No way out chosen yet: turn a closing rule On, or type a stop loss and choose Press Close.';
 }
 
@@ -1182,7 +1184,7 @@ function callContext(nowMs) {
   const fresh = crowd?.ok && nowMs - crowd.updatedMs <= CROWD_STALE_MS ? crowd.counts : null, window = shapeWindowFor(timeframe);
   const shape = view?.shapes?.find(row => row.window === window)?.shape ?? null;
   return { crowdTop: fresh?.n ?? null, crowdLong: fresh?.long ?? null, crowdShort: fresh?.short ?? null, crowd1000: fresh?.x1000 ?? null, crowd500: fresh?.x500 ?? null,
-    shape, shapeWindowS: window, veryStrong: very?.direction ?? null, veryStrongAgree: very?.agree ?? null };
+    shape, shapeWindowS: window, veryStrong: very?.direction ?? null, veryStrongAgree: very?.agree ?? null, turn: turn?.direction ?? null, turnBest: turn ? turn.best : null };
 }
 
 /** A paper trade's entry or close has landed, or its entry could not be priced. Runs on the clock, not on bars. */
@@ -1207,6 +1209,7 @@ function drawAuto() {
   const live = auto.mode === 'live', paper = auto.mode === 'paper', running = live || paper;
   const mode = running ? auto.mode : 'off';
   $('auto').dataset.state = mode;
+  $('auto').dataset.swing = ruleOn('swing') ? 'on' : 'off';
   for (const input of document.querySelectorAll('input[name="auto-mode"]')) input.checked = input.value === mode;
   $('auto-max').disabled = running;
   $('auto-cooldown').disabled = running;
@@ -1272,6 +1275,7 @@ function onAutoOption() {
   if (!result.ok) {
     const o = auto.snapshot().options;
     setRule('reversal', o.closeOnReversal); setRule('opposite', o.closeOnOpposite); setRule('second', o.closeOnSecondOpposite); setRule('take', o.closeOnTake); setRule('swing', o.swing);
+    setRule('swing-very', o.swingNeed === 'very'); setRule('swing-slope', o.swingSlope); $('auto-swing-slope-s').value = String(o.swingSlopeS);
     $('auto-take-slope').value = String(o.takeSlopeS);
     autoNote = result.errors.join(' ');
   }
@@ -1415,15 +1419,31 @@ function drawCrowd(now) {
   if ($('crowd-detail').textContent !== detail) $('crowd-detail').textContent = detail;
 }
 
+/** The live record on both clocks, the entry one first: it is the one a trade lives on. */
+function scoreText(s) {
+  const delay = Number.isInteger(paperTiming().openS) ? paperTiming().openS : PAPER_TIMING.openS;
+  if (!s.call.n && !s.entry.n) return s.waiting ? ` ${s.waiting} waiting to be scored.` : '';
+  const right = t => t.n ? `${t.hit} of ${t.n}` : 'none yet';
+  return ` This window, ${timeframe} s on: from a ${delay} s entry right ${right(s.entry)}; from the call ${right(s.call)}${s.waiting ? `; ${s.waiting} waiting` : ''}.`;
+}
+
 function drawVeryStrong() {
-  const v = very, s = veryScore.stats();
-  const record = s.n ? ` This window: right ${s.hit} of ${s.n} after ${timeframe} s${s.waiting ? `, ${s.waiting} waiting` : ''}.` : s.waiting ? ` ${s.waiting} waiting to be scored.` : '';
+  const v = very, record = scoreText(veryScore.stats());
   const text = !v ? 'Very strong: warming up.'
     : v.direction ? `VERY STRONG ${v.direction === 'up' ? 'UP' : 'DOWN'}: the strong call, both short slopes, the shape and the crowd all agree.${record}`
       : v.agree ? `Very strong: no (${v.agree} of ${v.of} agree; not with it: ${v.parts.filter(part => part.vote !== v.parts[0].vote).map(part => part.label).join(', ')}).${record}`
         : `Very strong: no strong call.${record}`;
   $('very-strong').dataset.direction = v?.direction ?? 'none';
   if ($('very-strong').textContent !== text) $('very-strong').textContent = text;
+}
+
+function drawTurn() {
+  const t = turn, record = scoreText(turnScore.stats());
+  const text = !t ? 'Turn: warming up.'
+    : t.direction ? `TURN ${t.direction === 'up' ? 'UP' : 'DOWN'}${t.best ? ' (V + prior slope the other way: the best on the recordings)' : ''}: ${t.reasons.join('; ')}.${record}`
+      : `Turn: no.${record}`;
+  $('turn').dataset.direction = t?.direction ?? 'none';
+  if ($('turn').textContent !== text) $('turn').textContent = text;
 }
 
 function drawShapes() {
@@ -1509,10 +1529,16 @@ function onClosed(count) {
     slopeScore.observe(bar, slopes);
     const shapes = readShapes(prefix), now = Date.now();
     const verdict = veryStrong({ call, slopes, shapes, crowd, timeframe, nowMs: now });
-    veryScore.observe(bar, verdict.direction, timeframe);
+    // Scored from the call and from the entry, the paper open delay later: a trade lives on the second clock.
+    const delayS = Number.isInteger(paperTiming().openS) ? paperTiming().openS : PAPER_TIMING.openS;
+    veryScore.observe(bar, verdict.direction, timeframe, delayS);
+    // Turn: the slope over the 30 seconds that ended 10 seconds ago, against the call, is one of its reasons.
+    const priorSlopeVote = prefix.length >= 40 ? vote(slopeBps(prefix.slice(0, prefix.length - 10), 30)) : null;
+    const turning = turnRead({ call, slopes, shapes, priorSlopeVote });
+    turnScore.observe(bar, turning.direction, timeframe, delayS);
     // Only the newest bar is acted on; an older one that closed in the same batch is still counted against an open trade.
     if (k > 1 && auto.mode !== 'off') auto.noteCall({ call, nowMs: now });
-    if (k === 1) { view = { tiles, call, slopes, shapes, sigma: realizedVolBps(bars, 30) }; very = verdict; }
+    if (k === 1) { view = { tiles, call, slopes, shapes, sigma: realizedVolBps(bars, 30) }; very = verdict; turn = turning; }
   }
   barsVersion++;
   // Each has its own guard: a fault in either must not touch the read-outs or the guard.
@@ -1532,11 +1558,11 @@ function onUpdate(snapshot) {
     handleGuard(guard.onQuote(quote, Date.now()));
     try {
       const closed = seconds.push(quote);
-      if (closed === -1) { book.reset(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); mover.reset(); veryScore.reset(); view = null; very = null; barsVersion++; }
+      if (closed === -1) { book.reset(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); mover.reset(); veryScore.reset(); turnScore.reset(); view = null; very = null; turn = null; barsVersion++; }
       else if (closed > 0) onClosed(closed);
       readoutError = '';
     } catch (error) {
-      seconds.reset(); book.reset(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); veryScore.reset(); view = null; very = null; barsVersion++;
+      seconds.reset(); book.reset(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); veryScore.reset(); turnScore.reset(); view = null; very = null; turn = null; barsVersion++;
       readoutError = `The read-out failed and restarted (${String(error?.message ?? error).slice(0, 80)}). The guard is unaffected.`;
     }
     // Quotes keep arriving in a hidden window where timers are throttled; use them as the clock too.
@@ -1598,7 +1624,7 @@ function draw() {
     document.title = `${mark} ${SYMBOL} ${quote ? quote.price : ''} · ${text}`;
     if (activeTab === 'live') drawChart();
     if (drawnVersion !== barsVersion) { drawnVersion = barsVersion; drawRibbon(); drawTiles(); drawSlopes(); drawShapes(); }
-    drawCrowd(Date.now()); drawVeryStrong();
+    drawCrowd(Date.now()); drawVeryStrong(); drawTurn();
     if (activeTab === 'experiments' && Date.now() - experimentsDrawnMs >= 2000) drawExperiments();
   } catch (error) {
     readoutError = `A read-out could not be drawn (${String(error?.message ?? error).slice(0, 80)}). The guard is unaffected.`;
@@ -1737,7 +1763,8 @@ for (const input of document.querySelectorAll('input[name="guard-mode"], input[n
 }
 for (const side of ['long', 'short']) $(`entry-${side}`).addEventListener('click', pressSide);
 for (const input of document.querySelectorAll('input[name="auto-mode"]')) input.addEventListener('change', onAutoMode);
-for (const input of document.querySelectorAll('input[name="auto-reversal"], input[name="auto-opposite"], input[name="auto-second"], input[name="auto-take"], input[name="auto-swing"], input[name="auto-afterhold"]')) input.addEventListener('change', onAutoOption);
+for (const input of document.querySelectorAll('input[name="auto-reversal"], input[name="auto-opposite"], input[name="auto-second"], input[name="auto-take"], input[name="auto-swing"], input[name="auto-swing-very"], input[name="auto-swing-slope"], input[name="auto-afterhold"]')) input.addEventListener('change', onAutoOption);
+$('auto-swing-slope-s').addEventListener('change', onAutoOption);
 $('auto-take-slope').addEventListener('change', onAutoOption);
 $('auto-cooldown').addEventListener('input', () => { saveSettings(); drawAuto(); });
 for (const input of document.querySelectorAll('input[name="paper-payout"]')) input.addEventListener('change', () => { saveSettings(); drawAuto(); });

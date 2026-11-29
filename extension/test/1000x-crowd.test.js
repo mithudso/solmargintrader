@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { readCrowd, crowdLean, crowdRow, CrowdHistory, CROWD_TOP, CROWD_STALE_MS } from '../src/1000x/crowd.js';
-import { veryStrong, VeryStrongScore, shapeWindowFor } from '../src/1000x/very-strong.js';
+import { veryStrong, VeryStrongScore, shapeWindowFor, turnRead } from '../src/1000x/very-strong.js';
 
 const T = 1_795_949_356;
 // One position as yolo-api.jup.ag/positions sends it: prices scaled by 1e12, USDC by 1e6.
@@ -85,20 +85,48 @@ test('Very strong needs a strong call with both short slopes, the shape over the
   assert.equal(shapeWindowFor(3), 5);
 });
 
-test('each Very strong call that begins is scored one timeframe later; a run counts once', () => {
+test('each Very strong call that begins is scored from the call and from the entry; a run counts once', () => {
   const score = new VeryStrongScore();
   const bar = (time, close) => ({ time, close });
-  score.observe(bar(100, 10), 'up', 30);
-  score.observe(bar(101, 10.1), 'up', 30);
-  score.observe(bar(102, 10.1), null, 30);
-  score.observe(bar(103, 10.2), 'down', 30);
+  // Up at 100 s: price rises in the first 5 s, then falls back. From the call it is right; from the 5 s entry it is wrong.
+  score.observe(bar(100, 10), 'up', 30, 5);
+  score.observe(bar(101, 10.1), 'up', 30, 5);
+  score.observe(bar(105, 10.4), null, 30, 5);
+  score.observe(bar(110, 10.2), 'down', 30, 5);
   assert.equal(score.stats().waiting, 2);
-  score.observe(bar(130, 10.5), null, 30);
-  assert.deepEqual(score.stats(), { hit: 1, miss: 0, flat: 0, n: 1, rate: 1, waiting: 1 });
-  score.observe(bar(133, 10.5), null, 30);
-  assert.deepEqual({ ...score.stats(), rate: undefined }, { hit: 1, miss: 1, flat: 0, n: 2, rate: undefined, waiting: 0 });
-  score.observe(bar(140, 10), 'up', 30);
+  score.observe(bar(130, 10.2), null, 30, 5);
+  assert.deepEqual(score.stats().call, { hit: 1, miss: 0, flat: 0, n: 1, rate: 1 });
+  assert.equal(score.stats().entry.n, 0, 'the entry clock settles 5 s later');
+  score.observe(bar(135, 10.3), null, 30, 5);
+  assert.deepEqual(score.stats().entry, { hit: 0, miss: 1, flat: 0, n: 1, rate: 0 }, 'entered at 10.4, 10.3 thirty seconds on');
+  // The down call from 110: the first bar at or after its entry time (115) is 130, at 10.2; scored at 145 on the entry clock.
+  score.observe(bar(140, 10.0), null, 30, 5);
+  assert.deepEqual(score.stats().call, { hit: 2, miss: 0, flat: 0, n: 2, rate: 1 });
+  score.observe(bar(145, 10.0), null, 30, 5);
+  assert.deepEqual(score.stats().entry, { hit: 1, miss: 1, flat: 0, n: 2, rate: 0.5 });
+  assert.equal(score.stats().waiting, 0);
+  score.observe(bar(150, 10), 'up', 30, 0);
   score.reset();
   assert.equal(score.stats().waiting, 0, 'a feed break drops what was waiting');
-  assert.equal(score.stats().n, 2, 'and keeps the counts');
+  assert.equal(score.stats().call.n, 2, 'and keeps the counts');
+});
+
+test('Turn: a strong call against the slope before it, out of a range, or out of a V in its last third', () => {
+  const slopes30 = vote => [{ window: 30, ready: true, slopeVote: vote }];
+  const shape = (window, name, position = 0.5) => ({ window, shape: name, position });
+  const base = { call: strongUp, slopes: slopes30(1), shapes: [shape(30, 'trend_up')], priorSlopeVote: 1 };
+  assert.deepEqual(turnRead(base), { direction: null, reasons: [], best: false }, 'an extension is not a turn');
+  assert.deepEqual(turnRead({ ...base, call: { ...strongUp, tier: 'lean' }, slopes: slopes30(-1) }).direction, null, 'only a strong call');
+  assert.deepEqual(turnRead({ ...base, slopes: slopes30(-1) }).reasons, ['the 30 s slope is against it']);
+  assert.deepEqual(turnRead({ ...base, priorSlopeVote: -1 }).reasons, ['the 30 s before the last 10 went the other way']);
+  assert.deepEqual(turnRead({ ...base, shapes: [shape(30, 'range')] }).reasons, ['it comes out of a 30 s range']);
+  assert.equal(turnRead({ ...base, shapes: [shape(30, 'compression')] }).direction, 'up');
+  // A V in its last third: top third for an up call; a V lower down is not one.
+  assert.deepEqual(turnRead({ ...base, shapes: [shape(10, 'v_rebound', 0.8), shape(30, 'trend_up'), shape(60, 'v_rebound', 0.9)] }).reasons, ['a V in its last third over 10, 60 s']);
+  assert.equal(turnRead({ ...base, shapes: [shape(10, 'v_rebound', 0.5)] }).direction, null);
+  // The mirror for a down call: an inverted V in its bottom third.
+  const down = { call: { ...strongUp, direction: 'down' }, slopes: slopes30(-1), shapes: [shape(30, 'inverted_v', 0.2)], priorSlopeVote: 1 };
+  assert.deepEqual(turnRead(down), { direction: 'down', reasons: ['the 30 s before the last 10 went the other way', 'a V in its last third over 30 s'], best: true });
+  assert.equal(turnRead({ ...down, shapes: [shape(30, 'v_rebound', 0.2)] }).best, false, 'a V the wrong way round');
+  assert.equal(turnRead({ ...down, priorSlopeVote: null }).best, false, 'no prior slope yet');
 });

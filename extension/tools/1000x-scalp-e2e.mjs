@@ -373,6 +373,7 @@ try {
     // The shapes table has a row for each window, and Very strong says what it is waiting for.
     assert(await state(`[...document.querySelectorAll('#shapes tbody tr')].map(row => row.cells[0].textContent).join()`) === '5 s,10 s,15 s,20 s,30 s,60 s', 'shapes rows');
     assert(await state(`/^(VERY STRONG|Very strong: )/.test(document.getElementById('very-strong').textContent)`), 'very strong line');
+    assert(await state(`/^(TURN (UP|DOWN)|Turn: )/.test(document.getElementById('turn').textContent)`), 'turn line');
     await setSelect('timeframe', '15');
     await until(() => state(`/over 15 s/.test(document.getElementById('move-text').textContent) && /Typical 15 s move|warming|Warming/i.test(document.getElementById('call').title + document.getElementById('call-text').textContent)`), 'timeframe 15 applied');
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.timeframe)`)) === 15, 'timeframe saved');
@@ -397,7 +398,14 @@ try {
     await setInput(scalp, 'paper-hold', '15');
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.paperTiming?.holdS)`)) === 15, 'paper timing restored');
     // The new closing rules start Off; the cooldown starts on 60 s and is saved; the payout starts on the 1000x page at 1,000x.
-    assert(await state(`['auto-second', 'auto-take', 'auto-swing'].map(n => document.querySelector('input[name="' + n + '"]:checked').value).join()`) === 'off,off,off', 'new rules not off');
+    assert(await state(`['auto-second', 'auto-take', 'auto-swing', 'auto-swing-very', 'auto-swing-slope'].map(n => document.querySelector('input[name="' + n + '"]:checked').value).join()`) === 'off,off,off,off,off', 'new rules not off');
+    // The swing filters are named in the line of exits when Swing is On.
+    await trustedClick(scalp, `document.querySelector('input[name="auto-opposite"][value="on"]')`);
+    await trustedClick(scalp, `document.querySelector('input[name="auto-swing"][value="on"]')`);
+    await trustedClick(scalp, `document.querySelector('input[name="auto-swing-very"][value="on"]')`);
+    await trustedClick(scalp, `document.querySelector('input[name="auto-swing-slope"][value="on"]')`);
+    await until(() => state(`/except a swing into the call that closed it \\(only if Very strong, only with the 5 s slope its way\\)/.test(document.getElementById('auto-exits').textContent) && document.getElementById('auto').dataset.swing === 'on'`), 'swing filters in the exits line');
+    for (const name of ['auto-swing-slope', 'auto-swing-very', 'auto-swing', 'auto-opposite']) await trustedClick(scalp, `document.querySelector('input[name="${name}"][value="off"]')`);
     assert(await state(`document.getElementById('auto-take-slope').value`) === '5', 'take slope default');
     assert(await state(`document.getElementById('auto-cooldown').value`) === '60', 'cooldown default');
     await setInput(scalp, 'auto-cooldown', '0');

@@ -162,6 +162,12 @@ const clean = options => ({
   // Swing: a trade closed by a strong call the other way is followed by one that way, as soon as the close has landed and
   // while that call still shows; it does not wait for the cooldown or for a new call.
   swing: options?.swing === true,
+  // Swing filters (the owner, 2026-11-29). swingNeed 'very': swing only while the closing call is Very strong (the window's
+  // reading, passed in the entry context); 'strong' (the default): the strong call is enough. swingSlope: swing only while
+  // the slope over swingSlopeS seconds points the new way. Until they are met the swing waits, as long as the call shows.
+  swingNeed: options?.swingNeed === 'very' ? 'very' : 'strong',
+  swingSlope: options?.swingSlope === true,
+  swingSlopeS: TAKE_SLOPES.includes(options?.swingSlopeS) ? options.swingSlopeS : TAKE_SLOPE_DEFAULT_S,
   hasStop: options?.hasStop === true,
   maxTrades: options?.maxTrades,
   // What counts as a closing signal once the hold is over (the owner asked for both to be tried, 2026-11-28):
@@ -338,6 +344,14 @@ export class AutoTrader {
       this.#note('skipped', { signal, why: 'cooling down after the last trade' }, nowMs);
       return null;
     }
+    if (swinging) {
+      const why = this.#swingWait(slopes, context);
+      this.#swing.why = why;
+      if (why) {
+        if (!this.#swing.waitNoted) { this.#swing.waitNoted = true; this.#note('swing-waiting', { signal, why }, nowMs); }
+        return null;
+      }
+    }
     if (block) {
       // A swing is tried again on the next bar while its call shows; it is noted once.
       if (!swinging || !this.#swing.noted) this.#note('skipped', { signal, why: block, ...(swinging ? { swing: true } : {}) }, nowMs);
@@ -353,6 +367,14 @@ export class AutoTrader {
       context: context && typeof context === 'object' ? { ...context } : null };
     this.#note('entry-signal', { signal, ...(swinging ? { swing: true } : {}), ...(paper ? { landsInS: this.#timing.openS } : {}) }, nowMs);
     return paper ? { type: 'open', side, paper, landsMs: this.#entry.landsMs } : { type: 'open', side, paper };
+  }
+
+  /** Why a swing may not open yet under its filters, or '' when it may. */
+  #swingWait(slopes, context) {
+    const direction = this.#swing.direction, o = this.#options;
+    if (o.swingNeed === 'very' && context?.veryStrong !== direction) return 'the call is not Very strong';
+    if (o.swingSlope && slopeVote(slopes, o.swingSlopeS) !== (direction === 'up' ? 1 : -1)) return `the ${o.swingSlopeS} s slope does not point ${direction}`;
+    return '';
   }
 
   /**
@@ -510,7 +532,11 @@ export class AutoTrader {
       const liq = p.liqBps !== null ? `, liquidated ${p.liqBps.toFixed(1)} bp against` : '';
       return `${mode}: ${p.side} open from ${p.entry}${hold}${liq}${p.closing ? ', closing now' : ''}. Trades ${left}.`;
     }
-    if (this.#swing) return `${mode}: swinging ${this.#swing.direction === 'up' ? 'long' : 'short'} on the call that closed the last trade. Trades ${left}.`;
+    if (this.#swing) {
+      const side = this.#swing.direction === 'up' ? 'long' : 'short';
+      return this.#swing.why ? `${mode}: a swing ${side} waits while the call shows: ${this.#swing.why}. Trades ${left}.`
+        : `${mode}: swinging ${side} on the call that closed the last trade. Trades ${left}.`;
+    }
     return `${mode}: waiting for the next strong call. Trades ${left}.`;
   }
 
