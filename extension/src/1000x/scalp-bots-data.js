@@ -98,190 +98,195 @@ export const SCALP_BOT_SUITE = Object.freeze({
   },
   {
    "id": "suite-3",
-   "name": "C · enter very · reversal+take5 · showing · cd0 · swing off · 100x",
-   "why": "Among the three least bad by its worst sample",
+   "name": "C · enter strong · opposite+take5 · fresh · cd60 · swing on-very · 500x",
+   "why": "The least bad by its worst sample: the window's defaults",
    "options": {
-    "closeOnReversal": true,
+    "closeOnOpposite": true,
     "closeOnTake": true,
     "takeSlopeS": 5,
-    "afterHold": "showing",
-    "cooldownS": 0,
-    "entryNeed": "very"
+    "afterHold": "fresh",
+    "cooldownS": 60,
+    "entryNeed": "strong",
+    "swing": true,
+    "swingNeed": "very"
    },
    "payout": {
     "model": "1000x",
-    "leverage": 100
+    "leverage": 500
    },
    "backtest": [
     {
      "set": "base 60%",
-     "trades": 2598,
-     "meanNetPct": -1.257,
-     "seNetPct": 0.155,
-     "winRate": 0.425
+     "trades": 1417,
+     "meanNetPct": -4.939,
+     "seNetPct": 1.075,
+     "winRate": 0.492
     },
     {
      "set": "base 40%",
-     "trades": 1753,
-     "meanNetPct": -1.011,
-     "seNetPct": 0.217,
-     "winRate": 0.41
+     "trades": 866,
+     "meanNetPct": -2.206,
+     "seNetPct": 1.691,
+     "winRate": 0.473
     },
     {
      "set": "live 11-27",
-     "trades": 232,
-     "meanNetPct": -0.682,
-     "seNetPct": 0.391,
-     "winRate": 0.435
+     "trades": 119,
+     "meanNetPct": -0.516,
+     "seNetPct": 3.661,
+     "winRate": 0.529
     },
     {
      "set": "live 11-28",
-     "trades": 246,
-     "meanNetPct": -1.296,
-     "seNetPct": 0.28,
-     "winRate": 0.346
+     "trades": 126,
+     "meanNetPct": -5.018,
+     "seNetPct": 2.807,
+     "winRate": 0.421
     }
    ]
   },
   {
    "id": "suite-4",
-   "name": "D · enter very · opposite+take5 · showing · cd0 · swing on · 100x",
+   "name": "D · enter strong · opposite+take5 · fresh · cd60 · swing on · 500x",
    "why": "Among the three least bad by its worst sample",
    "options": {
     "closeOnOpposite": true,
     "closeOnTake": true,
     "takeSlopeS": 5,
-    "afterHold": "showing",
-    "cooldownS": 0,
-    "entryNeed": "very",
+    "afterHold": "fresh",
+    "cooldownS": 60,
+    "entryNeed": "strong",
     "swing": true
    },
    "payout": {
     "model": "1000x",
-    "leverage": 100
+    "leverage": 500
    },
    "backtest": [
     {
      "set": "base 60%",
-     "trades": 2457,
-     "meanNetPct": -1.302,
-     "seNetPct": 0.169,
-     "winRate": 0.473
+     "trades": 1430,
+     "meanNetPct": -5.449,
+     "seNetPct": 1.056,
+     "winRate": 0.484
     },
     {
      "set": "base 40%",
-     "trades": 1528,
-     "meanNetPct": -1.209,
-     "seNetPct": 0.261,
-     "winRate": 0.465
+     "trades": 868,
+     "meanNetPct": -2.175,
+     "seNetPct": 1.69,
+     "winRate": 0.476
     },
     {
      "set": "live 11-27",
-     "trades": 211,
-     "meanNetPct": -0.707,
-     "seNetPct": 0.488,
-     "winRate": 0.488
+     "trades": 119,
+     "meanNetPct": -0.516,
+     "seNetPct": 3.661,
+     "winRate": 0.529
     },
     {
      "set": "live 11-28",
-     "trades": 219,
-     "meanNetPct": -1.235,
-     "seNetPct": 0.346,
-     "winRate": 0.447
+     "trades": 127,
+     "meanNetPct": -5.434,
+     "seNetPct": 2.825,
+     "winRate": 0.417
     }
    ]
   },
   {
    "id": "suite-5",
-   "name": "E · enter very · reversal+take5 · fresh · cd0 · swing off · 100x",
+   "name": "E · enter strong · opposite+take5 · fresh · cd60 · swing on-slope5 · 500x",
    "why": "Among the three least bad by its worst sample",
    "options": {
-    "closeOnReversal": true,
+    "closeOnOpposite": true,
     "closeOnTake": true,
     "takeSlopeS": 5,
     "afterHold": "fresh",
-    "cooldownS": 0,
-    "entryNeed": "very"
+    "cooldownS": 60,
+    "entryNeed": "strong",
+    "swing": true,
+    "swingSlope": true,
+    "swingSlopeS": 5
    },
    "payout": {
     "model": "1000x",
-    "leverage": 100
+    "leverage": 500
    },
    "backtest": [
     {
      "set": "base 60%",
-     "trades": 2457,
-     "meanNetPct": -1.185,
-     "seNetPct": 0.161,
-     "winRate": 0.446
+     "trades": 1430,
+     "meanNetPct": -5.765,
+     "seNetPct": 1.055,
+     "winRate": 0.478
     },
     {
      "set": "base 40%",
-     "trades": 1663,
-     "meanNetPct": -0.883,
-     "seNetPct": 0.228,
-     "winRate": 0.434
+     "trades": 868,
+     "meanNetPct": -2.175,
+     "seNetPct": 1.69,
+     "winRate": 0.476
     },
     {
      "set": "live 11-27",
-     "trades": 219,
-     "meanNetPct": -0.72,
-     "seNetPct": 0.452,
-     "winRate": 0.47
+     "trades": 119,
+     "meanNetPct": -0.516,
+     "seNetPct": 3.661,
+     "winRate": 0.529
     },
     {
      "set": "live 11-28",
-     "trades": 236,
-     "meanNetPct": -1.327,
-     "seNetPct": 0.314,
-     "winRate": 0.369
+     "trades": 127,
+     "meanNetPct": -5.434,
+     "seNetPct": 2.825,
+     "winRate": 0.417
     }
    ]
   },
   {
    "id": "suite-6",
-   "name": "F · enter turn · reversal+take5 · showing · cd0 · swing off · 100x",
+   "name": "F · enter turn · second+take5 · showing · cd60 · swing off · 500x",
    "why": "The best Turn entry by its worst sample",
    "options": {
-    "closeOnReversal": true,
+    "closeOnSecondOpposite": true,
     "closeOnTake": true,
     "takeSlopeS": 5,
     "afterHold": "showing",
-    "cooldownS": 0,
+    "cooldownS": 60,
     "entryNeed": "turn"
    },
    "payout": {
     "model": "1000x",
-    "leverage": 100
+    "leverage": 500
    },
    "backtest": [
     {
      "set": "base 60%",
-     "trades": 2783,
-     "meanNetPct": -1.026,
-     "seNetPct": 0.155,
-     "winRate": 0.439
+     "trades": 1188,
+     "meanNetPct": -6.281,
+     "seNetPct": 1.216,
+     "winRate": 0.494
     },
     {
      "set": "base 40%",
-     "trades": 1529,
-     "meanNetPct": -1.151,
-     "seNetPct": 0.228,
-     "winRate": 0.405
+     "trades": 704,
+     "meanNetPct": -6.329,
+     "seNetPct": 1.779,
+     "winRate": 0.486
     },
     {
      "set": "live 11-27",
-     "trades": 205,
-     "meanNetPct": -1.375,
-     "seNetPct": 0.488,
-     "winRate": 0.429
+     "trades": 94,
+     "meanNetPct": -5.607,
+     "seNetPct": 4.025,
+     "winRate": 0.564
     },
     {
      "set": "live 11-28",
-     "trades": 231,
-     "meanNetPct": -0.909,
-     "seNetPct": 0.323,
-     "winRate": 0.39
+     "trades": 98,
+     "meanNetPct": -4.308,
+     "seNetPct": 3.235,
+     "winRate": 0.5
     }
    ]
   }

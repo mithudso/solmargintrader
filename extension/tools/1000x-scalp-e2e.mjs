@@ -389,8 +389,15 @@ try {
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.timeframe)`)) === 15, 'timeframe saved');
     await setSelect('timeframe', '30');
     await until(() => state(`/over 30 s/.test(document.getElementById('move-text').textContent)`), 'timeframe back to 30');
-    // Both closing rules are On/Off radio pairs, both Off.
-    assert(await state(`['auto-reversal', 'auto-opposite'].map(n => document.querySelector('input[name="' + n + '"]:checked').value).join()`) === 'off,off', 'rules not off');
+    // The window starts on the backtest's least bad strategy that 1000x can trade: the next strong opposite call and take what
+    // you can get On, a swing only into a Very strong call, a new signal after the hold, 60 s, the 1000x payout at 500x.
+    assert(await state(`['auto-reversal', 'auto-opposite', 'auto-second', 'auto-take', 'auto-swing', 'auto-swing-very', 'auto-swing-slope'].map(n => document.querySelector('input[name="' + n + '"]:checked').value).join() + ',' + document.querySelector('input[name="auto-entry"]:checked').value + ',' + document.querySelector('input[name="auto-afterhold"]:checked').value + ',' + document.getElementById('auto-cooldown').value + ',' + document.getElementById('paper-leverage').value`) === 'off,on,off,on,on,on,off,strong,fresh,60,500', 'least bad defaults');
+    assert(await state(`/least bad strategy of the backtest that 1000x can trade/.test(document.querySelector('[aria-label="Enter on"]').title)`), 'the defaults say where they come from');
+    // The checks below start from the plain baseline: no closing rule, no swing, the call showing, 60 s and 1,000x.
+    for (const name of ['auto-opposite', 'auto-take', 'auto-swing-very', 'auto-swing']) await trustedClick(scalp, `document.querySelector('input[name="${name}"][value="off"]')`);
+    await trustedClick(scalp, `document.querySelector('input[name="auto-afterhold"][value="showing"]')`);
+    await setInput(scalp, 'paper-leverage', '1000');
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => [stored.jupiter1000xScalp?.afterHold, stored.jupiter1000xScalp?.payouts?.SOL?.leverage, stored.jupiter1000xScalp?.defaults].join())`)) === 'showing,1000,2', 'baseline saved, and the defaults marked as moved');
     // After the hold, two ways to read a closing signal are offered for comparison: the call showing (default) and a new signal only.
     assert(await state(`document.querySelector('input[name="auto-afterhold"]:checked').value`) === 'showing', 'after-hold default');
     await trustedClick(scalp, `document.querySelector('input[name="auto-afterhold"][value="fresh"]')`);
@@ -417,7 +424,7 @@ try {
     await until(() => state(`/except a swing into the call that closed it \\(only if Very strong, only with the 5 s slope its way\\)/.test(document.getElementById('auto-exits').textContent) && document.getElementById('auto').dataset.swing === 'on'`), 'swing filters in the exits line');
     for (const name of ['auto-swing-slope', 'auto-swing-very', 'auto-swing', 'auto-opposite']) await trustedClick(scalp, `document.querySelector('input[name="${name}"][value="off"]')`);
     assert(await state(`document.getElementById('auto-take-slope').value`) === '5', 'take slope default');
-    assert(await state(`document.getElementById('auto-cooldown').value`) === '60', 'cooldown default');
+    assert(await state(`document.getElementById('auto-cooldown').value`) === '60', 'cooldown baseline');
     assert(await state(`document.getElementById('auto-max').max + ',' + document.querySelector('input[name="auto-forever"]:checked').value`) === '10000,off', 'paper max and run forever defaults');
     // Paper bots: the backtest suite is listed, starts and stops as one, and a bot is added from the Auto settings.
     await until(() => state(`document.querySelectorAll('#bots-table tbody tr').length === 6 && /^A · enter strong · reversal/.test(document.querySelector('#bots-table tbody tr td').textContent)`), 'the bot suite is listed');
@@ -435,11 +442,15 @@ try {
     await setInput(scalp, 'auto-cooldown', '0');
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.cooldownS)`)) === 0, 'cooldown saved');
     await setInput(scalp, 'auto-cooldown', '60');
-    assert(await state(`document.querySelector('input[name="paper-payout"]:checked').value + ',' + document.getElementById('paper-leverage').value`) === '1000x,1000', 'payout default');
+    assert(await state(`document.querySelector('input[name="paper-payout"]:checked').value + ',' + document.getElementById('paper-leverage').value`) === '1000x,1000', 'payout baseline');
     assert(await state(`/At 1,000× the 1000x payout busts 9\\.8 bp against the trade\\. Its close fee is 2\\.0% of the collateral/.test(document.getElementById('paper-payout-text').textContent)`), 'payout read-out');
+    await setInput(scalp, 'paper-leverage', '500');
+    await until(() => state(`/At 500× the 1000x payout busts 19\\.8 bp/.test(document.getElementById('paper-payout-text').textContent)`), 'lower leverage, further bust');
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.payouts?.SOL?.leverage)`)) === 500, 'leverage saved per coin');
+    // 1000x offers only 500x to 1,000x: a lower leverage on the 1000x payout is refused and not saved.
     await setInput(scalp, 'paper-leverage', '100');
-    await until(() => state(`/At 100× the 1000x payout busts 99\\.8 bp/.test(document.getElementById('paper-payout-text').textContent)`), 'lower leverage, further bust');
-    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.payouts?.SOL?.leverage)`)) === 100, 'leverage saved per coin');
+    await until(() => state(`/1000x trades only at 500×/.test(document.getElementById('paper-payout-text').textContent) && document.getElementById('paper-payout-text').dataset.state === 'error'`), 'untradeable 1000x leverage refused');
+    assert(await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.payouts?.SOL?.leverage)`) === 500, 'an untradeable leverage was saved');
     await trustedClick(scalp, `document.querySelector('input[name="paper-payout"][value="perps"]')`);
     await until(() => state(`/At 100× a Perps trade is liquidated 66\\.0 bp against it/.test(document.getElementById('paper-payout-text').textContent) && !document.getElementById('paper-fee').disabled`), 'perps payout read-out');
     await setInput(scalp, 'paper-leverage', '300');

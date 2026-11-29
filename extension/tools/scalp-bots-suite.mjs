@@ -11,9 +11,11 @@
  *   2. the strategy above zero on both base halves with the best base average, if any is;
  *   3. the three with the best worst sample (the highest of their lowest mean across the four samples);
  *   4. the Turn-entry strategy with the best worst sample (the research's turn finding, put to a forward test).
+ * Only strategies 1000x can trade are chosen: 1000x offers 500x to 1,000x, so the backtest's 100x rows are left out.
  */
 import fs from 'node:fs';
 import { strategyGrid } from './lib/scalp-backtest.mjs';
+import { LEVERAGES_1000X } from '../src/1000x/scalp-auto.js';
 
 const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const summaryPath = arg('--summary'), outPath = arg('--out') ?? new URL('../src/1000x/scalp-bots-data.js', import.meta.url).pathname;
@@ -24,7 +26,7 @@ const grid = new Map(strategyGrid().map(s => [s.name, s]));
 const results = name => sets.map(set => summary.sets[set].results[name]);
 const ok = r => r && r.trades > 0 && Number.isFinite(r.meanNetPct);
 const worst = name => Math.min(...results(name).map(r => ok(r) ? r.meanNetPct : -Infinity));
-const names = [...grid.keys()].filter(name => results(name).every(ok));
+const names = [...grid.keys()].filter(name => results(name).every(ok) && LEVERAGES_1000X.includes(grid.get(name).leverage));
 
 const chosen = new Map();
 const pick = (name, why) => { if (name && !chosen.has(name)) chosen.set(name, why); };
@@ -32,7 +34,9 @@ pick('enter strong · reversal · showing · cd60 · swing off · 1000x', 'Contr
 const aboveBase = names.filter(name => base.every((set, i) => results(name)[i].meanNetPct > 0))
   .sort((a, b) => results(b).slice(0, 2).reduce((s, r) => s + r.meanNetPct, 0) - results(a).slice(0, 2).reduce((s, r) => s + r.meanNetPct, 0));
 pick(aboveBase[0], 'Above zero on both halves of the base recording (within its error), losing on the live recordings');
-for (const name of [...names].sort((a, b) => worst(b) - worst(a)).slice(0, 3)) pick(name, 'Among the three least bad by its worst sample');
+const leastBad = [...names].sort((a, b) => worst(b) - worst(a));
+pick(leastBad[0], 'The least bad by its worst sample: the window\'s defaults');
+for (const name of leastBad.slice(1, 3)) pick(name, 'Among the three least bad by its worst sample');
 pick([...names].filter(name => name.startsWith('enter turn ')).sort((a, b) => worst(b) - worst(a))[0], 'The best Turn entry by its worst sample');
 
 const label = { 'base_first_60pct': 'base 60%', 'base_after_60pct': 'base 40%', 'ticks-live.jsonl.gz': 'live 11-27', 'ticks-live-20261128.jsonl.gz': 'live 11-28' };

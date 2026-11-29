@@ -25,6 +25,46 @@ import { payoutPercent, bustFraction, SCORE_HORIZONS } from './scalp-model.js';
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const positive = value => finite(value) && value > 0;
 
+/** The leverages 1000x offers, in Classic, Double or Nothing and Blitz alike (docs.jup.ag/user-docs/trade/1000x). */
+export const LEVERAGES_1000X = Object.freeze([500, 600, 700, 800, 900, 1000]);
+
+/**
+ * The window's starting settings: the least bad paper strategy of the backtest that 1000x can actually trade (the owner,
+ * 2026-11-29: "Make the least bad strategy options the default"). research/papers/SCALP-PAPER-BACKTEST.md ranks the
+ * 936 strategies by their worst recording; the 100x ones rank higher but 1000x offers only 500x to 1,000x, so of those
+ * this is the least bad: enter on any strong call; close on the next strong opposite call, or in profit once the 5 s slope
+ * stops going the trade's way; after the hold, a new signal only; 60 s cooldown; swing into the closing call only while it
+ * is Very strong; the 1000x payout at 500x. It lost on every recording (-4.9, -2.2, -0.5 and -5.0% of the collateral per
+ * trade): least bad is not a winner. The backtest's Very strong had no crowd vote; the window's has one.
+ * Only the window reads these: the engine's own fallbacks are unchanged.
+ */
+export const AUTO_DEFAULTS = Object.freeze({ entryNeed: 'strong', closeOnReversal: false, closeOnOpposite: true, closeOnSecondOpposite: false,
+  closeOnTake: true, takeSlopeS: 5, afterHold: 'fresh', cooldownS: 60, swing: true, swingNeed: 'very', swingSlope: false, leverage: 500 });
+// Saved settings carry this; one saved before it moves values still on the old defaults to these, once.
+export const DEFAULTS_VERSION = 2;
+
+/**
+ * Saved window settings from before AUTO_DEFAULTS: an after-hold reading still on the old default (the call showing)
+ * becomes a new signal only, and a coin's 1000x payout still on the old 1,000x becomes 500x. Anything else is kept. Pure.
+ */
+export function moveToDefaults(stored) {
+  if (!stored || typeof stored !== 'object' || stored.defaults === DEFAULTS_VERSION) return stored;
+  const payouts = stored.payouts && typeof stored.payouts === 'object' && !Array.isArray(stored.payouts)
+    ? Object.fromEntries(Object.entries(stored.payouts).map(([coin, p]) => [coin, p?.model === '1000x' && p.leverage === 1000 ? { ...p, leverage: AUTO_DEFAULTS.leverage } : p]))
+    : stored.payouts;
+  return { ...stored, afterHold: stored.afterHold === 'showing' || stored.afterHold === undefined ? AUTO_DEFAULTS.afterHold : stored.afterHold,
+    cooldownS: stored.cooldownS === undefined ? AUTO_DEFAULTS.cooldownS : stored.cooldownS, payouts, defaults: DEFAULTS_VERSION };
+}
+
+/** payoutErrors, and a 1000x payout only at a leverage 1000x offers: the window pays paper trades only as they can be traded. */
+export function tradeablePayoutErrors(payout) {
+  const errors = payoutErrors(payout);
+  if (!errors.length && payout.model === '1000x' && !LEVERAGES_1000X.includes(payout.leverage)) {
+    errors.push('1000x trades only at 500×, 600×, 700×, 800×, 900× or 1,000×. For a lower leverage choose Perps.');
+  }
+  return errors;
+}
+
 export const AUTO_LIMITS = Object.freeze({
   maxTradesDefault: 3,
   // Live stops after at most this many trades: a cap on real money. Paper may run far longer, or for ever (the owner, 2026-11-29).
