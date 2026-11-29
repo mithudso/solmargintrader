@@ -18,11 +18,13 @@ import { SCALP_EXPERIMENTS, VARIANTS, KINDS, HORIZONS, DEFAULT_ASSIGNMENTS, PROM
 import { ExitGuard, parseLevel, parseDistance, resolveLevels, priceLike, positionKey, quoteFresh } from './exit-guard.js';
 import { EntryTracker, validateEntry, usdAmount } from './entry-plan.js';
 import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, PAPER_TIMING_MAX_S, paperTimingErrors,
-  PAYOUT_DEFAULT, LEVERAGE_MAX, payoutErrors, liquidationBps, TAKE_SLOPE_DEFAULT_S } from './scalp-auto.js';
+  PAYOUT_DEFAULT, LEVERAGE_MAX, payoutErrors, liquidationBps, TAKE_SLOPE_DEFAULT_S, optionErrors } from './scalp-auto.js';
 import { tradeRecord, toCsv, toTsv, cleanRecords, tradeTotals } from './scalp-trades.js';
 import { CROWD_ENDPOINT, CROWD_STALE_MS, readCrowd, crowdLean, CrowdHistory } from './crowd.js';
 import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
 import { HISTORY_URL, MATCH_WINDOW_MS, RECONCILE_MS, walletOk, openPositions, matchOpened, closedResult } from './live-results.js';
+import { PaperBots, MAX_BOTS } from './paper-bots.js';
+import { SCALP_BOT_SUITE } from './scalp-bots-data.js';
 import { veryStrong, VeryStrongScore, shapeWindowFor, turnRead } from './very-strong.js';
 import { POWERED_BY } from '../jupiter/attribution.js';
 import { MARKETS as PERPS_MARKETS } from '../perps/model.js';
@@ -141,6 +143,10 @@ let crowd = null, crowdError = '', crowdInFlight = false, lastCrowdAskMs = 0, ve
 // id and wallet in the public positions list, so that its real result can be read from the history when it closes.
 let openNow = [], lastPress = null;
 const liveTrades = new Map();
+// Paper bots (paper-bots.js): the backtest suite and any added from the Auto settings, each on its own paper engine.
+const bots = new PaperBots();
+let botsKey = '', botsNote = '';
+const MAX_CUSTOM_BOTS = 6;
 let autoKey = null, autoEntering = false, autoLogKey = '', autoNote = '';
 const REASON_LABEL = { takeProfit: 'Take profit', stopLoss: 'Stop loss', reversal: 'Reversal signal', opposite: 'Strong opposite call',
   second: 'Second strong opposite call', take: 'Take what you can get', liquidated: 'Liquidated' };
@@ -157,7 +163,7 @@ const payoutDefault = () => PERPS_MARKET?.venue === 'GUM'
   ? { model: PERPS_BETA ? 'perps' : '1000x', leverage: PERPS_BETA ? PERPS_MARKET.max : PAYOUT_DEFAULT.leverage, feeBps: PERPS_TERMS[SYMBOL]?.takerBps ?? 3.5, bufferBps: (PERPS_TERMS[SYMBOL]?.maintenanceBps ?? 100) + 75 }
   : { ...PAYOUT_DEFAULT };
 const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: 'showing',
-  cooldownS: AUTO_LIMITS.cooldownDefaultS, payouts: {}, entryUsd: '5', entrySize: null, resultsWallet: null });
+  cooldownS: AUTO_LIMITS.cooldownDefaultS, payouts: {}, entryUsd: '5', entrySize: null, resultsWallet: null, bots: [] });
 let settings = { ...DEFAULT_SETTINGS }, trades = [], clearedTrades = null, tradesKey = '', audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
 
@@ -938,6 +944,7 @@ function saveSettings() {
     entryUsd: usdAmount($('entry-usd').value) ?? settings.entryUsd,
     entrySize: size() === 'usd' ? 'usd' : null,
     resultsWallet: walletOk(settings.resultsWallet) ? settings.resultsWallet : null,
+    bots: Array.isArray(settings.bots) ? settings.bots : [],
     // The payout is kept per coin: its Perps terms are that coin's. An unusable one is not saved.
     payouts: { ...settings.payouts, ...(SYMBOL_OK && !payoutErrors(paperPayout()).length ? { [SYMBOL]: storedPayout(paperPayout()) } : {}) } };
   void persist();
@@ -1451,7 +1458,7 @@ function drawTrades() {
     const tr = document.createElement('tr');
     tr.dataset.liquidated = String(row.liquidated === true);
     const real = typeof row.realNetPct === 'number';
-    const cells = [row.id, row.callAt ? clock(Date.parse(row.callAt)) : '–', row.mode, row.side, row.entry ?? '–', real ? `${row.realExit} ✓` : row.exit ?? '–',
+    const cells = [row.id, row.callAt ? clock(Date.parse(row.callAt)) : '–', row.bot ? `bot ${row.bot.split(' · ')[0]}` : row.mode, row.side, row.entry ?? '–', real ? `${row.realExit} ✓` : row.exit ?? '–',
       signedCell(row.moveBp, 2), signedCell(row.bestBp, 1), signedCell(row.worstBp, 1),
       row.leverage ? `${row.leverage.toLocaleString('en-US')}× ${row.payout === 'perps' ? 'Perps' : row.mode === 'paper' ? '1000x' : 'page'}` : '–',
       real ? `${signedCell(row.realNetPct, 2)} ✓` : row.reconciled === false ? 'not found' : signedCell(row.netPct, 2), reasonLabel(row.reason), fixed(row.tookS, 1)];
@@ -1566,6 +1573,89 @@ function drawShapes() {
   }));
 }
 
+/* ------------------------------------------------------------- paper bots -- */
+
+const botOptions = () => { const { hasStop, maxTrades, forever, ...options } = autoOptions(); return options; };
+const sign2 = value => value > 0 ? 'up' : value < 0 ? 'down' : '';
+
+/** The built-in suite and the custom bots kept from earlier windows. */
+function loadBots() {
+  for (const bot of SCALP_BOT_SUITE.bots) bots.add({ id: bot.id, name: bot.name, options: bot.options, payout: bot.payout, origin: 'suite', note: bot.why });
+  // Perps leverage is capped per coin, so a custom bot takes this coin's cap when it loads.
+  for (const bot of settings.bots) bots.add({ ...bot, payout: { ...bot.payout, maxLeverage: PERPS_MARKET?.max ?? null }, origin: 'custom' });
+}
+
+function botTitle(bot) {
+  const suite = SCALP_BOT_SUITE.bots.find(row => row.id === bot.id), o = bot.options;
+  const rules = [o.closeOnReversal && 'reversal', o.closeOnOpposite && 'opposite', o.closeOnSecondOpposite && 'second opposite', o.closeOnTake && `take (${o.takeSlopeS} s slope)`].filter(Boolean).join(' + ');
+  const settingsText = `Enter on ${o.entryNeed ?? 'strong'}; close on ${rules || 'nothing'}; ${o.afterHold === 'fresh' ? 'a new signal' : 'the call showing'} after the hold; cooldown ${o.cooldownS} s; swing ${o.swing ? (o.swingNeed === 'very' ? 'if Very strong' : o.swingSlope ? `with the ${o.swingSlopeS} s slope` : 'on') : 'off'}; ${bot.payout.model === 'perps' ? 'Perps' : '1000x payout'} at ${bot.payout.leverage}×.`;
+  const backtest = suite ? ` Backtest, mean % per trade ± error (trades): ${suite.backtest.map(b => `${b.set} ${b.meanNetPct >= 0 ? '+' : ''}${b.meanNetPct.toFixed(2)} ± ${b.seNetPct.toFixed(2)} (${b.trades})`).join('; ')}. ${suite.why}. Not a proven winner: none of the 936 strategies won the backtest.` : ' Added from the Auto settings.';
+  return `${bot.name}. ${settingsText}${backtest}${bot.error ? ` ${bot.error}` : ''}`;
+}
+
+function drawBots() {
+  const list = bots.list(Date.now());
+  const key = JSON.stringify(list.map(bot => [bot.id, bot.running, bot.tally.trades, bot.error])) + botsNote;
+  if (key === botsKey) return;
+  botsKey = key;
+  $('bots-count').textContent = `${bots.running} of ${bots.size} running`;
+  $('bots-note').textContent = botsNote || 'Paper only: the bots press nothing on the Jupiter page. None of them won the backtest; they run here to be tested on live prices.';
+  $('bots-table').tBodies[0].replaceChildren(...list.map(bot => {
+    const tr = document.createElement('tr'), suite = SCALP_BOT_SUITE.bots.find(row => row.id === bot.id);
+    tr.dataset.running = String(bot.running);
+    const name = document.createElement('td');
+    name.textContent = bot.name; name.title = botTitle(bot);
+    const run = document.createElement('td'), button = document.createElement('button');
+    button.type = 'button'; button.textContent = bot.running ? 'On' : 'Off';
+    button.title = bot.running ? 'Running: press to stop this bot.' : 'Off: press to start this bot.';
+    button.addEventListener('click', () => toggleBot(bot.id));
+    run.append(button);
+    if (bot.origin === 'custom') {
+      const remove = document.createElement('button');
+      remove.type = 'button'; remove.textContent = '×'; remove.title = 'Remove this bot.';
+      remove.addEventListener('click', () => removeBot(bot.id));
+      run.append(' ', remove);
+    }
+    const cell = (text, signValue = null) => { const td = document.createElement('td'); td.textContent = text; if (signValue) td.dataset.sign = sign2(signValue); return td; };
+    const t = bot.tally;
+    tr.append(name, run, cell(String(t.trades)), cell(t.trades ? `${t.ahead}` : '–'), cell(t.meanNetPct === null ? '–' : signed(t.meanNetPct, 2), t.meanNetPct),
+      cell(t.trades ? signed(t.netPct, 1) : '–', t.netPct), cell(suite ? suite.backtest.slice(1).map(b => signed(b.meanNetPct, 1)).join(' / ') : '–'));
+    return tr;
+  }));
+}
+
+function toggleBot(id) {
+  const bot = bots.list().find(row => row.id === id);
+  if (!bot) return;
+  if (bot.running) bots.stop(id, Date.now());
+  else {
+    const result = bots.start(id, { call: view?.call ?? null, nowMs: Date.now() });
+    botsNote = result.ok ? '' : `${bot.name} did not start: ${result.errors.join(' ')}`;
+  }
+  botsKey = ''; drawBots();
+}
+
+function removeBot(id) {
+  bots.remove(id, Date.now());
+  settings = { ...settings, bots: settings.bots.filter(bot => bot.id !== id) };
+  void persist(); botsKey = ''; drawBots();
+}
+
+function addBotFromAuto() {
+  if (settings.bots.length >= MAX_CUSTOM_BOTS) { botsNote = `At most ${MAX_CUSTOM_BOTS} custom bots: remove one first.`; botsKey = ''; drawBots(); return; }
+  const options = botOptions(), timing = paperTiming(), payout = paperPayout();
+  const errors = [...optionErrors('paper', { ...options, forever: true }), ...paperTimingErrors(timing), ...payoutErrors(payout)];
+  if (errors.length) { botsNote = `Not added: ${errors.join(' ')}`; botsKey = ''; drawBots(); return; }
+  const id = `custom-${Date.now()}`, rules = [options.closeOnReversal && 'reversal', options.closeOnOpposite && 'opposite', options.closeOnSecondOpposite && 'second', options.closeOnTake && `take${options.takeSlopeS}`].filter(Boolean).join('+');
+  const name = `Custom ${settings.bots.length + 1} · enter ${options.entryNeed} · ${rules} · ${options.afterHold} · cd${options.cooldownS} · ${payout.leverage}x`;
+  const result = bots.add({ id, name, options, timing, payout, origin: 'custom' });
+  if (!result.ok) { botsNote = result.errors.join(' '); botsKey = ''; drawBots(); return; }
+  settings = { ...settings, bots: [...settings.bots, { id, name, options, timing, payout: storedPayout(payout) }] };
+  void persist();
+  botsNote = `${name} added. Press its Off to start it.`;
+  botsKey = ''; drawBots();
+}
+
 /* ------------------------------------------------------------- move timer -- */
 
 /** A short tone when the move window opens. Muted, or no audio device: the line still shows it. */
@@ -1640,6 +1730,7 @@ function onClosed(count) {
     turnScore.observe(bar, turning.direction, timeframe, delayS);
     // Only the newest bar is acted on; an older one that closed in the same batch is still counted against an open trade.
     if (k > 1 && auto.mode !== 'off') auto.noteCall({ call, nowMs: now });
+    if (k > 1 && bots.running) bots.noteCall({ call, nowMs: now });
     if (k === 1) { view = { tiles, call, slopes, shapes, sigma: realizedVolBps(bars, 30) }; very = verdict; turn = turning; }
   }
   barsVersion++;
@@ -1648,6 +1739,9 @@ function onClosed(count) {
   catch (error) { mover.reset(); note('move-timer-error', { error: String(error?.message ?? error).slice(0, 80) }); }
   try { autoStep(); }
   catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
+  // The paper bots read the same call, independently of Auto and of each other.
+  try { if (bots.running && view?.call) { const now = Date.now(); bots.onCall({ call: view.call, nowMs: now, price: currentPrice(), slopes: view.slopes, context: callContext(now) }); } }
+  catch (error) { bots.stopAll(Date.now(), 'internal error'); botsNote = `The bots stopped after an internal error (${String(error?.message ?? error).slice(0, 80)}).`; }
   if (Date.now() - experimentsSavedMs >= 60_000) void saveExperiments();
 }
 
@@ -1690,6 +1784,8 @@ function tick() {
   try { if (mover.step({ nowMs: now, price: currentPrice() }) === 'open') chime(); } catch { mover.reset(); }
   // A paper entry or close lands on time even when no bar closes at that moment.
   void pollCrowd(now);
+  try { for (const { bot, result } of bots.paperStep({ nowMs: now, price: currentPrice() })) void addTrade({ ...result, bot: bot.name }); }
+  catch (error) { bots.stopAll(now, 'internal error'); botsNote = `The bots stopped after an internal error (${String(error?.message ?? error).slice(0, 80)}).`; }
   try { paperTick(now); }
   catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
   // Auto goes on only while its trade is in order: a close that failed or cannot be confirmed ends it.
@@ -1726,7 +1822,7 @@ function draw() {
     document.title = `${mark} ${SYMBOL} ${quote ? quote.price : ''} · ${text}`;
     if (activeTab === 'live') drawChart();
     if (drawnVersion !== barsVersion) { drawnVersion = barsVersion; drawRibbon(); drawTiles(); drawSlopes(); drawShapes(); }
-    drawCrowd(Date.now()); drawVeryStrong(); drawTurn();
+    drawCrowd(Date.now()); drawVeryStrong(); drawTurn(); drawBots();
     if (activeTab === 'experiments' && Date.now() - experimentsDrawnMs >= 2000) drawExperiments();
   } catch (error) {
     readoutError = `A read-out could not be drawn (${String(error?.message ?? error).slice(0, 80)}). The guard is unaffected.`;
@@ -1819,7 +1915,8 @@ try {
       afterHold: stored.afterHold === 'fresh' ? 'fresh' : 'showing',
       cooldownS: Number.isInteger(stored.cooldownS) && stored.cooldownS >= 0 && stored.cooldownS <= AUTO_LIMITS.cooldownMaxS ? stored.cooldownS : AUTO_LIMITS.cooldownDefaultS,
       payouts: stored.payouts && typeof stored.payouts === 'object' && !Array.isArray(stored.payouts) ? stored.payouts : {},
-      entryUsd: usdAmount(stored.entryUsd) ?? '5', entrySize: stored.entrySize === 'usd' ? 'usd' : null, resultsWallet: walletOk(stored.resultsWallet) ? stored.resultsWallet : null };
+      entryUsd: usdAmount(stored.entryUsd) ?? '5', entrySize: stored.entrySize === 'usd' ? 'usd' : null, resultsWallet: walletOk(stored.resultsWallet) ? stored.resultsWallet : null,
+      bots: Array.isArray(stored.bots) ? stored.bots.filter(bot => bot && typeof bot === 'object' && typeof bot.id === 'string' && /^custom-\d+$/.test(bot.id)).slice(0, MAX_CUSTOM_BOTS) : [] };
   }
 } catch { /* defaults: alert only */ }
 try { if (SYMBOL_OK) trades = cleanRecords((await chrome.storage.local.get(tradesStorageKey()))[tradesStorageKey()]); } catch { /* an empty table */ }
@@ -1881,6 +1978,9 @@ $('trades-csv').addEventListener('click', downloadTrades);
 $('trades-copy').addEventListener('click', () => void copyTrades());
 $('trades-clear').addEventListener('click', () => void clearTrades());
 $('trades-undo').addEventListener('click', () => void undoClear());
+$('bots-start').addEventListener('click', () => { const results = bots.startAll({ call: view?.call ?? null, nowMs: Date.now() }); const failed = results.filter(r => !r.ok); botsNote = failed.length ? `${failed.length} did not start: ${failed[0].errors.join(' ')}` : ''; botsKey = ''; drawBots(); });
+$('bots-stop').addEventListener('click', () => { bots.stopAll(Date.now(), 'you stopped it'); botsKey = ''; drawBots(); });
+$('bots-add').addEventListener('click', addBotFromAuto);
 $('trades-wallet-forget').addEventListener('click', () => { settings = { ...settings, resultsWallet: null }; void persist(); tradesKey = ''; drawTrades(); });
 for (const input of document.querySelectorAll('input[name="auto-afterhold"]')) input.addEventListener('change', saveSettings);
 $('timeframe').addEventListener('change', () => { if (!setTimeframe(Number($('timeframe').value))) $('timeframe').value = String(timeframe); else saveSettings(); drawAuto(); queueDraw(); });
@@ -1935,7 +2035,8 @@ if (PERPS_BETA) {
   for (const button of document.querySelectorAll('.chips button[data-sl]')) button.textContent = button.textContent.replace('bust', 'liq.');
   for (const side of ['long', 'short']) $(`entry-${side}`).title = $(`entry-${side}`).title.replace('at the leverage the page shows', 'at the leverage chosen above');
 }
-drawPositions(); draw(); drawTrades();
+loadBots();
+drawPositions(); draw(); drawTrades(); drawBots();
 if (SYMBOL_OK) {
   await startFeed();
 } else {

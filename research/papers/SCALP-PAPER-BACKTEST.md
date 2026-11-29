@@ -135,4 +135,15 @@ Mean net % per trade ± standard error (trades).
 
 ## What it means for the paper bots
 
-There is no winning strategy to run. The paper-bot suite (extension 0.36.0) therefore runs the closest candidates side by side, for forward testing on live data in Paper, labelled as unproven: the strategies above zero on both base halves, the least bad by their worst sample, and the window's default as a control. A forward test needs hundreds of trades per bot before a few points of net % can be told apart (the standard errors above).
+There is no winning strategy to run. The paper-bot suite (extension 0.36.0) therefore runs the closest candidates side by side, for forward testing on live data in Paper, labelled as unproven. `extension/tools/scalp-bots-suite.mjs` chooses them from `summary.json` by a fixed rule and writes `extension/src/1000x/scalp-bots-data.js`:
+
+| Bot | Strategy | Why | Mean net % per trade ± error: base 60% / base 40% / live 11-27 / live 11-28 |
+|---|---|---|---|
+| A | enter strong · reversal · showing · cd60 · swing off · 1000x | Control: the simplest setting | −5.70 ± 2.85 / −0.97 ± 3.96 / −8.09 ± 5.01 / −14.65 ± 4.00 |
+| B | enter strong · second · fresh · cd0 · swing on-slope5 · 1000x | Best of the three above zero on both base halves | +1.07 ± 3.52 / +0.00 ± 4.93 / −15.13 ± 9.15 / −17.44 ± 5.43 |
+| C | enter very · reversal+take5 · showing · cd0 · swing off · 100x | Least bad by its worst sample | −1.26 ± 0.15 / −1.01 ± 0.22 / −0.68 ± 0.39 / −1.30 ± 0.28 |
+| D | enter very · opposite+take5 · showing · cd0 · swing on · 100x | Second least bad by its worst sample | −1.30 ± 0.17 / −1.21 ± 0.26 / −0.71 ± 0.49 / −1.24 ± 0.35 |
+| E | enter very · reversal+take5 · fresh · cd0 · swing off · 100x | Third least bad by its worst sample | −1.19 ± 0.16 / −0.88 ± 0.23 / −0.72 ± 0.45 / −1.33 ± 0.31 |
+| F | enter turn · reversal+take5 · showing · cd0 · swing off · 100x | Best Turn entry by its worst sample | −1.03 ± 0.15 / −1.15 ± 0.23 / −1.38 ± 0.49 / −0.91 ± 0.32 |
+
+In the window, Very strong also counts the crowd, which the backtest could not, so C, D and E enter on a stricter call there. A forward test needs hundreds of trades per bot before a few points of net % can be told apart (the standard errors above).

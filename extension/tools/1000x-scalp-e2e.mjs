@@ -419,6 +419,19 @@ try {
     assert(await state(`document.getElementById('auto-take-slope').value`) === '5', 'take slope default');
     assert(await state(`document.getElementById('auto-cooldown').value`) === '60', 'cooldown default');
     assert(await state(`document.getElementById('auto-max').max + ',' + document.querySelector('input[name="auto-forever"]:checked').value`) === '10000,off', 'paper max and run forever defaults');
+    // Paper bots: the backtest suite is listed, starts and stops as one, and a bot is added from the Auto settings.
+    await until(() => state(`document.querySelectorAll('#bots-table tbody tr').length === 6 && /^A · enter strong · reversal/.test(document.querySelector('#bots-table tbody tr td').textContent)`), 'the bot suite is listed');
+    assert(await state(`/none of the 936 strategies won the backtest/.test(document.querySelector('#bots-table tbody tr td').title)`), 'each suite bot says it is unproven');
+    await trustedClick(scalp, `document.getElementById('bots-start')`);
+    await until(() => state(`document.getElementById('bots-count').textContent === '6 of 6 running'`), 'start all bots');
+    await trustedClick(scalp, `document.getElementById('bots-stop')`);
+    await until(() => state(`document.getElementById('bots-count').textContent === '0 of 6 running'`), 'stop all bots');
+    await trustedClick(scalp, `document.querySelector('input[name="auto-reversal"][value="on"]')`);
+    await trustedClick(scalp, `document.getElementById('bots-add')`);
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.bots?.length)`)) === 1 && await state(`document.getElementById('bots-count').textContent === '0 of 7 running'`), 'a bot added from the Auto settings is kept');
+    await trustedClick(scalp, `[...document.querySelectorAll('#bots-table tbody tr')].at(-1).querySelector('button[title="Remove this bot."]')`);
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.bots?.length)`)) === 0, 'a custom bot is removed');
+    await trustedClick(scalp, `document.querySelector('input[name="auto-reversal"][value="off"]')`);
     await setInput(scalp, 'auto-cooldown', '0');
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.cooldownS)`)) === 0, 'cooldown saved');
     await setInput(scalp, 'auto-cooldown', '60');
