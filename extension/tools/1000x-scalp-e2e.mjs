@@ -418,7 +418,7 @@ try {
     for (const name of ['auto-opposite', 'auto-take', 'auto-swing-very', 'auto-swing']) await trustedClick(scalp, `document.querySelector('input[name="${name}"][value="off"]')`);
     await trustedClick(scalp, `document.querySelector('input[name="auto-afterhold"][value="showing"]')`);
     await setInput(scalp, 'paper-leverage', '1000');
-    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => [stored.jupiter1000xScalp?.afterHold, stored.jupiter1000xScalp?.payouts?.SOL?.leverage, stored.jupiter1000xScalp?.defaults].join())`)) === 'showing,1000,2', 'baseline saved, and the defaults marked as moved');
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => [stored.jupiter1000xScalp?.afterHold, stored.jupiter1000xScalp?.payouts?.SOL?.leverage, stored.jupiter1000xScalp?.defaults].join())`)) === 'showing,1000,3', 'baseline saved, and the defaults marked as moved');
     // After the hold, two ways to read a closing signal are offered for comparison: the call showing (default) and a new signal only.
     assert(await state(`document.querySelector('input[name="auto-afterhold"]:checked').value`) === 'showing', 'after-hold default');
     await trustedClick(scalp, `document.querySelector('input[name="auto-afterhold"][value="fresh"]')`);
@@ -426,8 +426,8 @@ try {
     await trustedClick(scalp, `document.querySelector('input[name="auto-afterhold"][value="showing"]')`);
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.afterHold)`)) === 'showing', 'after-hold choice restored');
     // Paper timing starts on the owner's figures, is saved when changed, and a bad one keeps Paper from starting.
-    assert(await state(`['paper-open', 'paper-hold', 'paper-close-min', 'paper-close-max'].map(id => document.getElementById(id).value).join()`) === '5,15,5,10', 'paper timing defaults');
-    assert(await state(`/starts 5 s after the call, no close for 15 s, the close lands 5 to 10 s after it is pressed: at least 25 s/.test(document.getElementById('paper-timing-text').textContent)`), 'paper timing read-out');
+    assert(await state(`['paper-open', 'paper-hold', 'paper-close-min', 'paper-close-max'].map(id => document.getElementById(id).value).join()`) === '2,15,5,10', 'paper timing defaults');
+    assert(await state(`/starts 2 s after the call, no close for 15 s, the close lands 5 to 10 s after it is pressed: at least 22 s/.test(document.getElementById('paper-timing-text').textContent)`), 'paper timing read-out');
     await setInput(scalp, 'paper-hold', '12');
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.paperTiming?.holdS)`)) === 12, 'paper timing saved');
     await setInput(scalp, 'paper-close-min', '11');
@@ -714,6 +714,10 @@ try {
     // The press was timed against the block it landed in, kept, and offered as the paper open delay.
     await until(() => state(`/Your live presses landed -?[0-9.]+ s after the press \\(median of 1;/.test(document.getElementById('fill-delay-text').textContent) && !document.getElementById('fill-delay-use').hidden`), 'fill delay measured', 15_000);
     assert(await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.fills?.length === 1 && Number.isFinite(stored.jupiter1000xScalp.fills[0].blockS))`), 'fill delay kept');
+    // A press made on the Jupiter page itself (a trusted click on its own Long) reaches the window to be timed too.
+    await ev(portal, `(() => { const a = document.getElementById('degen-amount'); if (!(Number(a.value) > 0)) { a.value = '5'; a.dispatchEvent(new Event('input', { bubbles: true })); } })()`);
+    await trustedClick(portal, `document.querySelector('[data-side="long"]')`);
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalpLog').then(stored => (stored.jupiter1000xScalpLog ?? []).some(row => row.event === 'page-press' && row.side === 'long'))`)) === true, 'a press on the page reaches the window', 15_000);
     await trustedClick(scalp, `document.querySelector('input[name="entry-size"][value="0.25"]')`);
     // A share is not remembered: back on a quarter, the choice of $ is forgotten.
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => String(stored.jupiter1000xScalp?.entrySize))`)) === 'null', 'a share is not remembered');

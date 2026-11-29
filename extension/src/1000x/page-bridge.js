@@ -326,6 +326,28 @@
     }
   }
 
+  /*
+   * Presses the owner makes on the page itself, timed so the window can time each one to its fill (fill-delay.js; the
+   * owner, 2026-11-29). A passive listener: it reads which side was clicked and the time, and never stops, changes or
+   * repeats a click. Only a trusted click counts, so this extension's own presses (button.click()) are never logged here.
+   */
+  const PRESSES_KEPT = 20;
+  const presses = [];
+  function onPagePress(event) {
+    try {
+      if (!event.isTrusted) return;
+      const parts = formParts(event.target?.ownerDocument ?? document);
+      if (!parts) return;
+      const side = parts.long?.contains(event.target) ? 'long' : parts.short?.contains(event.target) ? 'short' : null;
+      if (!side) return;
+      presses.push({ ms: Date.now(), side, leverage: parts.leverage, mode: parts.mode });
+      if (presses.length > PRESSES_KEPT) presses.shift();
+    } catch { /* a read that fails must never touch the page's own click */ }
+  }
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('click', onPagePress, { capture: true, passive: true });
+  /** The owner's own recent presses on the page, newest last. Read only. */
+  const pagePresses = () => presses.map(press => ({ ...press }));
+
   globalThis.__smt1000xBridge = Object.freeze({ money, closeState, parseRow, readPositions, closePosition,
-    amount, threeQuarters, readOrderForm, openPosition });
+    amount, threeQuarters, readOrderForm, openPosition, onPagePress, pagePresses });
 })();

@@ -16,13 +16,15 @@
  * Pure apart from what it is given.
  */
 
-import { AutoTrader, PAPER_TIMING } from '../../src/1000x/scalp-auto.js';
+import { AutoTrader } from '../../src/1000x/scalp-auto.js';
 import { readSlopes } from '../../src/1000x/scalp-model.js';
 import { readShapes } from '../../src/1000x/scalp-shapes.js';
 import { turnRead } from '../../src/1000x/very-strong.js';
 import { slopeBps, vote } from '../../src/1000x/scalp-indicators.js';
 
 export const STRONG = 0.75, LEAN = 0.375;
+// The paper timing the backtest of 2026-11-29 ran with (research/papers/SCALP-PAPER-BACKTEST.md), kept so it reproduces.
+export const BACKTEST_TIMING = Object.freeze({ openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10 });
 const BUFFER = 301;
 
 /** The window's call from a recorded weighted score. */
@@ -73,7 +75,7 @@ export function runStrategy(stretches, strategy, seed = 7) {
   for (const bars of stretches) {
     const auto = new AutoTrader({ random: seeded(seed) });
     const options = { maxTrades: 1, forever: true, ...strategy.options };
-    const started = auto.start({ mode: 'paper', options, call: bars[0]?.call ?? null, nowMs: (bars[0]?.time ?? 0) * 1000, timing: strategy.timing ?? PAPER_TIMING, payout: strategy.payout });
+    const started = auto.start({ mode: 'paper', options, call: bars[0]?.call ?? null, nowMs: (bars[0]?.time ?? 0) * 1000, timing: strategy.timing ?? BACKTEST_TIMING, payout: strategy.payout });
     if (!started.ok) throw new Error(`${strategy.name}: ${started.errors.join(' ')}`);
     for (const bar of bars) {
       const nowMs = bar.time * 1000;

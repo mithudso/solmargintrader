@@ -309,7 +309,9 @@
         // A fault in the order-form read must not cost the guard its positions read.
         let form;
         try { form = bridge.readOrderForm(document); } catch { form = { recognized: false, reason: 'order_form_not_found' }; }
-        reply = { ok: true, ...bridge.readPositions(document), form: { ...form, market: new URL(location.href).searchParams.get('market') } };
+        let presses = [];
+        try { presses = bridge.pagePresses?.() ?? []; } catch { /* the presses are a timing aid; the positions read stands without them */ }
+        reply = { ok: true, ...bridge.readPositions(document), presses, form: { ...form, market: new URL(location.href).searchParams.get('market') } };
       } else if (message.action === 'closePosition') reply = { ok: true, ...bridge.closePosition(document, message.expect) };
       else if (message.action === 'openPosition') {
         const onMarket = () => /^\/1000x\/?$/.test(location.pathname) && new URL(location.href).searchParams.get('market') === message.request?.coin;

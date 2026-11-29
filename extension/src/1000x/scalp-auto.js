@@ -41,19 +41,33 @@ export const LEVERAGES_1000X = Object.freeze([500, 600, 700, 800, 900, 1000]);
 export const AUTO_DEFAULTS = Object.freeze({ entryNeed: 'strong', closeOnReversal: false, closeOnOpposite: true, closeOnSecondOpposite: false,
   closeOnTake: true, takeSlopeS: 5, afterHold: 'fresh', cooldownS: 60, swing: true, swingNeed: 'very', swingSlope: false, leverage: 500 });
 // Saved settings carry this; one saved before it moves values still on the old defaults to these, once.
-export const DEFAULTS_VERSION = 2;
+export const DEFAULTS_VERSION = 3;
 
 /**
- * Saved window settings from before AUTO_DEFAULTS: an after-hold reading still on the old default (the call showing)
- * becomes a new signal only, and a coin's 1000x payout still on the old 1,000x becomes 500x. Anything else is kept. Pure.
+ * Saved window settings move to each newer set of defaults once, step by step, so a choice made after one move is
+ * never undone by the next. Pure.
+ * - To 2 (AUTO_DEFAULTS): an after-hold reading still on the old default (the call showing) becomes a new signal only,
+ *   and a coin's 1000x payout still on the old 1,000x becomes 500x.
+ * - To 3: Paper's open delay still on the old 5 s becomes 2 s, about what one measured live press took to land
+ *   (the owner, 2026-11-29: "set it to 2s now").
+ * Anything else is kept.
  */
 export function moveToDefaults(stored) {
-  if (!stored || typeof stored !== 'object' || stored.defaults === DEFAULTS_VERSION) return stored;
-  const payouts = stored.payouts && typeof stored.payouts === 'object' && !Array.isArray(stored.payouts)
-    ? Object.fromEntries(Object.entries(stored.payouts).map(([coin, p]) => [coin, p?.model === '1000x' && p.leverage === 1000 ? { ...p, leverage: AUTO_DEFAULTS.leverage } : p]))
-    : stored.payouts;
-  return { ...stored, afterHold: stored.afterHold === 'showing' || stored.afterHold === undefined ? AUTO_DEFAULTS.afterHold : stored.afterHold,
-    cooldownS: stored.cooldownS === undefined ? AUTO_DEFAULTS.cooldownS : stored.cooldownS, payouts, defaults: DEFAULTS_VERSION };
+  if (!stored || typeof stored !== 'object') return stored;
+  const from = Number.isInteger(stored.defaults) ? stored.defaults : 1;
+  if (from >= DEFAULTS_VERSION) return stored;
+  let out = { ...stored };
+  if (from < 2) {
+    const payouts = out.payouts && typeof out.payouts === 'object' && !Array.isArray(out.payouts)
+      ? Object.fromEntries(Object.entries(out.payouts).map(([coin, p]) => [coin, p?.model === '1000x' && p.leverage === 1000 ? { ...p, leverage: AUTO_DEFAULTS.leverage } : p]))
+      : out.payouts;
+    out = { ...out, afterHold: out.afterHold === 'showing' || out.afterHold === undefined ? AUTO_DEFAULTS.afterHold : out.afterHold,
+      cooldownS: out.cooldownS === undefined ? AUTO_DEFAULTS.cooldownS : out.cooldownS, payouts };
+  }
+  if (from < 3 && out.paperTiming && typeof out.paperTiming === 'object' && out.paperTiming.openS === 5) {
+    out = { ...out, paperTiming: { ...out.paperTiming, openS: PAPER_TIMING.openS } };
+  }
+  return { ...out, defaults: DEFAULTS_VERSION };
 }
 
 /** payoutErrors, and a 1000x payout only at a leverage 1000x offers: the window pays paper trades only as they can be traded. */
@@ -157,7 +171,8 @@ const cleanPayout = payout => ({ model: payout.model, leverage: payout.leverage,
  * The closing rules are read again on each bar from then on. A close then lands a random `closeMinS` to `closeMaxS`
  * after Close is pressed. A trade from a 15 second call therefore takes at least 25 seconds.
  */
-export const PAPER_TIMING = Object.freeze({ openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10 });
+// Open 2 s after the call: about what a measured live press took to land (fill-delay.js; it was 5 s to 2026-11-29).
+export const PAPER_TIMING = Object.freeze({ openS: 2, holdS: 15, closeMinS: 5, closeMaxS: 10 });
 export const PAPER_TIMING_MAX_S = 60;
 // The page's minimum hold on a live position. Closing rules are not looked at inside it, in either mode.
 export const LIVE_HOLD_S = 15;

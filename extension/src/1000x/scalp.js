@@ -25,7 +25,7 @@ import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
 import { HISTORY_URL, MATCH_WINDOW_MS, RECONCILE_MS, walletOk, openPositions, matchOpened, closedResult } from './live-results.js';
 import { PaperBots, MAX_BOTS } from './paper-bots.js';
 import { BlitzPaper, BLITZ_DEFAULTS, blitzErrors, rv60 } from './blitz-paper.js';
-import { TickTape, measureFill, fillSummary, cleanFills } from './fill-delay.js';
+import { TickTape, measureFill, fillSummary, cleanFills, newRowFor } from './fill-delay.js';
 import { SCALP_BOT_SUITE } from './scalp-bots-data.js';
 import { veryStrong, VeryStrongScore, shapeWindowFor, turnRead } from './very-strong.js';
 import { POWERED_BY } from '../jupiter/attribution.js';
@@ -153,6 +153,9 @@ let blitzKey = '', blitzNote = '';
 // Recent oracle ticks, to time when a live press's fill price was first published (fill-delay.js).
 const tape = new TickTape();
 let fillKey = '';
+// Presses made on the Jupiter page itself (the page bridge reports them), waiting for the row each one opened.
+const pagePresses = [];
+let pagePressSeenMs = Date.now();
 let botsKey = '', botsNote = '';
 const MAX_CUSTOM_BOTS = 6;
 let autoKey = null, autoEntering = false, autoLogKey = '', autoNote = '';
@@ -757,8 +760,9 @@ async function pollPositions() {
     }
     // A hand trade this window opened that has left the page's list: its row in the trades table.
     if (readable && !pageState.pending && !pageState.unreadable) {
+      onPagePresses(pageState, listed);
       for (const tracked of [...liveTrades.values()]) {
-        if (tracked.mode === 'hand' && !listed.some(row => positionKey(row) === tracked.key)) finishHandTrade(tracked, change === 'closed' ? (guard.snapshot().trigger?.reason ?? 'closed') : 'closed');
+        if ((tracked.mode === 'hand' || tracked.mode === 'page') && !listed.some(row => positionKey(row) === tracked.key)) finishHandTrade(tracked, change === 'closed' ? (guard.snapshot().trigger?.reason ?? 'closed') : 'closed');
       }
     }
     // A trade auto still has on its books but that has left the page's list (closed by hand, or after auto stopped).
@@ -1232,12 +1236,40 @@ function matchTrades() {
   }
 }
 
+/**
+ * Presses the owner made on the Jupiter page itself: each waits for the one new row of its side on this coin, then is
+ * tracked like a hand trade, so it is timed to its fill and gets a row and its real result when it closes.
+ */
+function onPagePresses(state, listed) {
+  if (PERPS) return;
+  const now = Date.now();
+  for (const press of Array.isArray(state?.presses) ? state.presses : []) {
+    if (!(press?.ms > pagePressSeenMs)) continue;
+    pagePressSeenMs = press.ms;
+    if (state.form?.market !== SYMBOL || (press.side !== 'long' && press.side !== 'short')) continue;
+    pagePresses.push({ pressedMs: press.ms, side: press.side, leverage: Number.isInteger(press.leverage) ? press.leverage : null,
+      before: new Set(openNow.map(row => row.positionId)), beforeKeys: new Set(listed.filter(row => row.coin === SYMBOL).map(positionKey)) });
+    note('page-press', { side: press.side, leverage: press.leverage ?? null });
+  }
+  for (const press of [...pagePresses]) {
+    const row = now - press.pressedMs > MATCH_WINDOW_MS ? null : newRowFor(listed, press, SYMBOL, positionKey, key => liveTrades.has(key));
+    if (!row && now - press.pressedMs <= MATCH_WINDOW_MS) continue;
+    pagePresses.splice(pagePresses.indexOf(press), 1);
+    if (!row) continue;
+    const key = positionKey(row);
+    liveTrades.set(key, { key, mode: 'page', side: row.side, leverage: row.leverage ?? press.leverage, entry: row.entry, entryText: row.entryText, coin: SYMBOL,
+      openedMs: now, context: callContext(press.pressedMs), pressedMs: press.pressedMs, before: press.before, usd: null, match: null });
+    note('page-press-listed', { key, entry: row.entryText });
+    matchTrades();
+  }
+}
+
 /** A hand trade this window opened has left the page's list: its row, then its real result. */
 function finishHandTrade(tracked, reason) {
   liveTrades.delete(tracked.key);
   const now = Date.now(), price = currentPrice();
   const bp = price && tracked.entry > 0 ? (tracked.side === 'long' ? 1 : -1) * (price / tracked.entry - 1) * 1e4 : null;
-  const result = { side: tracked.side, entry: tracked.entry, exit: price, bp, reason, paper: false, mode: 'hand', atMs: now,
+  const result = { side: tracked.side, entry: tracked.entry, exit: price, bp, reason, paper: false, mode: tracked.mode === 'page' ? 'page' : 'hand', atMs: now,
     heldMs: now - tracked.openedMs, tookMs: now - tracked.pressedMs, callMs: tracked.pressedMs, openMs: tracked.openedMs, leverage: tracked.leverage,
     context: tracked.context, ...matchFields(tracked) };
   note('hand-closed', { side: tracked.side, bp: bp === null ? null : Number(bp.toFixed(2)), reason });

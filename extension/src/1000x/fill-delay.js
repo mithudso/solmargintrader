@@ -60,6 +60,15 @@ export function cleanFills(list) {
     && (f.firstS === null || Number.isFinite(f.firstS))).slice(-FILLS_KEPT);
 }
 
+/**
+ * The new row a press on the page opened: the one listed row on this coin, of the press's side, that was not listed at
+ * the press and is not already tracked. More than one, or none, matches nothing.
+ */
+export function newRowFor(listed, press, coin, keyOf, taken = () => false) {
+  const rows = (listed ?? []).filter(row => row.coin === coin && row.side === press.side && !press.beforeKeys.has(keyOf(row)) && !taken(keyOf(row)));
+  return rows.length === 1 ? rows[0] : null;
+}
+
 /** Median and range of the presses measured; the paper open delay they imply (whole seconds, at least 0). */
 export function fillSummary(list) {
   const fills = cleanFills(list);
