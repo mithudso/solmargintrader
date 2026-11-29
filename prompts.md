@@ -1,7 +1,7 @@
 # Prompt history
 
-Version: 359
-Delta: v358 to v359. Record the owner's request for Crowd watch on the Top uPnL board, a Crowd meter, a Very strong indicator and chart shapes on the scalp timeframes. Earlier: Earlier delta, v357 to v358. Record the owner's follow-ups: a "take what you can get" exit (in profit, slope no longer going the trade's way), and that none of the requested options had shipped. Earlier: Earlier delta, v356 to v357. Record the owner's request for paper fees, leverage 1 to 1000, a chosen cooldown, an exportable trades table, a second-opposite-signal exit and the signal shadow. Earlier: Earlier delta, v355 to v356. Record the owner's report of the extension error `[smt] background operation failed manager-poll`. Earlier: Earlier delta, v354 to v355. Record the owner's answer: set up both readings of a closing signal after the hold, to test both. Earlier: Earlier delta, v353 to v354. Record the owner's request that nothing inside the 15 second hold counts: a closing signal that comes in it is ignored and the normal rules apply after it. Earlier: Earlier delta, v352 to v353. Record the owner's request to time Paper auto trades in the scalp window like a real fill: the position lands 5 seconds after the open press, it cannot be closed for 15 seconds whatever the signal, and a close lands 5 to 10 seconds after it is pressed.
+Version: 360
+Delta: v359 to v360. Record the owner's request to rerun the signal shadow by Very strong, the slope before the call and the chart shape (a V in its last third), and the plan to try follow-the-crowd strategies once the crowd recording has grown. Earlier: Earlier delta, v358 to v359. Record the owner's request for Crowd watch on the Top uPnL board, a Crowd meter, a Very strong indicator and chart shapes on the scalp timeframes. Earlier: Earlier delta, v357 to v358. Record the owner's follow-ups: a "take what you can get" exit (in profit, slope no longer going the trade's way), and that none of the requested options had shipped. Earlier: Earlier delta, v356 to v357. Record the owner's request for paper fees, leverage 1 to 1000, a chosen cooldown, an exportable trades table, a second-opposite-signal exit and the signal shadow. Earlier: Earlier delta, v355 to v356. Record the owner's report of the extension error `[smt] background operation failed manager-poll`. Earlier: Earlier delta, v354 to v355. Record the owner's answer: set up both readings of a closing signal after the hold, to test both. Earlier: Earlier delta, v353 to v354. Record the owner's request that nothing inside the 15 second hold counts: a closing signal that comes in it is ignored and the normal rules apply after it. Earlier: Earlier delta, v352 to v353. Record the owner's request to time Paper auto trades in the scalp window like a real fill: the position lands 5 seconds after the open press, it cannot be closed for 15 seconds whatever the signal, and a close lands 5 to 10 seconds after it is pressed.
 
 Earlier delta, v351 to v352. Record the owner's request for 15 and 20 second timeframes and for On/Off radio closing rules where any rule that fires closes, and the owner's note that Jupiter's volume is notional on positions opened and closed against a single pool.
 
@@ -10,6 +10,17 @@ Earlier delta, v350 to v351. Record the owner's request for auto trading in the 
 Earlier delta, v349 to v350. Record the owner's request to analyse the recorded data on the assumption that trades closing now were opened about 30 seconds ago in response to a move: what happens after big moves, whether there is a response gap, and whether a big move is always corrected.
 
 Earlier delta, v348 to v349. Record the owner's follow-ups on the market recorder: the Coinbase volume stand-in, recording the 1000x and Perps order streams tick by tick, and running the recording on the 5080 so the laptop can leave.
+
+## Signal shadow by slope, shape and Very strong; crowd strategies later · 2026-11-29
+
+```text
+Rerun the signal shadow analysis, but also looking at Very Strong signals and also with graph shape and slope awareness. For instance, if there's a strong or very strong signal and the previous slope preceeding it is in its favor, does the shadow last longer than if the slope is against it? If the shape is a V and it's in the last 3rd of the shape, does that change how a strong buy or sell signal would perform? What about both? 
+Also as we record the crowd signals it will be interesting anlysis, my guess is it will lag any major price movements but doing when we have more data we will try on a few "follow the crowd" strategies.
+```
+
+```text
+1. That's great please do, 2. Yes that's perfect thank you.
+```
 
 ## Scalp window: Crowd watch, Crowd meter, Very strong, chart shapes · 2026-11-29
 
