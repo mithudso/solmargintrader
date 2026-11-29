@@ -135,7 +135,15 @@ function stopMarginErrors(position, stopLoss) {
   return room < MAX_BASIS_BPS ? [`Stop loss is only ${room.toFixed(0)} bp from the liquidation price. Keep it at least ${MAX_BASIS_BPS} bp inside, because the levels are judged on the oracle price, not the page’s mark price.`] : [];
 }
 const emptyTiles = () => readSlots(assignments, new Map(), 0);
-const guard = new ExitGuard(), entry = new EntryTracker(), events = [];
+// Two take profit and stop loss watches, each on its own position: `guard` for a position opened by hand, with the Order
+// box's levels, and `autoGuard` for the one live Auto trade, with Auto's own levels. A hand call keeps its levels while
+// Auto trades, and Auto's trade keeps its own while a hand call is open.
+const guard = new ExitGuard(), autoGuard = new ExitGuard(), entry = new EntryTracker(), events = [];
+const guards = () => [guard, autoGuard];
+const isLive = g => LIVE_STATES.includes(g.snapshot().state);
+const anyLive = () => guards().some(isLive);
+/** The position Auto's watch is on, while it is on one. */
+const autoWatchKey = () => isLive(autoGuard) ? autoGuard.snapshot().position?.key ?? null : null;
 // Auto trading and the big-move timer. Auto is never remembered: every window starts with it off.
 const auto = new AutoTrader(), mover = new MoveTimer();
 // Crowd watch (crowd.js): the last read of the coin's top ten open 1000x positions, and the session's reads.
@@ -158,7 +166,7 @@ const pagePresses = [];
 let pagePressSeenMs = Date.now();
 let botsKey = '', botsNote = '';
 const MAX_CUSTOM_BOTS = 6;
-let autoKey = null, autoEntering = false, autoLogKey = '', autoNote = '';
+let autoKey = null, autoEntering = false, autoLogKey = '', autoNote = '', openedWatch = null;
 const REASON_LABEL = { takeProfit: 'Take profit', stopLoss: 'Stop loss', reversal: 'Reversal signal', opposite: 'Strong opposite call',
   second: 'Second strong opposite call', take: 'Take what you can get', liquidated: 'Liquidated' };
 const reasonLabel = reason => REASON_LABEL[reason] ?? 'Stop loss';
@@ -173,7 +181,7 @@ const PERPS_MARKET = Object.hasOwn(PERPS_MARKETS, SYMBOL) ? PERPS_MARKETS[SYMBOL
 const payoutDefault = () => PERPS_MARKET?.venue === 'GUM'
   ? { model: PERPS_BETA ? 'perps' : '1000x', leverage: PERPS_BETA ? PERPS_MARKET.max : PAYOUT_DEFAULT.leverage, feeBps: PERPS_TERMS[SYMBOL]?.takerBps ?? 3.5, bufferBps: (PERPS_TERMS[SYMBOL]?.maintenanceBps ?? 100) + 75 }
   : { ...PAYOUT_DEFAULT, leverage: AUTO_DEFAULTS.leverage };
-const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: AUTO_DEFAULTS.afterHold,
+const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', autoTakeProfit: '', autoStopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: AUTO_DEFAULTS.afterHold,
   cooldownS: AUTO_DEFAULTS.cooldownS, payouts: {}, entryUsd: '5', entrySize: null, resultsWallet: null, bots: [], blitz: { ...BLITZ_DEFAULTS }, fills: [] });
 let settings = { ...DEFAULT_SETTINGS }, trades = [], clearedTrades = null, tradesKey = '', audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
@@ -236,6 +244,13 @@ function drawPriceLines() {
   }
   add(levels.takeProfit, COLORS.up, active ? 'TP armed' : 'TP');
   add(levels.stopLoss, COLORS.down, active ? 'SL armed' : 'SL');
+  // Auto's trade has its own watch, and its own lines.
+  const autoSnap = autoGuard.snapshot();
+  if (LIVE_STATES.includes(autoSnap.state)) {
+    if (autoSnap.position?.key !== (shown ? shown.key ?? positionKey(shown) : null)) add(autoSnap.position?.entry, '#b2bfd4', 'auto entry', LineStyle.Dashed);
+    add(autoSnap.levels.takeProfit, COLORS.up, 'auto TP');
+    add(autoSnap.levels.stopLoss, COLORS.down, 'auto SL');
+  }
 }
 
 function drawRibbon() {
@@ -654,15 +669,18 @@ const fieldLevels = position => {
 /** Leverage the levels are judged against: the selected position's, else what the page's form shows. */
 const planLeverage = () => selectedPosition()?.leverage ?? chosenLeverage() ?? form()?.leverage ?? null;
 /** In bp mode, the fields whose number looks like this market's price rather than a distance. */
-const priceLikeErrors = () => {
-  if (unit() !== 'bp') return [];
+const HAND_LEVEL_FIELDS = Object.freeze([['Take profit', 'guard-tp'], ['Stop loss', 'guard-sl']]);
+// Auto's levels: always basis points from the trade's entry, and always pressing Close.
+const AUTO_LEVEL_FIELDS = Object.freeze([['Auto’s take profit', 'auto-tp'], ['Auto’s stop loss', 'auto-sl']]);
+const priceLikeErrors = () => unit() === 'bp' ? priceLikeIn(HAND_LEVEL_FIELDS) : [];
+function priceLikeIn(fields) {
   const price = latest?.quote?.price ?? null;
-  return [['Take profit', 'guard-tp'], ['Stop loss', 'guard-sl']].flatMap(([label, id]) => {
+  return fields.flatMap(([label, id]) => {
     const distance = parseDistance($(id).value.trim());
     return distance !== null && priceLike(distance, price)
-      ? [`${label} ${$(id).value.trim()} would be read as ${distance} bp from entry, but it looks like a price (${SYMBOL} is ${price}). Switch “as” to price to type prices, or enter the distance in basis points.`] : [];
+      ? [`${label} ${$(id).value.trim()} would be read as ${distance} bp from entry, but it looks like a price (${SYMBOL} is ${price}). ${fields === AUTO_LEVEL_FIELDS ? 'Auto’s levels are distances: enter basis points.' : 'Switch “as” to price to type prices, or enter the distance in basis points.'}`] : [];
   });
-};
+}
 const note = (event, detail = {}) => {
   events.push({ at: Date.now(), event, ...detail });
   if (events.length > 60) events.shift();
@@ -701,34 +719,41 @@ function alertOwner(title, message) {
   } catch { /* no audio device */ }
 }
 
+/**
+ * Press Close for every watch whose level or signal has fired. One request per fired watch per pass, in turn: a close
+ * that is waiting out one position's 15 second hold never holds up the other position's stop loss.
+ */
 async function pressClose() {
   if (closing) return;
   closing = true;
   try {
-    while (guard.snapshot().state === 'triggered' && !disposed) {
-      const reply = await send('closePosition', { expect: guard.expect });
-      const result = reply?.ok === false ? { clicked: false, retry: TRANSIENT.has(reply.reason), reason: reply.reason } : reply;
-      const again = guard.onCloseResult(result, Date.now());
-      void record(guard.snapshot());
-      drawGuard();
-      if (!again) break;
-      await new Promise(resolve => setTimeout(resolve, 250));
+    for (let pending = guards().filter(g => g.snapshot().state === 'triggered'); pending.length && !disposed; pending = guards().filter(g => g.snapshot().state === 'triggered')) {
+      let again = false;
+      for (const g of pending) {
+        if (disposed || g.snapshot().state !== 'triggered') continue;
+        const reply = await send('closePosition', { expect: g.expect });
+        const result = reply?.ok === false ? { clicked: false, retry: TRANSIENT.has(reply.reason), reason: reply.reason } : reply;
+        again = g.onCloseResult(result, Date.now()) || again;
+        void record(g.snapshot());
+        const snap = g.snapshot(), who = g === autoGuard ? ' (auto trade)' : '';
+        if (snap.state === 'clicked') alertOwner(`${SYMBOL} close pressed${who}`, 'Approve in your wallet if it asks. Waiting for the position to leave the Jupiter list.');
+        if (snap.state === 'failed') alertOwner(`${SYMBOL} guard could not close${who}`, `Reason: ${reasonText(snap.note)}. The position may still be open.`);
+        drawGuard();
+      }
+      if (again) await new Promise(resolve => setTimeout(resolve, 250));
     }
-    const snap = guard.snapshot();
-    if (snap.state === 'clicked') alertOwner(`${SYMBOL} close pressed`, 'Approve in your wallet if it asks. Waiting for the position to leave the Jupiter list.');
-    if (snap.state === 'failed') alertOwner(`${SYMBOL} guard could not close`, `Reason: ${reasonText(snap.note)}. The position may still be open.`);
   } finally {
     closing = false;
     drawGuard();
   }
 }
 
-function handleGuard(action) {
+function handleGuard(action, g = guard) {
   if (!action) return;
-  const snap = guard.snapshot(), label = reasonLabel(action.reason);
+  const snap = g.snapshot(), label = reasonLabel(action.reason), who = g === autoGuard ? ' (auto trade)' : '';
   void record(snap);
-  if (action.type === 'alert') alertOwner(`${SYMBOL} ${label.toLowerCase()} reached`, `Price ${action.price}. Alert only: nothing was pressed.`);
-  else { alertOwner(`${SYMBOL} ${label.toLowerCase()} reached`, `Price ${action.price}. Pressing Close on the Jupiter page.`); void pressClose(); }
+  if (action.type === 'alert') alertOwner(`${SYMBOL} ${label.toLowerCase()} reached${who}`, `Price ${action.price}. Alert only: nothing was pressed.`);
+  else { alertOwner(`${SYMBOL} ${label.toLowerCase()} reached${who}`, `Price ${action.price}. Pressing Close on the Jupiter page.`); void pressClose(); }
   drawGuard();
 }
 
@@ -740,7 +765,8 @@ async function pollPositions() {
     const readable = pageState?.ok && pageState.recognized;
     const listed = readable ? pageState.positions : null;
     positions = readable ? listed.filter(position => position.coin === SYMBOL) : positions;
-    const change = guard.onPositions(listed, Date.now(), readable && !pageState.pending && !pageState.unreadable);
+    const complete = readable && !pageState.pending && !pageState.unreadable;
+    const change = guard.onPositions(listed, Date.now(), complete), autoChange = autoGuard.onPositions(listed, Date.now(), complete);
     {
       // Every poll, readable or not: the wait for a new position must end even when the page cannot be read.
       const whole = readable && !pageState.pending && !pageState.unreadable, was = entry.snapshot().state;
@@ -751,12 +777,14 @@ async function pollPositions() {
         if (autoEntering) { autoEntering = false; stopAuto('its entry was not seen in the position list'); }
       }
     }
-    if (change) {
-      if (autoKey && (change === 'closed' || change === 'position_gone')) finishAutoTrade(change === 'closed' ? (guard.snapshot().trigger?.reason ?? 'closed') : 'position gone');
-      void record(guard.snapshot());
-      if (change === 'closed') alertOwner(`${SYMBOL} position closed`, 'It left the Jupiter list. Check History for the fill.');
-      if (change === 'unconfirmed') alertOwner(`${SYMBOL} close not confirmed`, `Close was pressed but ${reasonText(guard.snapshot().note)}. Check your wallet and the Jupiter tab.`);
-      if (change === 'position_gone') alertOwner(`${SYMBOL} guard disarmed`, 'The position is no longer listed on the Jupiter page.');
+    for (const [g, what, who] of [[guard, change, ''], [autoGuard, autoChange, ' (auto trade)']]) {
+      if (!what) continue;
+      // Auto's trade ends with its own watch; the Order box's watch is for hand positions.
+      if (g === autoGuard && autoKey && (what === 'closed' || what === 'position_gone')) finishAutoTrade(what === 'closed' ? (g.snapshot().trigger?.reason ?? 'closed') : 'position gone');
+      void record(g.snapshot());
+      if (what === 'closed') alertOwner(`${SYMBOL} position closed${who}`, 'It left the Jupiter list. Check History for the fill.');
+      if (what === 'unconfirmed') alertOwner(`${SYMBOL} close not confirmed${who}`, `Close was pressed but ${reasonText(g.snapshot().note)}. Check your wallet and the Jupiter tab.`);
+      if (what === 'position_gone') alertOwner(`${SYMBOL} guard disarmed${who}`, 'The position is no longer listed on the Jupiter page.');
     }
     // A hand trade this window opened that has left the page's list: its row in the trades table.
     if (readable && !pageState.pending && !pageState.unreadable) {
@@ -766,7 +794,7 @@ async function pollPositions() {
       }
     }
     // A trade auto still has on its books but that has left the page's list (closed by hand, or after auto stopped).
-    if (autoKey && readable && !pageState.pending && !pageState.unreadable && !LIVE_STATES.includes(guard.snapshot().state) && !listed.some(row => positionKey(row) === autoKey)) finishAutoTrade('no longer listed');
+    if (autoKey && readable && !pageState.pending && !pageState.unreadable && !isLive(autoGuard) && !listed.some(row => positionKey(row) === autoKey)) finishAutoTrade('no longer listed');
     drawPositions();
     drawGuard();
   } finally {
@@ -776,15 +804,17 @@ async function pollPositions() {
 
 function drawPositions() {
   const select = $('guard-position'), keep = select.value;
-  const keys = positions.map(positionKey);
-  if (keys.join('\n') !== [...select.options].map(option => option.value).join('\n')) {
+  const keys = positions.map(positionKey), watched = autoWatchKey();
+  const label = position => `${position.coin} · ${position.leverage.toLocaleString()}× ${position.side} · entry ${position.entryText}${positionKey(position) === watched ? ' · Auto’s trade' : ''}`;
+  if (positions.map(position => `${positionKey(position)}\t${label(position)}`).join('\n') !== [...select.options].map(option => `${option.value}\t${option.textContent}`).join('\n')) {
     select.replaceChildren(...positions.map(position => {
       const option = document.createElement('option');
       option.value = positionKey(position);
-      option.textContent = `${position.coin} · ${position.leverage.toLocaleString()}× ${position.side} · entry ${position.entryText}`;
+      option.textContent = label(position);
       return option;
     }));
-    if (keys.includes(keep)) select.value = keep;
+    // Auto's trade has its levels from the Auto box: the Order box starts on another position when there is one.
+    select.value = keys.includes(keep) ? keep : keys.find(key => key !== watched) ?? keys[0] ?? '';
   }
   const readable = pageState?.ok && pageState.recognized;
   $('guard-page').textContent = VIEW_ONLY ? `Opened from the Jupiter Perps page for ${SYMBOL || 'no market'}.`
@@ -846,7 +876,7 @@ function drawGuard() {
   const live = currentPrice() !== null, readable = pageState?.ok && pageState.recognized;
   const busy = LIVE_STATES.includes(snap.state);
   $('guard').dataset.state = snap.state;
-  reportLive(busy);
+  reportLive(anyLive());
   $('guard-badge').textContent = { idle: 'TP/SL off', armed: snap.mode === 'close' ? 'Armed · will press Close' : 'Armed · alert only', triggered: 'Triggered',
     clicked: 'Close pressed', closed: 'Closed', alerted: 'Level reached', unconfirmed: 'Not confirmed', failed: 'Failed' }[snap.state];
   for (const id of ['guard-position', 'guard-tp', 'guard-sl', 'guard-unit']) $(id).disabled = busy;
@@ -871,6 +901,7 @@ function drawGuard() {
   // "Off" here is only the take profit and stop loss watch. It never blocks Long or Short.
   if (snap.state === 'idle') status = snap.note === 'position_gone' ? 'TP/SL off: the position is no longer listed on the Jupiter page.'
     : !attached ? `TP/SL off. Open this window from the “1s scalp” button on the Jupiter ${PAGE_NAME} tab.`
+      : position && positionKey(position) === autoWatchKey() ? 'The selected position is Auto’s trade, watched with Auto’s own levels (see Auto). This does not block Long or Short: a hand trade gets the levels above.'
       : position ? 'TP/SL off for the selected position. Enter a take profit or stop loss above and press Arm. This does not block Long or Short.'
         : 'TP/SL off: no open position to protect yet. This does not block Long or Short. A position opened here gets the levels above armed automatically.';
   else if (snap.state === 'armed') status = unprotected
@@ -883,7 +914,7 @@ function drawGuard() {
   else if (snap.state === 'unconfirmed') status = `Close was pressed but ${snap.note === 'page_unreadable' ? 'the Jupiter page can no longer be read, so the outcome is unknown' : 'the position is still listed'}. Check the wallet prompt and the Jupiter tab. The guard will not press again.`;
   else status = `COULD NOT CLOSE: ${reasonText(snap.note)}. The position may still be open; act on the Jupiter tab.`;
   if (status !== lastStatus) { $('guard-status').textContent = status; lastStatus = status; }
-  const merged = [...snap.journal, ...events].sort((a, b) => a.at - b.at);
+  const merged = [...snap.journal, ...autoGuard.snapshot().journal.map(row => ({ ...row, watch: 'auto' })), ...events].sort((a, b) => a.at - b.at);
   if (merged.length !== logCount) {
     logCount = merged.length;
     $('guard-log').querySelector('ol').replaceChildren(...merged.map(row => {
@@ -894,6 +925,7 @@ function drawGuard() {
     }));
   }
   drawPriceLines();
+  drawAutoWatch();
 }
 
 function arm(event) {
@@ -905,6 +937,9 @@ function arm(event) {
   errors.push(...stopMarginErrors(position, stopLoss));
   if (position && positions.filter(row => positionKey(row) === positionKey(position)).length !== 1) {
     errors.push('Two listed positions look identical (same market, side, leverage and entry), so the guard could not tell them apart.');
+  }
+  if (position && positionKey(position) === autoWatchKey()) {
+    errors.push('This is Auto’s trade: it is watched with the levels in the Auto box. Choose another position, or switch Auto off and press Stop watching under it first.');
   }
   if (mode() === 'close' && position && !['ready', 'locked', 'disabled'].includes(position.close.state)) {
     errors.push('This position has no Close button the guard can press (it may be a locked mode or already closing).');
@@ -948,7 +983,8 @@ function fillLevel(button) {
 function saveSettings() {
   // An unusable timing is kept off the disk: the last good one stays saved, and Paper refuses to start until it is fixed.
   const timing = paperTiming();
-  settings = { mode: mode(), unit: unit(), takeProfit: $('guard-tp').value.trim(), stopLoss: $('guard-sl').value.trim(), muted: settings.muted === true, timeframe,
+  settings = { mode: mode(), unit: unit(), takeProfit: $('guard-tp').value.trim(), stopLoss: $('guard-sl').value.trim(),
+    autoTakeProfit: $('auto-tp').value.trim().slice(0, 24), autoStopLoss: $('auto-sl').value.trim().slice(0, 24), muted: settings.muted === true, timeframe,
     paperTiming: paperTimingErrors(timing).length ? settings.paperTiming : timing, afterHold: afterHold(),
     cooldownS: Number.isInteger(cooldown()) && cooldown() >= 0 && cooldown() <= AUTO_LIMITS.cooldownMaxS ? cooldown() : settings.cooldownS,
     // The dollar figure is remembered, and so is choosing $: a new window must not fall back to a share of the balance
@@ -970,9 +1006,9 @@ function saveSettings() {
  * never disabled on this account: a press that cannot go through says why in the status line.
  */
 function entryBlock() {
-  const order = form(), state = guard.snapshot().state;
+  const order = form();
   if (!attached) return `Open this window from the Jupiter ${PAGE_NAME} tab.`;
-  if (state === 'triggered' || state === 'clicked') return 'A close is being pressed on the Jupiter page right now. Press again in a moment.';
+  if (guards().some(g => ['triggered', 'clicked'].includes(g.snapshot().state))) return 'A close is being pressed on the Jupiter page right now. Press again in a moment.';
   if (entry.pending || opening) return 'An entry request is out.';
   // The new position is found by comparing the list before and after, so the list must be whole now.
   if (!pageState?.ok || !pageState.recognized) return `Cannot read the positions list: ${reasonText(pageState?.reason)}. Show the Positions tab on the Jupiter page.`;
@@ -1008,7 +1044,8 @@ function drawEntry(guardLive) {
       : request.clickedAt
         ? `${request.side} pressed for ${request.amountText ?? '?'} at ${request.leverage ? `${request.leverage.toLocaleString()}×` : 'the page’s leverage'}. Approve in your wallet if it asks; waiting for the position to be listed.`
         : `Asking the Jupiter page to open a ${request.side}…`)
-      : snap.state === 'opened' ? `Opened ${request.side}. ${guard.snapshot().state === 'armed' ? 'Levels armed from its entry.' : 'No take profit or stop loss is armed.'}`
+      : snap.state === 'opened' ? `Opened ${request.side}. ${openedWatch?.snapshot().state !== 'armed' ? 'No take profit or stop loss is armed.'
+        : openedWatch === autoGuard ? 'Auto’s trade: watched with Auto’s own levels.' : 'Levels armed from its entry.'}`
         : snap.state === 'unseen' ? `No new ${request.side} was listed within 60 s. Check the wallet prompt and the Jupiter tab; a position listed in the next ten minutes still gets its levels.`
           : snap.state === 'failed' ? `NOT OPENED: ${reasonText(snap.note)}. The page’s ${request.side} button was not pressed.`
             // Idle: say in plain sight what is needed to open, or that the buttons are ready. Hover is not enough.
@@ -1029,17 +1066,19 @@ async function pressSide(event) {
  */
 async function openSide(side, { byAuto = false } = {}) {
   if (opening) { if (byAuto) stopAuto('an entry request was already out'); return; }
-  const errors = [], guardState = guard.snapshot().state;
-  const closePressing = guardState === 'triggered' || guardState === 'clicked';
+  const errors = [];
+  const closePressing = guards().some(g => ['triggered', 'clicked'].includes(g.snapshot().state));
   const block = entryBlock();
   if (block) errors.push(block);
-  const takeProfitText = $('guard-tp').value.trim(), stopLossText = $('guard-sl').value.trim();
+  // A hand press takes the Order box's levels. Auto takes its own, which are always distances and always press Close.
+  const fields = byAuto ? AUTO_LEVEL_FIELDS : HAND_LEVEL_FIELDS;
+  const takeProfitText = $(fields[0][1]).value.trim(), stopLossText = $(fields[1][1]).value.trim();
   // A new position has no entry until it fills, so its levels must be distances.
-  if ((takeProfitText || stopLossText) && unit() !== 'bp') errors.push('A new position needs its levels as distances: switch “as” to bp from entry, or clear them.');
+  if (!byAuto && (takeProfitText || stopLossText) && unit() !== 'bp') errors.push('A new position needs its levels as distances: switch “as” to bp from entry, or clear them.');
   const takeProfitBps = takeProfitText ? parseDistance(takeProfitText) : null, stopLossBps = stopLossText ? parseDistance(stopLossText) : null;
-  if (takeProfitText && takeProfitBps === null) errors.push('Take profit is not a plain distance in basis points.');
-  if (stopLossText && stopLossBps === null) errors.push('Stop loss is not a plain distance in basis points.');
-  errors.push(...priceLikeErrors());
+  if (takeProfitText && takeProfitBps === null) errors.push(`${fields[0][0]} is not a plain distance in basis points.`);
+  if (stopLossText && stopLossBps === null) errors.push(`${fields[1][0]} is not a plain distance in basis points.`);
+  errors.push(...(byAuto ? priceLikeIn(AUTO_LEVEL_FIELDS) : priceLikeErrors()));
   const order = form(), leverage = chosenLeverage() ?? order?.leverage ?? null;
   if (!errors.length) {
     // On Perps the oracle the stop is judged on can sit up to the basis limit from the page's mark, so the stop must clear the
@@ -1047,13 +1086,15 @@ async function openSide(side, { byAuto = false } = {}) {
     errors.push(...validateEntry({ side, ...sizeRequest(), takeProfitBps, stopLossBps, bustBps: PERPS_BETA && bustBps(leverage) !== null ? Math.max(0, bustBps(leverage) - MAX_BASIS_BPS) : bustBps(leverage),
       form: order, closing: closePressing, pending: entry.pending, expectMode: PERPS_BETA ? 'Market' : 'Classic' }).errors);
   }
-  $('guard-errors').textContent = errors.join(' ');
+  // Auto's refusals stop Auto and are reported there; the Order box's error line is the hand press's.
+  if (!byAuto) $('guard-errors').textContent = errors.join(' ');
   if (errors.length) {
     if (byAuto) stopAuto(`its entry was refused: ${errors[0]}`);
     drawGuard(); return;
   }
   const before = (pageState.positions ?? []).map(positionKey);
-  const step = entry.begin({ side, ...sizeRequest(), takeProfitBps, stopLossBps, mode: mode(), before, nowMs: Date.now() });
+  const levelMode = byAuto ? 'close' : mode();
+  const step = entry.begin({ side, ...sizeRequest(), takeProfitBps, stopLossBps, mode: levelMode, before, nowMs: Date.now() });
   // The open positions at the press: the trade's own is the one that appears after it.
   if (step.send) lastPress = { pressedMs: Date.now(), before: new Set(openNow.map(row => row.positionId)), usd: sizeRequest().usd ?? null };
   saveSettings();
@@ -1061,7 +1102,7 @@ async function openSide(side, { byAuto = false } = {}) {
   if (!step.send) { if (byAuto) stopAuto('an entry request was already out'); drawGuard(); return; }
   opening = true;
   autoEntering = byAuto;
-  note('entry-requested', { side, ...sizeRequest(), leverage, takeProfitBps, stopLossBps, mode: mode(), auto: byAuto });
+  note('entry-requested', { side, ...sizeRequest(), leverage, takeProfitBps, stopLossBps, mode: levelMode, auto: byAuto });
   drawGuard();
   try {
     // One request, never repeated: a missing reply is reported, and the owner checks the Jupiter tab.
@@ -1093,26 +1134,33 @@ function onOpened({ position, request }) {
     matchTrades();
   }
   positions = pageState.positions.filter(row => row.coin === SYMBOL);
+  // Each trade has its own watch: Auto's trade Auto's, a hand trade the Order box's. A hand trade opened while Auto's is
+  // under way is therefore armed with its own levels.
+  const watch = byAuto ? autoGuard : guard;
+  openedWatch = null;
   drawPositions();
-  $('guard-position').value = positionKey(position);
+  if (!byAuto) $('guard-position').value = positionKey(position);
   const noLevels = request.takeProfitBps === null && request.stopLossBps === null;
   if (noLevels && !byAuto) { alertOwner(`${SYMBOL} ${request.side} opened`, `Entry ${position.entryText}. No take profit or stop loss is armed.`); return; }
   const levels = resolveLevels({ unit: 'bp', takeProfitText: request.takeProfitBps === null ? '' : String(request.takeProfitBps),
     stopLossText: request.stopLossBps === null ? '' : String(request.stopLossBps), position });
-  const refused = noLevels ? [] : [...levels.errors, ...basisErrors(position), ...stopMarginErrors(position, levels.stopLoss)];
+  // One hand watch: while it is on another hand position, this one opens without levels, and the alert says why.
+  const refused = noLevels ? [] : !byAuto && isLive(guard) ? ['A take profit or stop loss is still live on another hand position: disarm it there, then arm this one from the Order box.']
+    : [...levels.errors, ...basisErrors(position), ...stopMarginErrors(position, levels.stopLoss)];
   const result = refused.length ? { ok: false, errors: refused }
     // Price may already be past a level set before the fill. Arm anyway and let the next line act on it.
     // signalOnly: an auto trade with no levels is still watched, so that a signal can press its Close.
-    : guard.arm({ position, price: currentPrice(), takeProfit: levels.takeProfit, stopLoss: levels.stopLoss, mode: request.mode, allowCrossed: true, signalOnly: byAuto, nowMs: Date.now() });
+    : watch.arm({ position, price: currentPrice(), takeProfit: levels.takeProfit, stopLoss: levels.stopLoss, mode: request.mode, allowCrossed: true, signalOnly: byAuto, nowMs: Date.now() });
   if (byAuto) {
     if (auto.opened({ side: position.side, price: position.entry, nowMs: Date.now(), leverage: position.leverage })) autoKey = positionKey(position);
     if (!result.ok) stopAuto(`it could not watch the new position (${result.errors.join(' ')})`);
     drawAuto();
   }
   if (result.ok) {
-    void record(guard.snapshot());
+    openedWatch = watch;
+    void record(watch.snapshot());
     alertOwner(`${SYMBOL} ${request.side} opened${byAuto ? ' (auto)' : ''}`, `Entry ${position.entryText}. ${noLevels ? 'Watched for a closing signal.' : `Levels armed (${request.mode === 'close' ? 'will press Close' : 'alert only'}).`}`);
-    if (latest?.quote) handleGuard(guard.onQuote(latest.quote, Date.now()));
+    if (latest?.quote) handleGuard(watch.onQuote(latest.quote, Date.now()), watch);
   }
   else {
     // The position is open with no protection: say so as loudly as a failed close.
@@ -1124,13 +1172,17 @@ function onOpened({ position, request }) {
 
 /* ------------------------------------------------------------- auto trade -- */
 
-/** Why auto could not press an entry right now, or '' when it could. One position at a time, and none already listed. */
+/**
+ * Why auto could not press an entry right now, or '' when it could. One Auto trade at a time. A position opened by hand
+ * does not stop it on 1000x, where each position is separate and has its own watch; on the Perps page entryBlock keeps
+ * to one position per market.
+ */
 function autoBlock() {
   if (auto.mode === 'paper') return currentPrice() === null ? 'No fresh price.' : '';
   const block = entryBlock();
   if (block) return block;
-  if (LIVE_STATES.includes(guard.snapshot().state)) return 'A take profit or stop loss is live on a position.';
-  if (positions.length) return `A ${SYMBOL} position is already listed on the Jupiter page.`;
+  if (isLive(autoGuard)) return 'Auto’s last trade is still being watched.';
+  if (autoKey) return 'Auto’s last trade is still listed on the Jupiter page.';
   return '';
 }
 
@@ -1146,7 +1198,7 @@ const cooldown = () => $('auto-cooldown').value.trim() === '' ? NaN : Number($('
 const autoOptions = () => ({ closeOnReversal: ruleOn('reversal'), closeOnOpposite: ruleOn('opposite'), closeOnSecondOpposite: ruleOn('second'),
   closeOnTake: ruleOn('take'), takeSlopeS: Number($('auto-take-slope').value), swing: ruleOn('swing'), afterHold: afterHold(),
   swingNeed: ruleOn('swing-very') ? 'very' : 'strong', swingSlope: ruleOn('swing-slope'), swingSlopeS: Number($('auto-swing-slope-s').value),
-  hasStop: unit() === 'bp' && mode() === 'close' && parseDistance($('guard-sl').value.trim()) !== null, maxTrades: Number($('auto-max').value), cooldownS: cooldown(), forever: ruleOn('forever'),
+  hasStop: parseDistance($('auto-sl').value.trim()) !== null, maxTrades: Number($('auto-max').value), cooldownS: cooldown(), forever: ruleOn('forever'),
   entryNeed: document.querySelector('input[name="auto-entry"]:checked')?.value ?? 'strong' });
 /** The paper payout as typed. maxLeverage is what Perps allows on this coin, or null where it has no market. */
 const numberIn = id => $(id).value.trim() === '' ? NaN : Number($(id).value);
@@ -1170,9 +1222,10 @@ function payoutText(p) {
 
 /** What will close the trade, in plain words: the first of these to happen does it. */
 function exitsText() {
-  const o = autoOptions(), parts = [], close = mode() === 'close';
-  const level = (label, text) => { if (unit() === 'bp' && parseDistance(text.trim()) !== null) parts.push(`${label} ${text.trim()} bp${close ? '' : ' (alert only: choose Press Close)'}`); };
-  level('stop loss', $('guard-sl').value); level('take profit', $('guard-tp').value);
+  const o = autoOptions(), parts = [];
+  // Auto's own levels always press Close. Paper does not play them: they act on live trades only.
+  const level = (label, text) => { if (parseDistance(text.trim()) !== null) parts.push(`Auto’s ${label} ${text.trim()} bp (live only)`); };
+  level('stop loss', $('auto-sl').value); level('take profit', $('auto-tp').value);
   if (o.closeOnReversal) parts.push('the first reversal against the trade');
   if (o.closeOnOpposite) parts.push('the next strong opposite call');
   if (o.closeOnSecondOpposite) parts.push('the second strong opposite call');
@@ -1180,7 +1233,7 @@ function exitsText() {
   const when = o.afterHold === 'fresh' ? 'a new signal after the hold' : 'the call showing after the hold';
   const filters = [o.swingNeed === 'very' ? 'only if Very strong' : '', o.swingSlope ? `only with the ${o.swingSlopeS >= 60 ? `${o.swingSlopeS / 60} min` : `${o.swingSlopeS} s`} slope its way` : ''].filter(Boolean);
   const then = `${Number.isInteger(o.cooldownS) ? ` Next entry no sooner than ${o.cooldownS} s after a close` : ''}${o.swing ? `, except a swing into the call that closed it${filters.length ? ` (${filters.join(', ')})` : ''}` : ''}.`;
-  return parts.length ? `The trade closes at the first of: ${parts.join(' · ')}. Signals count from ${when}.${then}` : 'No way out chosen yet: turn a closing rule On, or type a stop loss and choose Press Close.';
+  return parts.length ? `The trade closes at the first of: ${parts.join(' · ')}. Signals count from ${when}.${then}` : 'No way out chosen yet: turn a closing rule On, or (live) type Auto’s stop loss.';
 }
 
 /** Stop acting, say why, and say loudly when that leaves a trade with nothing to close it. */
@@ -1192,7 +1245,8 @@ function stopAuto(reason) {
   autoEntering = false;
   const dropped = auto.stop(reason, Date.now());
   autoNote = dropped ? `The paper ${dropped === 'entry' ? 'entry that had not started yet' : 'trade under way'} was dropped and is not counted.` : '';
-  const bare = wasLive && open && autoKey && guard.snapshot().state === 'armed' && guard.snapshot().levels.takeProfit === null && guard.snapshot().levels.stopLoss === null;
+  const watching = autoGuard.snapshot();
+  const bare = wasLive && open && autoKey && watching.state === 'armed' && watching.levels.takeProfit === null && watching.levels.stopLoss === null;
   alertOwner(`${SYMBOL} auto stopped`, `Auto stopped: ${reason}.${bare ? ' The open trade has no take profit or stop loss and no closing signal now: close it yourself on the Jupiter tab.' : ''}${autoNote ? ` ${autoNote}` : ''}`);
   note('auto-stopped', { reason });
   drawAuto();
@@ -1311,11 +1365,11 @@ function autoStep() {
     // Paper: held until the hold ends, then the close takes its delay. paperTick lands it.
     note('auto-paper-close-press', { reason: action.reason, pressInS: (action.pressMs - now) / 1000, landsInS: (action.landsMs - now) / 1000 });
   } else {
-    const price = currentPrice(), request = guard.requestClose({ reason: action.reason, price, nowMs: now });
-    if (request) { note('auto-close', { reason: action.reason }); handleGuard(request); }
+    const price = currentPrice(), request = autoGuard.requestClose({ reason: action.reason, price, nowMs: now });
+    if (request) { note('auto-close', { reason: action.reason }); handleGuard(request, autoGuard); }
     else if (price === null) auto.retryClose();
     // Nothing armed and no close underway: the trade is out of reach of auto. Say so.
-    else if (!LIVE_STATES.includes(guard.snapshot().state)) stopAuto('the open trade is no longer being watched, so a closing signal cannot press its Close');
+    else if (!isLive(autoGuard)) stopAuto('the open trade is no longer being watched, so a closing signal cannot press its Close');
   }
   drawAuto();
 }
@@ -1358,6 +1412,8 @@ function drawAuto() {
   $('timeframe').disabled = running;
   // A trade under way keeps the timing and the payout it started with.
   for (const id of Object.values(PAPER_INPUTS)) $(id).disabled = running;
+  // A run keeps the levels it started with: each live trade is armed with them when it is listed.
+  for (const [, id] of AUTO_LEVEL_FIELDS) $(id).disabled = running;
   const typedPayout = paperPayout(), perps = typedPayout.model === 'perps';
   for (const input of document.querySelectorAll('input[name="paper-payout"]')) input.disabled = running;
   $('paper-leverage').disabled = running;
@@ -1390,6 +1446,26 @@ function drawAuto() {
       return item;
     }));
   }
+}
+
+/** Auto's own take profit and stop loss watch, on the one live Auto trade and apart from the Order box's. */
+function drawAutoWatch() {
+  const snap = autoGuard.snapshot(), line = $('auto-watch');
+  line.dataset.state = snap.state;
+  const levels = [snap.levels.takeProfit !== null ? `TP ${snap.levels.takeProfit}` : null, snap.levels.stopLoss !== null ? `SL ${snap.levels.stopLoss}` : null].filter(Boolean).join(' · ');
+  const which = reasonLabel(snap.trigger?.reason);
+  const typed = [['TP', 'auto-tp'], ['SL', 'auto-sl']].map(([label, id]) => $(id).value.trim() ? `${label} ${$(id).value.trim()} bp` : null).filter(Boolean).join(', ');
+  // Kept to about two lines, so the box below does not jump as the state changes.
+  const text = snap.state === 'armed' ? `Auto’s trade watched: ${levels ? `${levels} · will press Close` : 'no level, closed by its rules'}.`
+    : snap.state === 'triggered' ? `Auto’s trade: ${which} at ${snap.trigger.price}. Pressing Close…`
+      : snap.state === 'clicked' ? `Auto’s trade: ${which} at ${snap.trigger.price}. Close pressed ${clock(snap.clickedAt)}; waiting for it to leave the list.`
+        : snap.state === 'closed' ? `Auto’s last trade closed: ${which.toLowerCase()} at ${snap.trigger?.price}.`
+          : snap.state === 'unconfirmed' ? 'Auto’s trade: Close pressed but not confirmed. Check the Jupiter tab.'
+            : snap.state === 'failed' ? `Auto’s trade: COULD NOT CLOSE (${reasonText(snap.note)}). Act on the Jupiter tab.`
+              : `Auto’s levels: ${typed ? `${typed} from each live entry, pressing Close` : 'none; a live trade closes by its rules'}. Hand trades use the Order box’s.`;
+  if (line.textContent !== text) line.textContent = text;
+  // Once Auto is off its trade is the owner's: its watch can be stopped, and the position then protected from the Order box.
+  $('auto-watch-stop').hidden = !(snap.state === 'armed' && auto.mode !== 'live');
 }
 
 /** The mode radios and options. Switching on takes a real click, like every press that can open a trade. */
@@ -1897,6 +1973,7 @@ function onUpdate(snapshot) {
     tape.push(quote.exchangeMs, quote.price);
     // The guard comes first: a fault in the read-outs must never cost a trigger.
     handleGuard(guard.onQuote(quote, Date.now()));
+    handleGuard(autoGuard.onQuote(quote, Date.now()), autoGuard);
     try {
       const closed = seconds.push(quote);
       if (closed === -1) { book.reset(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); mover.reset(); veryScore.reset(); turnScore.reset(); view = null; very = null; turn = null; barsVersion++; }
@@ -1923,8 +2000,10 @@ async function startFeed() {
 /** Guard timeouts, the positions poll, the feed watchdog and the repeated unprotected alarm. */
 function tick() {
   if (disposed) return;
-  const now = Date.now(), snap = guard.snapshot();
-  if (guard.onTimeout(now)) { void record(guard.snapshot()); alertOwner(`${SYMBOL} guard could not close`, 'The Close button stayed unavailable. The position may still be open.'); }
+  const now = Date.now(), snap = guard.snapshot(), autoSnap = autoGuard.snapshot();
+  for (const g of guards()) {
+    if (g.onTimeout(now)) { void record(g.snapshot()); alertOwner(`${SYMBOL} guard could not close${g === autoGuard ? ' (auto trade)' : ''}`, 'The Close button stayed unavailable. The position may still be open.'); }
+  }
   // The move timer runs on the clock, not on bars: a countdown ends on time even if a bar is late.
   try { if (mover.step({ nowMs: now, price: currentPrice() }) === 'open') chime(); } catch { mover.reset(); }
   // A paper entry or close lands on time even when no bar closes at that moment.
@@ -1936,13 +2015,15 @@ function tick() {
   try { paperTick(now); }
   catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
   // Auto goes on only while its trade is in order: a close that failed or cannot be confirmed ends it.
-  if (auto.mode === 'live' && autoKey && ['failed', 'unconfirmed'].includes(snap.state)) stopAuto(`its close ${snap.state === 'failed' ? 'could not be pressed' : 'was not confirmed'}`);
-  if (now - lastPollMs >= (snap.state === 'idle' && !entry.pending ? 1000 : 400)) void pollPositions();
+  if (auto.mode === 'live' && autoKey && ['failed', 'unconfirmed'].includes(autoSnap.state)) stopAuto(`its close ${autoSnap.state === 'failed' ? 'could not be pressed' : 'was not confirmed'}`);
+  if (now - lastPollMs >= (snap.state === 'idle' && autoSnap.state === 'idle' && !entry.pending ? 1000 : 400)) void pollPositions();
   if (feed && FEED_RESTART.has(latest?.error) && now - lastFeedStartMs >= 15_000) void startFeed();
   // On Perps an armed level also loses its meaning when the oracle drifts too far from the page's mark price.
   const drift = PERPS_BETA && snap.state === 'armed' ? basisBps(positions.find(row => positionKey(row) === snap.position?.key)) : null;
   const drifted = drift !== null && Math.abs(drift) > MAX_BASIS_BPS;
-  const unprotected = snap.state === 'armed' && (currentPrice() === null || drifted || (snap.mode === 'close' && !(pageState?.ok && pageState.recognized)));
+  const pageRead = pageState?.ok && pageState.recognized;
+  const unprotected = (snap.state === 'armed' && (currentPrice() === null || drifted || (snap.mode === 'close' && !pageRead)))
+    || (autoSnap.state === 'armed' && (currentPrice() === null || !pageRead));
   if (!unprotected) unprotectedAlertMs = 0;
   else if (unprotectedAlertMs === 0) unprotectedAlertMs = now + 4000; // ride out a one-quote hiccup before sounding
   else if (now >= unprotectedAlertMs) {
@@ -1957,7 +2038,7 @@ function draw() {
   drawQueued = false;
   if (disposed) return;
   const quote = latest?.quote, live = Boolean(quote && latest.streamStatus === 'live' && quoteFresh(quote, Date.now()));
-  $('coin').disabled = LIVE_STATES.includes(guard.snapshot().state) || entry.pending || opening;
+  $('coin').disabled = anyLive() || entry.pending || opening;
   $('price').textContent = quote ? `$${priceText(quote.price)}` : '—';
   const state = live ? 'live' : latest?.status === 'error' || latest?.status === 'unsupported' ? 'error' : quote ? 'stale' : 'connecting';
   $('feed').dataset.state = state;
@@ -2005,7 +2086,7 @@ async function loadCoins() {
 async function changeCoin() {
   const next = $('coin').value;
   if (next === SYMBOL || !/^[A-Z][A-Z0-9]{0,11}$/.test(next)) return;
-  if (LIVE_STATES.includes(guard.snapshot().state) || entry.pending || opening) { $('coin').value = SYMBOL; return; }
+  if (anyLive() || entry.pending || opening) { $('coin').value = SYMBOL; return; }
   if (linked) {
     const reply = await send('setMarket', { market: next });
     if (reply?.ok !== true) { $('coin').value = SYMBOL; $('guard-errors').textContent = `Could not switch coin: ${reasonText(reply?.reason)}.`; return; }
@@ -2056,7 +2137,8 @@ try {
   const stored = moveToDefaults((await chrome.storage.local.get(STORAGE))[STORAGE]);
   if (stored && typeof stored === 'object') {
     settings = { mode: ['alert', 'close'].includes(stored.mode) ? stored.mode : 'alert', unit: ['bp', 'price'].includes(stored.unit) ? stored.unit : 'bp',
-      takeProfit: typeof stored.takeProfit === 'string' ? stored.takeProfit.slice(0, 24) : '', stopLoss: typeof stored.stopLoss === 'string' ? stored.stopLoss.slice(0, 24) : '', muted: stored.muted === true,
+      takeProfit: typeof stored.takeProfit === 'string' ? stored.takeProfit.slice(0, 24) : '', stopLoss: typeof stored.stopLoss === 'string' ? stored.stopLoss.slice(0, 24) : '',
+      autoTakeProfit: typeof stored.autoTakeProfit === 'string' ? stored.autoTakeProfit.slice(0, 24) : '', autoStopLoss: typeof stored.autoStopLoss === 'string' ? stored.autoStopLoss.slice(0, 24) : '', muted: stored.muted === true,
       timeframe: TIMEFRAMES.includes(stored.timeframe) ? stored.timeframe : HORIZON_S,
       paperTiming: paperTimingErrors(stored.paperTiming).length ? { ...PAPER_TIMING } : { ...PAPER_TIMING, ...Object.fromEntries(Object.keys(PAPER_TIMING).map(key => [key, stored.paperTiming[key]])) },
       afterHold: stored.afterHold === 'fresh' ? 'fresh' : 'showing',
@@ -2073,6 +2155,7 @@ setTimeframe(settings.timeframe);
 document.querySelector(`input[name="auto-afterhold"][value="${settings.afterHold}"]`).checked = true;
 $('guard-unit').value = settings.unit;
 $('guard-tp').value = settings.takeProfit; $('guard-sl').value = settings.stopLoss;
+$('auto-tp').value = settings.autoTakeProfit; $('auto-sl').value = settings.autoStopLoss;
 for (const [key, id] of Object.entries(PAPER_INPUTS)) { $(id).max = String(PAPER_TIMING_MAX_S); $(id).value = String(settings.paperTiming[key]); }
 $('auto-cooldown').max = String(AUTO_LIMITS.cooldownMaxS); $('auto-cooldown').value = String(settings.cooldownS);
 $('entry-usd').value = settings.entryUsd;
@@ -2126,6 +2209,10 @@ $('auto-swing-slope-s').addEventListener('change', onAutoOption);
 for (const input of document.querySelectorAll('input[name="auto-forever"]')) input.addEventListener('change', () => drawAuto());
 $('auto-take-slope').addEventListener('change', onAutoOption);
 $('auto-cooldown').addEventListener('input', () => { saveSettings(); drawAuto(); });
+for (const [, id] of AUTO_LEVEL_FIELDS) $(id).addEventListener('input', () => { saveSettings(); drawAuto(); drawAutoWatch(); });
+$('auto-watch-stop').addEventListener('click', event => {
+  if (event.isTrusted && auto.mode !== 'live' && autoGuard.disarm('user', Date.now())) { void record(autoGuard.snapshot()); drawPositions(); drawGuard(); }
+});
 for (const input of document.querySelectorAll('input[name="paper-payout"]')) input.addEventListener('change', () => { saveSettings(); drawAuto(); });
 for (const id of PAYOUT_INPUTS) $(id).addEventListener('input', () => { saveSettings(); drawAuto(); });
 $('trades-csv').addEventListener('click', downloadTrades);
@@ -2156,7 +2243,7 @@ for (const button of document.querySelectorAll('.chips button')) button.addEvent
 window.addEventListener('beforeunload', event => {
   // An entry that is out would open with nothing watching it if this window went away.
   // A running auto would stop with the window, and a live trade it opened could lose its closing rules.
-  if (LIVE_STATES.includes(guard.snapshot().state) || entry.pending || opening || auto.mode === 'live') { event.preventDefault(); event.returnValue = ''; }
+  if (anyLive() || entry.pending || opening || auto.mode === 'live') { event.preventDefault(); event.returnValue = ''; }
 });
 window.addEventListener('resize', drawRibbon);
 window.addEventListener('pagehide', () => { void saveExperiments(); disposed = true; clearInterval(timer); releaseLock?.(); feed?.stop(); chart.remove(); }, { once: true });

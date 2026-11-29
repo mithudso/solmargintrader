@@ -234,3 +234,12 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #very-strong,#turn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;height:calc(2lh + 6px)}
 #call-meta,#call-score,#move-text{min-height:2lh}
 #auto-status,#entry-status,#guard-status,#blitz-status,#bots-note{min-height:calc(2lh + 8px)}
+#auto .levels-auto{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;flex-basis:100%}
+#auto .levels-auto>span:first-child{flex:1 1 auto}
+#auto .levels-auto input{width:52px;min-height:22px}
+/* Two lines reserved, so the boxes below do not move as Auto's watch changes state. */
+#auto-watch-line{margin:2px 0;font-size:11px;line-height:1.35;min-height:2.7em;color:var(--muted)}
+#auto-watch[data-state=armed],#auto-watch[data-state=triggered],#auto-watch[data-state=clicked]{color:#d6f6ff;font-weight:650}
+#auto-watch[data-state=failed],#auto-watch[data-state=unconfirmed]{color:var(--down);font-weight:700}
+#auto-watch-stop{min-height:22px;padding:0 8px;font-size:11px}
+#guard[data-venue=perps] #auto-watch-line{display:none}

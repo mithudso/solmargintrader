@@ -35,7 +35,7 @@ test('a reversal is a lean or strong call against the position, never a mixed on
 test('a live auto trade needs a way out, a paper one needs a closing rule, and the trade cap is bounded', () => {
   const bare = { closeOnReversal: false, closeOnOpposite: false, hasStop: false, maxTrades: 3 };
   assert.match(optionErrors('live', bare).join(' '), /needs a way out/);
-  assert.match(optionErrors('live', bare).join(' '), /Press Close/, 'a stop loss only counts when the window presses Close');
+  assert.match(optionErrors('live', bare).join(' '), /Auto’s stop loss/, 'without a closing rule, live needs Auto’s stop loss');
   assert.deepEqual(optionErrors('live', { ...bare, hasStop: true }), []);
   assert.deepEqual(optionErrors('live', { ...bare, closeOnOpposite: true }), []);
   assert.match(optionErrors('paper', { ...bare, hasStop: true }).join(' '), /never end/);
@@ -452,7 +452,7 @@ test('take what you can get: after the hold, a trade in profit after fees closes
   assert.equal(onBar(slow, 25, 101, -1, 60)?.reason, 'take');
   // It never stands alone: a losing trade would have no way out.
   assert.match(optionErrors('paper', { ...exits, closeOnReversal: false, closeOnTake: true }).join(' '), /not a way out on its own/);
-  assert.match(optionErrors('live', { ...exits, closeOnReversal: false, closeOnTake: true }).join(' '), /stop loss with Press Close/);
+  assert.match(optionErrors('live', { ...exits, closeOnReversal: false, closeOnTake: true }).join(' '), /Auto’s stop loss/);
   assert.deepEqual(optionErrors('live', { ...exits, closeOnReversal: false, closeOnTake: true, hasStop: true }), []);
 });
 

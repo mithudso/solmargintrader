@@ -41,7 +41,7 @@ export const LEVERAGES_1000X = Object.freeze([500, 600, 700, 800, 900, 1000]);
 export const AUTO_DEFAULTS = Object.freeze({ entryNeed: 'strong', closeOnReversal: false, closeOnOpposite: true, closeOnSecondOpposite: false,
   closeOnTake: true, takeSlopeS: 5, afterHold: 'fresh', cooldownS: 60, swing: true, swingNeed: 'very', swingSlope: false, leverage: 500 });
 // Saved settings carry this; one saved before it moves values still on the old defaults to these, once.
-export const DEFAULTS_VERSION = 3;
+export const DEFAULTS_VERSION = 4;
 
 /**
  * Saved window settings move to each newer set of defaults once, step by step, so a choice made after one move is
@@ -50,6 +50,9 @@ export const DEFAULTS_VERSION = 3;
  *   and a coin's 1000x payout still on the old 1,000x becomes 500x.
  * - To 3: Paper's open delay still on the old 5 s becomes 2 s, about what one measured live press took to land
  *   (the owner, 2026-11-29: "set it to 2s now").
+ * - To 4: live Auto gets its own take profit and stop loss, apart from the Order box's, so that a hand call can have
+ *   its own while Auto trades. Auto used the Order box's levels before, and counted them only as distances that press
+ *   Close, so those are copied to Auto's when they were set that way. The Order box keeps its own.
  * Anything else is kept.
  */
 export function moveToDefaults(stored) {
@@ -66,6 +69,11 @@ export function moveToDefaults(stored) {
   }
   if (from < 3 && out.paperTiming && typeof out.paperTiming === 'object' && out.paperTiming.openS === 5) {
     out = { ...out, paperTiming: { ...out.paperTiming, openS: PAPER_TIMING.openS } };
+  }
+  if (from < 4 && out.autoTakeProfit === undefined && out.autoStopLoss === undefined) {
+    const used = out.unit !== 'price' && out.mode === 'close';
+    const copy = value => used && typeof value === 'string' ? value : '';
+    out = { ...out, autoTakeProfit: copy(out.takeProfit), autoStopLoss: copy(out.stopLoss) };
   }
   return { ...out, defaults: DEFAULTS_VERSION };
 }
@@ -263,9 +271,9 @@ export function optionErrors(mode, options) {
   }
   // Take what you can get is not counted as a way out: it never closes a trade that is losing.
   const signalExit = o.closeOnReversal || o.closeOnOpposite || o.closeOnSecondOpposite, way = signalExit || (mode === 'live' && o.hasStop);
-  if (!way && o.closeOnTake) errors.push(`Take what you can get closes only a trade in profit, so it is not a way out on its own: turn another closing rule On${mode === 'live' ? ', or set a stop loss with Press Close' : ''}.`);
+  if (!way && o.closeOnTake) errors.push(`Take what you can get closes only a trade in profit, so it is not a way out on its own: turn another closing rule On${mode === 'live' ? ', or set Auto’s stop loss' : ''}.`);
   else if (mode === 'paper' && !way) errors.push('A paper trade has no stop loss, so turn a closing rule On or it would never end.');
-  else if (mode === 'live' && !way) errors.push('A live auto trade needs a way out: a stop loss with Press Close chosen, or a closing rule turned On. Without one nothing would end the trade but the bust.');
+  else if (mode === 'live' && !way) errors.push('A live auto trade needs a way out: Auto’s stop loss, or a closing rule turned On. Without one nothing would end the trade but the bust.');
   return errors;
 }
 
