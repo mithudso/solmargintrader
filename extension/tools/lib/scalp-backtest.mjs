@@ -1,0 +1,145 @@
+/**
+ * Backtest the scalp window's paper strategies on recorded one-second bars (the owner, 2026-11-29: "back test all of
+ * the different paper trade strategies against the current data and see if there are any clear losers").
+ *
+ * It drives the window's own AutoTrader (src/1000x/scalp-auto.js) in Paper mode, bar by bar, with the window's own
+ * slope ladder, shapes and Turn read-out, so a backtested trade is the trade the window would have made: the same
+ * entries on a new strong call, the same 5 s open, 15 s hold, 5 to 10 s close, the same closing rules, cooldown and
+ * swing, and the same 1000x payout with liquidation checked every second. The call at each second comes from the
+ * recordings (research/scripts/scalp_1s_export_calls.py).
+ *
+ * What it cannot do: the crowd is not recorded, so Very strong here is the other four votes (strong call, 5 and 10 s
+ * slopes, 30 s shape) without it; prices are the oracle's one-second closes, so a liquidation between two closes is
+ * caught at the second close; a trade still open when a recording's stretch ends is dropped, as Paper drops one when it
+ * stops.
+ *
+ * Pure apart from what it is given.
+ */
+
+import { AutoTrader, PAPER_TIMING } from '../../src/1000x/scalp-auto.js';
+import { readSlopes } from '../../src/1000x/scalp-model.js';
+import { readShapes } from '../../src/1000x/scalp-shapes.js';
+import { turnRead } from '../../src/1000x/very-strong.js';
+import { slopeBps, vote } from '../../src/1000x/scalp-indicators.js';
+
+export const STRONG = 0.75, LEAN = 0.375;
+const BUFFER = 301;
+
+/** The window's call from a recorded weighted score. */
+export function callOf(score, ready) {
+  if (!ready) return { ready: false, direction: 'flat', tier: 'warming', net: 0 };
+  const strength = Math.abs(score), direction = score > 0 ? 'up' : score < 0 ? 'down' : 'flat';
+  return { ready: true, direction, tier: strength >= STRONG ? 'strong' : strength >= LEAN ? 'lean' : 'mixed', net: score };
+}
+
+/** Very strong without the crowd: the strong call with the 5 and 10 s slopes and the 30 s shape all its way. */
+export function veryNoCrowd(call, slopes, shapes) {
+  if (call.tier !== 'strong' || call.direction === 'flat') return null;
+  const s = call.direction === 'up' ? 1 : -1;
+  const slope = window => slopes.find(row => row.window === window && row.ready)?.slopeVote;
+  const shape = shapes.find(row => row.window === 30)?.direction;
+  return slope(5) === s && slope(10) === s && shape === call.direction ? call.direction : null;
+}
+
+/**
+ * Everything a strategy reads at each second of one recorded stretch, computed once: the bar, the call, the slope
+ * ladder, the shapes, Very strong (no crowd) and Turn. Only bars up to each second are used.
+ */
+export function prepare(stretch) {
+  const out = [], buffer = [];
+  for (let i = 0; i < stretch.time.length; i++) {
+    const bar = { time: stretch.time[i], open: stretch.close[i], high: stretch.high[i], low: stretch.low[i], close: stretch.close[i] };
+    buffer.push(bar);
+    if (buffer.length > BUFFER) buffer.shift();
+    const call = callOf(stretch.score[i], stretch.ready[i]);
+    const slopes = readSlopes(buffer), shapes = readShapes(buffer);
+    const priorSlopeVote = buffer.length >= 40 ? vote(slopeBps(buffer.slice(0, buffer.length - 10), 30)) : null;
+    const turn = turnRead({ call, slopes, shapes, priorSlopeVote });
+    out.push({ time: bar.time, close: bar.close, call, slopes: slopes.map(({ window, ready, slopeVote }) => ({ window, ready, slopeVote })),
+      very: veryNoCrowd(call, slopes, shapes), turn: turn.direction });
+  }
+  return out;
+}
+
+/** A small seeded generator, so that every strategy draws the same close delays in the same order. */
+export function seeded(seed) {
+  let state = seed >>> 0 || 1;
+  return () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 2 ** 32; };
+}
+
+/** Run one strategy over prepared stretches. Returns every closed paper trade's result. */
+export function runStrategy(stretches, strategy, seed = 7) {
+  const results = [];
+  for (const bars of stretches) {
+    const auto = new AutoTrader({ random: seeded(seed) });
+    const options = { maxTrades: 1, forever: true, ...strategy.options };
+    const started = auto.start({ mode: 'paper', options, call: bars[0]?.call ?? null, nowMs: (bars[0]?.time ?? 0) * 1000, timing: strategy.timing ?? PAPER_TIMING, payout: strategy.payout });
+    if (!started.ok) throw new Error(`${strategy.name}: ${started.errors.join(' ')}`);
+    for (const bar of bars) {
+      const nowMs = bar.time * 1000;
+      // Each result is taken as it closes: the AutoTrader keeps only its last 200, and a long stretch has more.
+      const event = auto.paperStep({ nowMs, price: bar.close });
+      if (event === 'closed' || event === 'liquidated') results.push(auto.snapshot().results.at(-1));
+      auto.onCall({ call: bar.call, nowMs, price: bar.close, slopes: bar.slopes, context: { veryStrong: bar.very, turn: bar.turn } });
+      if (auto.mode === 'off') break;
+    }
+    if (auto.mode !== 'off') auto.stop('end of the recording', ((bars.at(-1)?.time ?? 0) + 1) * 1000);
+  }
+  return results;
+}
+
+/** Mean, standard error, win rate and the rest of one strategy's trades. */
+export function summarize(results) {
+  const net = results.map(r => r.netPct).filter(Number.isFinite), n = net.length;
+  const mean = n ? net.reduce((s, v) => s + v, 0) / n : null;
+  const sd = n > 1 ? Math.sqrt(net.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1)) : null;
+  const moves = results.map(r => r.bp).filter(Number.isFinite);
+  return {
+    trades: n,
+    meanNetPct: mean,
+    seNetPct: sd !== null ? sd / Math.sqrt(n) : null,
+    winRate: n ? net.filter(v => v > 0).length / n : null,
+    liquidated: results.filter(r => r.liquidated).length,
+    meanMoveBp: moves.length ? moves.reduce((s, v) => s + v, 0) / moves.length : null,
+    totalNetPct: n ? net.reduce((s, v) => s + v, 0) : 0,
+    meanTookS: n ? results.reduce((s, r) => s + r.tookMs / 1000, 0) / results.length : null,
+  };
+}
+
+/** The closing-rule sets: every rule alone and the useful pairs, each with and without take what you can get. */
+const RULES = Object.freeze({
+  reversal: { closeOnReversal: true },
+  opposite: { closeOnOpposite: true },
+  second: { closeOnSecondOpposite: true },
+  'reversal+opposite': { closeOnReversal: true, closeOnOpposite: true },
+  'reversal+take5': { closeOnReversal: true, closeOnTake: true, takeSlopeS: 5 },
+  'opposite+take5': { closeOnOpposite: true, closeOnTake: true, takeSlopeS: 5 },
+  'second+take5': { closeOnSecondOpposite: true, closeOnTake: true, takeSlopeS: 5 },
+  'opposite+take10': { closeOnOpposite: true, closeOnTake: true, takeSlopeS: 10 },
+});
+const SWINGS = Object.freeze({
+  off: {}, on: { swing: true }, 'on-very': { swing: true, swingNeed: 'very' }, 'on-slope5': { swing: true, swingSlope: true, swingSlopeS: 5 },
+});
+export const LEVERAGES = Object.freeze([1000, 500, 100]);
+// Which strong calls open a trade: any, a Turn only, or Very strong (without the crowd) only.
+export const ENTRIES = Object.freeze(['strong', 'turn', 'very']);
+
+/** Every strategy the window can be set to, from its closing rules, after-hold reading, cooldown, swing and leverage. */
+export function strategyGrid() {
+  const grid = [];
+  for (const entryNeed of ENTRIES) for (const [rule, ruleOptions] of Object.entries(RULES)) {
+    const opposing = ruleOptions.closeOnOpposite || ruleOptions.closeOnSecondOpposite;
+    for (const afterHold of ['showing', 'fresh']) {
+      for (const cooldownS of [0, 60]) {
+        // A swing follows only a close on a strong opposite call; with the reversal rule alone it never happens.
+        for (const [swing, swingOptions] of Object.entries(opposing ? SWINGS : { off: {} })) {
+          for (const leverage of LEVERAGES) {
+            grid.push({ name: `enter ${entryNeed} · ${rule} · ${afterHold} · cd${cooldownS} · swing ${swing} · ${leverage}x`, entryNeed, rule, afterHold, cooldownS, swing, leverage,
+              options: { ...ruleOptions, afterHold, cooldownS, entryNeed, ...swingOptions }, payout: { model: '1000x', leverage } });
+          }
+        }
+      }
+    }
+  }
+  return grid;
+}

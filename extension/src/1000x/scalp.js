@@ -1124,7 +1124,8 @@ const cooldown = () => $('auto-cooldown').value.trim() === '' ? NaN : Number($('
 const autoOptions = () => ({ closeOnReversal: ruleOn('reversal'), closeOnOpposite: ruleOn('opposite'), closeOnSecondOpposite: ruleOn('second'),
   closeOnTake: ruleOn('take'), takeSlopeS: Number($('auto-take-slope').value), swing: ruleOn('swing'), afterHold: afterHold(),
   swingNeed: ruleOn('swing-very') ? 'very' : 'strong', swingSlope: ruleOn('swing-slope'), swingSlopeS: Number($('auto-swing-slope-s').value),
-  hasStop: unit() === 'bp' && mode() === 'close' && parseDistance($('guard-sl').value.trim()) !== null, maxTrades: Number($('auto-max').value), cooldownS: cooldown() });
+  hasStop: unit() === 'bp' && mode() === 'close' && parseDistance($('guard-sl').value.trim()) !== null, maxTrades: Number($('auto-max').value), cooldownS: cooldown(), forever: ruleOn('forever'),
+  entryNeed: document.querySelector('input[name="auto-entry"]:checked')?.value ?? 'strong' });
 /** The paper payout as typed. maxLeverage is what Perps allows on this coin, or null where it has no market. */
 const numberIn = id => $(id).value.trim() === '' ? NaN : Number($(id).value);
 const paperPayout = () => ({ model: document.querySelector('input[name="paper-payout"]:checked')?.value === 'perps' ? 'perps' : '1000x',
@@ -1292,7 +1293,8 @@ function drawAuto() {
   $('auto').dataset.state = mode;
   $('auto').dataset.swing = ruleOn('swing') ? 'on' : 'off';
   for (const input of document.querySelectorAll('input[name="auto-mode"]')) input.checked = input.value === mode;
-  $('auto-max').disabled = running;
+  $('auto-max').disabled = running || ruleOn('forever');
+  for (const input of document.querySelectorAll('input[name="auto-forever"]')) input.disabled = running;
   $('auto-cooldown').disabled = running;
   $('timeframe').disabled = running;
   // A trade under way keeps the timing and the payout it started with.
@@ -1353,13 +1355,14 @@ function onAutoMode(event) {
 }
 function onAutoOption() {
   if (auto.mode === 'off') { drawAuto(); return; }
-  const { maxTrades, cooldownS, ...exits } = autoOptions(), result = auto.update(exits);
+  const { maxTrades, cooldownS, forever, ...exits } = autoOptions(), result = auto.update(exits);
   // Refused: put the box back, because turning the only exit rule off would leave a trade with no way out.
   if (!result.ok) {
     const o = auto.snapshot().options;
     setRule('reversal', o.closeOnReversal); setRule('opposite', o.closeOnOpposite); setRule('second', o.closeOnSecondOpposite); setRule('take', o.closeOnTake); setRule('swing', o.swing);
     setRule('swing-very', o.swingNeed === 'very'); setRule('swing-slope', o.swingSlope); $('auto-swing-slope-s').value = String(o.swingSlopeS);
     $('auto-take-slope').value = String(o.takeSlopeS);
+    document.querySelector(`input[name="auto-entry"][value="${o.entryNeed}"]`).checked = true;
     autoNote = result.errors.join(' ');
   }
   else autoNote = '';
@@ -1867,8 +1870,9 @@ for (const input of document.querySelectorAll('input[name="guard-mode"], input[n
 }
 for (const side of ['long', 'short']) $(`entry-${side}`).addEventListener('click', pressSide);
 for (const input of document.querySelectorAll('input[name="auto-mode"]')) input.addEventListener('change', onAutoMode);
-for (const input of document.querySelectorAll('input[name="auto-reversal"], input[name="auto-opposite"], input[name="auto-second"], input[name="auto-take"], input[name="auto-swing"], input[name="auto-swing-very"], input[name="auto-swing-slope"], input[name="auto-afterhold"]')) input.addEventListener('change', onAutoOption);
+for (const input of document.querySelectorAll('input[name="auto-reversal"], input[name="auto-opposite"], input[name="auto-second"], input[name="auto-take"], input[name="auto-swing"], input[name="auto-swing-very"], input[name="auto-swing-slope"], input[name="auto-afterhold"], input[name="auto-entry"]')) input.addEventListener('change', onAutoOption);
 $('auto-swing-slope-s').addEventListener('change', onAutoOption);
+for (const input of document.querySelectorAll('input[name="auto-forever"]')) input.addEventListener('change', () => drawAuto());
 $('auto-take-slope').addEventListener('change', onAutoOption);
 $('auto-cooldown').addEventListener('input', () => { saveSettings(); drawAuto(); });
 for (const input of document.querySelectorAll('input[name="paper-payout"]')) input.addEventListener('change', () => { saveSettings(); drawAuto(); });
