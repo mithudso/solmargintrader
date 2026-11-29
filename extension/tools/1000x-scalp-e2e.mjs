@@ -386,13 +386,16 @@ try {
     assert(await state(`/^\\$[0-9,]+\\.[0-9]{3,4}$/.test(document.getElementById('price').textContent)`), `price decimals fixed (4 under $100, 3 to $999): ${await state(`document.getElementById('price').textContent`)}`);
     assert(await state(`(() => {
       const below = () => document.getElementById('tab-live').getBoundingClientRect().top, plate = () => document.getElementById('crowd-meter').getBoundingClientRect().width;
-      const top = below(), width = plate();
+      const top = below(), width = plate(), kept = Object.fromEntries(['very-strong', 'turn', 'price'].map(id => [id, document.getElementById(id).textContent]));
       for (const id of ['very-strong', 'turn']) document.getElementById(id).textContent = 'A much longer line than usual, '.repeat(12);
       document.getElementById('price').textContent = '$1,234,567.8901';
       const longTop = below(), longWidth = plate();
       for (const id of ['very-strong', 'turn']) document.getElementById(id).textContent = 'Short.';
       document.getElementById('price').textContent = '—';
-      return top === longTop && top === below() && width === longWidth && width === plate();
+      const steady = top === longTop && top === below() && width === longWidth && width === plate();
+      // Put the window's own text back: the checks after this read it.
+      for (const [id, text] of Object.entries(kept)) document.getElementById(id).textContent = text;
+      return steady;
     })()`), 'the content under the read-out moved when its lines changed length');
     if (OUT) {
       const shot = await browser.call('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1200, height: 420, scale: 1 } }, scalp.sessionId);
