@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { EntryTracker, ENTRY_LIMITS, SIZE_FRACTIONS, validateEntry, newPosition } from '../src/1000x/entry-plan.js';
+import { EntryTracker, ENTRY_LIMITS, SIZE_FRACTIONS, validateEntry, newPosition, usdAmount, balanceOf, MIN_USD } from '../src/1000x/entry-plan.js';
 import { resolveLevels, parseDistance, priceLike, positionKey } from '../src/1000x/exit-guard.js';
 import { SlopeScore, HorizonScore, SCORE_HORIZONS, HORIZON_S, bustFraction } from '../src/1000x/scalp-model.js';
 import '../src/1000x/page-bridge.js';
@@ -236,6 +236,54 @@ function fakeForm({ mode = 'Classic', max = '16', balance = max, leverage = '1,0
   const wait = async () => { for (const run of pending.splice(0)) run(); };
   return { doc, pressed, wait, input, page };
 }
+
+test('an exact dollar amount: from $5, at most two decimals, only in a dollar pay token and within the balance', () => {
+  assert.equal(MIN_USD, 5);
+  assert.equal(usdAmount('5'), '5');
+  assert.equal(usdAmount('$12.50'), '12.5');
+  assert.equal(usdAmount(' 100000 '), '100000');
+  for (const bad of ['4.99', '0', '-5', '5.001', '1e3', '', 'five', '100000.01', null]) assert.equal(usdAmount(bad), null, String(bad));
+  assert.deepEqual(balanceOf('15.80352 JupUSD'), { amount: 15.80352, token: 'JupUSD' });
+  assert.deepEqual(balanceOf('1,234.5 USDC'), { amount: 1234.5, token: 'USDC' });
+  assert.deepEqual(balanceOf('0.2 SOL'), { amount: 0.2, token: 'SOL' });
+  assert.deepEqual(balanceOf(null), { amount: null, token: null });
+  const dollar = (usd, balanceText = '15.80352 JupUSD') => validateEntry(plan({ fraction: undefined, usd, form: { ...plan().form, balanceText } }));
+  assert.deepEqual(dollar('5'), { ok: true, errors: [] });
+  assert.match(dollar('4').errors.join(' '), /from \$5 to \$100,000/);
+  assert.match(dollar('20').errors.join(' '), /\$20 is more than the 15\.80352 JupUSD available/);
+  assert.match(dollar('5', '3 SOL').errors.join(' '), /needs a dollar pay token.*it shows SOL/, 'never 5 SOL');
+  assert.match(dollar('5', null).errors.join(' '), /needs a dollar pay token/);
+  assert.deepEqual(validateEntry(plan({ fraction: 0.3 })).ok, false, 'a share must still be one of the four');
+});
+
+test('an exact dollar amount is typed into the page, which must show it took it, then the side is pressed once', async () => {
+  // Earlier than the other entry tests' clocks: the bridge keeps the time of its last open across calls.
+  let clock = 100_000;
+  const fake = fakeForm();
+  assert.deepEqual(await bridge.openPosition(fake.doc, { side: 'long', usd: '5' }, { now: () => clock, wait: fake.wait }), { clicked: true, amountText: '5', leverage: 1000 });
+  assert.deepEqual(fake.pressed, ['typed:5', 'side:long'], 'no size button: the figure is typed');
+  // A field that already holds the figure still opens.
+  const same = fakeForm({ start: '5' });
+  clock += 10_000;
+  assert.equal((await bridge.openPosition(same.doc, { side: 'short', usd: '5' }, { now: () => clock, wait: same.wait })).clicked, true);
+  // Refusals before anything is pressed or typed.
+  for (const [request, reason, over] of [
+    [{ side: 'long', usd: '20' }, 'amount_over_balance', {}],
+    [{ side: 'long', usd: '4' }, 'invalid_request', {}],
+    [{ side: 'long', usd: 5 }, 'invalid_request', {}],
+    [{ side: 'long', usd: '5', fraction: 0.5 }, 'invalid_request', {}],
+  ]) {
+    const bad = fakeForm(over);
+    clock += 10_000;
+    assert.deepEqual(await bridge.openPosition(bad.doc, request, { now: () => clock, wait: bad.wait }), { clicked: false, reason }, JSON.stringify(request));
+    assert.deepEqual(bad.pressed, []);
+  }
+  // A page that does not take the figure is not pressed.
+  const refuses = fakeForm({ acceptTyped: false });
+  clock += 10_000;
+  assert.deepEqual(await bridge.openPosition(refuses.doc, { side: 'long', usd: '5' }, { now: () => clock, wait: refuses.wait }), { clicked: false, reason: 'amount_not_accepted' });
+  assert.deepEqual(refuses.pressed, ['typed:5']);
+});
 
 test('the order form is read without touching it', () => {
   const { doc, pressed } = fakeForm({ max: '15.80352' });

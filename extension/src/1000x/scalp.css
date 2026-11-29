@@ -214,3 +214,5 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #turn{margin:2px 0;padding:3px 8px;border-left:3px solid var(--line);font-size:12px;color:var(--muted)}
 #turn[data-direction=up]{border-color:#e5c575;background:#2b2412;color:#ffe9b8;font-weight:800}
 #turn[data-direction=down]{border-color:#e5c575;background:#2b2412;color:#ffe9b8;font-weight:800}
+#entry-size .usd{display:inline-flex;align-items:center;gap:3px}
+#entry-usd{width:64px;min-height:22px}

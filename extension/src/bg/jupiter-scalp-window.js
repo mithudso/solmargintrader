@@ -141,11 +141,14 @@ export function createJupiterScalpWindows({ runtime, storage, tabs, windows, set
           if (action === 'openPosition') {
             // Each page has its own leverage presets and size buttons; anything else never reaches the page.
             const perps = venueOf(entry) === 'perps', leverage = args.leverage ?? null;
-            const allowed = perps ? (leverage === null || (Number.isInteger(leverage) && leverage >= 2 && leverage <= 100)) && [0.5, 1].includes(args.fraction)
-              : [null, 500, 1000].includes(leverage);
+            // An exact dollar amount is for 1000x only: the Perps page is never typed into.
+            const usd = args.usd ?? null, usdOk = usd === null || (!perps && typeof usd === 'string' && /^\d{1,6}(\.\d{1,2})?$/.test(usd) && Number(usd) >= 5);
+            const allowed = usdOk && (perps ? (leverage === null || (Number.isInteger(leverage) && leverage >= 2 && leverage <= 100)) && [0.5, 1].includes(args.fraction)
+              : [null, 500, 1000].includes(leverage));
             if (!allowed) return { ok: false, reason: 'invalid_request' };
             // The page opens in its own current market; the content script refuses unless that is this window's.
-            return relay(Number(sourceTabId), { action: 'openPosition', venue, request: { side: args.side, fraction: args.fraction, leverage: args.leverage ?? null, coin: entry.symbol } }, OPEN_TIMEOUT_MS);
+            const size = usd === null ? { fraction: args.fraction } : { usd };
+            return relay(Number(sourceTabId), { action: 'openPosition', venue, request: { side: args.side, ...size, leverage: args.leverage ?? null, coin: entry.symbol } }, OPEN_TIMEOUT_MS);
           }
           if (action === 'showJupiter') {
             const tab = await tabs.get(Number(sourceTabId)).catch(() => null);

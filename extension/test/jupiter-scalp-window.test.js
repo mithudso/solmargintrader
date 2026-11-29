@@ -81,6 +81,12 @@ test('only the window this worker opened may read positions or ask for a close',
   assert.deepEqual(state.sent.at(-1), [2, { type: 'jupiter1000xPage', action: 'openPosition', venue: '1000x', request: { side: 'long', fraction: 0.5, leverage: null, coin: 'SOL' } }, { frameId: 0 }]);
   await recovered.control('openPosition', panel, { side: 'short', fraction: 1, leverage: 500 });
   assert.equal(state.sent.at(-1)[1].request.leverage, 500);
+  // An exact dollar amount goes through as typed, in place of a share; a malformed one never reaches the page.
+  await recovered.control('openPosition', panel, { side: 'long', usd: '5' });
+  assert.deepEqual(state.sent.at(-1)[1].request, { side: 'long', usd: '5', leverage: null, coin: 'SOL' });
+  const sentBefore = state.sent.length;
+  for (const usd of ['4', 5, '5.001', 'x']) assert.deepEqual(await recovered.control('openPosition', panel, { side: 'long', usd }), { ok: false, reason: 'invalid_request' }, String(usd));
+  assert.equal(state.sent.length, sentBefore);
   await assert.rejects(recovered.control('openPosition', source, { side: 'long', fraction: 0.5 }), /Invalid scalp window action/);
   const before = state.sent.length;
   for (const stranger of [
@@ -182,13 +188,14 @@ test('the registry command validates before anything reaches a page', async () =
   await run({ action: 'closePosition', expect });
   await run({ action: 'guardState', live: true });
   await run({ action: 'openPosition', side: 'short', fraction: 0.75 });
-  const none = { expect: undefined, live: undefined, side: undefined, fraction: undefined, leverage: undefined, market: undefined };
+  const none = { expect: undefined, live: undefined, side: undefined, fraction: undefined, usd: undefined, leverage: undefined, market: undefined };
   await run({ action: 'openPosition', side: 'long', fraction: 1, leverage: 500 });
+  await run({ action: 'openPosition', side: 'long', usd: '5' });
   await run({ action: 'setMarket', market: 'BTC' });
-  assert.deepEqual(calls.pop().slice(0, 1).concat(calls.length), ['setMarket', 5]);
+  assert.deepEqual(calls.pop().slice(0, 1).concat(calls.length), ['setMarket', 6]);
   assert.deepEqual(calls.map(call => [call[0], call[2]]), [['open', none], ['closePosition', { ...none, expect }],
     ['guardState', { ...none, live: true }], ['openPosition', { ...none, side: 'short', fraction: 0.75 }],
-    ['openPosition', { ...none, side: 'long', fraction: 1, leverage: 500 }]]);
+    ['openPosition', { ...none, side: 'long', fraction: 1, leverage: 500 }], ['openPosition', { ...none, side: 'long', usd: '5' }]]);
   for (const bad of [
     { action: 'closeAll' }, { action: 'closePosition' }, { action: 'closePosition', expect: { ...expect, leverage: 5000 } },
     { action: 'closePosition', expect: { ...expect, side: 'both' } }, { action: 'closePosition', expect: { ...expect, coin: 'sol' } },
@@ -199,8 +206,11 @@ test('the registry command validates before anything reaches a page', async () =
     { action: 'openPosition', side: 'long', fraction: 1, leverage: 1.5 }, { action: 'openPosition', side: 'long', fraction: 1, leverage: 1 }, { action: 'openPosition', side: 'long', fraction: 1, leverage: 2000 }, { action: 'positions', leverage: 500 },
     { action: 'setMarket' }, { action: 'setMarket', market: 'btc' }, { action: 'setMarket', market: 'BTC/USD' }, { action: 'open', market: 'BTC' },
     { action: 'positions', side: 'long', fraction: 0.5 }, { action: 'closePosition', expect, side: 'long', fraction: 1 },
+    // An exact dollar amount: a string from "5", at most two decimals, never with a fraction, and only to open.
+    { action: 'openPosition', side: 'long', usd: '4.99' }, { action: 'openPosition', side: 'long', usd: '5.001' }, { action: 'openPosition', side: 'long', usd: '100000.01' },
+    { action: 'openPosition', side: 'long', usd: '5', fraction: 0.5 }, { action: 'positions', usd: '5' },
   ]) await assert.rejects(run(bad), error => error instanceof CommandError && error.status === 400, JSON.stringify(bad));
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 6);
   // Outside Chrome (CLI, HTTP API) there is no page to act on.
   await assert.rejects(runCommand({ name: 'jupiterScalpWindow', args: { action: 'open' }, deps: { store: {} } }),
     error => error instanceof CommandError && error.status === 501);
