@@ -16,12 +16,12 @@ Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's
 ## Scalp window: least bad strategy as the default · 2026-11-29
 
 Request (`prompts.md` v365). Shipped as extension 0.37.0.
-- The window starts on bot C: enter very, reversal and take5 On, the call showing, cooldown 0, swing off, 1000x payout at 100x. Source: `AUTO_DEFAULTS` in `extension/src/1000x/scalp-auto.js`; the window sets the radios from it at load.
-- The engine's own fallbacks (`AUTO_LIMITS.cooldownDefaultS` 60, `PAYOUT_DEFAULT` 1000x) are unchanged, so tests and bots keep their explicit behaviour.
-- `moveToDefaults` moves saved settings once (`defaults: 2`): cooldown 60 to 0, and a coin's 1000x payout at 1,000 to 100. Other choices are kept.
-- `test/1000x-scalp-defaults.test.js` re-derives "least bad by worst sample" from the backtest summary, so the default fails the test if the backtest changes.
-- The e2e checks the new defaults, then resets to the old baseline for the rest of its flow.
-- Caveat: live trades use the Jupiter page's leverage. The window's Very strong needs the crowd; the backtest's did not.
+- Correction made before merge: 1000x offers only 500, 600, 700, 800, 900 and 1,000x (`LEVERAGES_1000X`, from docs.jup.ag/user-docs/trade/1000x). The backtest's 100x rows on the 1000x payout are untradeable.
+- The default is the least bad tradeable strategy: `enter strong · opposite+take5 · fresh · cd60 · swing on-very · 500x` (worst sample −5.02%/trade). It is `AUTO_DEFAULTS` in `extension/src/1000x/scalp-auto.js`, and the window sets its radios from it.
+- `tradeablePayoutErrors` refuses a 1000x paper payout at a leverage 1000x does not offer (Paper will not start, and it is not saved). The engine's `payoutErrors` still accepts any leverage, for tests.
+- The suite was regenerated from tradeable leverages only: C/D/E are 500x opposite+take5 variants; F is turn second+take5 500x.
+- `moveToDefaults` (`defaults: 2`) moves afterHold 'showing' to 'fresh' and a coin's 1000x payout at 1,000 to 500, once. Other choices are kept.
+- `test/1000x-scalp-defaults.test.js` re-derives the least bad tradeable strategy from the backtest summary.
 
 ## 1000x payout checked against Jupiter's settlements · 2026-11-29
 

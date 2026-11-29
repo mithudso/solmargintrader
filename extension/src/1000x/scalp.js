@@ -18,7 +18,7 @@ import { SCALP_EXPERIMENTS, VARIANTS, KINDS, HORIZONS, DEFAULT_ASSIGNMENTS, PROM
 import { ExitGuard, parseLevel, parseDistance, resolveLevels, priceLike, positionKey, quoteFresh } from './exit-guard.js';
 import { EntryTracker, validateEntry, usdAmount } from './entry-plan.js';
 import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, PAPER_TIMING_MAX_S, paperTimingErrors,
-  PAYOUT_DEFAULT, LEVERAGE_MAX, payoutErrors, liquidationBps, TAKE_SLOPE_DEFAULT_S, optionErrors, AUTO_DEFAULTS, DEFAULTS_VERSION, moveToDefaults } from './scalp-auto.js';
+  PAYOUT_DEFAULT, LEVERAGE_MAX, payoutErrors, liquidationBps, TAKE_SLOPE_DEFAULT_S, optionErrors, AUTO_DEFAULTS, DEFAULTS_VERSION, moveToDefaults, tradeablePayoutErrors } from './scalp-auto.js';
 import { tradeRecord, toCsv, toTsv, cleanRecords, tradeTotals } from './scalp-trades.js';
 import { CROWD_ENDPOINT, CROWD_STALE_MS, readCrowd, crowdLean, CrowdHistory } from './crowd.js';
 import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
@@ -946,7 +946,7 @@ function saveSettings() {
     resultsWallet: walletOk(settings.resultsWallet) ? settings.resultsWallet : null,
     bots: Array.isArray(settings.bots) ? settings.bots : [],
     // The payout is kept per coin: its Perps terms are that coin's. An unusable one is not saved.
-    payouts: { ...settings.payouts, ...(SYMBOL_OK && !payoutErrors(paperPayout()).length ? { [SYMBOL]: storedPayout(paperPayout()) } : {}) },
+    payouts: { ...settings.payouts, ...(SYMBOL_OK && !tradeablePayoutErrors(paperPayout()).length ? { [SYMBOL]: storedPayout(paperPayout()) } : {}) },
     defaults: DEFAULTS_VERSION };
   void persist();
 }
@@ -1143,7 +1143,7 @@ const PAYOUT_INPUTS = Object.freeze(['paper-leverage', 'paper-fee', 'paper-buffe
 
 /** The payout terms in words: where the trade is liquidated, and what the fees take. */
 function payoutText(p) {
-  const errors = payoutErrors(p);
+  const errors = tradeablePayoutErrors(p);
   if (errors.length) return { text: errors.join(' '), error: true };
   const lev = p.leverage.toLocaleString('en-US'), liq = liquidationBps(p).toFixed(1);
   if (p.model === 'perps') {
@@ -1356,6 +1356,9 @@ function onAutoMode(event) {
   // Nothing on the Perps page has been opened or closed from here on the real page yet, even by hand: no Auto there.
   if (wanted === 'live' && PERPS_BETA) { autoNote = 'Live auto is not offered on the Perps page: its open and close have not been exercised on the real page. Paper works.'; drawAuto(); return; }
   if (wanted === 'live' && !attached) { autoNote = `Live needs this window opened from the Jupiter ${PAGE_NAME} tab.`; drawAuto(); return; }
+  // Paper is paid only as a real trade could be: a 1000x payout at a leverage 1000x does not offer is refused.
+  const unpayable = wanted === 'paper' ? tradeablePayoutErrors(paperPayout()) : [];
+  if (unpayable.length) { autoNote = unpayable.join(' '); drawAuto(); return; }
   const result = auto.start({ mode: wanted, options: autoOptions(), call: view?.call ?? null, nowMs: Date.now(), timing: paperTiming(), payout: paperPayout() });
   if (!result.ok) autoNote = result.errors.join(' ');
   else { try { audio ??= new AudioContext(); void audio.resume(); } catch { /* no audio device */ } note('auto-started', { mode: wanted, ...autoOptions(), ...(wanted === 'paper' ? { ...auto.timing, ...storedPayout(auto.payout) } : {}) }); }
@@ -1645,7 +1648,7 @@ function removeBot(id) {
 function addBotFromAuto() {
   if (settings.bots.length >= MAX_CUSTOM_BOTS) { botsNote = `At most ${MAX_CUSTOM_BOTS} custom bots: remove one first.`; botsKey = ''; drawBots(); return; }
   const options = botOptions(), timing = paperTiming(), payout = paperPayout();
-  const errors = [...optionErrors('paper', { ...options, forever: true }), ...paperTimingErrors(timing), ...payoutErrors(payout)];
+  const errors = [...optionErrors('paper', { ...options, forever: true }), ...paperTimingErrors(timing), ...tradeablePayoutErrors(payout)];
   if (errors.length) { botsNote = `Not added: ${errors.join(' ')}`; botsKey = ''; drawBots(); return; }
   const id = `custom-${Date.now()}`, rules = [options.closeOnReversal && 'reversal', options.closeOnOpposite && 'opposite', options.closeOnSecondOpposite && 'second', options.closeOnTake && `take${options.takeSlopeS}`].filter(Boolean).join('+');
   const name = `Custom ${settings.bots.length + 1} · enter ${options.entryNeed} · ${rules} · ${options.afterHold} · cd${options.cooldownS} · ${payout.leverage}x`;
@@ -1943,7 +1946,7 @@ document.querySelector(`input[name="auto-entry"][value="${AUTO_DEFAULTS.entryNee
 {
   // This coin's saved payout, if it is still a usable one; else this coin's defaults.
   const saved = SYMBOL_OK ? settings.payouts[SYMBOL] : null, fallback = payoutDefault();
-  const payout = saved && !payoutErrors({ ...saved, maxLeverage: PERPS_MARKET?.max ?? null }).length ? { ...fallback, ...saved } : fallback;
+  const payout = saved && !tradeablePayoutErrors({ ...saved, maxLeverage: PERPS_MARKET?.max ?? null }).length ? { ...fallback, ...saved } : fallback;
   document.querySelector(`input[name="paper-payout"][value="${payout.model}"]`).checked = true;
   $('paper-leverage').max = String(LEVERAGE_MAX); $('paper-leverage').value = String(payout.leverage);
   $('paper-fee').value = String(payout.feeBps); $('paper-buffer').value = String(payout.bufferBps);

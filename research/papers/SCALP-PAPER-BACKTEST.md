@@ -1,6 +1,6 @@
 # Backtest of every paper strategy in the 1s scalp window
 
-Version: 1.1.0 (the costs checked against Jupiter's settlements). Data: the 1s scalp study's recordings (Jupiter Pyth oracle ticks: the 33-hour BTC and ZEC base capture of 2026-11-16 to 2026-11-17, split at 60%, and the live recordings of 2026-11-27 and 2026-11-28). 2026-11-29.
+Version: 1.2.0 (only 500× to 1,000× can be traded on 1000x; the suite and the window's defaults are chosen from those). Earlier: 1.1.0, the costs checked against Jupiter's settlements. Data: the 1s scalp study's recordings (Jupiter Pyth oracle ticks: the 33-hour BTC and ZEC base capture of 2026-11-16 to 2026-11-17, split at 60%, and the live recordings of 2026-11-27 and 2026-11-28). 2026-11-29.
 
 The owner asked (2026-11-29): backtest all the different paper trade strategies against the current data and see if there are any clear losers; then run the winners as a suite of paper bots.
 
@@ -135,17 +135,31 @@ Mean net % per trade ± standard error (trades).
 | enter very · opposite+take5 · showing · cd60 · swing on-very · 1000x | -8.48 ± 2.12 (1262) | -9.71 ± 2.59 (848) | -3.50 ± 4.91 (116) | -13.27 ± 5.32 (118) |
 | enter very · second+take5 · fresh · cd60 · swing off · 1000x | -9.54 ± 2.20 (1172) | -8.36 ± 2.86 (769) | -2.64 ± 5.48 (104) | -18.37 ± 5.10 (100) |
 
+## Only 500× to 1,000× can be traded on 1000x
+
+1000x offers 500×, 600×, 700×, 800×, 900× and 1,000× only, in Classic, Double or Nothing and Blitz ([Jupiter's 1000x page](https://docs.jup.ag/user-docs/trade/1000x)). The 100× rows above pay a 1000x payout that no product offers: they show what lower leverage does to the arithmetic, not a strategy to trade. They are the least bad only because the close fee is a tenth as large a share of the collateral. Among the strategies 1000x can trade, the least bad by its worst sample are:
+
+| Strategy | Base, first 60% | Base, last 40% | Live 11-27 | Live 11-28 |
+|---|---|---|---|---|
+| enter strong · opposite+take5 · fresh · cd60 · swing on-very · 500x | −4.94 ± 1.07 (1417) | −2.21 ± 1.69 (866) | −0.52 ± 3.66 (119) | −5.02 ± 2.81 (126) |
+| enter strong · opposite+take5 · fresh · cd60 · swing on · 500x | −5.45 ± 1.06 (1430) | −2.18 ± 1.69 (868) | −0.52 ± 3.66 (119) | −5.43 ± 2.82 (127) |
+| enter strong · opposite+take5 · fresh · cd60 · swing on-slope5 · 500x | −5.77 ± 1.06 (1430) | −2.18 ± 1.69 (868) | −0.52 ± 3.66 (119) | −5.43 ± 2.82 (127) |
+| enter strong · opposite+take5 · showing · cd60 · swing on-slope5 · 500x | −5.86 ± 1.07 (1434) | −3.93 ± 1.65 (873) | −1.49 ± 3.96 (123) | −5.88 ± 2.69 (130) |
+| enter very · opposite+take5 · showing · cd0 · swing off · 500x | −5.75 ± 0.82 (2392) | −4.29 ± 1.20 (1530) | −3.56 ± 2.37 (208) | −6.09 ± 1.86 (219) |
+
+The best at 1,000× loses at least 8.6% per trade in its worst sample. Since extension 0.37.0 the scalp window starts on the first row (the owner, 2026-11-29: the least bad strategy as the default).
+
 ## What it means for the paper bots
 
-There is no winning strategy to run. The paper-bot suite (extension 0.36.0) therefore runs the closest candidates side by side, for forward testing on live data in Paper, labelled as unproven. `extension/tools/scalp-bots-suite.mjs` chooses them from `summary.json` by a fixed rule and writes `extension/src/1000x/scalp-bots-data.js`:
+There is no winning strategy to run. The paper-bot suite (extension 0.36.0; since 0.37.0 from tradeable leverages only) therefore runs the closest candidates side by side, for forward testing on live data in Paper, labelled as unproven. `extension/tools/scalp-bots-suite.mjs` chooses them from `summary.json` by a fixed rule and writes `extension/src/1000x/scalp-bots-data.js`:
 
 | Bot | Strategy | Why | Mean net % per trade ± error: base 60% / base 40% / live 11-27 / live 11-28 |
 |---|---|---|---|
-| A | enter strong · reversal · showing · cd60 · swing off · 1000x | Control: the simplest setting | −5.70 ± 2.85 / −0.97 ± 3.96 / −8.09 ± 5.01 / −14.65 ± 4.00 |
-| B | enter strong · second · fresh · cd0 · swing on-slope5 · 1000x | Best of the three above zero on both base halves | +1.07 ± 3.52 / +0.00 ± 4.93 / −15.13 ± 9.15 / −17.44 ± 5.43 |
-| C | enter very · reversal+take5 · showing · cd0 · swing off · 100x | Least bad by its worst sample | −1.26 ± 0.15 / −1.01 ± 0.22 / −0.68 ± 0.39 / −1.30 ± 0.28 |
-| D | enter very · opposite+take5 · showing · cd0 · swing on · 100x | Second least bad by its worst sample | −1.30 ± 0.17 / −1.21 ± 0.26 / −0.71 ± 0.49 / −1.24 ± 0.35 |
-| E | enter very · reversal+take5 · fresh · cd0 · swing off · 100x | Third least bad by its worst sample | −1.19 ± 0.16 / −0.88 ± 0.23 / −0.72 ± 0.45 / −1.33 ± 0.31 |
-| F | enter turn · reversal+take5 · showing · cd0 · swing off · 100x | Best Turn entry by its worst sample | −1.03 ± 0.15 / −1.15 ± 0.23 / −1.38 ± 0.49 / −0.91 ± 0.32 |
+| A | enter strong · reversal · showing · cd60 · swing off · 1000x | Control: the simplest setting of the window | −5.70 ± 2.85 / −0.97 ± 3.96 / −8.09 ± 5.01 / −14.65 ± 4.00 |
+| B | enter strong · second · fresh · cd0 · swing on-slope5 · 1000x | Above zero on both halves of the base recording (within its error), losing on the live recordings | +1.07 ± 3.52 / +0.00 ± 4.93 / −15.13 ± 9.15 / −17.44 ± 5.43 |
+| C | enter strong · opposite+take5 · fresh · cd60 · swing on-very · 500x | The least bad by its worst sample: the window's defaults | −4.94 ± 1.07 / −2.21 ± 1.69 / −0.52 ± 3.66 / −5.02 ± 2.81 |
+| D | enter strong · opposite+take5 · fresh · cd60 · swing on · 500x | Among the three least bad by its worst sample | −5.45 ± 1.06 / −2.17 ± 1.69 / −0.52 ± 3.66 / −5.43 ± 2.83 |
+| E | enter strong · opposite+take5 · fresh · cd60 · swing on-slope5 · 500x | Among the three least bad by its worst sample | −5.76 ± 1.05 / −2.17 ± 1.69 / −0.52 ± 3.66 / −5.43 ± 2.83 |
+| F | enter turn · second+take5 · showing · cd60 · swing off · 500x | The best Turn entry by its worst sample | −6.28 ± 1.22 / −6.33 ± 1.78 / −5.61 ± 4.03 / −4.31 ± 3.23 |
 
-Since extension 0.37.0 the window starts on C's settings, the least bad by its worst sample (the owner, 2026-11-29). In the window, Very strong also counts the crowd, which the backtest could not, so C, D and E enter on a stricter call there. A forward test needs hundreds of trades per bot before a few points of net % can be told apart (the standard errors above).
+In the window, Very strong also counts the crowd, which the backtest could not, so C, D and E enter on a stricter call there. A forward test needs hundreds of trades per bot before a few points of net % can be told apart (the standard errors above).
