@@ -242,6 +242,14 @@ Gate-validated venue research for running the Z-score short at zero or near-zero
 |---|---|---|---|
 | llms.txt | ~/.global-ai-hub/llms-concepts/zero-fee-perpetual-futures-venues.family/llms.txt | Eight concept packs plus a topic pack built from 478 claims that passed research-gate/v4 on 2026-11-23: zero-fee venues a bot can trade by API, the condition each zero carries, hidden costs, post-only conversion and US-person eligibility. Educational, not financial or legal advice. | Facts, Members, Sitemap, Resources |
 
+### Trading strategy analysis and optimization family
+
+Gate-validated research on tuning a strategy without fooling yourself: parameter search and walk-forward, shrinking the best of many candidates, how LLM-driven strategy discovery goes wrong, and how backtest engines and simulators differ. Read it before choosing an optimizer or promoting a tuned strategy. Not saturated: one research round. Material without an exact source quote is in each pack's `llms-tentative.txt`, not in the facts.
+
+| File | Path | Holds | Ask it for |
+|---|---|---|---|
+| llms.txt | ~/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt | Seventeen new concept packs plus twelve existing ones, from 555 claims that passed research-gate/v4 on 2026-11-29: parameter optimization and post-selection validation, LLM-era strategy discovery and its biases, strategy test environments (backtest engines, synthetic data, market simulators). Educational, not financial advice. | Facts, Members, Sitemap |
+
 ## Website verification and activation boundaries
 
 The hosted application is separate from the local owner control room. Read
