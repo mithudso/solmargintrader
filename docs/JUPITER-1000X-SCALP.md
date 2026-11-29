@@ -1,6 +1,6 @@
 # Jupiter 1000x: 1s scalp window and exit guard
 
-Version: 2.9.0. Delta: a **Timeframe** of 15, 20 or 30 seconds for the call, its session score and the big-move timer; the two closing rules are On/Off radio buttons and the first rule to fire closes the trade; a stop loss counts as Auto's way out only with Press Close chosen; extension 0.26.0, 2026-11-28. Earlier: an **Auto** section that waits for the next strong call and opens the trade itself (paper or live), with two optional closing rules (the first sign of a reversal against you, or the next strong opposite call), and a **big-move timer** that counts down 30 seconds after a big move and shows a 30 second window; extension 0.25.0, 2026-11-28. Earlier: Long and Short are pressed once, with no Unlock and no confirming second press, and are never greyed out: the owner asked for the stages to be removed after they kept the buttons unusable. One of the things that disabled them was a mistake: the window waited for the Jupiter page to enable its own Long and Short, which the page does only once an amount is in its field, and the window sets the amount as part of the press; extension 0.24.0, 2026-11-28. Earlier: on the Perps page the window now opens positions and runs a take profit and stop loss for HYPE and ZEC, where Jupiter offers none; a mute button; extension 0.22.0, 2026-11-28.
+Version: 2.10.0. Delta: **Paper timing**: a paper auto trade starts 5 seconds after the call, cannot be closed for 15 seconds after that whatever the signal, and its close lands 5 to 10 seconds after Close is pressed, each at the oracle price of that moment; the four figures can be changed and are remembered; extension 0.27.0, 2026-11-28. Earlier: a **Timeframe** of 15, 20 or 30 seconds for the call, its session score and the big-move timer; the two closing rules are On/Off radio buttons and the first rule to fire closes the trade; a stop loss counts as Auto's way out only with Press Close chosen; extension 0.26.0, 2026-11-28. Earlier: an **Auto** section that waits for the next strong call and opens the trade itself (paper or live), with two optional closing rules (the first sign of a reversal against you, or the next strong opposite call), and a **big-move timer** that counts down 30 seconds after a big move and shows a 30 second window; extension 0.25.0, 2026-11-28. Earlier: Long and Short are pressed once, with no Unlock and no confirming second press, and are never greyed out: the owner asked for the stages to be removed after they kept the buttons unusable. One of the things that disabled them was a mistake: the window waited for the Jupiter page to enable its own Long and Short, which the page does only once an amount is in its field, and the window sets the amount as part of the press; extension 0.24.0, 2026-11-28. Earlier: on the Perps page the window now opens positions and runs a take profit and stop loss for HYPE and ZEC, where Jupiter offers none; a mute button; extension 0.22.0, 2026-11-28.
 
 ## What it is
 
@@ -430,7 +430,7 @@ The **Auto** group under Long and Short has three modes.
 | Mode | What it does |
 | --- | --- |
 | Off | Nothing. |
-| Paper | On each next strong call a pretend trade opens at the oracle price and is scored when a closing rule fires. Nothing is pressed on the Jupiter page. No fees are counted. |
+| Paper | On each next strong call a pretend trade is pressed and timed the way a real one fills (see **Paper timing** below), and is scored when its close lands. Nothing is pressed on the Jupiter page. No fees are counted. |
 | Live | On each next strong call the window opens the trade itself, exactly as if you pressed Long (strong UP) or Short (strong DOWN): the size, leverage and take profit and stop loss in the order panel are used, through the same checks. It then closes the trade by the rules below. |
 
 What counts as a signal. A **strong** call is a weighted score of 75% or more one way. Auto acts on the **next** one: a strong call already showing when you switch on is ignored until it clears or turns the other way. A strong call that arrives while an entry cannot be pressed (the Jupiter tab is on another market, a position is already listed, no fresh price) is dropped, not saved for later. Lean and mixed calls never open a trade.
@@ -455,7 +455,19 @@ Rails, all in code (`scalp-auto.js`, `exit-guard.js`):
 
 What the numbers say about it, read before switching Live on. A strong call was right 54% to 55% of the time over 30 seconds on the recording, and [the study](../research/papers/SCALP-1S-STUDY.md) found the 1000x payout needs far more. Whether closing at the first reversal beats holding to a stop has not been tested: [the lag study](../research/papers/LAG-STUDY.md) did not look at the window's own calls. Use Paper first and read its result line and its log. Live auto trades are real orders in a product with 1000x leverage; the stand-in page in the browser test is not the real page, and a live open and close from this window on the real Jupiter page have not been exercised by Auto.
 
-A paper result is price move from the oracle price at the signal to the oracle price at the close, in basis points, with no fee. A live result is estimated from the last price seen when the position left the list, not from the fill; check History for the real one.
+A paper result is the move from the oracle price when the paper position started to the oracle price when its close landed, in basis points, with no fee.
+
+#### Paper timing
+
+A real trade never fills at the price of the call (the owner, 2026-11-28): the position starts some seconds after Long or Short is pressed, the 1000x page will not close it for about 15 seconds, and a Close lands some seconds after it is pressed. Paper is timed the same way, so its result is what a real trade would have got:
+
+| Step | Default | What Paper does |
+| --- | --- | --- |
+| Open | 5 s | The position starts this long after the call. Its entry is the oracle price then. Nothing else opens meanwhile. |
+| Hold | 15 s | After it starts, the position cannot be closed for this long, whatever the signal. A closing rule that fires inside the hold presses Close the moment the hold ends, as the live window does while the page shows its hold countdown. |
+| Close | 5 to 10 s | The close lands a random time in this range after Close is pressed. Its exit is the oracle price then. |
+
+So a trade made on a 15 second call takes 25 to 30 seconds from the call to the close, which is why the 30 second timeframe is the default. The status line counts each step down, and each closed trade's log line gives the seconds from the call to the close (`tookS`). The four figures are whole seconds from 0 to 60 under **Paper timing** in the Auto group; they are remembered, locked while Auto is on, and a trade keeps the timing it started with. A close lands at the first fresh price from its time on, so a gap in the price stream makes it late, not guessed. A paper entry that lands with no fresh price stops Auto, as a live entry with an unknown outcome does. Switching Auto off, or anything else stopping it, drops a paper trade under way: it is not counted, because it never reached its timed close. Live trades are timed by the Jupiter page itself; these figures do not touch them. A live result is estimated from the last price seen when the position left the list, not from the fill; check History for the real one.
 
 ### Timeframe
 
@@ -628,7 +640,7 @@ the inverse-vote experiment while the call and the order panel stay on screen, t
 read-outs with no order control, that on a ZEC Perps stand-in one press of Long
 presses the page's side, preset, HALF and submit buttons once with nothing typed,
 the levels are armed from the listed entry, and a stop presses Quick close once
-and Confirm once, and that the mute button is kept. `--full` also waits out the warm-up.
+and Confirm once, that the mute button is kept, and that **Paper timing** starts on 5, 15 and 5 to 10 seconds, is saved, says why a shortest close longer than the longest is refused, and is locked while Auto runs. `--full` also waits out the warm-up.
 It never visits the real site and connects no wallet.
 
 Sources:

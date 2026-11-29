@@ -1,13 +1,26 @@
 # Work continuation
 
-Version: 747
-Delta: v746 to v747. Record the 15 and 20 second timeframes and the radio closing rules in the scalp window (extension 0.26.0). Earlier:
+Version: 748
+Delta: v747 to v748. Record Paper timing in the scalp window (extension 0.27.0): a paper auto trade starts 5 s after the call, cannot close for 15 s, and its close lands 5 to 10 s after Close is pressed. Earlier:
+
+Earlier delta, v746 to v747. Record the 15 and 20 second timeframes and the radio closing rules in the scalp window (extension 0.26.0). Earlier:
 
 Earlier delta, v745 to v746. Record Auto trading and the big-move timer in the scalp window (extension 0.25.0), and what Jupiter's volume counts. Earlier:
 
 Earlier delta, v744 to v745. Record the lag study: big moves are not corrected, there is no 30 second gap in exchange activity, Jupiter 1000x volume lags price by about a minute, and the Perps page trades are one bot. Earlier:
 
 Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+
+## Scalp window: Paper trades timed like a real fill · 2026-11-28
+
+Request (`prompts.md` v353): a paper trade must not start until 5 s after the open press; its close lands 5 to 10 s after it is pressed; no close inside the 15 s after it opens, whatever the signal. So a 15 s trade takes 25 to 30 s, which is why the owner asked for 30 s ahead.
+
+Done (extension 0.27.0, `docs/JUPITER-1000X-SCALP.md` 2.10.0):
+- `scalp-auto.js`: `PAPER_TIMING` { openS 5, holdS 15, closeMinS 5, closeMaxS 10 }, `paperTimingErrors`, `AutoTrader.paperStep`. A paper open is pressed on the call and lands `openS` later at the oracle price then; a closing rule inside the hold presses Close when the hold ends (as live does while the page shows its hold countdown); the close lands a random `closeMinS`..`closeMaxS` later (injected `random`) at the first fresh price from then. No price when an entry lands stops Auto. `stop()` drops a paper trade under way uncounted (before: switching off scored it at the current price). Results carry `tookMs` (call to close) and `heldMs`; the cooldown counts from the close landing. Live is unchanged: the page times it.
+- `scalp.js`/`.html`/`.css`: **Paper timing** inputs (open, hold, close min to max) in the Auto group, saved in settings, locked while Auto runs, with a read-out line ("at least 25 s from the call to the close"); the status line counts each step down; `paperTick` runs on the 250 ms clock and on quotes, so a landing does not wait for a bar.
+- Tests: `test/1000x-scalp-auto.test.js` 41 (was 31; six mutations each failed a test); extension 983 (was 973). `npm run e2e:scalp` (19 ok) and `-- --full` (21 ok) exit 0 and check the defaults, saving, the refused range and the lock.
+
+Not verified: whether the owner's 5 s and 5 to 10 s figures match the real page (they are the owner's estimate, editable); any edge at these timings (use Paper).
 
 ## Scalp window: timeframes 15 / 20 / 30 and radio closing rules · 2026-11-28
 

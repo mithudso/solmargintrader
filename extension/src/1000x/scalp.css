@@ -172,3 +172,9 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #auto .rule{display:flex;align-items:center;gap:8px;flex-basis:100%}
 #auto .rule>span:first-child{flex:1 1 auto}
 #auto-exits{margin:2px 0}
+#auto .timing{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;flex-basis:100%}
+#auto .timing>span:first-child{flex-basis:100%}
+#auto .timing input[type=number]{width:44px}
+#auto .timing .range{display:flex;align-items:center;gap:4px;white-space:nowrap}
+#paper-timing-text{flex-basis:100%;margin:0}
+#paper-timing-text[data-state=error]{color:var(--down)}
