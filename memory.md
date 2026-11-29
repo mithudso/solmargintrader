@@ -1,7 +1,7 @@
 # Work continuation
 
-Version: 753
-Delta: v752 to v753. Record Crowd watch, the Crowd meter, Very strong, the chart shapes over 5 to 60 seconds and the 5/10/60 s timeframes (extension 0.31.0), and the review fixes to 0.30.0. Earlier: Earlier delta, v751 to v752. Record paper payout, leverage, cooldown, swing, second-opposite and take-what-you-can-get exits, the trades table (extension 0.30.0) and the signal shadow study. Earlier: Earlier delta, v750 to v751. Record the manager-poll error report and its fix (extension 0.29.1). Earlier: Earlier delta, v749 to v750. Record the After-the-hold choice (extension 0.29.0): the call showing or a new signal only, both offered so the owner can test them. Earlier: Earlier delta, v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
+Version: 754
+Delta: v753 to v754. Record that all three recorders now write `1000x-crowd` (the Mac's restarted; the 5080's two units given the fourth file, `src/1000x/crowd.js`, and restarted), and the owner's answers: restart the recorder, and keep swing and a 0 s cooldown available to Live. Earlier: Earlier delta, v752 to v753. Record Crowd watch, the Crowd meter, Very strong, the chart shapes over 5 to 60 seconds and the 5/10/60 s timeframes (extension 0.31.0), and the review fixes to 0.30.0. Earlier: Earlier delta, v751 to v752. Record paper payout, leverage, cooldown, swing, second-opposite and take-what-you-can-get exits, the trades table (extension 0.30.0) and the signal shadow study. Earlier: Earlier delta, v750 to v751. Record the manager-poll error report and its fix (extension 0.29.1). Earlier: Earlier delta, v749 to v750. Record the After-the-hold choice (extension 0.29.0): the call showing or a new signal only, both offered so the owner can test them. Earlier: Earlier delta, v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
 
 Earlier delta, v747 to v748. Record Paper timing in the scalp window (extension 0.27.0): a paper auto trade starts 5 s after the call, cannot close for 15 s, and its close lands 5 to 10 s after Close is pressed. Earlier:
 
@@ -28,7 +28,9 @@ Done:
 
 Verification: extension 1017 tests pass; `npm run e2e:scalp` exit 0 (19 checks, including the crowd meter against a stand-in positions list, the shapes rows and the six timeframes); research shape tests pass; ruff 0.17.4 is clean.
 
-Next: the recorder on the 5080 must be restarted from an updated checkout to start writing `1000x-crowd`. Very strong and the crowd lean need live scoring before anything trades on them.
+Deployed (2026-11-29, the owner said go ahead): the Mac recorder restarted (`launchctl kickstart`), and the 5080 given the four recorder files (now including `src/1000x/crowd.js`, which `market-recorder-run.mjs` imports) with both units restarted. All three write `<COIN>/1000x-crowd/`. A one-minute test run wrote 52 SOL rows. The owner also confirmed swing and a 0 s cooldown stay available to Live Auto.
+
+Next: Very strong and the crowd lean need live scoring before anything trades on them.
 
 ## Scalp window: paper payout, new exits, trades table, signal shadow · 2026-11-29
 

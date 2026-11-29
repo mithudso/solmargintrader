@@ -1,6 +1,6 @@
 # Market recorder
 
-Version: 1.1.0. Tools: `extension/tools/market-recorder.mjs` and `extension/tools/market-recorder-fill.mjs`.
+Version: 1.2.0. Delta: the `1000x-crowd` stream (the coin's ten best open 1000x positions, the page's Top uPnL list, read every second; extension 0.31.0), and the fourth file the 5080 copy needs for it (`src/1000x/crowd.js`); 2026-11-29. Tools: `extension/tools/market-recorder.mjs` and `extension/tools/market-recorder-fill.mjs`.
 
 A long-running recorder for every Jupiter 1000x and Perps market, with Coinbase's order book and trades for the same coins beside them. It writes one folder per coin under `/Volumes/dasdata/CoinTradingData`.
 
@@ -12,6 +12,7 @@ It reads public data only. It holds no wallet and no key, and it sends nothing t
 |---|---|---|---|
 | `oracle/` | Jupiter Pyth oracle stream | Price ticks, the price the 1000x product opens and closes against | About two a second |
 | `1000x-market/` | Jupiter 1000x catalog | Open interest long and short, 24 hour volume, open or closed | Read every 15 s, written when it changed |
+| `1000x-crowd/` | Jupiter 1000x open positions (`yolo-api.jup.ag/positions`, the data behind the page's Top uPnL list) | The coin's ten open positions with the highest unrealized PnL: how many are long or short and at 1000x, 500x or another leverage, each one's side, leverage and PnL; and every open position's count and long and short notional | Read every second (`--crowd-every`), written when it changed |
 | `perps-book/` | Jupiter Perps order-book markets | Best bid and ask, mark, index, last trade, open interest, 24 hour volume | Read every 2 s, written when it changed |
 | `perps-funding/` | Jupiter Perps order-book markets | Funding rate and its next collection time | Read every 60 s, written when it changed |
 | `perps-pool/` | Jupiter Perps pool (SOL, ETH, BTC) | Open fee, borrow rates, utilization, available liquidity | Read every 30 s, written when it changed |
@@ -69,6 +70,7 @@ Read these before using a stream (full figures in [the lag study](../research/pa
 |---|---|
 | `oracle` | `a` coin, `p` price, `e` oracle time (ms), `r` |
 | `1000x-market` | `closed`, `closeOnly`, `longOi`, `shortOi`, `volume24h`, `totalVolume`, `r` |
+| `1000x-crowd` | `t` (the list's own time, ms), `top`, `long`, `short`, `x1000`, `x500`, `other`, `open`, `openLong`, `openShort`, `longNotional`, `shortNotional` (USDC), `topUpnl` (USDC, best first), `topSide` (`L` or `S`), `topLeverage`, `r` |
 | `perps-book` | `bid`, `ask`, `mid`, `mark`, `index`, `last`, `openInterest`, `openInterestBase`, `volume24h`, `maxLeverage`, `status`, `venueTime` (s), `updatedMs`, `r` |
 | `perps-funding` | `rateBps1h`, `fundingRate`, `predictedFundingRate`, `intervalSeconds`, `nextCollection` (s), `venueTime` (s), `r` |
 | `perps-pool` | `openFeePercent`, `maxPriceImpactFeePercent`, `longBorrowRatePercent`, `shortBorrowRatePercent`, `longUtilizationPercent`, `shortUtilizationPercent`, `longAvailableLiquidity`, `shortAvailableLiquidity`, `r` |
@@ -171,12 +173,13 @@ The copy step (`--pull`, rsync over ssh) deletes from its target what the second
 - It cannot be combined with `--no-gzip`: only compressed hours are deleted, so the folder would grow without end.
 - The fill job takes rows only from a marked folder and writes only into an unmarked one. Given the two the wrong way round, it exits with 2 and changes nothing.
 
-The second machine needs only the recorder's three files (`tools/market-recorder.mjs` and the two in `tools/lib/`), which have no dependencies:
+The second machine needs only the recorder's four files (`tools/market-recorder.mjs`, the two in `tools/lib/`, and `src/1000x/crowd.js`, which `market-recorder-run.mjs` imports for the crowd stream), which have no other dependencies:
 
 ```sh
 rsync -a --relative /Users/mitch/dev/solmargintrader/extension/./tools/market-recorder.mjs \
   /Users/mitch/dev/solmargintrader/extension/./tools/lib/market-recorder.mjs \
-  /Users/mitch/dev/solmargintrader/extension/./tools/lib/market-recorder-run.mjs 5080:market-recorder/
+  /Users/mitch/dev/solmargintrader/extension/./tools/lib/market-recorder-run.mjs \
+  /Users/mitch/dev/solmargintrader/extension/./src/1000x/crowd.js 5080:market-recorder/
 ```
 
 | Where | Service | What it runs |
@@ -200,7 +203,7 @@ RestartSec=30
 
 It is a second archive, not a copy: it is an unmarked folder, deletes nothing, and the fill tool does not read it. The two archives each hold what their own machine saw. This Mac's archive has gaps whenever the Mac sleeps or is away; the 5080's has gaps only when the 5080 or its network does. The 5080 also keeps the three-hour standby copy of the same coins, so while both run the 5080 records everything twice, which costs two more connections to each venue and nothing else. Nothing merges the 5080's archive into `/Volumes/dasdata` yet.
 
-After a change to the recorder's three files, copy them to the 5080 (the command above) and restart both units: `systemctl --user restart market-recorder.service market-recorder-standby.service`.
+After a change to the recorder's four files, copy them to the 5080 (the command above) and restart both units: `systemctl --user restart market-recorder.service market-recorder-standby.service`.
 
 ## Size
 
