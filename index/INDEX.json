@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-29T11:05:36+00:00",
+  "generatedAt": "2026-11-29T11:16:12+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "b8a49f3",
+  "commit": "4fe982a",
   "counts": {
     "files": 8150,
-    "bytes": 297311891,
+    "bytes": 297313535,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1461,
@@ -63705,11 +63705,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Market recorder",
-      "summary": "Version: 1.1.0. Tools: `extension/tools/market-recorder.mjs` and `extension/tools/market-recorder-fill.mjs`. A long-running recorder for every Jupiter 1000x and Perps market, with Coinbase's order book and trades for the same coins beside them. It writes one folder per coin under `/Volumes/dasdata/CoinTradingData`. It reads public data only.",
+      "summary": "Version: 1.2.0. Delta: the `1000x-crowd` stream (the coin's ten best open 1000x positions, the page's Top uPnL list, read every second; extension 0.31.0), and the fourth file the 5080 copy needs for it (`src/1000x/crowd.js`); 2026-11-29. Tools: `extension/tools/market-recorder.mjs` and `extension/tools/market-recorder-fill.mjs`.",
       "summarySource": "opening-prose",
-      "bytes": 21358,
-      "lines": 235,
-      "sha1": "329a0d0240a98ce442821d24a65c650dcc15a58b",
+      "bytes": 22396,
+      "lines": 238,
+      "sha1": "106d59a1e2ba8fc9838b390a19365b369bf4ace5",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -65647,7 +65647,7 @@
       "summarySource": "derived",
       "bytes": 81349,
       "lines": 2550,
-      "sha1": "10b7dba151e8a6e8bc5dfd050c7c60937f78c8e2",
+      "sha1": "2d807b6e9d848a150dbcb4375b58183c491de04a",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -81257,11 +81257,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 753 Delta: v752 to v753. Record Crowd watch, the Crowd meter, Very strong, the chart shapes over 5 to 60 seconds and the 5/10/60 s timeframes (extension 0.31.0), and the review fixes to 0.30.0. Earlier: Earlier delta, v751 to v752.",
+      "summary": "Version: 754 Delta: v753 to v754. Record that all three recorders now write `1000x-crowd` (the Mac's restarted; the 5080's two units given the fourth file, `src/1000x/crowd.js`, and restarted), and the owner's answers: restart the recorder, and keep swing and a 0 s cooldown available to Live. Earlier: Earlier delta, v752 to v753.",
       "summarySource": "opening-prose",
-      "bytes": 1022637,
-      "lines": 5804,
-      "sha1": "ac6f327a2a38870dd9c49f88ec456bfab410de9e",
+      "bytes": 1023243,
+      "lines": 5806,
+      "sha1": "a4e111416ee5866ca873c2c163f58d141b44191c",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -250985,5 +250985,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "935dfd95aa06bf4c2c265d4a2fcaad024e715dbf078cbd288a77269c6946e9f9"
+  "textSha256": "9bd16442d34d5d8ec5340094fcf2d6bf1818f624cc6f425eb169d67dc1408c32"
 }
