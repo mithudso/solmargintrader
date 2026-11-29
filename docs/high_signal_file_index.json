@@ -784,7 +784,7 @@
       "component": "research",
       "kind": "python",
       "summary": "Causal OHLC price-path labels, shape intervals and train-only spot strategy routing with execution-cost sensitivity",
-      "lines": 667
+      "lines": 671
     },
     {
       "path": "research/scripts/shape_report.py",
@@ -1089,7 +1089,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "The 1s scalp window: feed to bars to read-outs, chart with cone, weighted grid, slope ladder, the Experiments tab and the guard panel",
-      "lines": 1684
+      "lines": 1806
     },
     {
       "path": "extension/src/bg/jupiter-scalp-window.js",
@@ -1145,7 +1145,7 @@
       "component": "extension",
       "kind": "other",
       "summary": "Chrome for Testing gate: trusted-click arming, alert mode presses nothing, close mode presses the row's Close once",
-      "lines": 823
+      "lines": 838
     },
     {
       "path": "extension/tools/market-recorder.mjs",
@@ -1159,14 +1159,14 @@
       "component": "extension",
       "kind": "other",
       "summary": "Recorder helpers without I/O: endpoints, catalog and stream parsing, the Coinbase book, file naming, options",
-      "lines": 462
+      "lines": 466
     },
     {
       "path": "extension/tools/lib/market-recorder-run.mjs",
       "component": "extension",
       "kind": "other",
       "summary": "The recorder: polls, the two streams, hourly files, crash-safe compression, the folder lock, the sweep",
-      "lines": 698
+      "lines": 716
     },
     {
       "path": "extension/test/market-recorder.test.js",
@@ -1306,7 +1306,7 @@
       "component": "repo",
       "kind": "markdown",
       "summary": "The 1s scalp window: readings, slope ladder, exit guard rails, limits and verification",
-      "lines": 675
+      "lines": 692
     },
     {
       "path": "extension/src/core/commands.js",
