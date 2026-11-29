@@ -84,33 +84,50 @@ export function turnRead({ call, slopes, shapes, priorSlopeVote }) {
 }
 
 /**
- * The window's live record of Very strong calls: each one that begins (the first second it shows, or a turn the other
- * way) is scored against the price one timeframe later. Seconds inside one run are not counted again.
+ * The window's live record of Very strong (or Turn) calls, on two clocks: from the call, and from the entry, which starts
+ * `delayS` seconds after it (the paper open delay: a trade on the call starts there, and on the recordings most of a
+ * call's edge was gone by then; research/papers/SIGNAL-SHADOW.md). Each call that begins (the first second it shows, or
+ * a turn the other way) is scored `horizon` seconds after each start. Seconds inside one run are not counted again. The
+ * entry clock is the one a trade lives on.
  */
 export class VeryStrongScore {
   // Also the record of Turn calls: the same scoring, a second instance.
   #pending = [];
   #last = null;
-  #tally = { hit: 0, miss: 0, flat: 0 };
+  #tally = { call: { hit: 0, miss: 0, flat: 0 }, entry: { hit: 0, miss: 0, flat: 0 } };
 
-  /** One closed bar (time in seconds, close) and the Very strong direction at it. */
-  observe(bar, direction, horizon) {
+  #score(clock, from, to, direction) {
+    const move = to - from, tally = this.#tally[clock];
+    if (move === 0) tally.flat += 1;
+    else if ((move > 0) === (direction === 'up')) tally.hit += 1;
+    else tally.miss += 1;
+  }
+
+  /** One closed bar (time in seconds, close), the direction at it, the horizon and the entry delay, in seconds. */
+  observe(bar, direction, horizon, delayS = 0) {
     if (!bar || !Number.isSafeInteger(bar.time) || !(bar.close > 0)) return;
     for (const entry of this.#pending) {
-      if (entry.settled || bar.time < entry.time + horizon) continue;
-      entry.settled = true;
-      const move = bar.close - entry.price;
-      if (move === 0) this.#tally.flat += 1;
-      else if ((move > 0) === (entry.direction === 'up')) this.#tally.hit += 1;
-      else this.#tally.miss += 1;
+      if (entry.entryPrice === null && bar.time >= entry.time + entry.delayS) entry.entryPrice = bar.close;
+      if (!entry.callDone && bar.time >= entry.time + horizon) { entry.callDone = true; this.#score('call', entry.price, bar.close, entry.direction); }
+      if (!entry.entryDone && entry.entryPrice !== null && bar.time >= entry.time + entry.delayS + horizon) {
+        entry.entryDone = true; this.#score('entry', entry.entryPrice, bar.close, entry.direction);
+      }
     }
-    this.#pending = this.#pending.filter(entry => !entry.settled);
-    if (direction && direction !== this.#last) this.#pending.push({ time: bar.time, price: bar.close, direction, settled: false });
+    this.#pending = this.#pending.filter(entry => !(entry.callDone && entry.entryDone));
+    if (direction && direction !== this.#last) {
+      const delay = Number.isInteger(delayS) && delayS >= 0 ? delayS : 0;
+      this.#pending.push({ time: bar.time, price: bar.close, direction, delayS: delay, entryPrice: delay === 0 ? bar.close : null, callDone: false, entryDone: false });
+    }
     this.#last = direction;
   }
 
   /** A feed break: calls waiting to be settled cannot be, and the run in progress is over. Counts are kept. */
   reset() { this.#pending = []; this.#last = null; }
-  clear() { this.reset(); this.#tally = { hit: 0, miss: 0, flat: 0 }; }
-  stats() { const { hit, miss, flat } = this.#tally; return { hit, miss, flat, n: hit + miss, rate: hit + miss ? hit / (hit + miss) : null, waiting: this.#pending.length }; }
+  clear() { this.reset(); this.#tally = { call: { hit: 0, miss: 0, flat: 0 }, entry: { hit: 0, miss: 0, flat: 0 } }; }
+
+  /** { call, entry }: each { hit, miss, flat, n, rate }; and how many calls are still waiting on either clock. */
+  stats() {
+    const read = ({ hit, miss, flat }) => ({ hit, miss, flat, n: hit + miss, rate: hit + miss ? hit / (hit + miss) : null });
+    return { call: read(this.#tally.call), entry: read(this.#tally.entry), waiting: this.#pending.length };
+  }
 }

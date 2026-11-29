@@ -1419,9 +1419,16 @@ function drawCrowd(now) {
   if ($('crowd-detail').textContent !== detail) $('crowd-detail').textContent = detail;
 }
 
+/** The live record on both clocks, the entry one first: it is the one a trade lives on. */
+function scoreText(s) {
+  const delay = Number.isInteger(paperTiming().openS) ? paperTiming().openS : PAPER_TIMING.openS;
+  if (!s.call.n && !s.entry.n) return s.waiting ? ` ${s.waiting} waiting to be scored.` : '';
+  const right = t => t.n ? `${t.hit} of ${t.n}` : 'none yet';
+  return ` This window, ${timeframe} s on: from a ${delay} s entry right ${right(s.entry)}; from the call ${right(s.call)}${s.waiting ? `; ${s.waiting} waiting` : ''}.`;
+}
+
 function drawVeryStrong() {
-  const v = very, s = veryScore.stats();
-  const record = s.n ? ` This window: right ${s.hit} of ${s.n} after ${timeframe} s${s.waiting ? `, ${s.waiting} waiting` : ''}.` : s.waiting ? ` ${s.waiting} waiting to be scored.` : '';
+  const v = very, record = scoreText(veryScore.stats());
   const text = !v ? 'Very strong: warming up.'
     : v.direction ? `VERY STRONG ${v.direction === 'up' ? 'UP' : 'DOWN'}: the strong call, both short slopes, the shape and the crowd all agree.${record}`
       : v.agree ? `Very strong: no (${v.agree} of ${v.of} agree; not with it: ${v.parts.filter(part => part.vote !== v.parts[0].vote).map(part => part.label).join(', ')}).${record}`
@@ -1431,8 +1438,7 @@ function drawVeryStrong() {
 }
 
 function drawTurn() {
-  const t = turn, s = turnScore.stats();
-  const record = s.n ? ` This window: right ${s.hit} of ${s.n} after ${timeframe} s${s.waiting ? `, ${s.waiting} waiting` : ''}.` : s.waiting ? ` ${s.waiting} waiting to be scored.` : '';
+  const t = turn, record = scoreText(turnScore.stats());
   const text = !t ? 'Turn: warming up.'
     : t.direction ? `TURN ${t.direction === 'up' ? 'UP' : 'DOWN'}${t.best ? ' (V + prior slope the other way: the best on the recordings)' : ''}: ${t.reasons.join('; ')}.${record}`
       : `Turn: no.${record}`;
@@ -1523,11 +1529,13 @@ function onClosed(count) {
     slopeScore.observe(bar, slopes);
     const shapes = readShapes(prefix), now = Date.now();
     const verdict = veryStrong({ call, slopes, shapes, crowd, timeframe, nowMs: now });
-    veryScore.observe(bar, verdict.direction, timeframe);
+    // Scored from the call and from the entry, the paper open delay later: a trade lives on the second clock.
+    const delayS = Number.isInteger(paperTiming().openS) ? paperTiming().openS : PAPER_TIMING.openS;
+    veryScore.observe(bar, verdict.direction, timeframe, delayS);
     // Turn: the slope over the 30 seconds that ended 10 seconds ago, against the call, is one of its reasons.
     const priorSlopeVote = prefix.length >= 40 ? vote(slopeBps(prefix.slice(0, prefix.length - 10), 30)) : null;
     const turning = turnRead({ call, slopes, shapes, priorSlopeVote });
-    turnScore.observe(bar, turning.direction, timeframe);
+    turnScore.observe(bar, turning.direction, timeframe, delayS);
     // Only the newest bar is acted on; an older one that closed in the same batch is still counted against an open trade.
     if (k > 1 && auto.mode !== 'off') auto.noteCall({ call, nowMs: now });
     if (k === 1) { view = { tiles, call, slopes, shapes, sigma: realizedVolBps(bars, 30) }; very = verdict; turn = turning; }

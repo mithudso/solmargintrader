@@ -85,22 +85,30 @@ test('Very strong needs a strong call with both short slopes, the shape over the
   assert.equal(shapeWindowFor(3), 5);
 });
 
-test('each Very strong call that begins is scored one timeframe later; a run counts once', () => {
+test('each Very strong call that begins is scored from the call and from the entry; a run counts once', () => {
   const score = new VeryStrongScore();
   const bar = (time, close) => ({ time, close });
-  score.observe(bar(100, 10), 'up', 30);
-  score.observe(bar(101, 10.1), 'up', 30);
-  score.observe(bar(102, 10.1), null, 30);
-  score.observe(bar(103, 10.2), 'down', 30);
+  // Up at 100 s: price rises in the first 5 s, then falls back. From the call it is right; from the 5 s entry it is wrong.
+  score.observe(bar(100, 10), 'up', 30, 5);
+  score.observe(bar(101, 10.1), 'up', 30, 5);
+  score.observe(bar(105, 10.4), null, 30, 5);
+  score.observe(bar(110, 10.2), 'down', 30, 5);
   assert.equal(score.stats().waiting, 2);
-  score.observe(bar(130, 10.5), null, 30);
-  assert.deepEqual(score.stats(), { hit: 1, miss: 0, flat: 0, n: 1, rate: 1, waiting: 1 });
-  score.observe(bar(133, 10.5), null, 30);
-  assert.deepEqual({ ...score.stats(), rate: undefined }, { hit: 1, miss: 1, flat: 0, n: 2, rate: undefined, waiting: 0 });
-  score.observe(bar(140, 10), 'up', 30);
+  score.observe(bar(130, 10.2), null, 30, 5);
+  assert.deepEqual(score.stats().call, { hit: 1, miss: 0, flat: 0, n: 1, rate: 1 });
+  assert.equal(score.stats().entry.n, 0, 'the entry clock settles 5 s later');
+  score.observe(bar(135, 10.3), null, 30, 5);
+  assert.deepEqual(score.stats().entry, { hit: 0, miss: 1, flat: 0, n: 1, rate: 0 }, 'entered at 10.4, 10.3 thirty seconds on');
+  // The down call from 110: the first bar at or after its entry time (115) is 130, at 10.2; scored at 145 on the entry clock.
+  score.observe(bar(140, 10.0), null, 30, 5);
+  assert.deepEqual(score.stats().call, { hit: 2, miss: 0, flat: 0, n: 2, rate: 1 });
+  score.observe(bar(145, 10.0), null, 30, 5);
+  assert.deepEqual(score.stats().entry, { hit: 1, miss: 1, flat: 0, n: 2, rate: 0.5 });
+  assert.equal(score.stats().waiting, 0);
+  score.observe(bar(150, 10), 'up', 30, 0);
   score.reset();
   assert.equal(score.stats().waiting, 0, 'a feed break drops what was waiting');
-  assert.equal(score.stats().n, 2, 'and keeps the counts');
+  assert.equal(score.stats().call.n, 2, 'and keeps the counts');
 });
 
 test('Turn: a strong call against the slope before it, out of a range, or out of a V in its last third', () => {
