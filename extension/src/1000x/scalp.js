@@ -1150,7 +1150,7 @@ function payoutText(p) {
       + `The fees take ${(2 * p.feeBps).toFixed(1)} bp of the move, ${(2 * p.feeBps * p.leverage / 100).toFixed(2)}% of the collateral, on every trade.`, error: false };
   }
   return { text: `At ${lev}× the 1000x payout busts ${liq} bp against the trade. Its close fee is ${(p.leverage * 0.002).toFixed(p.leverage >= 100 ? 1 : 3)}% of the collateral, `
-    + 'a win under 0.2 bp pays nothing, and 3% comes off a win.', error: false };
+    + 'a win under 0.2 bp pays nothing, a win pays less than the linear profit (most cut on small moves, never over 90%), and a win fee of 3% (4% to 5% above $5,000) comes off it.', error: false };
 }
 
 /** What will close the trade, in plain words: the first of these to happen does it. */

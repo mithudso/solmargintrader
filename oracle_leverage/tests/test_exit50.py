@@ -2,6 +2,7 @@ import unittest
 
 from oracle_leverage.exit50 import (
     advance_proven,
+    bracketed_win_fee,
     graph_snapshot,
     minute_features,
     quote_position,
@@ -32,6 +33,36 @@ class ExitEconomicsTests(unittest.TestCase):
         self.assertEqual(q["win_fee"], 103_451)
         self.assertEqual(q["win_net"], 3_344_920)
         self.assertTrue(q["target_50"])
+
+    def test_published_examples_and_win_fee_brackets(self):
+        # docs.jup.ag/user-docs/trade/1000x/profit-and-fees, 2026-11-29: 10 JupUSD at 1,000x,
+        # balance change after all fees for a move in the trade's favour.
+        entry = 100_000_000_000_000
+        for move_ppm, cents in (
+            (20, -20),
+            (100, -4),
+            (500, 247),
+            (1_000, 649),
+            (2_000, 1_499),
+            (10_000, 8_460),
+        ):
+            q = quote_position(
+                10_000_000,
+                10_000_000_000,
+                entry,
+                entry + entry * move_ppm // 1_000_000,
+                "LONG",
+            )
+            self.assertEqual(round((q["payout"] - 10_000_000) / 10_000), cents)
+        capped = quote_position(
+            10_000_000, 10_000_000_000, entry, entry * 103 // 100, "LONG"
+        )
+        self.assertEqual(capped["adjusted_profit"], 250_000_000)
+        self.assertEqual(capped["payout"] - 10_000_000, 242_300_000)
+        # 3% of the first $5,000, 4% of the next $5,000, 5% of the last $2,000.
+        self.assertEqual(bracketed_win_fee(12_000_000_000), 450_000_000)
+        self.assertEqual(bracketed_win_fee(5_000_000_000), 150_000_000)
+        self.assertEqual(bracketed_win_fee(1), 0)
 
     def test_deadzone_and_fee_aware_target(self):
         entry = 100_000_000_000_000

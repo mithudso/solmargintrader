@@ -1,6 +1,6 @@
 # Backtest of every paper strategy in the 1s scalp window
 
-Version: 1.0.0. Data: the 1s scalp study's recordings (Jupiter Pyth oracle ticks: the 33-hour BTC and ZEC base capture of 2026-11-16 to 2026-11-17, split at 60%, and the live recordings of 2026-11-27 and 2026-11-28). 2026-11-29.
+Version: 1.1.0 (the costs checked against Jupiter's settlements). Data: the 1s scalp study's recordings (Jupiter Pyth oracle ticks: the 33-hour BTC and ZEC base capture of 2026-11-16 to 2026-11-17, split at 60%, and the live recordings of 2026-11-27 and 2026-11-28). 2026-11-29.
 
 The owner asked (2026-11-29): backtest all the different paper trade strategies against the current data and see if there are any clear losers; then run the winners as a suite of paper bots.
 
@@ -27,6 +27,8 @@ Nothing here was traded. Every figure is a count over recorded prices.
   - Leverage: 1,000×, 500× or 100× on the 1000x payout.
 - **Every stretch** of contiguous bars is a separate run. Paper is set to run for ever. A trade still open at the end of a stretch is dropped, as Paper drops one when it stops. Every strategy draws the same close delays in the same order (a seeded generator).
 - **A result** is the trade's net % of its collateral after the payout rules and fees. Trades follow one another, so each trade is one observation; the standard error is the standard deviation over the square root of the number of trades. A "clear loser" has its 95% upper bound below zero on both halves of the base recording.
+
+**The costs are Jupiter's own.** The 1000x payout (`quotePosition`) was checked on 2026-11-29 against Jupiter's public history of closed positions. It gave the realized PnL of all 1,344 real closes to the micro-dollar, and the full loss of collateral on all 1,481 liquidations (`extension/tools/verify-1000x-payout.mjs`; a sample of 355 is a test fixture). It also matches [Jupiter's published profit and fees rules](https://docs.jup.ag/user-docs/trade/1000x/profit-and-fees): a 0.2 bp close fee on every close, no pay inside the 0.2 bp deadband, the adjusted curve, the 25× cap and a 3% win fee. The win fee rises to 4% and 5% above $5,000 of adjusted profit, which $10 of collateral never reaches, so no figure here changes. DefiLlama's adapter (a 2% fee on winning profit, losses free) counts Jupiter's fee revenue, not a trader's costs, and reproduces none of the settlements.
 
 **Limits.**
 - The crowd is not recorded, so Very strong here has four votes, not five.

@@ -347,11 +347,33 @@ const D = 1_000_000n, A = 50_000n, B = 7_259_685_000n, K = 1_983_979n;
 const PRICE_SCALE = 1e8;
 
 /**
- * The saved Jupiter frontend's integer payout arithmetic (a port of
- * oracle_leverage/exit50.py:quote_position). An estimate of the page's own
- * figure, not on-chain settlement or a fill.
+ * The win fee brackets, as [upper bound of adjusted profit in micro-JupUSD (null: no bound), rate in ppm]. Each rate
+ * applies only to the part of the adjusted profit in its range (https://docs.jup.ag/user-docs/trade/1000x/profit-and-fees:
+ * 3% up to $5,000, 4% to $10,000, 5% above). These are launch values the 1000x team can change.
  */
-export function quotePosition({ margin, notional, entry, mark, side, closeFeePpm = 20n, winFeePpm = 30_000n, maxWinMultiple = 25n }) {
+export const WIN_FEE_BRACKETS = Object.freeze([Object.freeze([5_000_000_000n, 30_000n]), Object.freeze([10_000_000_000n, 40_000n]), Object.freeze([null, 50_000n])]);
+
+/** The win fee on an adjusted profit (micro-JupUSD), rounded down as the program rounds fees. */
+export function winFee(adjusted, brackets = WIN_FEE_BRACKETS) {
+  let lower = 0n, sum = 0n;
+  for (const [upper, ppm] of brackets) {
+    const top = upper === null || adjusted < upper ? adjusted : upper;
+    if (top > lower) sum += (top - lower) * ppm;
+    if (upper === null || adjusted <= upper) break;
+    lower = upper;
+  }
+  return sum / D;
+}
+
+/**
+ * The 1000x program's integer payout arithmetic (a port of oracle_leverage/exit50.py:quote_position): the 0.2 bp
+ * deadband, the profit adjustment 0.9 × size × d² ÷ (d + c), the cap at 25 × collateral, the bracketed win fee and the
+ * 0.2 bp close fee on every close, all in micro-JupUSD, profits and fees rounded down and losses up. It reproduces
+ * Jupiter's realized PnL to the micro-dollar on every one of 1,285 real closes and 1,421 liquidations read from its
+ * public history on 2026-11-29 (test/1000x-payout-real.test.js, tools/verify-1000x-payout.mjs). A fill price is still
+ * the page's to set.
+ */
+export function quotePosition({ margin, notional, entry, mark, side, closeFeePpm = 20n, winFeeBrackets = WIN_FEE_BRACKETS, maxWinMultiple = 25n }) {
   for (const value of [margin, notional, entry, mark]) {
     if (typeof value !== 'bigint' || value <= 0n) throw new RangeError('margin, notional and prices must be positive integers');
   }
@@ -371,7 +393,7 @@ export function quotePosition({ margin, notional, entry, mark, side, closeFeePpm
       const gross = notional * 9n * u * u * B / (10n * d * f);
       const cap = margin * maxWinMultiple;
       const adjusted = gross < cap ? gross : cap;
-      winNet = adjusted - adjusted * winFeePpm / D;
+      winNet = adjusted - winFee(adjusted, winFeeBrackets);
     }
   }
   return { fee, available, loss, winNet, payout: available - loss + winNet, liquidatable };
