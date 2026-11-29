@@ -380,6 +380,24 @@ try {
     assert(await state(`[...document.getElementById('timeframe').options].map(o => o.value).join()`) === '5,10,15,20,30,60' && await state(`document.getElementById('timeframe').value`) === '30', 'timeframe options');
     // Crowd watch: the stand-in's top ten are 7 long and 3 short, so the meter leans long at 70%.
     await until(() => state(`/Crowd · top 10 by uPnL: 7 long · 3 short · leans LONG/.test(document.getElementById('crowd-text').textContent) && document.getElementById('crowd-meter').getAttribute('aria-valuenow') === '70' && /1000× 7 · 500× 3 · other 0 · all open 11/.test(document.getElementById('crowd-detail').textContent)`), 'crowd meter');
+    // The crowd is the background of the oracle price, in a fixed frame; the lines that change every second keep their height,
+    // so nothing under them moves (the owner, 2026-11-29).
+    assert(await state(`(() => { const plate = document.getElementById('crowd-meter'); return plate.contains(document.getElementById('price')) && document.getElementById('crowd-tag').textContent === '7L 3S' && plate.dataset.lean === 'up' && Math.abs(parseFloat(getComputedStyle(document.getElementById('crowd-long')).width) / plate.clientWidth - 0.7) < 0.05 && /Now: Crowd · top 10/.test(plate.title); })()`), 'price on the crowd');
+    assert(await state(`/^\\$[0-9,]+\\.[0-9]{3,4}$/.test(document.getElementById('price').textContent)`), `price decimals fixed (4 under $100, 3 to $999): ${await state(`document.getElementById('price').textContent`)}`);
+    assert(await state(`(() => {
+      const below = () => document.getElementById('tab-live').getBoundingClientRect().top, plate = () => document.getElementById('crowd-meter').getBoundingClientRect().width;
+      const top = below(), width = plate();
+      for (const id of ['very-strong', 'turn']) document.getElementById(id).textContent = 'A much longer line than usual, '.repeat(12);
+      document.getElementById('price').textContent = '$1,234,567.8901';
+      const longTop = below(), longWidth = plate();
+      for (const id of ['very-strong', 'turn']) document.getElementById(id).textContent = 'Short.';
+      document.getElementById('price').textContent = '—';
+      return top === longTop && top === below() && width === longWidth && width === plate();
+    })()`), 'the content under the read-out moved when its lines changed length');
+    if (OUT) {
+      const shot = await browser.call('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1200, height: 420, scale: 1 } }, scalp.sessionId);
+      fs.writeFileSync(path.join(OUT, 'price-on-crowd.png'), Buffer.from(shot.data, 'base64'));
+    }
     // The shapes table has a row for each window, and Very strong says what it is waiting for.
     assert(await state(`[...document.querySelectorAll('#shapes tbody tr')].map(row => row.cells[0].textContent).join()`) === '5 s,10 s,15 s,20 s,30 s,60 s', 'shapes rows');
     assert(await state(`/^(VERY STRONG|Very strong: )/.test(document.getElementById('very-strong').textContent)`), 'very strong line');

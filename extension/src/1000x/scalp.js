@@ -1522,9 +1522,12 @@ async function pollCrowd(now) {
   } finally { crowdInFlight = false; }
 }
 
+const PLATE_TITLE = $('crowd-meter').title;
 function drawCrowd(now) {
   const fresh = crowd?.ok && now - crowd.updatedMs <= CROWD_STALE_MS, c = crowd?.counts, lean = crowdLean(crowd, now);
-  $('crowd').dataset.lean = lean ?? 'none';
+  const plate = $('crowd-meter');
+  plate.dataset.lean = lean ?? 'none';
+  plate.dataset.fresh = String(Boolean(fresh && c?.n));
   const share = fresh && c.longShare !== null ? c.longShare : 0.5;
   $('crowd-long').style.width = `${Math.round(share * 100)}%`;
   $('crowd-meter').setAttribute('aria-valuenow', String(Math.round(share * 100)));
@@ -1535,6 +1538,16 @@ function drawCrowd(now) {
   if ($('crowd-text').textContent !== text) $('crowd-text').textContent = text;
   const all = crowd?.all, detail = fresh && c.n ? `1000× ${c.x1000} · 500× ${c.x500} · other ${c.other} · all open ${all.n} (${all.long} long, ${all.short} short) · ${crowdHistory.length} reads this session` : '';
   if ($('crowd-detail').textContent !== detail) $('crowd-detail').textContent = detail;
+  const tag = fresh && c.n ? `${c.long}L ${c.short}S` : crowd ? `${Math.min(99, Math.round((now - crowd.updatedMs) / 1000))} s old` : '–';
+  if ($('crowd-tag').textContent !== tag) $('crowd-tag').textContent = tag;
+  const title = `${PLATE_TITLE}\n\nNow: ${text}${detail ? `\n${detail}` : ''}`;
+  if (plate.title !== title) plate.title = title;
+}
+
+/** A price with as many decimals as its size needs, always the same number, so it keeps one width as it ticks. */
+function priceText(price) {
+  const digits = price >= 1000 ? 2 : price >= 100 ? 3 : price >= 10 ? 4 : price >= 1 ? 5 : 6;
+  return price.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 /** The live record on both clocks, the entry one first: it is the one a trade lives on. */
@@ -1545,6 +1558,7 @@ function scoreText(s) {
   return ` This window, ${timeframe} s on: from a ${delay} s entry right ${right(s.entry)}; from the call ${right(s.call)}${s.waiting ? `; ${s.waiting} waiting` : ''}.`;
 }
 
+const VERY_TITLE = $('very-strong').title, TURN_TITLE = $('turn').title;
 function drawVeryStrong() {
   const v = very, record = scoreText(veryScore.stats());
   const text = !v ? 'Very strong: warming up.'
@@ -1552,7 +1566,7 @@ function drawVeryStrong() {
       : v.agree ? `Very strong: no (${v.agree} of ${v.of} agree; not with it: ${v.parts.filter(part => part.vote !== v.parts[0].vote).map(part => part.label).join(', ')}).${record}`
         : `Very strong: no strong call.${record}`;
   $('very-strong').dataset.direction = v?.direction ?? 'none';
-  if ($('very-strong').textContent !== text) $('very-strong').textContent = text;
+  if ($('very-strong').textContent !== text) { $('very-strong').textContent = text; $('very-strong').title = `${VERY_TITLE}\n\nNow: ${text}`; }
 }
 
 function drawTurn() {
@@ -1561,7 +1575,7 @@ function drawTurn() {
     : t.direction ? `TURN ${t.direction === 'up' ? 'UP' : 'DOWN'}${t.best ? ' (V + prior slope the other way: the best on the recordings)' : ''}: ${t.reasons.join('; ')}.${record}`
       : `Turn: no.${record}`;
   $('turn').dataset.direction = t?.direction ?? 'none';
-  if ($('turn').textContent !== text) $('turn').textContent = text;
+  if ($('turn').textContent !== text) { $('turn').textContent = text; $('turn').title = `${TURN_TITLE}\n\nNow: ${text}`; }
 }
 
 function drawShapes() {
@@ -1879,7 +1893,7 @@ function draw() {
   if (disposed) return;
   const quote = latest?.quote, live = Boolean(quote && latest.streamStatus === 'live' && quoteFresh(quote, Date.now()));
   $('coin').disabled = LIVE_STATES.includes(guard.snapshot().state) || entry.pending || opening;
-  $('price').textContent = quote ? `$${quote.price.toLocaleString(undefined, { maximumFractionDigits: 6 })}` : '—';
+  $('price').textContent = quote ? `$${priceText(quote.price)}` : '—';
   const state = live ? 'live' : latest?.status === 'error' || latest?.status === 'unsupported' ? 'error' : quote ? 'stale' : 'connecting';
   $('feed').dataset.state = state;
   $('feed').textContent = live ? `Live oracle price · ${((Date.now() - quote.exchangeMs) / 1000).toFixed(1)} s old · ${seconds.bars.length} one-second bars`
