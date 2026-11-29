@@ -41,12 +41,16 @@ const CONTROL_ROOM_ALARM = 'solmargintrader-control-room';
 // Fetch attests packaged resources, not the browser's internal ESM cache. Any
 // subsequent resource change requires an actual extension reload before grants.
 async function resourceSourceHash() {
-  const parts = await Promise.all(OWNER_SOURCE_FILES.map(async path => {
-    const response = await platformFetch(chrome.runtime.getURL(path), { cache: 'no-store' });
-    if (!response.ok) throw new Error('loaded browser source unavailable');
-    return `${path}\0${await response.text()}`;
-  }));
-  return digest(`${OWNER_SOURCE_SCHEMA}\0${parts.join('\0')}`);
+  // A file that is being replaced on disk (an update, a git pull) makes the fetch throw, not just answer not-ok. Both
+  // are the same condition and heal the same way, so both are reported with the one fixed message.
+  try {
+    const parts = await Promise.all(OWNER_SOURCE_FILES.map(async path => {
+      const response = await platformFetch(chrome.runtime.getURL(path), { cache: 'no-store' });
+      if (!response.ok) throw new Error('loaded browser source unavailable');
+      return `${path}\0${await response.text()}`;
+    }));
+    return digest(`${OWNER_SOURCE_SCHEMA}\0${parts.join('\0')}`);
+  } catch { throw new Error('loaded browser source unavailable'); }
 }
 let startupSource;
 let sourceChanged = false;
@@ -324,6 +328,16 @@ export async function runManagerPoll() {
 
 // Listener registration stays synchronous. Re-create missing alarms after every
 // worker activation, because Chrome does not guarantee alarm persistence.
+// The only failure texts that may be printed: fixed sentences this extension throws itself. Anything else, a message from
+// Chrome, the network or a venue, could carry a path or a value, so it is reduced to its class name.
+const KNOWN_FAILURES = new Set(['loaded browser source identity unavailable', 'browser identity integrity failed', 'invalid owner control',
+  'owner request binding conflict', 'browser owner receipt capacity exhausted', 'browser native registration unavailable',
+  'invalid native receipt acknowledgment', 'atomic execution permission is unavailable']);
+const failureReason = error => {
+  const message = String(error?.message ?? '');
+  if (KNOWN_FAILURES.has(message)) return message;
+  return ['TypeError', 'RangeError', 'SyntaxError', 'DOMException', 'CommandError'].includes(error?.name) ? error.name : 'Error';
+};
 async function reportBackgroundFailure(operation, error) {
   const allowed = new Set(['alarm-restore', 'manager-poll', 'control-room-monitor']);
   const code = allowed.has(operation) ? operation : 'background-operation';
@@ -336,8 +350,9 @@ async function reportBackgroundFailure(operation, error) {
     runBuildCheck().catch(() => {});
     return;
   }
-  console.error('[smt] background operation failed', code);
-  try { await (await Store.open()).logEvent({ type: 'background-failure', operation: code }); } catch { /* Persistence may be the failing component. */ }
+  const reason = failureReason(error);
+  console.error('[smt] background operation failed', code, reason);
+  try { await (await Store.open()).logEvent({ type: 'background-failure', operation: code, reason }); } catch { /* Persistence may be the failing component. */ }
 }
 async function restoreAlarms() {
   await Promise.all([

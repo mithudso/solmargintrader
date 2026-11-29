@@ -1,7 +1,7 @@
 # Prompt history
 
-Version: 355
-Delta: v354 to v355. Record the owner's answer: set up both readings of a closing signal after the hold, to test both. Earlier: Earlier delta, v353 to v354. Record the owner's request that nothing inside the 15 second hold counts: a closing signal that comes in it is ignored and the normal rules apply after it. Earlier: Earlier delta, v352 to v353. Record the owner's request to time Paper auto trades in the scalp window like a real fill: the position lands 5 seconds after the open press, it cannot be closed for 15 seconds whatever the signal, and a close lands 5 to 10 seconds after it is pressed.
+Version: 356
+Delta: v355 to v356. Record the owner's report of the extension error `[smt] background operation failed manager-poll`. Earlier: Earlier delta, v354 to v355. Record the owner's answer: set up both readings of a closing signal after the hold, to test both. Earlier: Earlier delta, v353 to v354. Record the owner's request that nothing inside the 15 second hold counts: a closing signal that comes in it is ignored and the normal rules apply after it. Earlier: Earlier delta, v352 to v353. Record the owner's request to time Paper auto trades in the scalp window like a real fill: the position lands 5 seconds after the open press, it cannot be closed for 15 seconds whatever the signal, and a close lands 5 to 10 seconds after it is pressed.
 
 Earlier delta, v351 to v352. Record the owner's request for 15 and 20 second timeframes and for On/Off radio closing rules where any rule that fires closes, and the owner's note that Jupiter's volume is notional on positions opened and closed against a single pool.
 
@@ -5394,4 +5394,18 @@ Context: reply to the 0.27.0 Paper timing, where a closing signal inside the 15 
 ```
 
 Context: answer to the question whether, after the 15 s hold, a call still against the trade should close it one bar later (the call showing) or only a signal that first appears after the hold should count (a new signal only).
+
+
+## Extension error: background operation failed manager-poll — 2026-11-28
+
+```text
+Error in the extension logs:
+
+[smt] background operation failed manager-poll
+Context
+src/bg/service-worker.js
+Stack Trace
+src/bg/service-worker.js:339 (anonymous function)
+(the rest of the paste was the source of src/bg/service-worker.js, lines 1 to 522, as Chrome's Errors page shows it)
+```
 

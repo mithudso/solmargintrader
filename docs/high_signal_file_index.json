@@ -1173,7 +1173,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Parsing, the Coinbase book, rotation, every crash point of compression, reconnect waits, the lock, a missing folder, the backlog limit, the short-lived copy and its safeguards, the watchdog",
-      "lines": 1120
+      "lines": 1122
     },
     {
       "path": "extension/tools/market-recorder-fill.mjs",
@@ -1348,7 +1348,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "MV3 service worker and its timer constraints",
-      "lines": 521
+      "lines": 536
     },
     {
       "path": "extension/src/jupiter/http.js",
