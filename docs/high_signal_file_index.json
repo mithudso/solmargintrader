@@ -1075,28 +1075,28 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Content script that reads the 1000x positions table and order form, presses one exactly matched row's own Close button, and presses the form's own size and Long or Short buttons",
-      "lines": 303
+      "lines": 331
     },
     {
       "path": "extension/src/1000x/entry-plan.js",
       "component": "extension",
       "kind": "javascript",
       "summary": "Pure checks before an entry request and the tracker that sends it once and finds the position it opened",
-      "lines": 137
+      "lines": 169
     },
     {
       "path": "extension/src/1000x/scalp.js",
       "component": "extension",
       "kind": "javascript",
       "summary": "The 1s scalp window: feed to bars to read-outs, chart with cone, weighted grid, slope ladder, the Experiments tab and the guard panel",
-      "lines": 1833
+      "lines": 1842
     },
     {
       "path": "extension/src/bg/jupiter-scalp-window.js",
       "component": "extension",
       "kind": "javascript",
       "summary": "One scalp window per Jupiter tab and the only relay from that window to the tab's page bridge",
-      "lines": 202
+      "lines": 205
     },
     {
       "path": "extension/test/1000x-scalp.test.js",
@@ -1117,7 +1117,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Levels in basis points, entry validation, confirm-then-send tracker, new-position matching, order-form reads and presses, slope accuracy score",
-      "lines": 345
+      "lines": 393
     },
     {
       "path": "extension/test/perps-bridge.test.js",
@@ -1138,14 +1138,14 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Window ownership across worker eviction, relay refusal for strangers, explicit failures and the registry command's validation",
-      "lines": 286
+      "lines": 296
     },
     {
       "path": "extension/tools/1000x-scalp-e2e.mjs",
       "component": "extension",
       "kind": "other",
       "summary": "Chrome for Testing gate: trusted-click arming, alert mode presses nothing, close mode presses the row's Close once",
-      "lines": 846
+      "lines": 875
     },
     {
       "path": "extension/tools/market-recorder.mjs",
@@ -1313,7 +1313,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "The single registry. Every action lives here or the parity test fails",
-      "lines": 1108
+      "lines": 1114
     },
     {
       "path": "extension/src/core/risk.js",
