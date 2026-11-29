@@ -34,7 +34,7 @@ export { hourStart };
  */
 export const VENUES = Object.freeze({
   oracle: Object.freeze(['oracle']),
-  jupiter: Object.freeze(['perps-book', 'perps-funding', '1000x-market', 'perps-pool']),
+  jupiter: Object.freeze(['perps-book', 'perps-funding', '1000x-market', 'perps-pool', '1000x-crowd']),
   coinbase: Object.freeze(['coinbase-book', 'coinbase-trades', 'coinbase-depth']),
   // One socket for the Perps order books and trades, judged alone like the oracle: it can drop while the polled reads carry on.
   gum: Object.freeze(['gum-book', 'gum-trades']),

@@ -20,6 +20,9 @@ import { EntryTracker, validateEntry } from './entry-plan.js';
 import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, PAPER_TIMING_MAX_S, paperTimingErrors,
   PAYOUT_DEFAULT, LEVERAGE_MAX, payoutErrors, liquidationBps, TAKE_SLOPE_DEFAULT_S } from './scalp-auto.js';
 import { tradeRecord, toCsv, toTsv, cleanRecords, tradeTotals } from './scalp-trades.js';
+import { CROWD_ENDPOINT, CROWD_STALE_MS, readCrowd, crowdLean, CrowdHistory } from './crowd.js';
+import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
+import { veryStrong, VeryStrongScore, shapeWindowFor } from './very-strong.js';
 import { POWERED_BY } from '../jupiter/attribution.js';
 import { MARKETS as PERPS_MARKETS } from '../perps/model.js';
 import { createChart, CandlestickSeries, LineSeries, LineStyle } from '../../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs';
@@ -92,7 +95,7 @@ const windowLabel = seconds => seconds >= 60 && seconds % 60 === 0 ? `${seconds 
 
 const seconds = new SecondBars(), slopeHistory = new SlopeHistory(), slopeScore = new SlopeScore();
 const experiments = new ExperimentBook(), tally = new CallTally();
-// How far ahead the call looks: 15, 20 or 30 seconds. The session score judges each call this long after it was made.
+// How far ahead the call looks: 5, 10, 15, 20, 30 or 60 seconds. The session score judges each call this long after it was made.
 let timeframe = HORIZON_S, book = new ScoreBook(600, timeframe);
 // Which setting each tile of the grid uses, the rule that changes it, and whether a reading under 50% votes the other way.
 let assignments = { ...DEFAULT_ASSIGNMENTS }, slotLocks = {}, tuneLog = [], switchRule = PROMOTION.rule, inverseVotes = false, activeTab = 'live';
@@ -130,6 +133,9 @@ const emptyTiles = () => readSlots(assignments, new Map(), 0);
 const guard = new ExitGuard(), entry = new EntryTracker(), events = [];
 // Auto trading and the big-move timer. Auto is never remembered: every window starts with it off.
 const auto = new AutoTrader(), mover = new MoveTimer();
+// Crowd watch (crowd.js): the last read of the coin's top ten open 1000x positions, and the session's reads.
+const crowdHistory = new CrowdHistory(), veryScore = new VeryStrongScore();
+let crowd = null, crowdError = '', crowdInFlight = false, lastCrowdAskMs = 0, very = null;
 let autoKey = null, autoEntering = false, autoLogKey = '', autoNote = '';
 const REASON_LABEL = { takeProfit: 'Take profit', stopLoss: 'Stop loss', reversal: 'Reversal signal', opposite: 'Strong opposite call',
   second: 'Second strong opposite call', take: 'Take what you can get', liquidated: 'Liquidated' };
@@ -1129,6 +1135,9 @@ function exitsText() {
 function stopAuto(reason) {
   if (auto.mode === 'off') return;
   const wasLive = auto.mode === 'live', open = auto.position;
+  // An entry still in flight is no longer Auto's: if it lands, it is a position like one opened by hand, and a run
+  // started later must not adopt it.
+  autoEntering = false;
   const dropped = auto.stop(reason, Date.now());
   autoNote = dropped ? `The paper ${dropped === 'entry' ? 'entry that had not started yet' : 'trade under way'} was dropped and is not counted.` : '';
   const bare = wasLive && open && autoKey && guard.snapshot().state === 'armed' && guard.snapshot().levels.takeProfit === null && guard.snapshot().levels.stopLoss === null;
@@ -1149,7 +1158,7 @@ function finishAutoTrade(reason) {
 function autoStep() {
   if (auto.mode === 'off' || !view?.call) return;
   const now = Date.now(), live = auto.mode === 'live';
-  const action = auto.onCall({ call: view.call, nowMs: now, block: autoBlock(), price: currentPrice(), slopes: view.slopes });
+  const action = auto.onCall({ call: view.call, nowMs: now, block: autoBlock(), price: currentPrice(), slopes: view.slopes, context: callContext(now) });
   if (!action) { drawAuto(); return; }
   if (action.type === 'open') {
     if (live) { void openSide(action.side, { byAuto: true }); drawAuto(); return; }
@@ -1166,6 +1175,14 @@ function autoStep() {
     else if (!LIVE_STATES.includes(guard.snapshot().state)) stopAuto('the open trade is no longer being watched, so a closing signal cannot press its Close');
   }
   drawAuto();
+}
+
+/** What else the window reads at this moment, kept with a trade that opens on it: the crowd, the shape, Very strong. */
+function callContext(nowMs) {
+  const fresh = crowd?.ok && nowMs - crowd.updatedMs <= CROWD_STALE_MS ? crowd.counts : null, window = shapeWindowFor(timeframe);
+  const shape = view?.shapes?.find(row => row.window === window)?.shape ?? null;
+  return { crowdTop: fresh?.n ?? null, crowdLong: fresh?.long ?? null, crowdShort: fresh?.short ?? null, crowd1000: fresh?.x1000 ?? null, crowd500: fresh?.x500 ?? null,
+    shape, shapeWindowS: window, veryStrong: very?.direction ?? null, veryStrongAgree: very?.agree ?? null };
 }
 
 /** A paper trade's entry or close has landed, or its entry could not be priced. Runs on the clock, not on bars. */
@@ -1265,36 +1282,72 @@ function onAutoOption() {
 /* ----------------------------------------------------------- trades table -- */
 
 const tradesStorageKey = () => `${TRADES_STORAGE}.${SYMBOL}`;
+let tradesNote = '', tradesChain = Promise.resolve();
 
-/** Read the stored table again before writing, so that a second window on this coin does not lose the other's rows. */
+/**
+ * Every change to the stored table goes through here, one at a time across every window on this coin (a Web Lock),
+ * and starts from a fresh read: a second window's rows are never written over. If the table cannot be read, nothing is
+ * written and the row stays on screen until this window closes, with a note saying so.
+ */
+function changeTrades(change) {
+  const run = async () => {
+    let stored;
+    try { stored = cleanRecords((await chrome.storage.local.get(tradesStorageKey()))[tradesStorageKey()]); }
+    catch (error) { tradesNote = `The table could not be read, so nothing was saved (${String(error?.message ?? error).slice(0, 60)}). These rows stay until this window closes.`; return null; }
+    const next = change(stored);
+    if (!next) return stored;
+    try { await chrome.storage.local.set({ [tradesStorageKey()]: next }); tradesNote = ''; }
+    catch (error) { tradesNote = `The table could not be saved (${String(error?.message ?? error).slice(0, 60)}). These rows stay until this window closes.`; }
+    return next;
+  };
+  const locked = () => globalThis.navigator?.locks ? navigator.locks.request(`scalp-trades-${SYMBOL}`, run) : run();
+  tradesChain = tradesChain.then(locked, locked);
+  return tradesChain;
+}
+
 async function addTrade(result) {
   if (!SYMBOL_OK) return;
-  let stored = trades;
-  try { stored = cleanRecords((await chrome.storage.local.get(tradesStorageKey()))[tradesStorageKey()]); } catch { /* keep what this window has */ }
-  const record = { ...tradeRecord(result, { symbol: SYMBOL, page: PAGE_NAME, timeframeS: timeframe }), id: (stored.at(-1)?.id ?? 0) + 1 };
-  trades = cleanRecords([...stored, record]);
-  clearedTrades = null;
-  try { await chrome.storage.local.set({ [tradesStorageKey()]: trades }); } catch { /* the table still shows it until the window closes */ }
+  let record = tradeRecord(result, { symbol: SYMBOL, page: PAGE_NAME, timeframeS: timeframe });
+  // The id goes on counting past rows that were cleared, so an Undo never brings back a second row with the same number.
+  const nextId = rows => Math.max(0, ...rows.map(row => row.id ?? 0), ...(clearedTrades ?? []).map(row => row.id ?? 0)) + 1;
+  const saved = await changeTrades(stored => { record = { ...record, id: nextId(stored) }; return cleanRecords([...stored, record]); });
+  trades = saved ?? cleanRecords([...trades, { ...record, id: nextId(trades) }]);
+  tradesKey = '';
   drawTrades();
 }
 
-async function saveTrades() {
-  if (!SYMBOL_OK) return;
-  try { await chrome.storage.local.set({ [tradesStorageKey()]: trades }); } catch { /* shown until the window closes */ }
+async function clearTrades() {
+  if (!trades.length) return;
+  const before = trades;
+  const saved = await changeTrades(stored => { clearedTrades = [...(clearedTrades ?? []), ...stored]; return []; });
+  trades = saved ?? before;
+  tradesKey = '';
+  drawTrades();
+}
+
+async function undoClear() {
+  if (!clearedTrades) return;
+  const back = clearedTrades;
+  const saved = await changeTrades(stored => cleanRecords([...back, ...stored].sort((a, b) => a.closeAt.localeCompare(b.closeAt))));
+  if (saved) { trades = saved; clearedTrades = null; }
+  tradesKey = '';
+  drawTrades();
 }
 
 const fixed = (value, places) => typeof value === 'number' && Number.isFinite(value) ? value.toFixed(places) : '–';
 const signedCell = (value, places) => typeof value === 'number' && Number.isFinite(value) ? signed(value, places) : '–';
 
 function drawTrades() {
-  const key = `${trades.length}:${trades.at(-1)?.id ?? 0}:${clearedTrades ? 'c' : ''}`;
+  const key = `${trades.length}:${trades.at(-1)?.id ?? 0}:${clearedTrades?.length ?? 0}:${tradesNote}`;
   if (key === tradesKey) return;
   tradesKey = key;
   const t = tradeTotals(trades);
-  $('trades-totals').textContent = clearedTrades ? `Cleared ${clearedTrades.length} trade${clearedTrades.length === 1 ? '' : 's'}. Undo brings them back until this window closes.`
-    : !t.n ? `No finished Auto trades on ${SYMBOL || 'this coin'} yet. Each one is added here when it closes, paper and live.`
-      : `${t.n} trade${t.n === 1 ? '' : 's'} on ${SYMBOL}. Paper: ${t.ahead} of ${t.paid} made money after fees, ${signed(t.netPct, 1)}% of one trade's collateral in total${t.liquidated ? `, ${t.liquidated} liquidated` : ''}. Price moved ${signed(t.moveBp, 1)} bp in total.`;
+  const cleared = clearedTrades ? ` Cleared ${clearedTrades.length} trade${clearedTrades.length === 1 ? '' : 's'}: Undo brings ${clearedTrades.length === 1 ? 'it' : 'them'} back until this window closes.` : '';
+  $('trades-totals').textContent = (!t.n ? `No finished Auto trades on ${SYMBOL || 'this coin'} yet. Each one is added here when it closes, paper and live.`
+    : `${t.n} trade${t.n === 1 ? '' : 's'} on ${SYMBOL}. Paper: ${t.ahead} of ${t.paid} made money after fees, ${signed(t.netPct, 1)}% of one trade's collateral in total${t.liquidated ? `, ${t.liquidated} liquidated` : ''}. Price moved ${signed(t.moveBp, 1)} bp in total.`)
+    + cleared + (tradesNote ? ` ${tradesNote}` : '');
   $('trades-undo').hidden = !clearedTrades;
+  $('trades-totals').dataset.state = tradesNote ? 'error' : '';
   for (const id of ['trades-csv', 'trades-copy', 'trades-clear']) $(id).disabled = !trades.length;
   $('trades-table').tBodies[0].replaceChildren(...[...trades].reverse().map(row => {
     const tr = document.createElement('tr');
@@ -1327,6 +1380,68 @@ async function copyTrades() {
   try { await navigator.clipboard.writeText(toTsv(trades)); $('trades-totals').textContent = `Copied ${trades.length} trade${trades.length === 1 ? '' : 's'} as tab-separated text.`; }
   catch { $('trades-totals').textContent = 'The clipboard refused the copy. Use Download CSV.'; }
   tradesKey = '';
+}
+
+/* ------------------------------------------------------------ crowd watch -- */
+
+/** One read of Jupiter's public positions list, at most one at a time and one a second. */
+async function pollCrowd(now) {
+  if (!SYMBOL_OK || crowdInFlight || now - lastCrowdAskMs < 1000) return;
+  crowdInFlight = true; lastCrowdAskMs = now;
+  try {
+    const response = await fetch(CROWD_ENDPOINT, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(3000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const read = readCrowd(await response.json(), SYMBOL);
+    if (!read.ok) throw new Error(read.reason);
+    crowd = read; crowdError = '';
+    crowdHistory.add(read, Date.now());
+  } catch (error) {
+    crowdError = String(error?.name === 'TimeoutError' ? 'timed out' : error?.message ?? error).slice(0, 60);
+  } finally { crowdInFlight = false; }
+}
+
+function drawCrowd(now) {
+  const fresh = crowd?.ok && now - crowd.updatedMs <= CROWD_STALE_MS, c = crowd?.counts, lean = crowdLean(crowd, now);
+  $('crowd').dataset.lean = lean ?? 'none';
+  const share = fresh && c.longShare !== null ? c.longShare : 0.5;
+  $('crowd-long').style.width = `${Math.round(share * 100)}%`;
+  $('crowd-meter').setAttribute('aria-valuenow', String(Math.round(share * 100)));
+  const text = !crowd ? `Crowd: ${crowdError ? `no read yet (${crowdError})` : 'waiting for the first read'}.`
+    : !fresh ? `Crowd: last read ${Math.round((now - crowd.updatedMs) / 1000)} s old${crowdError ? ` (${crowdError})` : ''}.`
+      : !c.n ? `Crowd: no open 1000x ${SYMBOL} positions.`
+        : `Crowd · top ${c.n} by uPnL: ${c.long} long · ${c.short} short${lean ? ` · leans ${lean === 'up' ? 'LONG' : 'SHORT'}` : ''}`;
+  if ($('crowd-text').textContent !== text) $('crowd-text').textContent = text;
+  const all = crowd?.all, detail = fresh && c.n ? `1000× ${c.x1000} · 500× ${c.x500} · other ${c.other} · all open ${all.n} (${all.long} long, ${all.short} short) · ${crowdHistory.length} reads this session` : '';
+  if ($('crowd-detail').textContent !== detail) $('crowd-detail').textContent = detail;
+}
+
+function drawVeryStrong() {
+  const v = very, s = veryScore.stats();
+  const record = s.n ? ` This window: right ${s.hit} of ${s.n} after ${timeframe} s${s.waiting ? `, ${s.waiting} waiting` : ''}.` : s.waiting ? ` ${s.waiting} waiting to be scored.` : '';
+  const text = !v ? 'Very strong: warming up.'
+    : v.direction ? `VERY STRONG ${v.direction === 'up' ? 'UP' : 'DOWN'}: the strong call, both short slopes, the shape and the crowd all agree.${record}`
+      : v.agree ? `Very strong: no (${v.agree} of ${v.of} agree; not with it: ${v.parts.filter(part => part.vote !== v.parts[0].vote).map(part => part.label).join(', ')}).${record}`
+        : `Very strong: no strong call.${record}`;
+  $('very-strong').dataset.direction = v?.direction ?? 'none';
+  if ($('very-strong').textContent !== text) $('very-strong').textContent = text;
+}
+
+function drawShapes() {
+  const rows = view?.shapes ?? [];
+  $('shapes').tBodies[0].replaceChildren(...rows.map(row => {
+    const tr = document.createElement('tr'), recorded = recordedAfter(row.window, row.shape);
+    const cells = [`${row.window} s`, SHAPE_TEXT[row.shape] ?? row.shape, row.position === null ? '–' : `${Math.round(row.position * 100)}%`,
+      row.efficiency === null ? '–' : `${Math.round(row.efficiency * 100)}%`,
+      recorded ? `${(recorded.up * 100).toFixed(1)}% up · ${recorded.bp >= 0 ? '+' : '−'}${Math.abs(recorded.bp).toFixed(2)} bp` : '–'];
+    tr.append(...cells.map((value, i) => {
+      const td = document.createElement('td');
+      td.textContent = value;
+      if (i === 1 && row.direction) td.dataset.direction = row.direction;
+      if (i === 4) { td.className = 'recorded'; if (recorded) td.title = `On the recording, after a ${SHAPE_TEXT[row.shape]} over ${row.window} s, price was higher ${row.window} s later ${(recorded.up * 100).toFixed(1)}% of the time (about ${recorded.independent} independent 30 second stretches), average ${recorded.bp.toFixed(2)} bp.`; }
+      return td;
+    }));
+    return tr;
+  }));
 }
 
 /* ------------------------------------------------------------- move timer -- */
@@ -1392,7 +1507,12 @@ function onClosed(count) {
     book.observe(bar, call);
     slopeHistory.observe(slopes);
     slopeScore.observe(bar, slopes);
-    if (k === 1) view = { tiles, call, slopes, sigma: realizedVolBps(bars, 30) };
+    const shapes = readShapes(prefix), now = Date.now();
+    const verdict = veryStrong({ call, slopes, shapes, crowd, timeframe, nowMs: now });
+    veryScore.observe(bar, verdict.direction, timeframe);
+    // Only the newest bar is acted on; an older one that closed in the same batch is still counted against an open trade.
+    if (k > 1 && auto.mode !== 'off') auto.noteCall({ call, nowMs: now });
+    if (k === 1) { view = { tiles, call, slopes, shapes, sigma: realizedVolBps(bars, 30) }; very = verdict; }
   }
   barsVersion++;
   // Each has its own guard: a fault in either must not touch the read-outs or the guard.
@@ -1412,11 +1532,11 @@ function onUpdate(snapshot) {
     handleGuard(guard.onQuote(quote, Date.now()));
     try {
       const closed = seconds.push(quote);
-      if (closed === -1) { book.reset(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); mover.reset(); view = null; barsVersion++; }
+      if (closed === -1) { book.reset(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); mover.reset(); veryScore.reset(); view = null; very = null; barsVersion++; }
       else if (closed > 0) onClosed(closed);
       readoutError = '';
     } catch (error) {
-      seconds.reset(); book.reset(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); view = null; barsVersion++;
+      seconds.reset(); book.reset(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); veryScore.reset(); view = null; very = null; barsVersion++;
       readoutError = `The read-out failed and restarted (${String(error?.message ?? error).slice(0, 80)}). The guard is unaffected.`;
     }
     // Quotes keep arriving in a hidden window where timers are throttled; use them as the clock too.
@@ -1441,6 +1561,7 @@ function tick() {
   // The move timer runs on the clock, not on bars: a countdown ends on time even if a bar is late.
   try { if (mover.step({ nowMs: now, price: currentPrice() }) === 'open') chime(); } catch { mover.reset(); }
   // A paper entry or close lands on time even when no bar closes at that moment.
+  void pollCrowd(now);
   try { paperTick(now); }
   catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
   // Auto goes on only while its trade is in order: a close that failed or cannot be confirmed ends it.
@@ -1476,7 +1597,8 @@ function draw() {
     const { mark, text } = drawCall(live);
     document.title = `${mark} ${SYMBOL} ${quote ? quote.price : ''} · ${text}`;
     if (activeTab === 'live') drawChart();
-    if (drawnVersion !== barsVersion) { drawnVersion = barsVersion; drawRibbon(); drawTiles(); drawSlopes(); }
+    if (drawnVersion !== barsVersion) { drawnVersion = barsVersion; drawRibbon(); drawTiles(); drawSlopes(); drawShapes(); }
+    drawCrowd(Date.now()); drawVeryStrong();
     if (activeTab === 'experiments' && Date.now() - experimentsDrawnMs >= 2000) drawExperiments();
   } catch (error) {
     readoutError = `A read-out could not be drawn (${String(error?.message ?? error).slice(0, 80)}). The guard is unaffected.`;
@@ -1622,8 +1744,8 @@ for (const input of document.querySelectorAll('input[name="paper-payout"]')) inp
 for (const id of PAYOUT_INPUTS) $(id).addEventListener('input', () => { saveSettings(); drawAuto(); });
 $('trades-csv').addEventListener('click', downloadTrades);
 $('trades-copy').addEventListener('click', () => void copyTrades());
-$('trades-clear').addEventListener('click', () => { if (!trades.length) return; clearedTrades = trades; trades = []; void saveTrades(); drawTrades(); });
-$('trades-undo').addEventListener('click', () => { if (!clearedTrades) return; trades = cleanRecords([...clearedTrades, ...trades]); clearedTrades = null; void saveTrades(); drawTrades(); });
+$('trades-clear').addEventListener('click', () => void clearTrades());
+$('trades-undo').addEventListener('click', () => void undoClear());
 for (const input of document.querySelectorAll('input[name="auto-afterhold"]')) input.addEventListener('change', saveSettings);
 $('timeframe').addEventListener('change', () => { if (!setTimeframe(Number($('timeframe').value))) $('timeframe').value = String(timeframe); else saveSettings(); drawAuto(); queueDraw(); });
 for (const id of Object.values(PAPER_INPUTS)) $(id).addEventListener('input', () => { saveSettings(); drawAuto(); });

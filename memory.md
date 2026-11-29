@@ -1,7 +1,7 @@
 # Work continuation
 
-Version: 752
-Delta: v751 to v752. Record paper payout, leverage, cooldown, swing, second-opposite and take-what-you-can-get exits, the trades table (extension 0.30.0) and the signal shadow study. Earlier: Earlier delta, v750 to v751. Record the manager-poll error report and its fix (extension 0.29.1). Earlier: Earlier delta, v749 to v750. Record the After-the-hold choice (extension 0.29.0): the call showing or a new signal only, both offered so the owner can test them. Earlier: Earlier delta, v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
+Version: 753
+Delta: v752 to v753. Record Crowd watch, the Crowd meter, Very strong, the chart shapes over 5 to 60 seconds and the 5/10/60 s timeframes (extension 0.31.0), and the review fixes to 0.30.0. Earlier: Earlier delta, v751 to v752. Record paper payout, leverage, cooldown, swing, second-opposite and take-what-you-can-get exits, the trades table (extension 0.30.0) and the signal shadow study. Earlier: Earlier delta, v750 to v751. Record the manager-poll error report and its fix (extension 0.29.1). Earlier: Earlier delta, v749 to v750. Record the After-the-hold choice (extension 0.29.0): the call showing or a new signal only, both offered so the owner can test them. Earlier: Earlier delta, v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
 
 Earlier delta, v747 to v748. Record Paper timing in the scalp window (extension 0.27.0): a paper auto trade starts 5 s after the call, cannot close for 15 s, and its close lands 5 to 10 s after Close is pressed. Earlier:
 
@@ -12,6 +12,23 @@ Earlier delta, v745 to v746. Record Auto trading and the big-move timer in the s
 Earlier delta, v744 to v745. Record the lag study: big moves are not corrected, there is no 30 second gap in exchange activity, Jupiter 1000x volume lags price by about a minute, and the Perps page trades are one bot. Earlier:
 
 Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+
+## Scalp window: Crowd watch, Very strong, chart shapes · 2026-11-29
+
+Request (`prompts.md` v359). Shipped as extension 0.31.0, after 0.30.0 (PR 400, merge 52fb045) was merged and synced.
+
+Found: the page's Top uPnL list is built from the public `https://yolo-api.jup.ag/positions` (every open 1000x position with market, side, leverage, margin, entry and server-computed unrealized PnL, plus per-market counts and notional; `cache-control: no-store`). Prices are scaled by 1e12 and USDC by 1e6.
+
+Done:
+- `extension/src/1000x/crowd.js`: `readCrowd` (top ten by unrealized PnL per coin, counts long and short, at 1000x, at 500x and other; one unreadable row of the coin refuses the read), `crowdLean` (six of ten, fresh within 5 s, at least 3 positions), `CrowdHistory`. The window polls once a second. The Crowd meter shows the long share and the counts. The crowd at each call goes into the trades table. The market recorder writes a `1000x-crowd` stream (`--crowd-every 1`).
+- `very-strong.js`: Very strong = a strong call plus the 5 s and 10 s slopes, the shape over the timeframe and the crowd lean all the same way. `VeryStrongScore` scores each onset one timeframe later. Not measured before it was built: the crowd has no recording.
+- `scalp-shapes.js`: a port of `shape_study.detect_shapes` for the latest bar, at 5, 10, 15, 20, 30 and 60 s. Parity on 240 recorded points: 239 agree (one float tie at a threshold). `research/scripts/scalp_1s_shapes.py` gives the recorded rates (`research/papers/SCALP-SHAPES.md`): at 5 s, a trend down or cap was followed by up 42%, a trend up or bowl 52 to 53%, a range 47 to 49%; mostly gone by 30 s. `shape_study.detect_shapes` gained `min_window` (default 12, guard only), so the pinned hash in `extension/test/fixtures/1000x-python-parity.json` was updated.
+- Timeframes are now 5, 10, 15, 20, 30 and 60 s.
+- Review fixes to 0.30.0: trades-table writes go through a Web Lock with a re-read each time, so a second window's rows are not overwritten; a failed read writes nothing and the failure is shown; Undo survives later trades; ids go on past cleared rows. `stopAuto` drops an in-flight live entry, so a later run cannot adopt it. Bars closed in a batch are counted for the second-opposite rule (`noteCall`). An overdue paper close says it is waiting for a price.
+
+Verification: extension 1017 tests pass; `npm run e2e:scalp` exit 0 (19 checks, including the crowd meter against a stand-in positions list, the shapes rows and the six timeframes); research shape tests pass; ruff 0.17.4 is clean.
+
+Next: the recorder on the 5080 must be restarted from an updated checkout to start writing `1000x-crowd`. Very strong and the crowd lean need live scoring before anything trades on them.
 
 ## Scalp window: paper payout, new exits, trades table, signal shadow · 2026-11-29
 

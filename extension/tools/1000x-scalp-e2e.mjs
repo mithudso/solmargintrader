@@ -35,6 +35,14 @@ const OUT = option('--evidence', null);
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const { launch, findChromeForTesting, sleep } = await import(pathToFileURL(path.join(EXT, 'e2e/lib/cdp.mjs')));
 const CATALOG = 'https://yolo-api.jup.ag/markets';
+// The public open-positions list the Crowd watch reads (src/1000x/crowd.js): a stand-in with 7 longs and 3 shorts on top.
+const POSITIONS = 'https://yolo-api.jup.ag/positions';
+const positionsPayload = () => {
+  const row = (side, leverage, upnl, i) => ({ address: `p${i}`, owner: `o${i}`, positionId: String(i), market: 'SOL', side, leverage, margin: '10000000', notional: String(10_000_000 * leverage),
+    entryPrice: '100000000000000', openedAt: String(Math.floor(Date.now() / 1000) - 60), markPrice: '100000000000000', unrealizedPnl: String(upnl * 1e6), liquidatable: false });
+  const rows = [...Array.from({ length: 7 }, (_, i) => row('long', i < 4 ? 1000 : 500, 20 - i, i)), ...Array.from({ length: 3 }, (_, i) => row('short', 1000, 10 - i, 10 + i)), row('short', 1000, -5, 20)];
+  return { updatedAt: String(Math.floor(Date.now() / 1000)), markets: [{ market: 'SOL', positions: rows.length, longNotional: '70000000000', shortNotional: '40000000000' }], positions: rows };
+};
 const HISTORY = 'https://perps-api.jup.ag/v1/pyth/fixed_rate%40200ms/history';
 const STREAM = 'wss://perps-api.jup.ag/v1/pyth/stream';
 const PORTAL = 'https://jup.ag/1000x?market=SOL&mode=classic';
@@ -242,6 +250,7 @@ try {
     if (request.method === 'GET') {
       if (new URL(request.url).origin === 'https://jup.ag' && m.params.resourceType === 'Document') return fulfill(new URL(request.url).pathname.startsWith('/perps/') ? perpsHtml : portalHtml, 'text/html');
       if (request.url === CATALOG) return fulfill(fixture.catalog);
+      if (request.url === POSITIONS) return fulfill(positionsPayload());
       if (request.url.startsWith(HISTORY + '?')) return fulfill(fixture.history(request.url));
     }
     return browser.call('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, m.sessionId);
@@ -358,7 +367,12 @@ try {
     const start = await state(`({ mode: document.querySelector('input[name="auto-mode"]:checked').value, status: document.getElementById('auto-status').textContent, move: document.getElementById('move-text').textContent, k: document.getElementById('move-k').value })`);
     assert(start.mode === 'off' && /Auto is off/.test(start.status) && /Big move timer/.test(start.move) && start.k === '4', JSON.stringify(start));
     // The timeframe selector offers 15, 20 and 30 seconds, starts on 30 and moves the timer with it.
-    assert(await state(`[...document.getElementById('timeframe').options].map(o => o.value).join()`) === '15,20,30' && await state(`document.getElementById('timeframe').value`) === '30', 'timeframe options');
+    assert(await state(`[...document.getElementById('timeframe').options].map(o => o.value).join()`) === '5,10,15,20,30,60' && await state(`document.getElementById('timeframe').value`) === '30', 'timeframe options');
+    // Crowd watch: the stand-in's top ten are 7 long and 3 short, so the meter leans long at 70%.
+    await until(() => state(`/Crowd · top 10 by uPnL: 7 long · 3 short · leans LONG/.test(document.getElementById('crowd-text').textContent) && document.getElementById('crowd-meter').getAttribute('aria-valuenow') === '70' && /1000× 7 · 500× 3 · other 0 · all open 11/.test(document.getElementById('crowd-detail').textContent)`), 'crowd meter');
+    // The shapes table has a row for each window, and Very strong says what it is waiting for.
+    assert(await state(`[...document.querySelectorAll('#shapes tbody tr')].map(row => row.cells[0].textContent).join()`) === '5 s,10 s,15 s,20 s,30 s,60 s', 'shapes rows');
+    assert(await state(`/^(VERY STRONG|Very strong: )/.test(document.getElementById('very-strong').textContent)`), 'very strong line');
     await setSelect('timeframe', '15');
     await until(() => state(`/over 15 s/.test(document.getElementById('move-text').textContent) && /Typical 15 s move|warming|Warming/i.test(document.getElementById('call').title + document.getElementById('call-text').textContent)`), 'timeframe 15 applied');
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.timeframe)`)) === 15, 'timeframe saved');
@@ -800,7 +814,8 @@ try {
   await check('only public GET reads left the browser and no page error occurred', async () => {
     const sent = requests.filter(request => request.action !== 'blocked');
     assert(requests.every(request => request.method === 'GET'), 'a non-GET request was attempted');
-    assert(sent.every(request => request.url === CATALOG || request.url.startsWith(HISTORY + '?') || request.url.startsWith('https://jup.ag/')), 'an unexpected host was read');
+    assert(sent.every(request => request.url === CATALOG || request.url === POSITIONS || request.url.startsWith(HISTORY + '?') || request.url.startsWith('https://jup.ag/')), 'an unexpected host was read');
+    assert(sent.some(request => request.url === POSITIONS), 'the crowd was never read');
     assert(fixture.state.subscriptions.every(payload => payload.type === 'subscribe' && ['6', '1', '66'].includes(String(payload.priceFeedIds))), 'unexpected stream message');
     assert(errors.length === 0, `page errors: ${errors.join(' | ')}`);
     return { requests: requests.length, blocked: requests.filter(request => request.action === 'blocked').map(request => request.url) };

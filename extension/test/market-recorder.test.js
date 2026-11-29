@@ -13,7 +13,7 @@ const TOOL = fileURLToPath(new URL('../tools/market-recorder.mjs', import.meta.u
 
 test('only public read endpoints, and every stream has a folder name', () => {
   for (const url of Object.values(ENDPOINTS)) assert.match(url, /^(https|wss):\/\/(yolo-api\.jup\.ag|perps-api\.jup\.ag|api\.gum\.ag|api\.exchange\.coinbase\.com|ws-feed\.exchange\.coinbase\.com)(\/|$)/);
-  assert.deepEqual(STREAMS, ['oracle', 'perps-book', 'perps-funding', '1000x-market', 'perps-pool', 'coinbase-book', 'coinbase-trades', 'coinbase-depth', 'gum-book', 'gum-trades']);
+  assert.deepEqual(STREAMS, ['oracle', 'perps-book', 'perps-funding', '1000x-market', 'perps-pool', 'coinbase-book', 'coinbase-trades', 'coinbase-depth', 'gum-book', 'gum-trades', '1000x-crowd']);
   for (const stream of STREAMS) assert.ok(USAGE.includes(`<COIN>/${stream}/`), `${stream} is described in the usage text`);
 });
 
@@ -229,7 +229,7 @@ test('retries wait from half a second up to a minute', () => {
 
 test('options: an absolute folder, intervals of a second or more, and a clear refusal otherwise', () => {
   const defaults = parseArgs([]);
-  assert.deepEqual(defaults, { out: '/Volumes/dasdata/CoinTradingData', minutes: 0, bookEvery: 2, catalogEvery: 15, fundingEvery: 60, poolEvery: 30, gzip: true, keepHours: 0 });
+  assert.deepEqual(defaults, { out: '/Volumes/dasdata/CoinTradingData', minutes: 0, bookEvery: 2, catalogEvery: 15, crowdEvery: 1, fundingEvery: 60, poolEvery: 30, gzip: true, keepHours: 0 });
   assert.equal(parseArgs(['--keep-hours', '3']).keepHours, 3);
   for (const bad of ['0', '2.5', '25', 'few', '-1']) assert.throws(() => parseArgs(['--keep-hours', bad]), RangeError, bad);
   // Only compressed hours are ever deleted, so a short-lived copy without compression would grow for ever.

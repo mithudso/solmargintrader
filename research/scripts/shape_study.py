@@ -77,15 +77,19 @@ def _fit(series: np.ndarray, window: int, degree: int = 2):
     ), np.pad(r2, (window - 1, 0), constant_values=np.nan)
 
 
-def detect_shapes(frame: pd.DataFrame, window: int = WINDOW) -> pd.DataFrame:
+def detect_shapes(
+    frame: pd.DataFrame, window: int = WINDOW, min_window: int = 12
+) -> pd.DataFrame:
     """Label completed bars with observable geometry, never a future pivot.
 
     Position and age describe the observed window/episode. They do not estimate
     the eventual fraction of a pattern's life. Labels are ordered hypotheses.
+    `min_window` stays 12 for the study; the 1s scalp window also runs 5 and 10
+    bar windows (scalp_1s_shapes.py), where the same arithmetic is noisier.
     """
-    if window < 12 or len(frame) < window:
+    if window < min_window or window < 5 or len(frame) < window:
         raise ValueError(
-            "shape detector needs window >= 12 and at least one full window"
+            f"shape detector needs window >= {max(min_window, 5)} and at least one full window"
         )
     cadence = np.diff(frame.timestamp.to_numpy())
     if not np.all(cadence == cadence[0]) or cadence[0] <= 0:
