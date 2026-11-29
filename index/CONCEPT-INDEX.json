@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T13:47:28+00:00",
+  "generatedAt": "2026-11-29T14:04:41+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,12 +161,12 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4270,
+      "matchingFiles": 4273,
       "shown": 30,
       "files": [
         {
           "path": "memory.md",
-          "hits": 508
+          "hits": 509
         },
         {
           "path": "llms-executable.txt",
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1675,
+      "matchingFiles": 1678,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1619,
+      "matchingFiles": 1621,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1461,
+      "matchingFiles": 1466,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 671
+          "hits": 674
         },
         {
           "path": "docs/design/oracle-ui-2399/report.json",
@@ -2623,7 +2623,7 @@
         "anti-informative",
         "multiple-testing"
       ],
-      "matchingFiles": 236,
+      "matchingFiles": 237,
       "shown": 30,
       "files": [
         {
