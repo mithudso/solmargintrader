@@ -22,6 +22,7 @@ import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMI
 import { tradeRecord, toCsv, toTsv, cleanRecords, tradeTotals } from './scalp-trades.js';
 import { CROWD_ENDPOINT, CROWD_STALE_MS, readCrowd, crowdLean, CrowdHistory } from './crowd.js';
 import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
+import { HISTORY_URL, MATCH_WINDOW_MS, RECONCILE_MS, walletOk, openPositions, matchOpened, closedResult } from './live-results.js';
 import { veryStrong, VeryStrongScore, shapeWindowFor, turnRead } from './very-strong.js';
 import { POWERED_BY } from '../jupiter/attribution.js';
 import { MARKETS as PERPS_MARKETS } from '../perps/model.js';
@@ -136,6 +137,10 @@ const auto = new AutoTrader(), mover = new MoveTimer();
 // Crowd watch (crowd.js): the last read of the coin's top ten open 1000x positions, and the session's reads.
 const crowdHistory = new CrowdHistory(), veryScore = new VeryStrongScore(), turnScore = new VeryStrongScore();
 let crowd = null, crowdError = '', crowdInFlight = false, lastCrowdAskMs = 0, very = null, turn = null;
+// Live and hand trades this window opened (live-results.js): the press, the listed row, and once found the position's
+// id and wallet in the public positions list, so that its real result can be read from the history when it closes.
+let openNow = [], lastPress = null;
+const liveTrades = new Map();
 let autoKey = null, autoEntering = false, autoLogKey = '', autoNote = '';
 const REASON_LABEL = { takeProfit: 'Take profit', stopLoss: 'Stop loss', reversal: 'Reversal signal', opposite: 'Strong opposite call',
   second: 'Second strong opposite call', take: 'Take what you can get', liquidated: 'Liquidated' };
@@ -152,7 +157,7 @@ const payoutDefault = () => PERPS_MARKET?.venue === 'GUM'
   ? { model: PERPS_BETA ? 'perps' : '1000x', leverage: PERPS_BETA ? PERPS_MARKET.max : PAYOUT_DEFAULT.leverage, feeBps: PERPS_TERMS[SYMBOL]?.takerBps ?? 3.5, bufferBps: (PERPS_TERMS[SYMBOL]?.maintenanceBps ?? 100) + 75 }
   : { ...PAYOUT_DEFAULT };
 const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: 'showing',
-  cooldownS: AUTO_LIMITS.cooldownDefaultS, payouts: {}, entryUsd: '5', entrySize: null });
+  cooldownS: AUTO_LIMITS.cooldownDefaultS, payouts: {}, entryUsd: '5', entrySize: null, resultsWallet: null });
 let settings = { ...DEFAULT_SETTINGS }, trades = [], clearedTrades = null, tradesKey = '', audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
 
@@ -736,6 +741,12 @@ async function pollPositions() {
       if (change === 'unconfirmed') alertOwner(`${SYMBOL} close not confirmed`, `Close was pressed but ${reasonText(guard.snapshot().note)}. Check your wallet and the Jupiter tab.`);
       if (change === 'position_gone') alertOwner(`${SYMBOL} guard disarmed`, 'The position is no longer listed on the Jupiter page.');
     }
+    // A hand trade this window opened that has left the page's list: its row in the trades table.
+    if (readable && !pageState.pending && !pageState.unreadable) {
+      for (const tracked of [...liveTrades.values()]) {
+        if (tracked.mode === 'hand' && !listed.some(row => positionKey(row) === tracked.key)) finishHandTrade(tracked, change === 'closed' ? (guard.snapshot().trigger?.reason ?? 'closed') : 'closed');
+      }
+    }
     // A trade auto still has on its books but that has left the page's list (closed by hand, or after auto stopped).
     if (autoKey && readable && !pageState.pending && !pageState.unreadable && !LIVE_STATES.includes(guard.snapshot().state) && !listed.some(row => positionKey(row) === autoKey)) finishAutoTrade('no longer listed');
     drawPositions();
@@ -926,6 +937,7 @@ function saveSettings() {
     // after the owner has been trading a fixed small amount. A share (¼ to all) is never remembered: it starts on ¼.
     entryUsd: usdAmount($('entry-usd').value) ?? settings.entryUsd,
     entrySize: size() === 'usd' ? 'usd' : null,
+    resultsWallet: walletOk(settings.resultsWallet) ? settings.resultsWallet : null,
     // The payout is kept per coin: its Perps terms are that coin's. An unusable one is not saved.
     payouts: { ...settings.payouts, ...(SYMBOL_OK && !payoutErrors(paperPayout()).length ? { [SYMBOL]: storedPayout(paperPayout()) } : {}) } };
   void persist();
@@ -1020,6 +1032,8 @@ async function openSide(side, { byAuto = false } = {}) {
   }
   const before = (pageState.positions ?? []).map(positionKey);
   const step = entry.begin({ side, ...sizeRequest(), takeProfitBps, stopLossBps, mode: mode(), before, nowMs: Date.now() });
+  // The open positions at the press: the trade's own is the one that appears after it.
+  if (step.send) lastPress = { pressedMs: Date.now(), before: new Set(openNow.map(row => row.positionId)), usd: sizeRequest().usd ?? null };
   saveSettings();
   try { audio ??= new AudioContext(); void audio.resume(); } catch { /* no audio device */ }
   if (!step.send) { if (byAuto) stopAuto('an entry request was already out'); drawGuard(); return; }
@@ -1049,6 +1063,13 @@ function onOpened({ position, request }) {
   const byAuto = autoEntering && auto.mode === 'live';
   autoEntering = false;
   note('entry-listed', { key: positionKey(position), entry: position.entryText, auto: byAuto });
+  // Tracked until it closes, for its row in the trades table and its real result.
+  if (lastPress && !PERPS) {
+    liveTrades.set(positionKey(position), { key: positionKey(position), mode: byAuto ? 'live' : 'hand', side: position.side, leverage: position.leverage ?? null,
+      entry: position.entry, entryText: position.entryText, coin: SYMBOL, openedMs: Date.now(), context: callContext(lastPress.pressedMs), ...lastPress, match: null });
+    lastPress = null;
+    matchTrades();
+  }
   positions = pageState.positions.filter(row => row.coin === SYMBOL);
   drawPositions();
   $('guard-position').value = positionKey(position);
@@ -1156,10 +1177,64 @@ function stopAuto(reason) {
 
 /** The trade auto opened has ended. A live result is estimated from the last price seen, not the fill. */
 function finishAutoTrade(reason) {
+  const tracked = autoKey ? liveTrades.get(autoKey) : null;
+  if (autoKey) liveTrades.delete(autoKey);
   autoKey = null;
   const result = auto.closed({ price: currentPrice(), nowMs: Date.now(), reason });
-  if (result) { note('auto-closed', { side: result.side, bp: result.bp === null ? null : Number(result.bp.toFixed(2)), reason, paper: result.paper }); void addTrade(result); }
+  if (result) {
+    note('auto-closed', { side: result.side, bp: result.bp === null ? null : Number(result.bp.toFixed(2)), reason, paper: result.paper });
+    void addTrade({ ...result, ...matchFields(tracked) }).then(record => reconcile(record, tracked?.match?.owner));
+  }
   drawAuto();
+}
+
+/** The position id and margin a tracked trade was matched to, for its row. */
+const matchFields = tracked => ({ leverage: tracked?.leverage ?? null, positionId: tracked?.match?.positionId ?? null, marginUsd: tracked?.match?.marginUsd ?? null });
+
+/** Match each tracked trade still without one to the public positions list; the first match teaches the wallet. */
+function matchTrades() {
+  const now = Date.now();
+  for (const tracked of liveTrades.values()) {
+    if (tracked.match || now - tracked.pressedMs > MATCH_WINDOW_MS + 30_000) continue;
+    const match = matchOpened(openNow, tracked, { before: tracked.before, wallet: settings.resultsWallet });
+    if (!match) continue;
+    tracked.match = match;
+    note('position-matched', { mode: tracked.mode, positionId: match.positionId });
+    if (!settings.resultsWallet) { settings = { ...settings, resultsWallet: match.owner }; void persist(); tradesKey = ''; drawTrades(); }
+  }
+}
+
+/** A hand trade this window opened has left the page's list: its row, then its real result. */
+function finishHandTrade(tracked, reason) {
+  liveTrades.delete(tracked.key);
+  const now = Date.now(), price = currentPrice();
+  const bp = price && tracked.entry > 0 ? (tracked.side === 'long' ? 1 : -1) * (price / tracked.entry - 1) * 1e4 : null;
+  const result = { side: tracked.side, entry: tracked.entry, exit: price, bp, reason, paper: false, mode: 'hand', atMs: now,
+    heldMs: now - tracked.openedMs, tookMs: now - tracked.pressedMs, callMs: tracked.pressedMs, openMs: tracked.openedMs, leverage: tracked.leverage,
+    context: tracked.context, ...matchFields(tracked) };
+  note('hand-closed', { side: tracked.side, bp: bp === null ? null : Number(bp.toFixed(2)), reason });
+  void addTrade(result).then(record => reconcile(record, tracked.match?.owner));
+}
+
+/**
+ * Read the wallet's closed positions until this one appears, then put its real exit, PnL and net % on its row. A result
+ * not there within RECONCILE_MS is left as the estimate, and the row says so.
+ */
+async function reconcile(record, owner) {
+  if (!record?.positionId || !walletOk(owner)) return;
+  const until = Date.now() + RECONCILE_MS;
+  const update = fields => changeTrades(stored => stored.map(row => row.id === record.id && row.positionId === record.positionId ? { ...row, ...fields } : row))
+    .then(saved => { if (saved) trades = saved; tradesKey = ''; drawTrades(); });
+  while (Date.now() < until && !disposed) {
+    await new Promise(resolve => setTimeout(resolve, 4000));
+    try {
+      const response = await fetch(HISTORY_URL(owner), { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000) });
+      if (!response.ok) continue;
+      const real = closedResult(await response.json(), record.positionId);
+      if (real) { note('real-result', { positionId: record.positionId, netPct: real.realNetPct }); await update({ ...real, reconciled: true }); return; }
+    } catch { /* tried again until the deadline */ }
+  }
+  if (!disposed) await update({ reconciled: false });
 }
 
 /** One closed bar: ask auto what to do, and do it through the paths a hand press uses. */
@@ -1323,9 +1398,11 @@ async function addTrade(result) {
   // The id goes on counting past rows that were cleared, so an Undo never brings back a second row with the same number.
   const nextId = rows => Math.max(0, ...rows.map(row => row.id ?? 0), ...(clearedTrades ?? []).map(row => row.id ?? 0)) + 1;
   const saved = await changeTrades(stored => { record = { ...record, id: nextId(stored) }; return cleanRecords([...stored, record]); });
-  trades = saved ?? cleanRecords([...trades, { ...record, id: nextId(trades) }]);
+  if (!saved) record = { ...record, id: nextId(trades) };
+  trades = saved ?? cleanRecords([...trades, record]);
   tradesKey = '';
   drawTrades();
+  return record;
 }
 
 async function clearTrades() {
@@ -1354,9 +1431,15 @@ function drawTrades() {
   if (key === tradesKey) return;
   tradesKey = key;
   const t = tradeTotals(trades);
+  const wallet = settings.resultsWallet, walletText = wallet ? `Real results for live and hand trades are read from Jupiter's history for wallet ${wallet.slice(0, 4)}…${wallet.slice(-4)}, learned from a trade this window opened.`
+    : 'Real results for live and hand trades appear once the wallet is learned from the first position this window opens.';
+  if ($('trades-wallet').textContent !== walletText) $('trades-wallet').textContent = walletText;
+  $('trades-wallet-forget').hidden = !wallet;
   const cleared = clearedTrades ? ` Cleared ${clearedTrades.length} trade${clearedTrades.length === 1 ? '' : 's'}: Undo brings ${clearedTrades.length === 1 ? 'it' : 'them'} back until this window closes.` : '';
   $('trades-totals').textContent = (!t.n ? `No finished Auto trades on ${SYMBOL || 'this coin'} yet. Each one is added here when it closes, paper and live.`
-    : `${t.n} trade${t.n === 1 ? '' : 's'} on ${SYMBOL}. Paper: ${t.ahead} of ${t.paid} made money after fees, ${signed(t.netPct, 1)}% of one trade's collateral in total${t.liquidated ? `, ${t.liquidated} liquidated` : ''}. Price moved ${signed(t.moveBp, 1)} bp in total.`)
+    : `${t.n} trade${t.n === 1 ? '' : 's'} on ${SYMBOL}. Paper: ${t.ahead} of ${t.paid} made money after fees, ${signed(t.netPct, 1)}% of one trade's collateral in total${t.liquidated ? `, ${t.liquidated} liquidated` : ''}.`
+      + (t.real ? ` Live and hand, real: ${t.realAhead} of ${t.real} made money, ${t.realPnlUsd >= 0 ? '+' : '−'}$${Math.abs(t.realPnlUsd).toFixed(2)} on $${t.realMarginUsd.toFixed(2)} put up (${signed(t.realNetPct, 1)}%).` : '')
+      + ` Price moved ${signed(t.moveBp, 1)} bp in total.`)
     + cleared + (tradesNote ? ` ${tradesNote}` : '');
   $('trades-undo').hidden = !clearedTrades;
   $('trades-totals').dataset.state = tradesNote ? 'error' : '';
@@ -1364,13 +1447,17 @@ function drawTrades() {
   $('trades-table').tBodies[0].replaceChildren(...[...trades].reverse().map(row => {
     const tr = document.createElement('tr');
     tr.dataset.liquidated = String(row.liquidated === true);
-    const cells = [row.id, row.callAt ? clock(Date.parse(row.callAt)) : '–', row.mode, row.side, row.entry ?? '–', row.exit ?? '–',
+    const real = typeof row.realNetPct === 'number';
+    const cells = [row.id, row.callAt ? clock(Date.parse(row.callAt)) : '–', row.mode, row.side, row.entry ?? '–', real ? `${row.realExit} ✓` : row.exit ?? '–',
       signedCell(row.moveBp, 2), signedCell(row.bestBp, 1), signedCell(row.worstBp, 1),
-      row.leverage ? `${row.leverage.toLocaleString('en-US')}× ${row.payout === 'perps' ? 'Perps' : '1000x'}` : '–', signedCell(row.netPct, 2), reasonLabel(row.reason), fixed(row.tookS, 1)];
+      row.leverage ? `${row.leverage.toLocaleString('en-US')}× ${row.payout === 'perps' ? 'Perps' : row.mode === 'paper' ? '1000x' : 'page'}` : '–',
+      real ? `${signedCell(row.realNetPct, 2)} ✓` : row.reconciled === false ? 'not found' : signedCell(row.netPct, 2), reasonLabel(row.reason), fixed(row.tookS, 1)];
     tr.append(...cells.map((value, i) => {
       const td = document.createElement('td');
       td.textContent = String(value);
-      const number = i === 6 ? row.moveBp : i === 10 ? row.netPct : null;
+      const number = i === 6 ? row.moveBp : i === 10 ? (real ? row.realNetPct : row.netPct) : null;
+      if (i === 10 && real) td.title = `Real result from Jupiter's history: ${row.realPnlUsd >= 0 ? '+' : '−'}$${Math.abs(row.realPnlUsd).toFixed(2)} on $${row.marginUsd} put up, closed at ${row.realExit} (${row.realCloseReason ?? 'closed'}).`;
+      if (i === 5 && real) td.title = 'Exit from Jupiter\'s history: the price the close filled at.';
       if (typeof number === 'number' && number !== 0) td.dataset.sign = number > 0 ? 'up' : 'down';
       return td;
     }));
@@ -1403,7 +1490,11 @@ async function pollCrowd(now) {
   try {
     const response = await fetch(CROWD_ENDPOINT, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(3000) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const read = readCrowd(await response.json(), SYMBOL);
+    const payload = await response.json();
+    // The same read gives the open positions this window's own trades are matched to (live-results.js).
+    openNow = openPositions(payload, SYMBOL);
+    if (liveTrades.size) matchTrades();
+    const read = readCrowd(payload, SYMBOL);
     if (!read.ok) throw new Error(read.reason);
     crowd = read; crowdError = '';
     crowdHistory.add(read, Date.now());
@@ -1725,7 +1816,7 @@ try {
       afterHold: stored.afterHold === 'fresh' ? 'fresh' : 'showing',
       cooldownS: Number.isInteger(stored.cooldownS) && stored.cooldownS >= 0 && stored.cooldownS <= AUTO_LIMITS.cooldownMaxS ? stored.cooldownS : AUTO_LIMITS.cooldownDefaultS,
       payouts: stored.payouts && typeof stored.payouts === 'object' && !Array.isArray(stored.payouts) ? stored.payouts : {},
-      entryUsd: usdAmount(stored.entryUsd) ?? '5', entrySize: stored.entrySize === 'usd' ? 'usd' : null };
+      entryUsd: usdAmount(stored.entryUsd) ?? '5', entrySize: stored.entrySize === 'usd' ? 'usd' : null, resultsWallet: walletOk(stored.resultsWallet) ? stored.resultsWallet : null };
   }
 } catch { /* defaults: alert only */ }
 try { if (SYMBOL_OK) trades = cleanRecords((await chrome.storage.local.get(tradesStorageKey()))[tradesStorageKey()]); } catch { /* an empty table */ }
@@ -1786,6 +1877,7 @@ $('trades-csv').addEventListener('click', downloadTrades);
 $('trades-copy').addEventListener('click', () => void copyTrades());
 $('trades-clear').addEventListener('click', () => void clearTrades());
 $('trades-undo').addEventListener('click', () => void undoClear());
+$('trades-wallet-forget').addEventListener('click', () => { settings = { ...settings, resultsWallet: null }; void persist(); tradesKey = ''; drawTrades(); });
 for (const input of document.querySelectorAll('input[name="auto-afterhold"]')) input.addEventListener('change', saveSettings);
 $('timeframe').addEventListener('change', () => { if (!setTimeframe(Number($('timeframe').value))) $('timeframe').value = String(timeframe); else saveSettings(); drawAuto(); queueDraw(); });
 for (const id of Object.values(PAPER_INPUTS)) $(id).addEventListener('input', () => { saveSettings(); drawAuto(); });

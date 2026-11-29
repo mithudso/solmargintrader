@@ -37,10 +37,19 @@ const { launch, findChromeForTesting, sleep } = await import(pathToFileURL(path.
 const CATALOG = 'https://yolo-api.jup.ag/markets';
 // The public open-positions list the Crowd watch reads (src/1000x/crowd.js): a stand-in with 7 longs and 3 shorts on top.
 const POSITIONS = 'https://yolo-api.jup.ag/positions';
+// The trade the $5 check opens on the stand-in, as Jupiter's lists would show it: open, then closed in the history.
+const TEST_WALLET = 'EMTK62aecgScjEuZqbqeGquk8cBoQF9Z4DnxQZxn8myV';
+const WALLET_HISTORY = `https://yolo-api.jup.ag/history/${TEST_WALLET}/positions?limit=25`;
+const mine = { openedAt: null, closed: false };
+const minePosition = () => ({ address: 'mine', owner: TEST_WALLET, positionId: 'e2e-1', market: 'SOL', side: 'long', leverage: 500, margin: '5000000', notional: '2500000000',
+  entryPrice: '100010000000000', openedAt: String(mine.openedAt), markPrice: '100010000000000', unrealizedPnl: '0', liquidatable: false });
+const historyPayload = () => mine.closed ? [{ positionId: 'e2e-1', market: 'SOL', side: 'long', margin: '5000000', leverage: 500, entryPrice: '100010000000000', openedAt: String(mine.openedAt),
+  exitPrice: '100030000000000', closedAt: String(Math.floor(Date.now() / 1000)), closeReason: 'close', realizedPnl: '1520000', paid: '6520000' }] : [];
 const positionsPayload = () => {
   const row = (side, leverage, upnl, i) => ({ address: `p${i}`, owner: `o${i}`, positionId: String(i), market: 'SOL', side, leverage, margin: '10000000', notional: String(10_000_000 * leverage),
     entryPrice: '100000000000000', openedAt: String(Math.floor(Date.now() / 1000) - 60), markPrice: '100000000000000', unrealizedPnl: String(upnl * 1e6), liquidatable: false });
   const rows = [...Array.from({ length: 7 }, (_, i) => row('long', i < 4 ? 1000 : 500, 20 - i, i)), ...Array.from({ length: 3 }, (_, i) => row('short', 1000, 10 - i, 10 + i)), row('short', 1000, -5, 20)];
+  if (mine.openedAt && !mine.closed) rows.push(minePosition());
   return { updatedAt: String(Math.floor(Date.now() / 1000)), markets: [{ market: 'SOL', positions: rows.length, longNotional: '70000000000', shortNotional: '40000000000' }], positions: rows };
 };
 const HISTORY = 'https://perps-api.jup.ag/v1/pyth/fixed_rate%40200ms/history';
@@ -251,6 +260,7 @@ try {
       if (new URL(request.url).origin === 'https://jup.ag' && m.params.resourceType === 'Document') return fulfill(new URL(request.url).pathname.startsWith('/perps/') ? perpsHtml : portalHtml, 'text/html');
       if (request.url === CATALOG) return fulfill(fixture.catalog);
       if (request.url === POSITIONS) return fulfill(positionsPayload());
+      if (request.url === WALLET_HISTORY) return fulfill(historyPayload());
       if (request.url.startsWith(HISTORY + '?')) return fulfill(fixture.history(request.url));
     }
     return browser.call('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, m.sessionId);
@@ -625,6 +635,8 @@ try {
     await setInput(scalp, 'entry-usd', '5');
     await until(() => state(`/opens \\$5 at/.test(document.getElementById('entry-status').textContent)`), 'ready line names $5');
     await trustedClick(scalp, `document.getElementById('entry-long')`);
+    // Jupiter's public list now shows the new $5 position, under the owner's wallet.
+    mine.openedAt = Math.floor(Date.now() / 1000);
     try { await until(async () => (await clicks()).long === before.long + 1, 'one Long press on the page'); }
     catch (error) { throw new Error(`${error.message}: ${JSON.stringify(await state(`({ status: document.getElementById('entry-status').textContent, errors: document.getElementById('guard-errors').textContent, log: [...document.querySelectorAll('#guard-log li')].slice(-4).map(li => li.textContent) })`))}`); }
     const counted = await clicks();
@@ -633,7 +645,13 @@ try {
     await until(() => state(`document.getElementById('guard-position').options.length === 1`), 'the $5 position listed', 20_000);
     // The stand-in unlocks the row's Close 1.5 s after listing it; take the row away only after that, or its timer finds no row.
     await until(() => ev(portal, `document.querySelector('#rows .row-close')?.textContent === 'Close'`), 'the $5 position unlocked', 10_000);
+    // The window matched it in the positions list and learned the wallet.
+    await until(() => state(`/for wallet EMTK…8myV, learned/.test(document.getElementById('trades-wallet').textContent)`), 'wallet learned from the $5 position', 15_000);
     await ev(portal, `document.getElementById('rows').innerHTML = ''`);
+    mine.closed = true;
+    // Closed by hand: a 'hand' row, then its real result from the history (+$1.52 on $5, 30.4%), marked ✓.
+    await until(() => state(`(() => { const row = document.querySelector('#trades-table tbody tr'); return row && row.cells[2].textContent === 'hand' && row.cells[10].textContent === '+30.40 ✓' && row.cells[5].textContent === '100.03 ✓'; })()`), 'the hand trade got its real result', 30_000);
+    assert(await state(`document.getElementById('trades-totals').textContent.includes('Live and hand, real: 1 of 1 made money, +$1.52 on $5.00 put up (+30.4%)')`), 'real totals');
     await trustedClick(scalp, `document.querySelector('input[name="entry-size"][value="0.25"]')`);
     // A share is not remembered: back on a quarter, the choice of $ is forgotten.
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => String(stored.jupiter1000xScalp?.entrySize))`)) === 'null', 'a share is not remembered');
@@ -853,7 +871,7 @@ try {
   await check('only public GET reads left the browser and no page error occurred', async () => {
     const sent = requests.filter(request => request.action !== 'blocked');
     assert(requests.every(request => request.method === 'GET'), 'a non-GET request was attempted');
-    assert(sent.every(request => request.url === CATALOG || request.url === POSITIONS || request.url.startsWith(HISTORY + '?') || request.url.startsWith('https://jup.ag/')), 'an unexpected host was read');
+    assert(sent.every(request => request.url === CATALOG || request.url === POSITIONS || request.url === WALLET_HISTORY || request.url.startsWith(HISTORY + '?') || request.url.startsWith('https://jup.ag/')), 'an unexpected host was read');
     assert(sent.some(request => request.url === POSITIONS), 'the crowd was never read');
     assert(fixture.state.subscriptions.every(payload => payload.type === 'subscribe' && ['6', '1', '66'].includes(String(payload.priceFeedIds))), 'unexpected stream message');
     assert(errors.length === 0, `page errors: ${errors.join(' | ')}`);

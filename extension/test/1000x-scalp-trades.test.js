@@ -31,6 +31,7 @@ test('a record holds every time, price and term the result came from', () => {
     netPct: 3, liquidated: false, reason: 'reversal', oppositeCalls: 0, rules: 'reversal+take-5s', afterHold: 'showing', cooldownS: 30, swingOn: false,
     openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10,
     crowdTop: null, crowdLong: null, crowdShort: null, crowd1000: null, crowd500: null, shapeAtCall: null, shapeWindowS: null, veryStrong: null, veryStrongAgree: null, turn: null, turnBest: null,
+    positionId: null, marginUsd: null, realExit: null, realPnlUsd: null, realNetPct: null, paidUsd: null, realCloseReason: null, reconciled: null,
   });
   assert.deepEqual(Object.keys(record), TRADE_FIELDS.map(field => field.key), 'every field has a column, in order');
 });
@@ -71,6 +72,10 @@ test('stored records are read back defensively and capped', () => {
 test('totals count trades ahead after fees, the net total and liquidations; a live row has no net', () => {
   const record = tradeRecord(paperResult(), { symbol: 'SOL', page: '1000x', timeframeS: 30 });
   const totals = tradeTotals([record, { ...record, netPct: -100, liquidated: true, moveBp: -170 }, { ...record, mode: 'live', netPct: null, liquidated: null, moveBp: 2 }]);
-  assert.deepEqual(totals, { n: 3, paid: 2, ahead: 1, netPct: -97, liquidated: 1, moveBp: -148 });
+  assert.deepEqual(totals, { n: 3, paid: 2, ahead: 1, netPct: -97, liquidated: 1, moveBp: -148, real: 0, realAhead: 0, realPnlUsd: 0, realMarginUsd: 0, realNetPct: 0 });
+  // A live or hand row with its real result from Jupiter's history counts separately, by dollars.
+  const real = tradeTotals([{ ...record, mode: 'hand', netPct: null, realPnlUsd: 1.5, marginUsd: 5, realNetPct: 30 }, { ...record, mode: 'live', netPct: null, realPnlUsd: -5, marginUsd: 5, realNetPct: -100 }]);
+  assert.deepEqual([real.paid, real.real, real.realAhead, real.realPnlUsd, real.realMarginUsd, real.realNetPct], [0, 2, 1, -3.5, 10, -35]);
+  assert.equal(tradeRecord({ ...paperResult(), mode: 'hand', paper: false }, { symbol: 'SOL', page: '1000x', timeframeS: 30 }).mode, 'hand');
   assert.equal(rulesText({ closeOnOpposite: true, closeOnSecondOpposite: true, hasStop: true }), 'opposite+second-opposite+stop-loss');
 });

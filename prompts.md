@@ -1,7 +1,7 @@
 # Prompt history
 
-Version: 361
-Delta: v360 to v361. Record the owner's requests for swing filters (Very strong, slope), the Turn read-out, and an exact dollar amount for live trades. Earlier: Earlier delta, v359 to v360. Record the owner's request to rerun the signal shadow by Very strong, the slope before the call and the chart shape (a V in its last third), and the plan to try follow-the-crowd strategies once the crowd recording has grown. Earlier: Earlier delta, v358 to v359. Record the owner's request for Crowd watch on the Top uPnL board, a Crowd meter, a Very strong indicator and chart shapes on the scalp timeframes. Earlier: Earlier delta, v357 to v358. Record the owner's follow-ups: a "take what you can get" exit (in profit, slope no longer going the trade's way), and that none of the requested options had shipped. Earlier: Earlier delta, v356 to v357. Record the owner's request for paper fees, leverage 1 to 1000, a chosen cooldown, an exportable trades table, a second-opposite-signal exit and the signal shadow. Earlier: Earlier delta, v355 to v356. Record the owner's report of the extension error `[smt] background operation failed manager-poll`. Earlier: Earlier delta, v354 to v355. Record the owner's answer: set up both readings of a closing signal after the hold, to test both. Earlier: Earlier delta, v353 to v354. Record the owner's request that nothing inside the 15 second hold counts: a closing signal that comes in it is ignored and the normal rules apply after it. Earlier: Earlier delta, v352 to v353. Record the owner's request to time Paper auto trades in the scalp window like a real fill: the position lands 5 seconds after the open press, it cannot be closed for 15 seconds whatever the signal, and a close lands 5 to 10 seconds after it is pressed.
+Version: 362
+Delta: v361 to v362. Record the three side-agent notes the owner passed on: Very strong and Turn scored from the call only, new windows starting on a quarter instead of $5, and the trades table not scoring live trades. Earlier: Earlier delta, v360 to v361. Record the owner's requests for swing filters (Very strong, slope), the Turn read-out, and an exact dollar amount for live trades. Earlier: Earlier delta, v359 to v360. Record the owner's request to rerun the signal shadow by Very strong, the slope before the call and the chart shape (a V in its last third), and the plan to try follow-the-crowd strategies once the crowd recording has grown. Earlier: Earlier delta, v358 to v359. Record the owner's request for Crowd watch on the Top uPnL board, a Crowd meter, a Very strong indicator and chart shapes on the scalp timeframes. Earlier: Earlier delta, v357 to v358. Record the owner's follow-ups: a "take what you can get" exit (in profit, slope no longer going the trade's way), and that none of the requested options had shipped. Earlier: Earlier delta, v356 to v357. Record the owner's request for paper fees, leverage 1 to 1000, a chosen cooldown, an exportable trades table, a second-opposite-signal exit and the signal shadow. Earlier: Earlier delta, v355 to v356. Record the owner's report of the extension error `[smt] background operation failed manager-poll`. Earlier: Earlier delta, v354 to v355. Record the owner's answer: set up both readings of a closing signal after the hold, to test both. Earlier: Earlier delta, v353 to v354. Record the owner's request that nothing inside the 15 second hold counts: a closing signal that comes in it is ignored and the normal rules apply after it. Earlier: Earlier delta, v352 to v353. Record the owner's request to time Paper auto trades in the scalp window like a real fill: the position lands 5 seconds after the open press, it cannot be closed for 15 seconds whatever the signal, and a close lands 5 to 10 seconds after it is pressed.
 
 Earlier delta, v351 to v352. Record the owner's request for 15 and 20 second timeframes and for On/Off radio closing rules where any rule that fires closes, and the owner's note that Jupiter's volume is notional on positions opened and closed against a single pool.
 
@@ -10,6 +10,22 @@ Earlier delta, v350 to v351. Record the owner's request for auto trading in the 
 Earlier delta, v349 to v350. Record the owner's request to analyse the recorded data on the assumption that trades closing now were opened about 30 seconds ago in response to a move: what happens after big moves, whether there is a response gap, and whether a big move is always corrected.
 
 Earlier delta, v348 to v349. Record the owner's follow-ups on the market recorder: the Coinbase volume stand-in, recording the 1000x and Perps order streams tick by tick, and running the recording on the 5080 so the laptop can leave.
+
+## Side-agent notes passed on: entry-clock scores, $5 default, real live results · 2026-11-29
+
+The owner passed on three side-agent notes in turn; each was acted on (0.32.0, 0.33.0, 0.34.0). Summaries, as given:
+
+```text
+Heads up · The live "right X of Y" scores for Very strong and Turn count from the second of the call, not from when a trade actually starts. [...] So these scores can look good while trades on the same signal lose. Judge them by the Paper trades table, or ask the main agent to start the score 5 s after the call.
+```
+
+```text
+Heads up · In each new scalp window the $ box already shows 5, but the size still starts on ¼ of your balance, and Live Auto uses that size. [...] In each new window, click the $ option (or retype the figure) before you press Long/Short or turn on Live.
+```
+
+```text
+Heads up · The trades table won't tell you what your $5 live trades really made. It logs only Auto trades, and live rows show just an estimated price move. [...] You could also ask the main agent to log hand-opened trades, and to add the real result to live rows if the page shows it.
+```
 
 ## Scalp window: swing filters, Turn, exact dollar amount · 2026-11-29
 

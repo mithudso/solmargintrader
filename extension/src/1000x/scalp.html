@@ -231,19 +231,20 @@
           <button id="trades-undo" type="button" hidden title="Bring back the rows just cleared.">Undo</button>
         </div>
         <p id="trades-totals" class="muted" role="status"></p>
+        <p class="muted"><span id="trades-wallet" title="A live or hand trade's real result (the exit it filled at, the realized PnL after fees and what was paid back) is read from Jupiter's public history of the wallet's closed positions, as the page's own History tab shows it. The wallet and the position's id come from Jupiter's public list of open positions: the one new position matching the one this window just opened. The wallet is kept in this browser only and sent only to Jupiter's own API, which the page itself calls with it. Rows marked ✓ are real; others are estimates from the last price seen."></span> <button id="trades-wallet-forget" type="button" hidden title="Forget the wallet. The next position this window opens teaches it again.">Forget wallet</button></p>
         <div class="table-wrap"><table id="trades-table">
           <thead><tr>
             <th scope="col" title="Trade number on this coin, oldest first. Newest rows are at the top.">#</th>
             <th scope="col" title="When the strong call came and the entry was pressed, local time.">Call</th>
-            <th scope="col" title="Paper or live.">Mode</th>
+            <th scope="col" title="paper, live (opened by Auto) or hand (opened with Long or Short in this window).">Mode</th>
             <th scope="col" title="Long or short.">Side</th>
             <th scope="col" title="Oracle price when the position started (live: the listed entry).">Entry</th>
-            <th scope="col" title="Oracle price when the close landed (live: the last price seen).">Exit</th>
+            <th scope="col" title="Paper: the oracle price when the close landed. Live and hand: the price the close filled at, from Jupiter's history (✓), or the last price seen until that is read.">Exit</th>
             <th scope="col" title="Price move for the trade, in basis points: positive when price went its way.">Move bp</th>
             <th scope="col" title="Furthest the price went for the trade while it was open, bp (paper).">Best</th>
             <th scope="col" title="Furthest the price went against the trade while it was open, bp (paper).">Worst</th>
             <th scope="col" title="Leverage and payout the paper trade was paid at.">Paid at</th>
-            <th scope="col" title="Result after fees and the payout rules, as a percent of the trade's collateral. Live rows have none: the page pays them.">Net %</th>
+            <th scope="col" title="Result after fees and the payout rules, as a percent of the trade's collateral. Paper: computed. Live and hand: the realized PnL from Jupiter's history (✓) over the margin put up; 'not found' when the history did not show it within three minutes.">Net %</th>
             <th scope="col" title="What closed it.">Why</th>
             <th scope="col" title="Seconds from the call to the close.">Took s</th>
           </tr></thead>
