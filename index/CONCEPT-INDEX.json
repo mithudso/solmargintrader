@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T14:04:41+00:00",
+  "generatedAt": "2026-11-29T14:21:04+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4273,
+      "matchingFiles": 4274,
       "shown": 30,
       "files": [
         {
@@ -194,7 +194,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 181
+          "hits": 182
         },
         {
           "path": "research/papers/coin-intelligence/doge-dogecoin.md",
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 3977,
+      "matchingFiles": 3979,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1466,
+      "matchingFiles": 1467,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 619,
+      "matchingFiles": 621,
       "shown": 30,
       "files": [
         {
