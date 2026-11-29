@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-29T18:25:23+00:00",
+  "generatedAt": "2026-11-29T18:49:33+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "e3fa3dd",
+  "commit": "ee07132",
   "counts": {
-    "files": 8185,
-    "bytes": 301427747,
+    "files": 8186,
+    "bytes": 301433504,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1463,
@@ -13,7 +13,7 @@
       "code-python": 564,
       "result": 380,
       "config": 275,
-      "code-js": 208,
+      "code-js": 209,
       "other": 151,
       "data": 32,
       "code-web": 26,
@@ -24,7 +24,7 @@
     "byTopDir": {
       "research": 4784,
       "backtester": 1664,
-      "extension": 287,
+      "extension": 288,
       "soltui": 215,
       "docs": 173,
       ".cdo": 163,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7550
+    "withSummary": 7551
   },
   "files": [
     {
@@ -63579,11 +63579,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Jupiter 1000x: 1s scalp window and exit guard",
-      "summary": "Version: 2.27.0. Delta: **a hand call with its own take profit and stop loss while Paper or live Auto runs**: live Auto's trade is watched separately with **Auto's levels** (a take profit and stop loss of its own in the Auto box, always pressing Close; the Order box's levels it used are copied to them once), the Order box's levels and watch are for hand trades only, each level closes only its own",
+      "summary": "Version: 2.27.1. Delta: what one CORS error on the public reads means, and `tools/1000x-cors-probe.mjs` to check it; 2026-11-29. Earlier: 2.27.0.",
       "summarySource": "opening-prose",
-      "bytes": 85386,
-      "lines": 794,
-      "sha1": "65f3859c857f7888f781f0f3c59453f5613c707a",
+      "bytes": 86256,
+      "lines": 802,
+      "sha1": "3cc8108fde74474d028072a043711c253438d12b",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -65647,7 +65647,7 @@
       "summarySource": "derived",
       "bytes": 81350,
       "lines": 2550,
-      "sha1": "62f39f0cbf28403cfee41f16405d4b1c0e3c77f6",
+      "sha1": "4958ffa2eaf29731931d5b3735b447d8b94f53fa",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -77305,6 +77305,24 @@
       "frontmatter": {}
     },
     {
+      "id": "extension/tools/1000x-cors-probe.mjs",
+      "path": "extension/tools/1000x-cors-probe.mjs",
+      "dir": "extension/tools",
+      "name": "1000x-cors-probe.mjs",
+      "ext": ".mjs",
+      "kind": "code-js",
+      "title": "1000x-cors-probe",
+      "summary": "Read-only probe for \"blocked by CORS policy\" errors on the scalp window's public reads. yolo-api.jup.ag sends no Access-Control-Allow-Origin header: extension pages read it only because the manifest's host permission exempts them from CORS.",
+      "summarySource": "docstring",
+      "bytes": 3015,
+      "lines": 52,
+      "sha1": "07a32a8ba8b6b32016862640aee400b025e4c1e1",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "extension/tools/1000x-e2e.mjs",
       "path": "extension/tools/1000x-e2e.mjs",
       "dir": "extension/tools",
@@ -81750,11 +81768,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 770 Delta: v769 to v770. Record the hand call with its own take profit and stop loss while Paper or live Auto runs (extension 0.41.0). Earlier: Earlier delta, v768 to v769. Record the full-suite on trading strategy analysis and optimization: 14 concepts, 555 gate-validated claims, 17 packs, family rollup, hub routing (skills repo PR 139). Earlier: Earlier delta, v767 to v768.",
+      "summary": "Version: 771 Delta: v770 to v771. Record the CORS error report on the scalp window's positions read: transient, not a code or permission fault. Earlier: Earlier delta, v769 to v770. Record the hand call with its own take profit and stop loss while Paper or live Auto runs (extension 0.41.0). Earlier: Earlier delta, v768 to v769.",
       "summarySource": "opening-prose",
-      "bytes": 1045062,
-      "lines": 5953,
-      "sha1": "0a8fa68318a939237ddbe27f300b4e0a9a329238",
+      "bytes": 1046376,
+      "lines": 5962,
+      "sha1": "cf4fbc8b9e28e789affd69835f46514b0ad641bb",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86428,11 +86446,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 373 Delta: v372 to v373. Record the owner's request for a manual live call with its own take profit and stop loss while paper or auto trades run. Earlier: Earlier delta, v371 to v372.",
+      "summary": "Version: 374 Delta: v373 to v374. Record the owner's report of a CORS error on the public positions read in the scalp window. Earlier: Earlier delta, v372 to v373. Record the owner's request for a manual live call with its own take profit and stop loss while paper or auto trades run. Earlier: Earlier delta, v371 to v372.",
       "summarySource": "opening-prose",
-      "bytes": 340023,
-      "lines": 5557,
-      "sha1": "cdfe2cdbfb54afe789fa5c64c29c785953b6da3c",
+      "bytes": 340581,
+      "lines": 5568,
+      "sha1": "b849dff366dd0826d9fe2d09752f77ef2cd66d3b",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -251819,5 +251837,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "9c5152582c4465aabf0fd13c36ca302e8fbfc4884f899e8299689e0e49234978"
+  "textSha256": "a655b189bf7cde326deb5ff7781db2f6a8ef1125c9ed83961cc047f55d3a0566"
 }

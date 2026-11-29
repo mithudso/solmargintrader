@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T18:25:23+00:00",
+  "generatedAt": "2026-11-29T18:49:33+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,12 +161,12 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4277,
+      "matchingFiles": 4278,
       "shown": 30,
       "files": [
         {
           "path": "memory.md",
-          "hits": 509
+          "hits": 510
         },
         {
           "path": "llms-executable.txt",
@@ -189,12 +189,12 @@
           "hits": 186
         },
         {
-          "path": "research/json/results/coinbase50_20261111_summary.json",
+          "path": "prompts.md",
           "hits": 183
         },
         {
-          "path": "prompts.md",
-          "hits": 182
+          "path": "research/json/results/coinbase50_20261111_summary.json",
+          "hits": 183
         },
         {
           "path": "research/papers/coin-intelligence/doge-dogecoin.md",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1471,
+      "matchingFiles": 1472,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 684
+          "hits": 685
         },
         {
           "path": "docs/design/oracle-ui-2399/report.json",
