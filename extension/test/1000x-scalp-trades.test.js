@@ -31,7 +31,7 @@ test('a record holds every time, price and term the result came from', () => {
     netPct: 3, liquidated: false, reason: 'reversal', oppositeCalls: 0, rules: 'reversal+take-5s', afterHold: 'showing', cooldownS: 30, swingOn: false,
     openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10,
     crowdTop: null, crowdLong: null, crowdShort: null, crowd1000: null, crowd500: null, shapeAtCall: null, shapeWindowS: null, veryStrong: null, veryStrongAgree: null, turn: null, turnBest: null,
-    positionId: null, marginUsd: null, realExit: null, realPnlUsd: null, realNetPct: null, paidUsd: null, realCloseReason: null, reconciled: null,
+    positionId: null, marginUsd: null, realExit: null, realPnlUsd: null, realNetPct: null, paidUsd: null, realCloseReason: null, reconciled: null, bot: null,
   });
   assert.deepEqual(Object.keys(record), TRADE_FIELDS.map(field => field.key), 'every field has a column, in order');
 });

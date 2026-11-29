@@ -225,6 +225,26 @@
       <p id="auto-exits" class="muted" role="status"></p>
       <p id="auto-status" role="status" aria-live="assertive">Auto is off.</p>
       <details id="auto-log"><summary title="Auto's entries, exits and skipped calls this session, newest last, with the paper or live result of each trade.">Auto log</summary><ol></ol></details>
+      <details id="paper-bots" open><summary title="Paper strategies running side by side, each on its own paper engine, fed the same calls and prices as Auto. They press nothing on the Jupiter page. Each bot's trades go into the trades table, tagged with its name. The built-in suite comes from the backtest of all 936 paper strategies (research/papers/SCALP-PAPER-BACKTEST.md): none won, so these are the closest candidates and a control, for forward testing. Hover a bot for its settings and its backtest.">Paper bots <span id="bots-count" class="muted"></span></summary>
+        <div class="actions">
+          <button id="bots-start" type="button" title="Start every bot. Each waits for the next strong call, as Auto does, and runs until stopped.">Start all</button>
+          <button id="bots-stop" type="button" title="Stop every bot. A paper trade under way is dropped uncounted, as Paper does.">Stop all</button>
+          <button id="bots-add" type="button" title="Add a bot with the Auto box's current settings: closing rules, after-hold reading, entry, cooldown, swing, paper timing and paper payout. Kept between windows.">Add from Auto settings</button>
+        </div>
+        <p id="bots-note" class="muted" role="status"></p>
+        <div class="table-wrap"><table id="bots-table">
+          <thead><tr>
+            <th scope="col" title="The bot. A to F are the backtest suite; custom bots are added from the Auto settings. Hover for its settings and backtest.">Bot</th>
+            <th scope="col" title="On or off. Press to start or stop this bot.">Run</th>
+            <th scope="col" title="Paper trades closed since the window opened.">Trades</th>
+            <th scope="col" title="Trades that made money after fees and the payout rules.">Ahead</th>
+            <th scope="col" title="Average result per trade, % of the collateral, after fees and the payout rules.">Mean %</th>
+            <th scope="col" title="Sum of the results, as % of one trade's collateral.">Total %</th>
+            <th scope="col" title="The backtest's mean % per trade on the base recording's last 40% and the two live recordings.">Backtest</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </details>
       <details id="auto-trades"><summary title="Every finished Auto trade on this coin, paper and live, kept in this browser between windows (the last 1,000). Download CSV for a spreadsheet or a script: it has every time, price and term each result was worked out from. Copy puts the same as tab-separated text on the clipboard.">Trades table</summary>
         <div class="actions">
           <button id="trades-csv" type="button" title="Save every trade on this coin as a CSV file: one row per trade, a header of field names, times in UTC.">Download CSV</button>
