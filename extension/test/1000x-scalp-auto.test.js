@@ -555,16 +555,18 @@ test('a paper result carries what the trades table needs', () => {
 // A paper auto whose close delays are drawn from `draw` (0 gives the shortest, just under 1 the longest). The timing tests
 // move the price by whole percents, so they pay at 10x: at the default 1,000x those moves would liquidate the trade.
 const LOW = Object.freeze({ model: '1000x', leverage: 10 });
-const paperAuto = ({ options = exits, timing, draw = () => 0, payout = LOW } = {}) => {
+// These tests count the steps of a 5 s open, the default until 2026-11-29; the default itself is checked separately.
+const T5 = Object.freeze({ openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10 });
+const paperAuto = ({ options = exits, timing = T5, draw = () => 0, payout = LOW } = {}) => {
   const auto = new AutoTrader({ random: draw });
-  assert.deepEqual(auto.start({ mode: 'paper', options, call: mixed(), nowMs: T0, payout, ...(timing ? { timing } : {}) }).errors, []);
+  assert.deepEqual(auto.start({ mode: 'paper', options, call: mixed(), nowMs: T0, payout, timing }).errors, []);
   return auto;
 };
 const at = s => T0 + s * 1000;
 const step = (auto, s, price) => auto.paperStep({ nowMs: at(s), price });
 
 test('the paper timing is the owner\'s: 5 s to open, a 15 s hold, 5 to 10 s to close', () => {
-  assert.deepEqual({ ...PAPER_TIMING }, { openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10 });
+  assert.deepEqual({ ...PAPER_TIMING }, { openS: 2, holdS: 15, closeMinS: 5, closeMaxS: 10 });
   assert.deepEqual(paperTimingErrors(PAPER_TIMING), []);
   assert.deepEqual(paperTimingErrors({ openS: 0, holdS: 0, closeMinS: 0, closeMaxS: 0 }), [], 'zero turns a delay off');
   for (const bad of [{ ...PAPER_TIMING, openS: -1 }, { ...PAPER_TIMING, holdS: 61 }, { ...PAPER_TIMING, closeMinS: 2.5 }, { ...PAPER_TIMING, closeMaxS: NaN }, { ...PAPER_TIMING, openS: '5' }, null, {}]) {

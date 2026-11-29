@@ -48,3 +48,16 @@ test('saved settings move off the old defaults once, and keep what the owner cho
   assert.equal(moveToDefaults(already), already, 'once only: the call showing chosen after the move stays');
   assert.equal(moveToDefaults(undefined), undefined);
 });
+
+test('saved settings move step by step: a choice made after one move is not undone by the next', () => {
+  const v1 = moveToDefaults({ afterHold: 'showing', paperTiming: { openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10 } });
+  assert.equal(v1.afterHold, 'fresh');
+  assert.equal(v1.paperTiming.openS, 2, 'the old 5 s open delay moves to 2 s');
+  assert.equal(v1.defaults, DEFAULTS_VERSION);
+  const v2 = moveToDefaults({ defaults: 2, afterHold: 'showing', paperTiming: { openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10 } });
+  assert.equal(v2.afterHold, 'showing', 'chosen after the move to 2: kept');
+  assert.equal(v2.paperTiming.openS, 2);
+  assert.equal(moveToDefaults({ defaults: 2, paperTiming: { openS: 4, holdS: 15, closeMinS: 5, closeMaxS: 10 } }).paperTiming.openS, 4, 'a chosen delay is kept');
+  const done = { defaults: DEFAULTS_VERSION, paperTiming: { openS: 5 } };
+  assert.equal(moveToDefaults(done), done, 'once only');
+});

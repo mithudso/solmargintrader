@@ -43,7 +43,7 @@ function contextFields(context) {
 export function tradeRecord(result, { symbol, page, timeframeS }) {
   const r = result, t = r.timing ?? {};
   return {
-    id: r.id ?? null, symbol, page, mode: r.mode === 'hand' ? 'hand' : r.paper ? 'paper' : 'live', timeframeS: timeframeS ?? null, side: r.side,
+    id: r.id ?? null, symbol, page, mode: r.mode === 'hand' || r.mode === 'page' ? r.mode : r.paper ? 'paper' : 'live', timeframeS: timeframeS ?? null, side: r.side,
     callAt: iso(r.callMs), openAt: iso(r.openMs), holdEndsAt: iso(r.holdUntilMs), closeSignalAt: iso(r.closeSignalMs), closePressAt: iso(r.closePressMs), closeAt: iso(r.atMs),
     openDelayS: seconds(r.callMs, r.openMs), heldS: round(r.heldMs / 1000, 3), tookS: round(r.tookMs / 1000, 3),
     callTier: r.callTier ?? null, callNet: round(r.callNet, 4), swing: r.swing === true,
@@ -70,7 +70,7 @@ export function tradeRecord(result, { symbol, page, timeframeS }) {
 /** Column order and what each column means. The header row of an export is these keys. */
 export const TRADE_FIELDS = Object.freeze([
   ['id', 'Trade number on this coin, counting on past cleared rows'], ['symbol', 'Coin'], ['page', 'Jupiter page the window was opened from'],
-  ['mode', 'paper or live'], ['timeframeS', 'Seconds ahead the call looked'], ['side', 'long or short'],
+  ['mode', 'paper, live (Auto), hand (pressed in this window) or page (pressed on the Jupiter page)'], ['timeframeS', 'Seconds ahead the call looked'], ['side', 'long or short'],
   ['callAt', 'When the strong call came and the entry was pressed (UTC)'], ['openAt', 'When the position started'],
   ['holdEndsAt', 'When the hold ended'], ['closeSignalAt', 'When a closing rule fired'], ['closePressAt', 'When Close was pressed'],
   ['closeAt', 'When the close landed, or the liquidation'], ['openDelayS', 'Seconds from the call to the open'], ['heldS', 'Seconds open'],

@@ -11,7 +11,7 @@ const at = s => T0 + s * 1000;
 function paperResult() {
   const auto = new AutoTrader({ random: () => 0 });
   auto.start({ mode: 'paper', options: { closeOnReversal: true, closeOnTake: true, takeSlopeS: 5, maxTrades: 3, cooldownS: 30 }, call: { ready: true, direction: 'flat', tier: 'mixed' }, nowMs: T0,
-    payout: { model: 'perps', leverage: 50, feeBps: 7, bufferBps: 20, maxLeverage: 250 } });
+    payout: { model: 'perps', leverage: 50, feeBps: 7, bufferBps: 20, maxLeverage: 250 }, timing: { openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10 } });
   auto.onCall({ call: { ready: true, direction: 'up', tier: 'strong', net: 0.5 }, nowMs: at(1) });
   auto.paperStep({ nowMs: at(6), price: 100 });
   auto.paperStep({ nowMs: at(9), price: 99.9 });
