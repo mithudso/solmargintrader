@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T22:44:37+00:00",
+  "generatedAt": "2026-11-29T23:02:49+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -51,7 +51,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 183
+          "hits": 182
         },
         {
           "path": "llms-filemap.txt",
@@ -797,16 +797,16 @@
           "hits": 91
         },
         {
+          "path": "memory.md",
+          "hits": 82
+        },
+        {
           "path": "soltui/tests/test_bots.py",
           "hits": 81
         },
         {
           "path": "website/public/styles.css",
           "hits": 81
-        },
-        {
-          "path": "memory.md",
-          "hits": 80
         },
         {
           "path": "research/json/tradingview-card-readiness.json",
@@ -822,7 +822,7 @@
         },
         {
           "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 59
+          "hits": 62
         },
         {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 691
+          "hits": 692
         },
         {
           "path": "docs/design/oracle-ui-2399/report.json",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 305
+          "hits": 306
         },
         {
           "path": "FILES.md",
@@ -1083,7 +1083,7 @@
         },
         {
           "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 117
+          "hits": 118
         },
         {
           "path": "extension/tools/1000x-e2e.mjs",
