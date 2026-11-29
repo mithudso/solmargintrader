@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, strongSignal, reversalAgainst, optionErrors } from '../src/1000x/scalp-auto.js';
+import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, strongSignal, reversalAgainst, optionErrors, paperTimingErrors } from '../src/1000x/scalp-auto.js';
 import { weightedCall, ExperimentBook, CALL_HORIZON } from '../src/1000x/scalp-experiments.js';
 import { ScoreBook, cone, HORIZON_S } from '../src/1000x/scalp-model.js';
 import { ExitGuard } from '../src/1000x/exit-guard.js';
@@ -166,6 +166,155 @@ test('opened refuses a position it cannot value, and stop leaves an open trade o
   assert.equal(auto.position.side, 'long');
   assert.equal(bar(auto, call('down'), 2), null, 'a stopped auto does nothing, not even a close');
   assert.equal(auto.start({ mode: 'live', options: exits, call: mixed(), nowMs: T0 + 3 }).ok, false, 'and will not start over an open trade');
+});
+
+/* ------------------------------------------------------------ paper timing -- */
+
+// A paper auto whose close delays are drawn from `draw` (0 gives the shortest, just under 1 the longest).
+const paperAuto = ({ options = exits, timing, draw = () => 0 } = {}) => {
+  const auto = new AutoTrader({ random: draw });
+  assert.deepEqual(auto.start({ mode: 'paper', options, call: mixed(), nowMs: T0, ...(timing ? { timing } : {}) }).errors, []);
+  return auto;
+};
+const at = s => T0 + s * 1000;
+const step = (auto, s, price) => auto.paperStep({ nowMs: at(s), price });
+
+test('the paper timing is the owner\'s: 5 s to open, a 15 s hold, 5 to 10 s to close', () => {
+  assert.deepEqual({ ...PAPER_TIMING }, { openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10 });
+  assert.deepEqual(paperTimingErrors(PAPER_TIMING), []);
+  assert.deepEqual(paperTimingErrors({ openS: 0, holdS: 0, closeMinS: 0, closeMaxS: 0 }), [], 'zero turns a delay off');
+  for (const bad of [{ ...PAPER_TIMING, openS: -1 }, { ...PAPER_TIMING, holdS: 61 }, { ...PAPER_TIMING, closeMinS: 2.5 }, { ...PAPER_TIMING, closeMaxS: NaN }, { ...PAPER_TIMING, openS: '5' }, null, {}]) {
+    assert.match(paperTimingErrors(bad).join(' '), /whole seconds/, JSON.stringify(bad));
+  }
+  assert.match(paperTimingErrors({ ...PAPER_TIMING, closeMinS: 11 }).join(' '), /longer than the longest/);
+  const auto = new AutoTrader();
+  assert.equal(auto.start({ mode: 'paper', options: exits, call: mixed(), nowMs: T0, timing: { ...PAPER_TIMING, closeMinS: 11 } }).ok, false);
+  assert.equal(auto.mode, 'off');
+  assert.equal(auto.start({ mode: 'live', options: exits, call: mixed(), nowMs: T0, timing: { openS: -1 } }).ok, true, 'live is timed by the page, not by these');
+});
+
+test('a paper entry starts 5 s after the call, at the price of that moment, not of the call', () => {
+  const auto = paperAuto();
+  assert.deepEqual(bar(auto, call('up'), 1), { type: 'open', side: 'long', paper: true, landsMs: at(6) });
+  assert.equal(auto.position, null, 'nothing is open while the press is in flight');
+  assert.equal(auto.busy, true);
+  assert.equal(bar(auto, call('down'), 2), null, 'and nothing else opens meanwhile');
+  assert.equal(step(auto, 5.75, 100), null);
+  assert.equal(auto.position, null, 'not before its time, even with a price');
+  assert.equal(step(auto, 6, 101), 'opened');
+  assert.equal(auto.position.entry, 101);
+  assert.equal(auto.position.atMs, at(6));
+  assert.equal(auto.position.holdUntilMs, at(21));
+});
+
+test('a close rule inside the hold presses Close when the hold ends; the close lands 5 to 10 s later', () => {
+  for (const [draw, landsS] of [[() => 0, 26], [() => 0.5, 28.5], [() => 0.9999, 31]]) {
+    const auto = paperAuto({ draw });
+    bar(auto, call('up'), 1); step(auto, 6, 100);
+    // The first reversal one second after the position starts: the page would not close it.
+    assert.deepEqual(bar(auto, call('down', 'lean'), 7), { type: 'close', reason: 'reversal', paper: true, pressMs: at(21), landsMs: at(landsS) });
+    assert.equal(bar(auto, call('down'), 8), null, 'the close is asked for once');
+    assert.equal(step(auto, 20, 99), null);
+    assert.equal(step(auto, landsS - 0.25, 99), null, 'pressed, still landing');
+    assert.equal(auto.position.side, 'long');
+    assert.equal(step(auto, landsS, 99.5), 'closed');
+    const result = auto.snapshot().results.at(-1);
+    assert.equal(result.exit, 99.5, 'the exit is the price when the close lands');
+    assert.ok(Math.abs(result.bp + 50) < 1e-9);
+    assert.equal(result.tookMs, at(landsS) - at(1), 'from the call to the close');
+    assert.equal(result.heldMs, at(landsS) - at(6));
+    assert.equal(result.closeSignalMs, at(7));
+    assert.equal(result.closePressMs, at(21));
+  }
+});
+
+test('the owner\'s arithmetic: a trade made on the first chance to close takes 25 to 30 s from the call', () => {
+  for (const draw of [() => 0, () => 0.3, () => 0.9999]) {
+    const auto = paperAuto({ draw });
+    bar(auto, call('up'), 0); step(auto, 5, 100);
+    bar(auto, call('down', 'lean'), 5);
+    const close = auto.position.close;
+    assert.ok(close.landsMs - at(0) >= 25_000 && close.landsMs - at(0) <= 30_000, String(close.landsMs - at(0)));
+  }
+});
+
+test('after the hold a close is pressed at once and still takes its delay', () => {
+  const auto = paperAuto({ draw: () => 0.2 });
+  bar(auto, call('up'), 1); step(auto, 6, 100);
+  assert.deepEqual(bar(auto, call('down', 'lean'), 40), { type: 'close', reason: 'reversal', paper: true, pressMs: at(40), landsMs: at(46) });
+  assert.match(auto.status(at(41)), /closing \(reversal\): the close lands in 5 s/);
+});
+
+test('a paper close waits for a fresh price; a paper entry with none stops auto and is not counted', () => {
+  const auto = paperAuto();
+  bar(auto, call('up'), 1); step(auto, 6, 100);
+  bar(auto, call('down', 'lean'), 30);
+  assert.equal(step(auto, 35, null), null, 'no price: still open');
+  assert.equal(step(auto, 36, NaN), null);
+  assert.equal(step(auto, 37, 100.2), 'closed');
+  assert.equal(auto.snapshot().results.at(-1).atMs, at(37), 'a late price makes a late close, and it says so');
+  const second = paperAuto();
+  bar(second, call('up'), 1);
+  assert.equal(step(second, 6, null), 'failed');
+  assert.equal(second.mode, 'off');
+  assert.match(second.status(), /no fresh price when it landed/);
+  assert.equal(second.summary().n, 0);
+  assert.equal(second.busy, false);
+});
+
+test('the cooldown counts from the moment the paper close lands', () => {
+  const auto = paperAuto();
+  bar(auto, call('up'), 1); step(auto, 6, 100);
+  bar(auto, call('down', 'lean'), 7); step(auto, 26, 100);
+  bar(auto, mixed(), 27);
+  assert.equal(auto.onCall({ call: call('up'), nowMs: at(26) + AUTO_LIMITS.cooldownMs - 1000 }), null, 'inside the cooldown');
+  bar(auto, mixed(), 100);
+  assert.equal(auto.onCall({ call: call('up'), nowMs: at(26) + AUTO_LIMITS.cooldownMs + 1000 })?.type, 'open');
+});
+
+test('switching off drops a paper trade under way without counting it', () => {
+  const pressed = paperAuto();
+  bar(pressed, call('up'), 1);
+  assert.equal(pressed.stop('you switched it off', at(2)), 'entry');
+  assert.equal(pressed.busy, false);
+  assert.equal(step(pressed, 6, 100), null, 'it never lands');
+  const open = paperAuto();
+  bar(open, call('up'), 1); step(open, 6, 100); bar(open, call('down', 'lean'), 7);
+  assert.equal(open.stop('you switched it off', at(8)), 'position');
+  assert.equal(open.position, null);
+  assert.equal(open.summary().n, 0);
+  assert.ok(open.snapshot().log.some(row => row.event === 'stopped' && row.dropped === 'position'));
+  assert.deepEqual(open.start({ mode: 'paper', options: exits, call: mixed(), nowMs: at(9) }).errors, [], 'and it can start again');
+  const live = started();
+  bar(live, call('up'), 1); live.opened({ side: 'long', price: 100, nowMs: at(3) });
+  assert.equal(live.stop('test', at(4)), null, 'a live trade is never dropped: it is open on the page');
+  assert.equal(live.position.side, 'long');
+});
+
+test('the timing is fixed for a run, and other timings are honoured', () => {
+  const auto = paperAuto({ timing: { openS: 2, holdS: 0, closeMinS: 3, closeMaxS: 3 } });
+  assert.deepEqual(bar(auto, call('up'), 1), { type: 'open', side: 'long', paper: true, landsMs: at(3) });
+  step(auto, 3, 100);
+  assert.deepEqual(bar(auto, call('down', 'lean'), 3), { type: 'close', reason: 'reversal', paper: true, pressMs: at(3), landsMs: at(6) }, 'no hold: pressed at once');
+  assert.deepEqual(auto.timing, { openS: 2, holdS: 0, closeMinS: 3, closeMaxS: 3 });
+});
+
+test('the paper status line counts down each step, and a live one has no paper timing', () => {
+  const auto = paperAuto();
+  bar(auto, call('up'), 1);
+  assert.match(auto.status(at(2.5)), /long pressed, the position starts in 4 s/);
+  step(auto, 6, 100);
+  assert.match(auto.status(at(8)), /long open from 100, no close for 13 s/);
+  bar(auto, call('down', 'lean'), 9);
+  assert.match(auto.status(at(9)), /Close is pressed when the hold ends, in 12 s/);
+  assert.match(auto.status(at(23)), /the close lands in 3 s/);
+  const live = started();
+  assert.deepEqual(bar(live, call('up'), 1), { type: 'open', side: 'long', paper: false });
+  live.opened({ side: 'long', price: 100, nowMs: at(3) });
+  assert.equal(live.position.holdUntilMs, null, 'the page holds a live position itself');
+  assert.deepEqual(bar(live, call('down', 'lean'), 4), { type: 'close', reason: 'reversal' });
+  assert.equal(live.paperStep({ nowMs: at(30), price: 100 }), null);
+  assert.equal(live.snapshot().results.length, 0, 'paperStep never closes a live trade');
 });
 
 /* -------------------------------------------------------------- move timer -- */

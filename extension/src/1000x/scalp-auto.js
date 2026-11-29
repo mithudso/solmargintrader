@@ -6,6 +6,10 @@
  * reports back what happened. Anything it cannot explain stops it: it fails closed, never retries
  * an entry, and never opens a second trade while one is open or being opened.
  *
+ * A paper trade is timed the way a real one fills (PAPER_TIMING): it lands a few seconds after the press, cannot be
+ * closed inside the hold that follows, and its close lands a few seconds after Close is pressed. Its entry and exit
+ * are the oracle prices at those landing moments, not at the moment of the call.
+ *
  * MoveTimer watches for a big move and runs a countdown. What it can honestly say is when to
  * look, not which way: see docs/JUPITER-1000X-SCALP.md and research/papers/LAG-STUDY.md.
  *
@@ -21,6 +25,31 @@ export const AUTO_LIMITS = Object.freeze({
   // After a close, no new entry for this long, so a flickering call cannot turn into a stream of trades.
   cooldownMs: 60_000,
 });
+
+/**
+ * How a paper trade is timed, in whole seconds (the owner's figures, 2026-11-28). Every press lags: the position starts
+ * `openS` after the call. The 1000x page will not close a position for `holdS` after it opens, whatever the signal, so
+ * a closing rule that fires inside the hold presses Close the moment the hold ends. The close then lands a random
+ * `closeMinS` to `closeMaxS` after that press. A trade from a 15 second call therefore takes 25 to 30 seconds.
+ */
+export const PAPER_TIMING = Object.freeze({ openS: 5, holdS: 15, closeMinS: 5, closeMaxS: 10 });
+export const PAPER_TIMING_MAX_S = 60;
+
+const TIMING_KEYS = Object.freeze(['openS', 'holdS', 'closeMinS', 'closeMaxS']);
+
+/** Why a paper timing cannot be used, as plain sentences; empty when it can. */
+export function paperTimingErrors(timing) {
+  const errors = [];
+  for (const key of TIMING_KEYS) {
+    const value = timing?.[key];
+    if (!Number.isInteger(value) || value < 0 || value > PAPER_TIMING_MAX_S) {
+      errors.push(`Paper timing must be whole seconds from 0 to ${PAPER_TIMING_MAX_S}.`);
+      return errors;
+    }
+  }
+  if (timing.closeMinS > timing.closeMaxS) errors.push('The shortest close delay is longer than the longest.');
+  return errors;
+}
 
 /** The direction of a strong call ('up' or 'down'), or null for anything else, including a call still warming up. */
 export function strongSignal(call) {
@@ -56,14 +85,23 @@ export function optionErrors(mode, options) {
 export class AutoTrader {
   #mode = 'off';
   #options = clean({});
+  #timing = { ...PAPER_TIMING };
+  #random;
   #lastSignal = null;
   #position = null;
   #pending = false;
+  // When the entry was asked for; for paper also when it lands: { side, pressedMs, landsMs }.
+  #entry = null;
   #trades = 0;
   #lastCloseMs = null;
   #results = [];
   #log = [];
   #stopped = '';
+
+  /** `random` returns a number in [0, 1) and picks each paper close delay; tests pass a fixed one. */
+  constructor({ random = Math.random } = {}) {
+    this.#random = random;
+  }
 
   #note(event, detail, nowMs) {
     this.#log.push({ at: nowMs, event, ...detail });
@@ -71,32 +109,41 @@ export class AutoTrader {
   }
 
   /** Start waiting for the next strong call. A strong call that is already showing does not count: it must clear or turn first. */
-  start({ mode, options, call, nowMs }) {
+  start({ mode, options, call, nowMs, timing = PAPER_TIMING }) {
     if (mode !== 'paper' && mode !== 'live') return { ok: false, errors: ['Unknown auto mode.'] };
     if (this.#mode !== 'off') return { ok: false, errors: ['Auto is already running.'] };
     const errors = optionErrors(mode, options);
+    if (mode === 'paper') errors.push(...paperTimingErrors(timing));
     if (this.#position || this.#pending) errors.push('A trade from this window is still open.');
     if (errors.length) return { ok: false, errors };
     this.#mode = mode;
     this.#options = clean(options);
+    // Fixed for the run: a trade under way keeps the timing it started with.
+    if (mode === 'paper') this.#timing = Object.fromEntries(TIMING_KEYS.map(key => [key, timing[key]]));
     this.#lastSignal = strongSignal(call);
     this.#trades = 0;
     this.#lastCloseMs = null;
     this.#stopped = '';
-    this.#note('started', { mode, ...this.#options }, nowMs);
+    this.#note('started', { mode, ...this.#options, ...(mode === 'paper' ? this.#timing : {}) }, nowMs);
     return { ok: true, errors: [] };
   }
 
   /**
-   * Stop acting, entries and signal exits both. A trade that is open stays open: the window must say so, because a
-   * trade with no stop loss then has no exit left.
+   * Stop acting, entries and signal exits both. A live trade that is open stays open: the window must say so, because a
+   * trade with no stop loss then has no exit left. A paper trade under way is dropped and not counted: it never
+   * reached its timed close. Returns 'entry' or 'position' when one was dropped, else null.
    */
   stop(reason, nowMs) {
-    if (this.#mode === 'off') return;
-    this.#note('stopped', { reason, open: Boolean(this.#position) }, nowMs);
+    if (this.#mode === 'off') return null;
+    const paper = this.#mode === 'paper';
+    const dropped = paper ? (this.#position ? 'position' : this.#entry ? 'entry' : null) : null;
+    this.#note('stopped', { reason, open: Boolean(this.#position), ...(dropped ? { dropped } : {}) }, nowMs);
+    if (paper) this.#position = null;
+    this.#entry = null;
     this.#mode = 'off';
     this.#pending = false;
     this.#stopped = reason;
+    return dropped;
   }
 
   /** Change the exit options while running. Refused if the result would leave a trade with no way out. */
@@ -109,12 +156,14 @@ export class AutoTrader {
   }
 
   get mode() { return this.#mode; }
-  get position() { return this.#position ? { ...this.#position } : null; }
+  get position() { return this.#position ? { ...this.#position, ...(this.#position.close ? { close: { ...this.#position.close } } : {}) } : null; }
   get busy() { return this.#pending || Boolean(this.#position); }
+  get timing() { return { ...this.#timing }; }
 
   /**
    * One closed bar. `block` is why an entry could not be pressed right now ('' when it could).
-   * Returns { type: 'open', side, paper } or { type: 'close', reason } or null.
+   * Returns { type: 'open', side, paper } or { type: 'close', reason } or null. A paper action also carries when it
+   * lands (`landsMs`), and a paper close when Close is pressed (`pressMs`): paperStep lands it then.
    */
   onCall({ call, nowMs, block = '' }) {
     if (this.#mode === 'off') return null;
@@ -129,6 +178,14 @@ export class AutoTrader {
       else if (this.#options.closeOnReversal && reversalAgainst(call, position.side)) reason = 'reversal';
       if (!reason) return null;
       position.closing = true;
+      if (this.#mode === 'paper') {
+        // Inside the hold the press waits for the hold to end, as the real page makes it; then the close takes its delay.
+        const t = this.#timing, pressMs = Math.max(nowMs, position.holdUntilMs ?? nowMs);
+        const delayMs = Math.round((t.closeMinS + this.#random() * (t.closeMaxS - t.closeMinS)) * 1000);
+        position.close = { reason, signalMs: nowMs, pressMs, landsMs: pressMs + delayMs };
+        this.#note('close-signal', { reason, side: position.side, pressInS: (pressMs - nowMs) / 1000, landsInS: (pressMs + delayMs - nowMs) / 1000 }, nowMs);
+        return { type: 'close', reason, paper: true, pressMs, landsMs: pressMs + delayMs };
+      }
       this.#note('close-signal', { reason, side: position.side }, nowMs);
       return { type: 'close', reason };
     }
@@ -143,18 +200,48 @@ export class AutoTrader {
     }
     if (block) { this.#note('skipped', { signal, why: block }, nowMs); return null; }
     this.#pending = true;
-    this.#note('entry-signal', { signal }, nowMs);
-    return { type: 'open', side: signal === 'up' ? 'long' : 'short', paper: this.#mode === 'paper' };
+    const side = signal === 'up' ? 'long' : 'short', paper = this.#mode === 'paper';
+    this.#entry = { side, pressedMs: nowMs, landsMs: paper ? nowMs + this.#timing.openS * 1000 : null };
+    this.#note('entry-signal', { signal, ...(paper ? { landsInS: this.#timing.openS } : {}) }, nowMs);
+    return paper ? { type: 'open', side, paper, landsMs: this.#entry.landsMs } : { type: 'open', side, paper };
   }
 
-  /** The trade is open: for a live trade, the position was listed with its real entry price. */
+  /**
+   * The trade is open: for a live trade, the position was listed with its real entry price; for a paper one, the
+   * entry has landed. A paper position cannot close until its hold has passed.
+   */
   opened({ side, price, nowMs }) {
     if (!['long', 'short'].includes(side) || !positive(price)) return false;
+    const pressedMs = this.#entry?.pressedMs ?? nowMs;
     this.#pending = false;
-    this.#position = { side, entry: price, atMs: nowMs, closing: false };
+    this.#entry = null;
+    this.#position = { side, entry: price, atMs: nowMs, pressedMs, closing: false,
+      holdUntilMs: this.#mode === 'paper' ? nowMs + this.#timing.holdS * 1000 : null, close: null };
     this.#trades += 1;
-    this.#note('opened', { side, price }, nowMs);
+    this.#note('opened', { side, price, ...(this.#mode === 'paper' ? { lateS: (nowMs - pressedMs) / 1000 } : {}) }, nowMs);
     return true;
+  }
+
+  /**
+   * Move a paper trade on the clock. An entry lands once its time has come, at the price then; with no fresh price at
+   * that moment its entry is unknown and auto stops, as it does for a live entry it cannot state. A close lands at the
+   * first fresh price from its time on: the position stays open until a price can end it.
+   * Returns 'opened', 'closed', 'failed' or null.
+   */
+  paperStep({ nowMs, price }) {
+    if (this.#mode !== 'paper') return null;
+    const entry = this.#entry;
+    if (entry && nowMs >= entry.landsMs) {
+      if (!positive(price)) { this.#entry = null; this.entryFailed('no fresh price when it landed', nowMs); return 'failed'; }
+      this.opened({ side: entry.side, price, nowMs });
+      return 'opened';
+    }
+    const close = this.#position?.close;
+    if (close && nowMs >= close.landsMs && positive(price)) {
+      this.closed({ price, nowMs, reason: close.reason });
+      return 'closed';
+    }
+    return null;
   }
 
   /** A close signal could not be acted on this second (no fresh price): let the next bar raise it again. */
@@ -165,6 +252,7 @@ export class AutoTrader {
   /** The entry did not happen (or its outcome is unknown). Auto stops: it never retries, and never guesses. */
   entryFailed(reason, nowMs) {
     this.#pending = false;
+    this.#entry = null;
     this.stop(`the entry did not go through (${reason})`, nowMs);
   }
 
@@ -175,22 +263,30 @@ export class AutoTrader {
     this.#position = null;
     this.#lastCloseMs = nowMs;
     const bp = positive(price) ? (position.side === 'long' ? 1 : -1) * (price / position.entry - 1) * 1e4 : null;
-    const result = { side: position.side, entry: position.entry, exit: positive(price) ? price : null, bp, reason, paper: this.#mode === 'paper', atMs: nowMs, heldMs: nowMs - position.atMs };
+    // heldMs: from the open landing to the close; tookMs: from the entry press (the call) to the close.
+    const result = { side: position.side, entry: position.entry, exit: positive(price) ? price : null, bp, reason, paper: this.#mode === 'paper', atMs: nowMs,
+      heldMs: nowMs - position.atMs, tookMs: nowMs - position.pressedMs, ...(position.close ? { closeSignalMs: position.close.signalMs, closePressMs: position.close.pressMs } : {}) };
     this.#results.push(result);
     if (this.#results.length > 50) this.#results.shift();
-    this.#note('closed', { reason, bp }, nowMs);
+    this.#note('closed', { reason, bp, ...(result.paper ? { tookS: result.tookMs / 1000 } : {}) }, nowMs);
     return result;
   }
 
-  /** A short line for the window. */
-  status() {
+  /** A short line for the window. With the time, a paper trade says how long until its next step. */
+  status(nowMs = null) {
     const o = this.#options, left = `${this.#trades}/${o.maxTrades}`;
     if (this.#mode === 'off') return this.#stopped ? `Auto stopped: ${this.#stopped}.` : 'Auto is off.';
-    const mode = this.#mode === 'paper' ? 'Paper' : 'LIVE';
-    if (this.#pending) return `${mode}: opening a trade…`;
+    const mode = this.#mode === 'paper' ? 'Paper' : 'LIVE', timed = this.#mode === 'paper' && finite(nowMs);
+    const secs = ms => `${Math.max(0, Math.ceil(ms / 1000))} s`;
+    if (this.#pending) return timed && this.#entry ? `Paper: ${this.#entry.side} pressed, the position starts in ${secs(this.#entry.landsMs - nowMs)}. Trades ${left}.` : `${mode}: opening a trade…`;
     if (this.#position) {
       const p = this.#position;
-      return `${mode}: ${p.side} open from ${p.entry}${p.closing ? ', closing now' : ''}. Trades ${left}.`;
+      if (timed && p.close) {
+        const step = nowMs < p.close.pressMs ? `Close is pressed when the hold ends, in ${secs(p.close.pressMs - nowMs)}` : `the close lands in ${secs(p.close.landsMs - nowMs)}`;
+        return `Paper: ${p.side} from ${p.entry}, closing (${p.close.reason}): ${step}. Trades ${left}.`;
+      }
+      const hold = timed && nowMs < p.holdUntilMs ? `, no close for ${secs(p.holdUntilMs - nowMs)}` : '';
+      return `${mode}: ${p.side} open from ${p.entry}${hold}${p.closing ? ', closing now' : ''}. Trades ${left}.`;
     }
     return `${mode}: waiting for the next strong call. Trades ${left}.`;
   }
@@ -201,7 +297,8 @@ export class AutoTrader {
   }
 
   snapshot() {
-    return { mode: this.#mode, options: { ...this.#options }, position: this.position, pending: this.#pending, trades: this.#trades,
+    return { mode: this.#mode, options: { ...this.#options }, timing: { ...this.#timing }, position: this.position, pending: this.#pending,
+      entry: this.#entry ? { ...this.#entry } : null, trades: this.#trades,
       results: this.#results.map(r => ({ ...r })), log: this.#log.map(e => ({ ...e })), stopped: this.#stopped };
   }
 }

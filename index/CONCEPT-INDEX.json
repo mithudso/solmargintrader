@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T22:48:37+00:00",
+  "generatedAt": "2026-11-29T02:15:49+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -1011,7 +1011,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 654
+          "hits": 655
         },
         {
           "path": "research/json/strategy_experiment/results/results.json",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 294
+          "hits": 293
         },
         {
           "path": "FILES.md",
@@ -1047,7 +1047,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 182
+          "hits": 183
         },
         {
           "path": "skills/trading-and-investing/references/jupiter-jlp-pool.md",
@@ -1095,7 +1095,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 109
+          "hits": 110
         },
         {
           "path": "skills/trading-and-investing/SKILL.md",

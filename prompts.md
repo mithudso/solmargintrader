@@ -1,13 +1,21 @@
 # Prompt history
 
-Version: 352
-Delta: v351 to v352. Record the owner's request for 15 and 20 second timeframes and for On/Off radio closing rules where any rule that fires closes, and the owner's note that Jupiter's volume is notional on positions opened and closed against a single pool.
+Version: 353
+Delta: v352 to v353. Record the owner's request to time Paper auto trades in the scalp window like a real fill: the position lands 5 seconds after the open press, it cannot be closed for 15 seconds whatever the signal, and a close lands 5 to 10 seconds after it is pressed.
+
+Earlier delta, v351 to v352. Record the owner's request for 15 and 20 second timeframes and for On/Off radio closing rules where any rule that fires closes, and the owner's note that Jupiter's volume is notional on positions opened and closed against a single pool.
 
 Earlier delta, v350 to v351. Record the owner's request for auto trading in the scalp window (next strong signal, close at the first reversal, close at the next strong opposite signal, and a big-move timer), and the owner's note on what Jupiter's volume counts.
 
 Earlier delta, v349 to v350. Record the owner's request to analyse the recorded data on the assumption that trades closing now were opened about 30 seconds ago in response to a move: what happens after big moves, whether there is a response gap, and whether a big move is always corrected.
 
 Earlier delta, v348 to v349. Record the owner's follow-ups on the market recorder: the Coinbase volume stand-in, recording the 1000x and Perps order streams tick by tick, and running the recording on the 5080 so the laptop can leave.
+
+## Scalp window: Paper trades timed like a real fill · 2026-11-28
+
+```text
+In order to properly simulate the paper trades in the scalper Have it not start the position until 5 seconds after clicking the open button. There's always a severe lag. And then when it closes it also needs to wait between 5-10 seconds before the close lands. And there's a 15 second period that cannot be traded in. So no matter the signal, inside of that 15 seconds you cannot close the position. So a lowball estimate is the 15s trade window actually takes 25-30s to complete which is why I asked for 30s ahead.
+```
 
 ## Scalp window: 15 and 20 second timeframes, radio closing rules · 2026-11-28
 

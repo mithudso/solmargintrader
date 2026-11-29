@@ -17,7 +17,7 @@ import { SCALP_EXPERIMENTS, VARIANTS, KINDS, HORIZONS, DEFAULT_ASSIGNMENTS, PROM
   readSlots, weightedCall, measuredFor, findPromotions, leaderboard } from './scalp-experiments.js';
 import { ExitGuard, parseLevel, parseDistance, resolveLevels, priceLike, positionKey, quoteFresh } from './exit-guard.js';
 import { EntryTracker, validateEntry } from './entry-plan.js';
-import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES } from './scalp-auto.js';
+import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, PAPER_TIMING_MAX_S, paperTimingErrors } from './scalp-auto.js';
 import { POWERED_BY } from '../jupiter/attribution.js';
 import { MARKETS as PERPS_MARKETS } from '../perps/model.js';
 import { createChart, CandlestickSeries, LineSeries, LineStyle } from '../../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs';
@@ -133,7 +133,7 @@ let feed, latest = null, lastQuoteMs = 0, view = null, disposed = false, drawQue
 let attached = false, linked = false, pageState = { ok: false, reason: 'not_started' }, positions = [], polling = false, lastPollMs = 0, closing = false;
 // Only these are remembered between windows. The size is never stored: every window starts at a quarter,
 // whatever the last one was left at.
-const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S });
+const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING } });
 let settings = { ...DEFAULT_SETTINGS }, audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
 
@@ -896,7 +896,10 @@ function fillLevel(button) {
 /* ------------------------------------------------------------------ entry -- */
 
 function saveSettings() {
-  settings = { mode: mode(), unit: unit(), takeProfit: $('guard-tp').value.trim(), stopLoss: $('guard-sl').value.trim(), muted: settings.muted === true, timeframe };
+  // An unusable timing is kept off the disk: the last good one stays saved, and Paper refuses to start until it is fixed.
+  const timing = paperTiming();
+  settings = { mode: mode(), unit: unit(), takeProfit: $('guard-tp').value.trim(), stopLoss: $('guard-sl').value.trim(), muted: settings.muted === true, timeframe,
+    paperTiming: paperTimingErrors(timing).length ? settings.paperTiming : timing };
   void persist();
 }
 
@@ -1064,6 +1067,9 @@ function autoBlock() {
 const ruleOn = name => document.querySelector(`input[name="auto-${name}"]:checked`)?.value === 'on';
 const setRule = (name, on) => { document.querySelector(`input[name="auto-${name}"][value="${on ? 'on' : 'off'}"]`).checked = true; };
 // A stop loss is a way out only when the window presses Close at a level: in alert-only mode it just sounds.
+/** The paper timing as typed, in seconds; anything that is not a number reads as NaN and is refused. */
+const PAPER_INPUTS = Object.freeze({ openS: 'paper-open', holdS: 'paper-hold', closeMinS: 'paper-close-min', closeMaxS: 'paper-close-max' });
+const paperTiming = () => Object.fromEntries(Object.entries(PAPER_INPUTS).map(([key, id]) => [key, $(id).value.trim() === '' ? NaN : Number($(id).value)]));
 const autoOptions = () => ({ closeOnReversal: ruleOn('reversal'), closeOnOpposite: ruleOn('opposite'),
   hasStop: unit() === 'bp' && mode() === 'close' && parseDistance($('guard-sl').value.trim()) !== null, maxTrades: Number($('auto-max').value) });
 
@@ -1081,10 +1087,10 @@ function exitsText() {
 function stopAuto(reason) {
   if (auto.mode === 'off') return;
   const wasLive = auto.mode === 'live', open = auto.position;
-  auto.stop(reason, Date.now());
-  autoNote = '';
+  const dropped = auto.stop(reason, Date.now());
+  autoNote = dropped ? `The paper ${dropped === 'entry' ? 'entry that had not started yet' : 'trade under way'} was dropped and is not counted.` : '';
   const bare = wasLive && open && autoKey && guard.snapshot().state === 'armed' && guard.snapshot().levels.takeProfit === null && guard.snapshot().levels.stopLoss === null;
-  alertOwner(`${SYMBOL} auto stopped`, `Auto stopped: ${reason}.${bare ? ' The open trade has no take profit or stop loss and no closing signal now: close it yourself on the Jupiter tab.' : ''}`);
+  alertOwner(`${SYMBOL} auto stopped`, `Auto stopped: ${reason}.${bare ? ' The open trade has no take profit or stop loss and no closing signal now: close it yourself on the Jupiter tab.' : ''}${autoNote ? ` ${autoNote}` : ''}`);
   note('auto-stopped', { reason });
   drawAuto();
 }
@@ -1105,12 +1111,11 @@ function autoStep() {
   if (!action) { drawAuto(); return; }
   if (action.type === 'open') {
     if (live) { void openSide(action.side, { byAuto: true }); drawAuto(); return; }
-    // Paper: the trade is the price now.
-    if (auto.opened({ side: action.side, price: currentPrice(), nowMs: now })) note('auto-paper-open', { side: action.side, price: currentPrice() });
-    else auto.entryFailed('no fresh price', now);
+    // Paper: pressed now, and it lands on the clock (paperTick) at the price of that moment, as a real entry lags.
+    note('auto-paper-press', { side: action.side, landsInS: (action.landsMs - now) / 1000 });
   } else if (!live) {
-    const result = auto.closed({ price: currentPrice(), nowMs: now, reason: action.reason });
-    note('auto-paper-close', { reason: action.reason, bp: result?.bp === null || !result ? null : Number(result.bp.toFixed(2)) });
+    // Paper: held until the hold ends, then the close takes its delay. paperTick lands it.
+    note('auto-paper-close-press', { reason: action.reason, pressInS: (action.pressMs - now) / 1000, landsInS: (action.landsMs - now) / 1000 });
   } else {
     const price = currentPrice(), request = guard.requestClose({ reason: action.reason, price, nowMs: now });
     if (request) { note('auto-close', { reason: action.reason }); handleGuard(request); }
@@ -1121,6 +1126,22 @@ function autoStep() {
   drawAuto();
 }
 
+/** A paper trade's entry or close has landed, or its entry could not be priced. Runs on the clock, not on bars. */
+function paperTick(now) {
+  if (auto.mode !== 'paper') return;
+  const event = auto.paperStep({ nowMs: now, price: currentPrice() });
+  if (event === 'opened') { const p = auto.position; note('auto-paper-open', { side: p.side, price: p.entry }); }
+  else if (event === 'closed') {
+    const result = auto.snapshot().results.at(-1);
+    note('auto-paper-close', { reason: result.reason, bp: result.bp === null ? null : Number(result.bp.toFixed(2)), tookS: Math.round(result.tookMs / 1000) });
+  } else if (event === 'failed') { note('auto-stopped', { reason: 'paper entry with no price' }); alertOwner(`${SYMBOL} auto stopped`, auto.status()); }
+  // The draw loop redraws the countdowns; an event is drawn at once.
+  if (event) drawAuto();
+}
+
+/** The paper timing in words, for the result line and the box's own read-out. */
+const timingText = t => `starts ${t.openS} s after the call, no close for ${t.holdS} s, the close lands ${t.closeMinS === t.closeMaxS ? t.closeMinS : `${t.closeMinS} to ${t.closeMaxS}`} s after it is pressed`;
+
 function drawAuto() {
   const live = auto.mode === 'live', paper = auto.mode === 'paper', running = live || paper;
   const mode = running ? auto.mode : 'off';
@@ -1128,10 +1149,16 @@ function drawAuto() {
   for (const input of document.querySelectorAll('input[name="auto-mode"]')) input.checked = input.value === mode;
   $('auto-max').disabled = running;
   $('timeframe').disabled = running;
+  // A trade under way keeps the timing it started with.
+  for (const id of Object.values(PAPER_INPUTS)) $(id).disabled = running;
   const exits = exitsText();
   if ($('auto-exits').textContent !== exits) $('auto-exits').textContent = exits;
-  const summary = auto.summary(), results = summary.n ? ` Results: ${summary.wins} of ${summary.n} up, ${signed(summary.bp, 1)} bp in total${paper ? ' (no fees)' : ' (estimated from the last price seen, before fees)'}.` : '';
-  const text = `${auto.status()}${results}${autoNote ? ` ${autoNote}` : ''}`;
+  const typed = paperTiming(), timingErrors = paperTimingErrors(typed), t = paper ? auto.timing : typed;
+  const timing = timingErrors.length && !paper ? timingErrors.join(' ') : `A paper trade ${timingText(t)}: at least ${t.openS + t.holdS + t.closeMinS} s from the call to the close.`;
+  if ($('paper-timing-text').textContent !== timing) $('paper-timing-text').textContent = timing;
+  $('paper-timing-text').dataset.state = timingErrors.length && !paper ? 'error' : '';
+  const summary = auto.summary(), results = summary.n ? ` Results: ${summary.wins} of ${summary.n} up, ${signed(summary.bp, 1)} bp in total${paper ? ' (no fees; entry and exit at the oracle price when each landed)' : ' (estimated from the last price seen, before fees)'}.` : '';
+  const text = `${auto.status(Date.now())}${results}${autoNote ? ` ${autoNote}` : ''}`;
   const status = $('auto-status');
   status.dataset.state = mode;
   if (status.textContent !== text) status.textContent = text;
@@ -1153,8 +1180,7 @@ function onAutoMode(event) {
   autoNote = '';
   if (wanted === 'off') {
     if (auto.mode === 'off') { drawAuto(); return; }
-    // A paper trade left open is simply dropped; a live one stays open on the page.
-    if (auto.mode === 'paper' && auto.position) auto.closed({ price: currentPrice(), nowMs: Date.now(), reason: 'switched off' });
+    // A paper trade under way is dropped uncounted (auto.stop); a live one stays open on the page.
     stopAuto('you switched it off');
     return;
   }
@@ -1162,9 +1188,9 @@ function onAutoMode(event) {
   // Nothing on the Perps page has been opened or closed from here on the real page yet, even by hand: no Auto there.
   if (wanted === 'live' && PERPS_BETA) { autoNote = 'Live auto is not offered on the Perps page: its open and close have not been exercised on the real page. Paper works.'; drawAuto(); return; }
   if (wanted === 'live' && !attached) { autoNote = `Live needs this window opened from the Jupiter ${PAGE_NAME} tab.`; drawAuto(); return; }
-  const result = auto.start({ mode: wanted, options: autoOptions(), call: view?.call ?? null, nowMs: Date.now() });
+  const result = auto.start({ mode: wanted, options: autoOptions(), call: view?.call ?? null, nowMs: Date.now(), timing: paperTiming() });
   if (!result.ok) autoNote = result.errors.join(' ');
-  else { try { audio ??= new AudioContext(); void audio.resume(); } catch { /* no audio device */ } note('auto-started', { mode: wanted, ...autoOptions() }); }
+  else { try { audio ??= new AudioContext(); void audio.resume(); } catch { /* no audio device */ } note('auto-started', { mode: wanted, ...autoOptions(), ...(wanted === 'paper' ? auto.timing : {}) }); }
   drawAuto();
 }
 function onAutoOption() {
@@ -1287,6 +1313,9 @@ function tick() {
   if (guard.onTimeout(now)) { void record(guard.snapshot()); alertOwner(`${SYMBOL} guard could not close`, 'The Close button stayed unavailable. The position may still be open.'); }
   // The move timer runs on the clock, not on bars: a countdown ends on time even if a bar is late.
   try { if (mover.step({ nowMs: now, price: currentPrice() }) === 'open') chime(); } catch { mover.reset(); }
+  // A paper entry or close lands on time even when no bar closes at that moment.
+  try { paperTick(now); }
+  catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
   // Auto goes on only while its trade is in order: a close that failed or cannot be confirmed ends it.
   if (auto.mode === 'live' && autoKey && ['failed', 'unconfirmed'].includes(snap.state)) stopAuto(`its close ${snap.state === 'failed' ? 'could not be pressed' : 'was not confirmed'}`);
   if (now - lastPollMs >= (snap.state === 'idle' && !entry.pending ? 1000 : 400)) void pollPositions();
@@ -1408,13 +1437,15 @@ try {
   if (stored && typeof stored === 'object') {
     settings = { mode: ['alert', 'close'].includes(stored.mode) ? stored.mode : 'alert', unit: ['bp', 'price'].includes(stored.unit) ? stored.unit : 'bp',
       takeProfit: typeof stored.takeProfit === 'string' ? stored.takeProfit.slice(0, 24) : '', stopLoss: typeof stored.stopLoss === 'string' ? stored.stopLoss.slice(0, 24) : '', muted: stored.muted === true,
-      timeframe: TIMEFRAMES.includes(stored.timeframe) ? stored.timeframe : HORIZON_S };
+      timeframe: TIMEFRAMES.includes(stored.timeframe) ? stored.timeframe : HORIZON_S,
+      paperTiming: paperTimingErrors(stored.paperTiming).length ? { ...PAPER_TIMING } : { ...PAPER_TIMING, ...Object.fromEntries(Object.keys(PAPER_TIMING).map(key => [key, stored.paperTiming[key]])) } };
   }
 } catch { /* defaults: alert only */ }
 document.querySelector(`input[name="guard-mode"][value="${settings.mode}"]`).checked = true;
 setTimeframe(settings.timeframe);
 $('guard-unit').value = settings.unit;
 $('guard-tp').value = settings.takeProfit; $('guard-sl').value = settings.stopLoss;
+for (const [key, id] of Object.entries(PAPER_INPUTS)) { $(id).max = String(PAPER_TIMING_MAX_S); $(id).value = String(settings.paperTiming[key]); }
 
 /** The window's only sound is its alert tone. Muting keeps every alert on screen and as a silent notification. */
 function drawMute() {
@@ -1444,6 +1475,7 @@ for (const side of ['long', 'short']) $(`entry-${side}`).addEventListener('click
 for (const input of document.querySelectorAll('input[name="auto-mode"]')) input.addEventListener('change', onAutoMode);
 for (const input of document.querySelectorAll('input[name="auto-reversal"], input[name="auto-opposite"]')) input.addEventListener('change', onAutoOption);
 $('timeframe').addEventListener('change', () => { if (!setTimeframe(Number($('timeframe').value))) $('timeframe').value = String(timeframe); else saveSettings(); drawAuto(); queueDraw(); });
+for (const id of Object.values(PAPER_INPUTS)) $(id).addEventListener('input', () => { saveSettings(); drawAuto(); });
 $('move-k').addEventListener('change', () => { if (!mover.setThreshold(Number($('move-k').value))) $('move-k').value = String(mover.threshold); drawMove(); });
 for (const button of document.querySelectorAll('.chips button')) button.addEventListener('click', () => fillLevel(button));
 // Closing the window ends the guard, so ask first while one is live.

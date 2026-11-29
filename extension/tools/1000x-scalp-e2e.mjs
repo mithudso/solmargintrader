@@ -366,6 +366,16 @@ try {
     await until(() => state(`/over 30 s/.test(document.getElementById('move-text').textContent)`), 'timeframe back to 30');
     // Both closing rules are On/Off radio pairs, both Off.
     assert(await state(`['auto-reversal', 'auto-opposite'].map(n => document.querySelector('input[name="' + n + '"]:checked').value).join()`) === 'off,off', 'rules not off');
+    // Paper timing starts on the owner's figures, is saved when changed, and a bad one keeps Paper from starting.
+    assert(await state(`['paper-open', 'paper-hold', 'paper-close-min', 'paper-close-max'].map(id => document.getElementById(id).value).join()`) === '5,15,5,10', 'paper timing defaults');
+    assert(await state(`/starts 5 s after the call, no close for 15 s, the close lands 5 to 10 s after it is pressed: at least 25 s/.test(document.getElementById('paper-timing-text').textContent)`), 'paper timing read-out');
+    await setInput(scalp, 'paper-hold', '12');
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.paperTiming?.holdS)`)) === 12, 'paper timing saved');
+    await setInput(scalp, 'paper-close-min', '11');
+    await until(() => state(`/longer than the longest/.test(document.getElementById('paper-timing-text').textContent)`), 'bad paper timing shown');
+    await setInput(scalp, 'paper-close-min', '5');
+    await setInput(scalp, 'paper-hold', '15');
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.paperTiming?.holdS)`)) === 15, 'paper timing restored');
     // A scripted change cannot switch it on.
     await ev(scalp, `(() => { const r = document.querySelector('input[name="auto-mode"][value="paper"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await sleep(300);
@@ -385,6 +395,7 @@ try {
     await until(() => state(`/never end/.test(document.getElementById('auto-status').textContent)`), 'turning off the only rule refused');
     assert(await state(`document.querySelector('input[name="auto-opposite"]:checked').value`) === 'on', 'the rule was turned off');
     assert(await state(`document.getElementById('timeframe').disabled`) === true, 'the timeframe can change under a running auto');
+    assert(await state(`['paper-open', 'paper-hold', 'paper-close-min', 'paper-close-max'].every(id => document.getElementById(id).disabled)`) === true, 'the paper timing can change under a running auto');
     assert(await state(`document.getElementById('guard').dataset.state`) === 'idle', 'paper auto touched the guard');
     await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="off"]')`);
     await until(async () => /Auto stopped: you switched it off/.test(await status()), 'switched off');
