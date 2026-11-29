@@ -1,7 +1,7 @@
 # Work continuation
 
-Version: 754
-Delta: v753 to v754. Record that all three recorders now write `1000x-crowd` (the Mac's restarted; the 5080's two units given the fourth file, `src/1000x/crowd.js`, and restarted), and the owner's answers: restart the recorder, and keep swing and a 0 s cooldown available to Live. Earlier: Earlier delta, v752 to v753. Record Crowd watch, the Crowd meter, Very strong, the chart shapes over 5 to 60 seconds and the 5/10/60 s timeframes (extension 0.31.0), and the review fixes to 0.30.0. Earlier: Earlier delta, v751 to v752. Record paper payout, leverage, cooldown, swing, second-opposite and take-what-you-can-get exits, the trades table (extension 0.30.0) and the signal shadow study. Earlier: Earlier delta, v750 to v751. Record the manager-poll error report and its fix (extension 0.29.1). Earlier: Earlier delta, v749 to v750. Record the After-the-hold choice (extension 0.29.0): the call showing or a new signal only, both offered so the owner can test them. Earlier: Earlier delta, v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
+Version: 755
+Delta: v754 to v755. Record the signal shadow by context (Very strong, slope before the call, shape, V in its last third) and the follow-the-crowd task. Earlier: Earlier delta, v753 to v754. Record that all three recorders now write `1000x-crowd` (the Mac's restarted; the 5080's two units given the fourth file, `src/1000x/crowd.js`, and restarted), and the owner's answers: restart the recorder, and keep swing and a 0 s cooldown available to Live. Earlier: Earlier delta, v752 to v753. Record Crowd watch, the Crowd meter, Very strong, the chart shapes over 5 to 60 seconds and the 5/10/60 s timeframes (extension 0.31.0), and the review fixes to 0.30.0. Earlier: Earlier delta, v751 to v752. Record paper payout, leverage, cooldown, swing, second-opposite and take-what-you-can-get exits, the trades table (extension 0.30.0) and the signal shadow study. Earlier: Earlier delta, v750 to v751. Record the manager-poll error report and its fix (extension 0.29.1). Earlier: Earlier delta, v749 to v750. Record the After-the-hold choice (extension 0.29.0): the call showing or a new signal only, both offered so the owner can test them. Earlier: Earlier delta, v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
 
 Earlier delta, v747 to v748. Record Paper timing in the scalp window (extension 0.27.0): a paper auto trade starts 5 s after the call, cannot close for 15 s, and its close lands 5 to 10 s after Close is pressed. Earlier:
 
@@ -12,6 +12,21 @@ Earlier delta, v745 to v746. Record Auto trading and the big-move timer in the s
 Earlier delta, v744 to v745. Record the lag study: big moves are not corrected, there is no 30 second gap in exchange activity, Jupiter 1000x volume lags price by about a minute, and the Perps page trades are one bot. Earlier:
 
 Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+
+## Signal shadow by context; follow the crowd later · 2026-11-29
+
+Request (`prompts.md` v360). Done: `research/scripts/scalp_1s_shadow_context.py`, results in `research/json/scalp-1s-shadow-20261129/context.json`, write-up in `research/papers/SIGNAL-SHADOW.md` 1.1.0 ("By context").
+
+Findings (held on 3 or 4 of the 4 samples, counted after the 5 s entry):
+- Very strong (without the crowd, which is not recorded) is sharper from the call but worse 30 s after the entry than strong calls that are not Very strong, on all four (46 to 50% against 51 to 52%). Everything agreeing marks a spent move.
+- A trailing 30 s slope against the call kept more of the shadow than one with it (50 to 55% against 47 to 51%).
+- A V in its last third over 30 s helped from the call on all four samples. A call out of a range beat one inside a trend after the entry on all four.
+- The best combination was the prior slope against plus a V in its last third: average +0.17 to +1.39 bp at 30 s from the entry.
+- Theme: turns keep more of the shadow than extensions. The opposite of the owner's guess.
+
+Open: whether to add a live-scored "Turn" read-out, or change Very strong. That is the owner's decision.
+
+Follow the crowd: SKaaS task 88945205-c43a-4a23-b784-46d4bbaa6544 (project solmargintrader), to run once `1000x-crowd` has days of data. The owner expects the crowd to lag big moves.
 
 ## Scalp window: Crowd watch, Very strong, chart shapes · 2026-11-29
 
