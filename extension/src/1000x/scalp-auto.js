@@ -174,6 +174,9 @@ const clean = options => ({
   maxTrades: options?.maxTrades,
   // Paper only: no trade cap; it runs until switched off or stopped by something it cannot explain.
   forever: options?.forever === true,
+  // Which new strong calls open a trade (the owner, 2026-11-29): 'strong' any; 'turn' only one that is also a Turn;
+  // 'very' only one that is also Very strong (both read by the window and passed in the context). A swing is not filtered here.
+  entryNeed: ['turn', 'very'].includes(options?.entryNeed) ? options.entryNeed : 'strong',
   // What counts as a closing signal once the hold is over (the owner asked for both to be tried, 2026-11-28):
   // 'showing' closes on a call that is against the trade on a bar after the hold, however long it has been so;
   // 'fresh' closes only on a signal that begins after the hold: the call has to turn against the trade on a bar when it was not
@@ -345,6 +348,13 @@ export class AutoTrader {
     if (!this.#options.forever && this.#trades >= this.#options.maxTrades) {
       this.stop(`reached its limit of ${this.#options.maxTrades} trade${this.#options.maxTrades === 1 ? '' : 's'}`, nowMs);
       return null;
+    }
+    if (!swinging && this.#options.entryNeed !== 'strong') {
+      const read = this.#options.entryNeed === 'turn' ? context?.turn : context?.veryStrong;
+      if (read !== signal) {
+        this.#note('skipped', { signal, why: this.#options.entryNeed === 'turn' ? 'not a Turn' : 'not Very strong' }, nowMs);
+        return null;
+      }
     }
     if (!swinging && this.#lastCloseMs !== null && nowMs - this.#lastCloseMs < this.#options.cooldownS * 1000) {
       this.#note('skipped', { signal, why: 'cooling down after the last trade' }, nowMs);

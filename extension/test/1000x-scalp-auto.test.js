@@ -499,6 +499,18 @@ test('what the window read at the call goes with the trade, and an overdue paper
   assert.deepEqual(auto.snapshot().results.at(-1).context, { crowdLong: 7, crowdShort: 3, shape: 'trend_up', veryStrong: 'up' });
 });
 
+test('enter on a Turn only, or on a Very strong call only; any strong call by default', () => {
+  const entry = (entryNeed, context) => { const auto = paperAuto({ options: { ...exits, entryNeed } }); return auto.onCall({ call: call('up'), nowMs: at(1), context }); };
+  assert.equal(entry(undefined, null)?.type, 'open', 'any strong call');
+  assert.equal(entry('turn', { turn: null }), null);
+  assert.equal(entry('turn', { turn: 'down' }), null, 'a Turn the other way');
+  assert.equal(entry('turn', { turn: 'up' })?.type, 'open');
+  assert.equal(entry('very', { veryStrong: null, turn: 'up' }), null);
+  assert.equal(entry('very', { veryStrong: 'up' })?.type, 'open');
+  const auto = paperAuto({ options: { ...exits, entryNeed: 'sideways' } });
+  assert.equal(auto.snapshot().options.entryNeed, 'strong');
+});
+
 test('paper may run up to 10,000 trades or for ever; live keeps its cap of 20', () => {
   assert.deepEqual(optionErrors('paper', { ...exits, maxTrades: 10_000 }), []);
   assert.match(optionErrors('paper', { ...exits, maxTrades: 10_001 }).join(' '), /from 1 to 10,000/);
