@@ -1,7 +1,9 @@
 # Work continuation
 
-Version: 748
-Delta: v747 to v748. Record Paper timing in the scalp window (extension 0.27.0): a paper auto trade starts 5 s after the call, cannot close for 15 s, and its close lands 5 to 10 s after Close is pressed. Earlier:
+Version: 749
+Delta: v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
+
+Earlier delta, v747 to v748. Record Paper timing in the scalp window (extension 0.27.0): a paper auto trade starts 5 s after the call, cannot close for 15 s, and its close lands 5 to 10 s after Close is pressed. Earlier:
 
 Earlier delta, v746 to v747. Record the 15 and 20 second timeframes and the radio closing rules in the scalp window (extension 0.26.0). Earlier:
 
@@ -10,6 +12,18 @@ Earlier delta, v745 to v746. Record Auto trading and the big-move timer in the s
 Earlier delta, v744 to v745. Record the lag study: big moves are not corrected, there is no 30 second gap in exchange activity, Jupiter 1000x volume lags price by about a minute, and the Perps page trades are one bot. Earlier:
 
 Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+
+## Scalp window: nothing inside the 15 s hold counts · 2026-11-28
+
+Request (`prompts.md` v354): a signal that did not happen after the 15 s hold must not close the trade at 15 s; the normal rules apply, nothing inside the 15 s counts.
+
+Done (extension 0.28.0, `docs/JUPITER-1000X-SCALP.md` 2.11.0):
+- `scalp-auto.js` `AutoTrader.onCall`: while `nowMs < position.holdUntilMs` it returns null and logs one `hold` row. Nothing is queued: `pressMs` is always the moment of the signal. The old "press Close when the hold ends" path and its status text are gone. Live trades get the same 15 s (`LIVE_HOLD_S`), so a live signal inside the page's own lock is dropped too.
+- Rules are state-based after the hold: a call still against the trade on the first bar after the hold closes it, as a call showing then, not as one that fired earlier. Say so if the owner meant a fresh signal only.
+- A trade on a 15 s call now takes at least 25 s from the call (5 open, 15 hold, 5 to 10 close), and longer when no rule fires right after the hold.
+- Tests: new hold test for live and paper, older close tests moved past the hold; extension 984, total 4008. Lint and types clean.
+
+Not done: the 1000x liquidation inside the hold is the venue's; nothing here models or reacts to it. Take profit and stop loss in Press Close mode still go through the guard, which the page's own lock already refuses inside the hold.
 
 ## Scalp window: Paper trades timed like a real fill · 2026-11-28
 

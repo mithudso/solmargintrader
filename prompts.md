@@ -1,7 +1,7 @@
 # Prompt history
 
-Version: 353
-Delta: v352 to v353. Record the owner's request to time Paper auto trades in the scalp window like a real fill: the position lands 5 seconds after the open press, it cannot be closed for 15 seconds whatever the signal, and a close lands 5 to 10 seconds after it is pressed.
+Version: 354
+Delta: v353 to v354. Record the owner's request that nothing inside the 15 second hold counts: a closing signal that comes in it is ignored and the normal rules apply after it. Earlier: Earlier delta, v352 to v353. Record the owner's request to time Paper auto trades in the scalp window like a real fill: the position lands 5 seconds after the open press, it cannot be closed for 15 seconds whatever the signal, and a close lands 5 to 10 seconds after it is pressed.
 
 Earlier delta, v351 to v352. Record the owner's request for 15 and 20 second timeframes and for On/Off radio closing rules where any rule that fires closes, and the owner's note that Jupiter's volume is notional on positions opened and closed against a single pool.
 
@@ -5376,3 +5376,12 @@ Context: reply to the offer to start a paper-only forward test of the 1h RSI dip
 ```text
 Write a paper for the oraclebot website with your findings and walk forward tests.
 ```
+
+
+## Scalp window: nothing inside the 15 s counts — 2026-11-28
+
+```text
+If a signal or liquidation has not happened inside the 15s then I don't see why it would trigger a trade at 15s. The normal rules still apply, just nothing in the 15s counts.
+```
+
+Context: reply to the 0.27.0 Paper timing, where a closing signal inside the 15 s hold was queued to press Close when the hold ended. Read as: ignore every closing signal inside the hold; the rules apply as normal after it.
