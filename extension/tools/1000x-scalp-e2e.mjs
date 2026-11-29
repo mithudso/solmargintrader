@@ -426,6 +426,19 @@ try {
     assert(await state(`document.getElementById('auto-take-slope').value`) === '5', 'take slope default');
     assert(await state(`document.getElementById('auto-cooldown').value`) === '60', 'cooldown baseline');
     assert(await state(`document.getElementById('auto-max').max + ',' + document.querySelector('input[name="auto-forever"]:checked').value`) === '10000,off', 'paper max and run forever defaults');
+    // Paper Blitz: a 15 s timer at 1,000x on the call by default; only the leverages 1000x offers; it starts, waits and stops.
+    assert(await state(`document.getElementById('blitz-timer').value + ',' + document.getElementById('blitz-leverage').value + ',' + document.querySelector('input[name="blitz-what"]:checked').value + ',' + [...document.getElementById('blitz-leverage').options].map(o => o.value).join('/')`) === '15,1000,call,500/600/700/800/900/1000', 'paper blitz defaults');
+    assert(await state(`document.querySelector('[aria-label="Blitz busy"]').hidden && !document.querySelector('[aria-label="Blitz call"]').hidden`), 'call row shown, busy row hidden');
+    await trustedClick(scalp, `document.getElementById('blitz-start')`);
+    await until(() => state(`/Blitz 15 s at 1000×: waiting for the next strong call/.test(document.getElementById('blitz-status').textContent) && document.getElementById('blitz-timer').disabled`), 'paper blitz waiting');
+    await trustedClick(scalp, `document.getElementById('blitz-stop')`);
+    await until(() => state(`!document.getElementById('blitz-timer').disabled && document.getElementById('blitz-state').textContent === 'off'`), 'paper blitz stopped');
+    await trustedClick(scalp, `document.querySelector('input[name="blitz-what"][value="pair"]')`);
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.blitz?.what)`)) === 'pair' && await state(`!document.querySelector('[aria-label="Blitz busy"]').hidden`), 'pair chosen and saved');
+    await trustedClick(scalp, `document.getElementById('blitz-start')`);
+    await until(() => state(`/pair at 1000×: learning how busy this coin gets/.test(document.getElementById('blitz-status').textContent)`), 'pair warming up');
+    await trustedClick(scalp, `document.getElementById('blitz-stop')`);
+    await trustedClick(scalp, `document.querySelector('input[name="blitz-what"][value="call"]')`);
     // Paper bots: the backtest suite is listed, starts and stops as one, and a bot is added from the Auto settings.
     await until(() => state(`document.querySelectorAll('#bots-table tbody tr').length === 6 && /^A · enter strong · reversal/.test(document.querySelector('#bots-table tbody tr td').textContent)`), 'the bot suite is listed');
     assert(await state(`/none of the 936 strategies won the backtest/.test(document.querySelector('#bots-table tbody tr td').title)`), 'each suite bot says it is unproven');

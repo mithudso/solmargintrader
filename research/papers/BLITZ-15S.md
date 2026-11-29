@@ -214,4 +214,4 @@ Results:
 
 - **Do not trade Blitz on these signals.** The call is right more often than not, but not by enough for moves this small.
 - **The size forecast is real.** The window could show it (the last minute's volatility against its usual level) as a reading of when a big move is likely.
-- **The size-only pair is the one open question.** Busiest hundredth of minutes, 1,000×, ZEC first. It needs the recorder's oracle data to grow from one day to weeks before it can be told from noise. A Paper Blitz mode in the window (a fixed 15 second timer, and the pair) would forward-test it without money.
+- **The size-only pair is the one open question.** Busiest hundredth of minutes, 1,000×, ZEC first. It needs the recorder's oracle data to grow from one day to weeks before it can be told from noise. Since extension 0.38.0 the window's **Paper Blitz** box forward-tests it without money: a fixed timer, on the call or as the pair in the session's busiest tenth or hundredth of minutes.
