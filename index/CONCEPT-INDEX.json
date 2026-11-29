@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T11:16:12+00:00",
+  "generatedAt": "2026-11-29T11:26:16+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 1971,
+      "matchingFiles": 1974,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1668,
+      "matchingFiles": 1669,
       "shown": 30,
       "files": [
         {

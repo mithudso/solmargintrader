@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-11-29T11:16:12+00:00",
+  "generatedAt": "2026-11-29T11:26:16+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "4fe982a",
+  "commit": "e61cb6b",
   "counts": {
-    "files": 8150,
-    "bytes": 297313535,
+    "files": 8153,
+    "bytes": 298488754,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1461,
-      "test": 610,
-      "code-python": 561,
-      "result": 374,
+      "test": 611,
+      "code-python": 562,
+      "result": 375,
       "config": 275,
       "code-js": 197,
       "other": 151,
@@ -22,7 +22,7 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4771,
+      "research": 4774,
       "backtester": 1664,
       "extension": 265,
       "soltui": 215,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7527
+    "withSummary": 7530
   },
   "files": [
     {
@@ -81257,11 +81257,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 754 Delta: v753 to v754. Record that all three recorders now write `1000x-crowd` (the Mac's restarted; the 5080's two units given the fourth file, `src/1000x/crowd.js`, and restarted), and the owner's answers: restart the recorder, and keep swing and a 0 s cooldown available to Live. Earlier: Earlier delta, v752 to v753.",
+      "summary": "Version: 755 Delta: v754 to v755. Record the signal shadow by context (Very strong, slope before the call, shape, V in its last third) and the follow-the-crowd task. Earlier: Earlier delta, v753 to v754.",
       "summarySource": "opening-prose",
-      "bytes": 1023243,
-      "lines": 5806,
-      "sha1": "a4e111416ee5866ca873c2c163f58d141b44191c",
+      "bytes": 1024786,
+      "lines": 5821,
+      "sha1": "b4480e789c7734d4c1083dab054fcb9cfd023253",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -85933,11 +85933,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 359 Delta: v358 to v359. Record the owner's request for Crowd watch on the Top uPnL board, a Crowd meter, a Very strong indicator and chart shapes on the scalp timeframes. Earlier: Earlier delta, v357 to v358. Record the owner's follow-ups: a \"take what you can get\" exit (in profit, slope no longer going the trade's way), and that none of the requested options had shipped.",
+      "summary": "Version: 360 Delta: v359 to v360. Record the owner's request to rerun the signal shadow by Very strong, the slope before the call and the chart shape (a V in its last third), and the plan to try follow-the-crowd strategies once the crowd recording has grown. Earlier: Earlier delta, v358 to v359.",
       "summarySource": "opening-prose",
-      "bytes": 330555,
-      "lines": 5437,
-      "sha1": "ba3f2c57e07ce327f5a5dacc0c951a68533d4fb5",
+      "bytes": 331628,
+      "lines": 5448,
+      "sha1": "70a5b29eb79eacbb9498d67adc8aa1ca1564629f",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -92123,6 +92123,24 @@
       "frontmatter": {}
     },
     {
+      "id": "research/json/scalp-1s-shadow-20261129/context.json",
+      "path": "research/json/scalp-1s-shadow-20261129/context.json",
+      "dir": "research/json/scalp-1s-shadow-20261129",
+      "name": "context.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "context",
+      "summary": "Generated JSON object, 8 keys (inputs, min_independent, prior_slope_s, question, sets, shape_windows_s...).",
+      "summarySource": "derived",
+      "bytes": 1145518,
+      "lines": 44536,
+      "sha1": "f16fe97ba3d4eb9717dc04c90c73ec271a61712c",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/json/scalp-1s-shadow-20261129/summary.json",
       "path": "research/json/scalp-1s-shadow-20261129/summary.json",
       "dir": "research/json/scalp-1s-shadow-20261129",
@@ -94832,11 +94850,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "The signal shadow: how long a strong call keeps pointing the right way",
-      "summary": "Version: 1.0.0. Data: the 1s scalp study's recordings (Jupiter Pyth oracle ticks: the 33-hour BTC and ZEC base capture of 2026-11-16 to 2026-11-17, and the live recordings of 2026-11-27 and 2026-11-28). 2026-11-29.",
+      "summary": "Version: 1.1.0. Delta: the shadow by context: Very strong, the slope before the call, the chart shape and a V in its last third, and both together (\"By context\" below; 2026-11-29). Data: the 1s scalp study's recordings (Jupiter Pyth oracle ticks: the 33-hour BTC and ZEC base capture of 2026-11-16 to 2026-11-17, and the live recordings of 2026-11-27 and 2026-11-28). 2026-11-29.",
       "summarySource": "opening-prose",
-      "bytes": 12739,
-      "lines": 116,
-      "sha1": "2c3dedd05c97d6a9a1e7e7b4d0e3cd661176f613",
+      "bytes": 24445,
+      "lines": 235,
+      "sha1": "88b94f2af2abea15aed5867ec3821fa633231474",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -112628,6 +112646,55 @@
         "json",
         "math",
         "numpy",
+        "pathlib",
+        "research"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/scripts/scalp_1s_shadow_context.py",
+      "path": "research/scripts/scalp_1s_shadow_context.py",
+      "dir": "research/scripts",
+      "name": "scalp_1s_shadow_context.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "scalp_1s_shadow_context",
+      "summary": "The signal shadow by context: does the slope before a strong call, or the shape it comes out of, change how long and how strongly price keeps going its way? The owner's questions (2026-11-29): with a strong or Very strong call, if the slope before it was in its favour, does the shadow last longer than if it was against it? If the chart is a V and price is in its last third, does that change how a",
+      "summarySource": "docstring",
+      "bytes": 12999,
+      "lines": 341,
+      "sha1": "e77c083aedbc652566c4dee2bff6dfd9c0088cb8",
+      "symbols": [
+        "SLOPE_WINDOWS",
+        "PRIOR",
+        "SHAPE_WINDOWS",
+        "UP_SHAPES",
+        "DOWN_SHAPES",
+        "SUMMARY_LAGS",
+        "ENTRY_LAGS",
+        "MIN_INDEPENDENT",
+        "slope_sign()",
+        "shape_frame()",
+        "relation()",
+        "shape_class()",
+        "collect()",
+        "aligned()",
+        "shape_is()",
+        "CONDITIONS",
+        "curve()",
+        "conditions()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "json",
+        "math",
+        "numpy",
+        "pandas",
         "pathlib",
         "research"
       ],
@@ -235223,6 +235290,34 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_scalp_1s_shadow_context.py",
+      "path": "research/tests/test_scalp_1s_shadow_context.py",
+      "dir": "research/tests",
+      "name": "test_scalp_1s_shadow_context.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_scalp_1s_shadow_context",
+      "summary": "The signal shadow by context: slope relation, shape class and the V's third.",
+      "summarySource": "docstring",
+      "bytes": 2380,
+      "lines": 61,
+      "sha1": "aeb2098f9ffea558460d317e1442d97aa69d11c8",
+      "symbols": [
+        "class Slopes",
+        "class Shapes"
+      ],
+      "imports": [
+        "__future__",
+        "numpy",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_scalp_1s_shapes.py",
       "path": "research/tests/test_scalp_1s_shapes.py",
       "dir": "research/tests",
@@ -250985,5 +251080,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "9bd16442d34d5d8ec5340094fcf2d6bf1818f624cc6f425eb169d67dc1408c32"
+  "textSha256": "150410fbaf59a44ce3f885c44ef7b751b89527f1e4713addbb67ee5fe2b6f978"
 }
