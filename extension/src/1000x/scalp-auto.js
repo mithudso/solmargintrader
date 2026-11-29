@@ -71,6 +71,11 @@ const clean = options => ({
   closeOnOpposite: options?.closeOnOpposite === true,
   hasStop: options?.hasStop === true,
   maxTrades: options?.maxTrades,
+  // What counts as a closing signal once the hold is over (the owner asked for both to be tried, 2026-11-28):
+  // 'showing' closes on a call that is against the trade on a bar after the hold, however long it has been so;
+  // 'fresh' closes only on a signal that begins after the hold: the call has to turn against the trade on a bar when it was not
+  // against it on the bar before, so a call that turned inside the hold and stays there never closes it.
+  afterHold: options?.afterHold === 'fresh' ? 'fresh' : 'showing',
 });
 
 /** Why these options cannot run in this mode, as a list of plain sentences; empty when they can. */
@@ -178,13 +183,19 @@ export class AutoTrader {
       // Nothing inside the hold counts. A signal that started in it is read again once the hold is over, as a call
       // showing then, not as one that fired earlier.
       if (nowMs < position.holdUntilMs) {
+        // The hold does not fire anything, but the call is still watched: 'fresh' needs to know what it was doing at its end.
+        position.seen = { opposite: signal === opposite(position.side), reversal: reversalAgainst(call, position.side) };
         if (!position.holdNoted) { position.holdNoted = true; this.#note('hold', { side: position.side, untilS: (position.holdUntilMs - nowMs) / 1000 }, nowMs); }
         return null;
       }
       const against = opposite(position.side);
       let reason = null;
-      if (this.#options.closeOnOpposite && signal === against) reason = 'opposite';
-      else if (this.#options.closeOnReversal && reversalAgainst(call, position.side)) reason = 'reversal';
+      // 'fresh': a rule fires only on the bar it turns against the trade. 'showing': any bar against it counts.
+      const freshOnly = this.#options.afterHold === 'fresh', was = position.seen;
+      const nowOpposite = signal === against, nowReversal = reversalAgainst(call, position.side);
+      position.seen = { opposite: nowOpposite, reversal: nowReversal };
+      if (this.#options.closeOnOpposite && nowOpposite && (!freshOnly || !was.opposite)) reason = 'opposite';
+      else if (this.#options.closeOnReversal && nowReversal && (!freshOnly || !was.reversal)) reason = 'reversal';
       if (!reason) return null;
       position.closing = true;
       if (this.#mode === 'paper') {
@@ -192,10 +203,10 @@ export class AutoTrader {
         const t = this.#timing, pressMs = nowMs;
         const delayMs = Math.round((t.closeMinS + this.#random() * (t.closeMaxS - t.closeMinS)) * 1000);
         position.close = { reason, signalMs: nowMs, pressMs, landsMs: pressMs + delayMs };
-        this.#note('close-signal', { reason, side: position.side, pressInS: (pressMs - nowMs) / 1000, landsInS: (pressMs + delayMs - nowMs) / 1000 }, nowMs);
+        this.#note('close-signal', { reason, afterHold: this.#options.afterHold, side: position.side, pressInS: (pressMs - nowMs) / 1000, landsInS: (pressMs + delayMs - nowMs) / 1000 }, nowMs);
         return { type: 'close', reason, paper: true, pressMs, landsMs: pressMs + delayMs };
       }
-      this.#note('close-signal', { reason, side: position.side }, nowMs);
+      this.#note('close-signal', { reason, afterHold: this.#options.afterHold, side: position.side }, nowMs);
       return { type: 'close', reason };
     }
     if (!fresh || this.#pending) return null;
@@ -225,7 +236,7 @@ export class AutoTrader {
     this.#pending = false;
     this.#entry = null;
     this.#position = { side, entry: price, atMs: nowMs, pressedMs, closing: false,
-      holdUntilMs: nowMs + (this.#mode === 'paper' ? this.#timing.holdS : LIVE_HOLD_S) * 1000, close: null, holdNoted: false };
+      holdUntilMs: nowMs + (this.#mode === 'paper' ? this.#timing.holdS : LIVE_HOLD_S) * 1000, close: null, holdNoted: false, seen: { opposite: false, reversal: false } };
     this.#trades += 1;
     this.#note('opened', { side, price, ...(this.#mode === 'paper' ? { lateS: (nowMs - pressedMs) / 1000 } : {}) }, nowMs);
     return true;
@@ -255,7 +266,7 @@ export class AutoTrader {
 
   /** A close signal could not be acted on this second (no fresh price): let the next bar raise it again. */
   retryClose() {
-    if (this.#position) this.#position.closing = false;
+    if (this.#position) { this.#position.closing = false; this.#position.seen = { opposite: false, reversal: false }; }
   }
 
   /** The entry did not happen (or its outcome is unknown). Auto stops: it never retries, and never guesses. */

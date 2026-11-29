@@ -1,7 +1,7 @@
 # Work continuation
 
-Version: 749
-Delta: v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
+Version: 750
+Delta: v749 to v750. Record the After-the-hold choice (extension 0.29.0): the call showing or a new signal only, both offered so the owner can test them. Earlier: Earlier delta, v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
 
 Earlier delta, v747 to v748. Record Paper timing in the scalp window (extension 0.27.0): a paper auto trade starts 5 s after the call, cannot close for 15 s, and its close lands 5 to 10 s after Close is pressed. Earlier:
 
@@ -12,6 +12,14 @@ Earlier delta, v745 to v746. Record Auto trading and the big-move timer in the s
 Earlier delta, v744 to v745. Record the lag study: big moves are not corrected, there is no 30 second gap in exchange activity, Jupiter 1000x volume lags price by about a minute, and the Perps page trades are one bot. Earlier:
 
 Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+
+## Scalp window: after the hold, both variants · 2026-11-28
+
+Request (`prompts.md` v355): set up both readings of a closing signal after the 15 s hold and test both.
+
+Done (extension 0.29.0, `docs/JUPITER-1000X-SCALP.md` 2.12.0): `AutoTrader` option `afterHold` ('showing' default, 'fresh'). 'fresh' fires a rule only on the bar its condition turns true after being false the bar before; the hold itself keeps watching the call so a call that turned inside the hold and stays there never fires; a retried close resets the memory so the same signal is tried again. Radio group `auto-afterhold` ("After the hold, close on") in the Auto box, saved in `settings.afterHold`, editable while Auto runs. Tests: 5 new (extension 989, total 4013); e2e saves and restores the choice.
+
+Not done: no comparison of the two on data. The owner will test them in Paper; each `close-signal` log row carries `afterHold`, so the variant is on record.
 
 ## Scalp window: nothing inside the 15 s hold counts · 2026-11-28
 
