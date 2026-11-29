@@ -516,6 +516,14 @@ Every finished Auto trade on the coin, paper and live, newest at the top, kept i
 
 **Fill delay** (0.39.0; the owner asked to test whether a press really takes 5 seconds to fill). A 1000x position fills at the oracle price of the moment its transaction lands. Of 1,838 public positions opened while the recorder ran, 1,072 had a fill price that matched a recorded oracle tick exactly. Their block time minus that tick's publish time had a median of 0.0 s (80% within −0.6 to +0.2 s, block times being whole seconds). So the delay that matters is from the press to the landing: the wallet's approval, then the network.
 
+The one press the window had logged before this (2026-11-29 04:26:07.070 UTC, a SOL short at 500×) shows the timing:
+- The window pressed Short 0.1 s after asking.
+- The fill price was first published 0.7 s after the press.
+- Jupiter's history puts the open in the block second 04:26:09, so the press landed 1.9 to 2.9 s after it was made.
+- The row appeared on the page 4.0 s after the press.
+
+So one press took about 2.4 s, half the 5 s Paper has used. One press is not a distribution; the window now gathers one with every press.
+
 The window now times every live and hand press:
 - **Block:** Jupiter's open time for the position (whole seconds, counted at the middle) minus the press.
 - **First:** the first oracle tick at or after the press at the fill price. The fill can be no earlier, so this is a lower bound.
