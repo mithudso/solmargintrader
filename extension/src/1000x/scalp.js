@@ -17,7 +17,9 @@ import { SCALP_EXPERIMENTS, VARIANTS, KINDS, HORIZONS, DEFAULT_ASSIGNMENTS, PROM
   readSlots, weightedCall, measuredFor, findPromotions, leaderboard } from './scalp-experiments.js';
 import { ExitGuard, parseLevel, parseDistance, resolveLevels, priceLike, positionKey, quoteFresh } from './exit-guard.js';
 import { EntryTracker, validateEntry } from './entry-plan.js';
-import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, PAPER_TIMING_MAX_S, paperTimingErrors } from './scalp-auto.js';
+import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, PAPER_TIMING_MAX_S, paperTimingErrors,
+  PAYOUT_DEFAULT, LEVERAGE_MAX, payoutErrors, liquidationBps, TAKE_SLOPE_DEFAULT_S } from './scalp-auto.js';
+import { tradeRecord, toCsv, toTsv, cleanRecords, tradeTotals } from './scalp-trades.js';
 import { POWERED_BY } from '../jupiter/attribution.js';
 import { MARKETS as PERPS_MARKETS } from '../perps/model.js';
 import { createChart, CandlestickSeries, LineSeries, LineStyle } from '../../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs';
@@ -39,6 +41,8 @@ const MAX_BASIS_BPS = 25;
 const STORAGE = 'jupiter1000xScalp';
 const LOG_STORAGE = 'jupiter1000xScalpLog';
 const EXPERIMENT_STORAGE = 'jupiter1000xScalpExperiments';
+// Finished Auto trades, one key per coin (scalp-trades.js).
+const TRADES_STORAGE = 'jupiter1000xScalpTrades';
 const SYMBOL_OK = /^[A-Z][A-Z0-9]{0,11}$/.test(SYMBOL);
 const COLORS = { up: '#61dbac', down: '#f69b9b', flat: '#8796b0', band: '#8fa3c7', warm: '#27344a' };
 const FEED_TEXT = {
@@ -127,14 +131,23 @@ const guard = new ExitGuard(), entry = new EntryTracker(), events = [];
 // Auto trading and the big-move timer. Auto is never remembered: every window starts with it off.
 const auto = new AutoTrader(), mover = new MoveTimer();
 let autoKey = null, autoEntering = false, autoLogKey = '', autoNote = '';
-const REASON_LABEL = { takeProfit: 'Take profit', stopLoss: 'Stop loss', reversal: 'Reversal signal', opposite: 'Strong opposite call' };
+const REASON_LABEL = { takeProfit: 'Take profit', stopLoss: 'Stop loss', reversal: 'Reversal signal', opposite: 'Strong opposite call',
+  second: 'Second strong opposite call', take: 'Take what you can get', liquidated: 'Liquidated' };
 const reasonLabel = reason => REASON_LABEL[reason] ?? 'Stop loss';
 let feed, latest = null, lastQuoteMs = 0, view = null, disposed = false, drawQueued = false, barsVersion = 0, drawnVersion = -1;
 let attached = false, linked = false, pageState = { ok: false, reason: 'not_started' }, positions = [], polling = false, lastPollMs = 0, closing = false;
 // Only these are remembered between windows. The size is never stored: every window starts at a quarter,
 // whatever the last one was left at.
-const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: 'showing' });
-let settings = { ...DEFAULT_SETTINGS }, audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
+// The Perps terms a paper trade is paid by on this coin, when Perps is chosen (docs/JUPITER-PERPS-PAPER.md): JLP markets
+// 6 bp base plus at least 1 bp impact each way and 20 bp maintenance; GUM markets 3.5 bp taker and the first maintenance
+// tier plus the 75 bp liquidation fee.
+const PERPS_MARKET = Object.hasOwn(PERPS_MARKETS, SYMBOL) ? PERPS_MARKETS[SYMBOL] : null;
+const payoutDefault = () => PERPS_MARKET?.venue === 'GUM'
+  ? { model: PERPS_BETA ? 'perps' : '1000x', leverage: PERPS_BETA ? PERPS_MARKET.max : PAYOUT_DEFAULT.leverage, feeBps: PERPS_TERMS[SYMBOL]?.takerBps ?? 3.5, bufferBps: (PERPS_TERMS[SYMBOL]?.maintenanceBps ?? 100) + 75 }
+  : { ...PAYOUT_DEFAULT };
+const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: 'showing',
+  cooldownS: AUTO_LIMITS.cooldownDefaultS, payouts: {} });
+let settings = { ...DEFAULT_SETTINGS }, trades = [], clearedTrades = null, tradesKey = '', audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
 
 /* ------------------------------------------------------------------ chart -- */
@@ -899,7 +912,10 @@ function saveSettings() {
   // An unusable timing is kept off the disk: the last good one stays saved, and Paper refuses to start until it is fixed.
   const timing = paperTiming();
   settings = { mode: mode(), unit: unit(), takeProfit: $('guard-tp').value.trim(), stopLoss: $('guard-sl').value.trim(), muted: settings.muted === true, timeframe,
-    paperTiming: paperTimingErrors(timing).length ? settings.paperTiming : timing, afterHold: afterHold() };
+    paperTiming: paperTimingErrors(timing).length ? settings.paperTiming : timing, afterHold: afterHold(),
+    cooldownS: Number.isInteger(cooldown()) && cooldown() >= 0 && cooldown() <= AUTO_LIMITS.cooldownMaxS ? cooldown() : settings.cooldownS,
+    // The payout is kept per coin: its Perps terms are that coin's. An unusable one is not saved.
+    payouts: { ...settings.payouts, ...(SYMBOL_OK && !payoutErrors(paperPayout()).length ? { [SYMBOL]: storedPayout(paperPayout()) } : {}) } };
   void persist();
 }
 
@@ -1034,7 +1050,7 @@ function onOpened({ position, request }) {
     // signalOnly: an auto trade with no levels is still watched, so that a signal can press its Close.
     : guard.arm({ position, price: currentPrice(), takeProfit: levels.takeProfit, stopLoss: levels.stopLoss, mode: request.mode, allowCrossed: true, signalOnly: byAuto, nowMs: Date.now() });
   if (byAuto) {
-    if (auto.opened({ side: position.side, price: position.entry, nowMs: Date.now() })) autoKey = positionKey(position);
+    if (auto.opened({ side: position.side, price: position.entry, nowMs: Date.now(), leverage: position.leverage })) autoKey = positionKey(position);
     if (!result.ok) stopAuto(`it could not watch the new position (${result.errors.join(' ')})`);
     drawAuto();
   }
@@ -1071,8 +1087,29 @@ const setRule = (name, on) => { document.querySelector(`input[name="auto-${name}
 const PAPER_INPUTS = Object.freeze({ openS: 'paper-open', holdS: 'paper-hold', closeMinS: 'paper-close-min', closeMaxS: 'paper-close-max' });
 const paperTiming = () => Object.fromEntries(Object.entries(PAPER_INPUTS).map(([key, id]) => [key, $(id).value.trim() === '' ? NaN : Number($(id).value)]));
 const afterHold = () => document.querySelector('input[name="auto-afterhold"]:checked')?.value === 'fresh' ? 'fresh' : 'showing';
-const autoOptions = () => ({ closeOnReversal: ruleOn('reversal'), closeOnOpposite: ruleOn('opposite'), afterHold: afterHold(),
-  hasStop: unit() === 'bp' && mode() === 'close' && parseDistance($('guard-sl').value.trim()) !== null, maxTrades: Number($('auto-max').value) });
+const cooldown = () => $('auto-cooldown').value.trim() === '' ? NaN : Number($('auto-cooldown').value);
+const autoOptions = () => ({ closeOnReversal: ruleOn('reversal'), closeOnOpposite: ruleOn('opposite'), closeOnSecondOpposite: ruleOn('second'),
+  closeOnTake: ruleOn('take'), takeSlopeS: Number($('auto-take-slope').value), swing: ruleOn('swing'), afterHold: afterHold(),
+  hasStop: unit() === 'bp' && mode() === 'close' && parseDistance($('guard-sl').value.trim()) !== null, maxTrades: Number($('auto-max').value), cooldownS: cooldown() });
+/** The paper payout as typed. maxLeverage is what Perps allows on this coin, or null where it has no market. */
+const numberIn = id => $(id).value.trim() === '' ? NaN : Number($(id).value);
+const paperPayout = () => ({ model: document.querySelector('input[name="paper-payout"]:checked')?.value === 'perps' ? 'perps' : '1000x',
+  leverage: numberIn('paper-leverage'), feeBps: numberIn('paper-fee'), bufferBps: numberIn('paper-buffer'), maxLeverage: PERPS_MARKET?.max ?? null });
+const storedPayout = p => ({ model: p.model, leverage: p.leverage, feeBps: p.feeBps, bufferBps: p.bufferBps });
+const PAYOUT_INPUTS = Object.freeze(['paper-leverage', 'paper-fee', 'paper-buffer']);
+
+/** The payout terms in words: where the trade is liquidated, and what the fees take. */
+function payoutText(p) {
+  const errors = payoutErrors(p);
+  if (errors.length) return { text: errors.join(' '), error: true };
+  const lev = p.leverage.toLocaleString('en-US'), liq = liquidationBps(p).toFixed(1);
+  if (p.model === 'perps') {
+    return { text: `At ${lev}× a Perps trade is liquidated ${liq} bp against it: ${(1e4 / p.leverage).toFixed(0)} bp of collateral less a ${p.feeBps} bp fee each way and a ${p.bufferBps} bp buffer. `
+      + `The fees take ${(2 * p.feeBps).toFixed(1)} bp of the move, ${(2 * p.feeBps * p.leverage / 100).toFixed(2)}% of the collateral, on every trade.`, error: false };
+  }
+  return { text: `At ${lev}× the 1000x payout busts ${liq} bp against the trade. Its close fee is ${(p.leverage * 0.002).toFixed(p.leverage >= 100 ? 1 : 3)}% of the collateral, `
+    + 'a win under 0.2 bp pays nothing, and 3% comes off a win.', error: false };
+}
 
 /** What will close the trade, in plain words: the first of these to happen does it. */
 function exitsText() {
@@ -1081,8 +1118,11 @@ function exitsText() {
   level('stop loss', $('guard-sl').value); level('take profit', $('guard-tp').value);
   if (o.closeOnReversal) parts.push('the first reversal against the trade');
   if (o.closeOnOpposite) parts.push('the next strong opposite call');
+  if (o.closeOnSecondOpposite) parts.push('the second strong opposite call');
+  if (o.closeOnTake) parts.push(`in profit after fees with the ${o.takeSlopeS >= 60 ? `${o.takeSlopeS / 60} min` : `${o.takeSlopeS} s`} slope no longer going its way`);
   const when = o.afterHold === 'fresh' ? 'a new signal after the hold' : 'the call showing after the hold';
-  return parts.length ? `The trade closes at the first of: ${parts.join(' · ')}. Signals count from ${when}.` : 'No way out chosen yet: turn a closing rule On, or type a stop loss and choose Press Close.';
+  const then = `${Number.isInteger(o.cooldownS) ? ` Next entry no sooner than ${o.cooldownS} s after a close` : ''}${o.swing ? ', except a swing into the call that closed it' : ''}.`;
+  return parts.length ? `The trade closes at the first of: ${parts.join(' · ')}. Signals count from ${when}.${then}` : 'No way out chosen yet: turn a closing rule On, or type a stop loss and choose Press Close.';
 }
 
 /** Stop acting, say why, and say loudly when that leaves a trade with nothing to close it. */
@@ -1101,7 +1141,7 @@ function stopAuto(reason) {
 function finishAutoTrade(reason) {
   autoKey = null;
   const result = auto.closed({ price: currentPrice(), nowMs: Date.now(), reason });
-  if (result) note('auto-closed', { side: result.side, bp: result.bp === null ? null : Number(result.bp.toFixed(2)), reason, paper: result.paper });
+  if (result) { note('auto-closed', { side: result.side, bp: result.bp === null ? null : Number(result.bp.toFixed(2)), reason, paper: result.paper }); void addTrade(result); }
   drawAuto();
 }
 
@@ -1109,7 +1149,7 @@ function finishAutoTrade(reason) {
 function autoStep() {
   if (auto.mode === 'off' || !view?.call) return;
   const now = Date.now(), live = auto.mode === 'live';
-  const action = auto.onCall({ call: view.call, nowMs: now, block: autoBlock() });
+  const action = auto.onCall({ call: view.call, nowMs: now, block: autoBlock(), price: currentPrice(), slopes: view.slopes });
   if (!action) { drawAuto(); return; }
   if (action.type === 'open') {
     if (live) { void openSide(action.side, { byAuto: true }); drawAuto(); return; }
@@ -1133,9 +1173,11 @@ function paperTick(now) {
   if (auto.mode !== 'paper') return;
   const event = auto.paperStep({ nowMs: now, price: currentPrice() });
   if (event === 'opened') { const p = auto.position; note('auto-paper-open', { side: p.side, price: p.entry }); }
-  else if (event === 'closed') {
+  else if (event === 'closed' || event === 'liquidated') {
     const result = auto.snapshot().results.at(-1);
-    note('auto-paper-close', { reason: result.reason, bp: result.bp === null ? null : Number(result.bp.toFixed(2)), tookS: Math.round(result.tookMs / 1000) });
+    note(event === 'closed' ? 'auto-paper-close' : 'auto-paper-liquidated', { reason: result.reason, bp: result.bp === null ? null : Number(result.bp.toFixed(2)),
+      netPct: result.netPct === null ? null : Number(result.netPct.toFixed(2)), tookS: Math.round(result.tookMs / 1000) });
+    void addTrade(result);
   } else if (event === 'failed') { note('auto-stopped', { reason: 'paper entry with no price' }); alertOwner(`${SYMBOL} auto stopped`, auto.status()); }
   // The draw loop redraws the countdowns; an event is drawn at once.
   if (event) drawAuto();
@@ -1150,16 +1192,27 @@ function drawAuto() {
   $('auto').dataset.state = mode;
   for (const input of document.querySelectorAll('input[name="auto-mode"]')) input.checked = input.value === mode;
   $('auto-max').disabled = running;
+  $('auto-cooldown').disabled = running;
   $('timeframe').disabled = running;
-  // A trade under way keeps the timing it started with.
+  // A trade under way keeps the timing and the payout it started with.
   for (const id of Object.values(PAPER_INPUTS)) $(id).disabled = running;
+  const typedPayout = paperPayout(), perps = typedPayout.model === 'perps';
+  for (const input of document.querySelectorAll('input[name="paper-payout"]')) input.disabled = running;
+  $('paper-leverage').disabled = running;
+  for (const id of ['paper-fee', 'paper-buffer']) { $(id).disabled = running || !perps; $(id).parentElement.dataset.off = String(!perps); }
+  const payout = payoutText(paper ? { ...auto.payout, maxLeverage: typedPayout.maxLeverage } : typedPayout);
+  if ($('paper-payout-text').textContent !== payout.text) $('paper-payout-text').textContent = payout.text;
+  $('paper-payout-text').dataset.state = payout.error && !paper ? 'error' : '';
   const exits = exitsText();
   if ($('auto-exits').textContent !== exits) $('auto-exits').textContent = exits;
   const typed = paperTiming(), timingErrors = paperTimingErrors(typed), t = paper ? auto.timing : typed;
   const timing = timingErrors.length && !paper ? timingErrors.join(' ') : `A paper trade ${timingText(t)}: at least ${t.openS + t.holdS + t.closeMinS} s from the call to the close.`;
   if ($('paper-timing-text').textContent !== timing) $('paper-timing-text').textContent = timing;
   $('paper-timing-text').dataset.state = timingErrors.length && !paper ? 'error' : '';
-  const summary = auto.summary(), results = summary.n ? ` Results: ${summary.wins} of ${summary.n} up, ${signed(summary.bp, 1)} bp in total${paper ? ' (no fees; entry and exit at the oracle price when each landed)' : ' (estimated from the last price seen, before fees)'}.` : '';
+  const summary = auto.summary(), paidAt = paper ? `${auto.payout.leverage.toLocaleString('en-US')}× ${auto.payout.model === 'perps' ? 'Perps' : '1000x payout'}` : '';
+  const results = !summary.n ? '' : summary.paid
+    ? ` Results: ${summary.ahead} of ${summary.paid} made money after fees, ${signed(summary.netPct, 1)}% of one trade's collateral in total at ${paidAt}${summary.liquidated ? `, ${summary.liquidated} liquidated` : ''}; the price moved ${signed(summary.bp, 1)} bp in total.`
+    : ` Results: ${summary.wins} of ${summary.n} up, ${signed(summary.bp, 1)} bp in total (estimated from the last price seen, before fees).`;
   const text = `${auto.status(Date.now())}${results}${autoNote ? ` ${autoNote}` : ''}`;
   const status = $('auto-status');
   status.dataset.state = mode;
@@ -1190,18 +1243,90 @@ function onAutoMode(event) {
   // Nothing on the Perps page has been opened or closed from here on the real page yet, even by hand: no Auto there.
   if (wanted === 'live' && PERPS_BETA) { autoNote = 'Live auto is not offered on the Perps page: its open and close have not been exercised on the real page. Paper works.'; drawAuto(); return; }
   if (wanted === 'live' && !attached) { autoNote = `Live needs this window opened from the Jupiter ${PAGE_NAME} tab.`; drawAuto(); return; }
-  const result = auto.start({ mode: wanted, options: autoOptions(), call: view?.call ?? null, nowMs: Date.now(), timing: paperTiming() });
+  const result = auto.start({ mode: wanted, options: autoOptions(), call: view?.call ?? null, nowMs: Date.now(), timing: paperTiming(), payout: paperPayout() });
   if (!result.ok) autoNote = result.errors.join(' ');
-  else { try { audio ??= new AudioContext(); void audio.resume(); } catch { /* no audio device */ } note('auto-started', { mode: wanted, ...autoOptions(), ...(wanted === 'paper' ? auto.timing : {}) }); }
+  else { try { audio ??= new AudioContext(); void audio.resume(); } catch { /* no audio device */ } note('auto-started', { mode: wanted, ...autoOptions(), ...(wanted === 'paper' ? { ...auto.timing, ...storedPayout(auto.payout) } : {}) }); }
   drawAuto();
 }
 function onAutoOption() {
   if (auto.mode === 'off') { drawAuto(); return; }
-  const { maxTrades, ...exits } = autoOptions(), result = auto.update(exits);
+  const { maxTrades, cooldownS, ...exits } = autoOptions(), result = auto.update(exits);
   // Refused: put the box back, because turning the only exit rule off would leave a trade with no way out.
-  if (!result.ok) { setRule('reversal', auto.snapshot().options.closeOnReversal); setRule('opposite', auto.snapshot().options.closeOnOpposite); autoNote = result.errors.join(' '); }
+  if (!result.ok) {
+    const o = auto.snapshot().options;
+    setRule('reversal', o.closeOnReversal); setRule('opposite', o.closeOnOpposite); setRule('second', o.closeOnSecondOpposite); setRule('take', o.closeOnTake); setRule('swing', o.swing);
+    $('auto-take-slope').value = String(o.takeSlopeS);
+    autoNote = result.errors.join(' ');
+  }
   else autoNote = '';
   drawAuto();
+}
+
+/* ----------------------------------------------------------- trades table -- */
+
+const tradesStorageKey = () => `${TRADES_STORAGE}.${SYMBOL}`;
+
+/** Read the stored table again before writing, so that a second window on this coin does not lose the other's rows. */
+async function addTrade(result) {
+  if (!SYMBOL_OK) return;
+  let stored = trades;
+  try { stored = cleanRecords((await chrome.storage.local.get(tradesStorageKey()))[tradesStorageKey()]); } catch { /* keep what this window has */ }
+  const record = { ...tradeRecord(result, { symbol: SYMBOL, page: PAGE_NAME, timeframeS: timeframe }), id: (stored.at(-1)?.id ?? 0) + 1 };
+  trades = cleanRecords([...stored, record]);
+  clearedTrades = null;
+  try { await chrome.storage.local.set({ [tradesStorageKey()]: trades }); } catch { /* the table still shows it until the window closes */ }
+  drawTrades();
+}
+
+async function saveTrades() {
+  if (!SYMBOL_OK) return;
+  try { await chrome.storage.local.set({ [tradesStorageKey()]: trades }); } catch { /* shown until the window closes */ }
+}
+
+const fixed = (value, places) => typeof value === 'number' && Number.isFinite(value) ? value.toFixed(places) : '–';
+const signedCell = (value, places) => typeof value === 'number' && Number.isFinite(value) ? signed(value, places) : '–';
+
+function drawTrades() {
+  const key = `${trades.length}:${trades.at(-1)?.id ?? 0}:${clearedTrades ? 'c' : ''}`;
+  if (key === tradesKey) return;
+  tradesKey = key;
+  const t = tradeTotals(trades);
+  $('trades-totals').textContent = clearedTrades ? `Cleared ${clearedTrades.length} trade${clearedTrades.length === 1 ? '' : 's'}. Undo brings them back until this window closes.`
+    : !t.n ? `No finished Auto trades on ${SYMBOL || 'this coin'} yet. Each one is added here when it closes, paper and live.`
+      : `${t.n} trade${t.n === 1 ? '' : 's'} on ${SYMBOL}. Paper: ${t.ahead} of ${t.paid} made money after fees, ${signed(t.netPct, 1)}% of one trade's collateral in total${t.liquidated ? `, ${t.liquidated} liquidated` : ''}. Price moved ${signed(t.moveBp, 1)} bp in total.`;
+  $('trades-undo').hidden = !clearedTrades;
+  for (const id of ['trades-csv', 'trades-copy', 'trades-clear']) $(id).disabled = !trades.length;
+  $('trades-table').tBodies[0].replaceChildren(...[...trades].reverse().map(row => {
+    const tr = document.createElement('tr');
+    tr.dataset.liquidated = String(row.liquidated === true);
+    const cells = [row.id, row.callAt ? clock(Date.parse(row.callAt)) : '–', row.mode, row.side, row.entry ?? '–', row.exit ?? '–',
+      signedCell(row.moveBp, 2), signedCell(row.bestBp, 1), signedCell(row.worstBp, 1),
+      row.leverage ? `${row.leverage.toLocaleString('en-US')}× ${row.payout === 'perps' ? 'Perps' : '1000x'}` : '–', signedCell(row.netPct, 2), reasonLabel(row.reason), fixed(row.tookS, 1)];
+    tr.append(...cells.map((value, i) => {
+      const td = document.createElement('td');
+      td.textContent = String(value);
+      const number = i === 6 ? row.moveBp : i === 10 ? row.netPct : null;
+      if (typeof number === 'number' && number !== 0) td.dataset.sign = number > 0 ? 'up' : 'down';
+      return td;
+    }));
+    return tr;
+  }));
+}
+
+function downloadTrades() {
+  if (!trades.length) return;
+  const url = URL.createObjectURL(new Blob([toCsv(trades)], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a'), stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
+  link.href = url; link.download = `scalp-trades-${SYMBOL}-${stamp}.csv`;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+async function copyTrades() {
+  if (!trades.length) return;
+  try { await navigator.clipboard.writeText(toTsv(trades)); $('trades-totals').textContent = `Copied ${trades.length} trade${trades.length === 1 ? '' : 's'} as tab-separated text.`; }
+  catch { $('trades-totals').textContent = 'The clipboard refused the copy. Use Download CSV.'; }
+  tradesKey = '';
 }
 
 /* ------------------------------------------------------------- move timer -- */
@@ -1441,15 +1566,28 @@ try {
       takeProfit: typeof stored.takeProfit === 'string' ? stored.takeProfit.slice(0, 24) : '', stopLoss: typeof stored.stopLoss === 'string' ? stored.stopLoss.slice(0, 24) : '', muted: stored.muted === true,
       timeframe: TIMEFRAMES.includes(stored.timeframe) ? stored.timeframe : HORIZON_S,
       paperTiming: paperTimingErrors(stored.paperTiming).length ? { ...PAPER_TIMING } : { ...PAPER_TIMING, ...Object.fromEntries(Object.keys(PAPER_TIMING).map(key => [key, stored.paperTiming[key]])) },
-      afterHold: stored.afterHold === 'fresh' ? 'fresh' : 'showing' };
+      afterHold: stored.afterHold === 'fresh' ? 'fresh' : 'showing',
+      cooldownS: Number.isInteger(stored.cooldownS) && stored.cooldownS >= 0 && stored.cooldownS <= AUTO_LIMITS.cooldownMaxS ? stored.cooldownS : AUTO_LIMITS.cooldownDefaultS,
+      payouts: stored.payouts && typeof stored.payouts === 'object' && !Array.isArray(stored.payouts) ? stored.payouts : {} };
   }
 } catch { /* defaults: alert only */ }
+try { if (SYMBOL_OK) trades = cleanRecords((await chrome.storage.local.get(tradesStorageKey()))[tradesStorageKey()]); } catch { /* an empty table */ }
 document.querySelector(`input[name="guard-mode"][value="${settings.mode}"]`).checked = true;
 setTimeframe(settings.timeframe);
 document.querySelector(`input[name="auto-afterhold"][value="${settings.afterHold}"]`).checked = true;
 $('guard-unit').value = settings.unit;
 $('guard-tp').value = settings.takeProfit; $('guard-sl').value = settings.stopLoss;
 for (const [key, id] of Object.entries(PAPER_INPUTS)) { $(id).max = String(PAPER_TIMING_MAX_S); $(id).value = String(settings.paperTiming[key]); }
+$('auto-cooldown').max = String(AUTO_LIMITS.cooldownMaxS); $('auto-cooldown').value = String(settings.cooldownS);
+$('auto-take-slope').value = String(TAKE_SLOPE_DEFAULT_S);
+{
+  // This coin's saved payout, if it is still a usable one; else this coin's defaults.
+  const saved = SYMBOL_OK ? settings.payouts[SYMBOL] : null, fallback = payoutDefault();
+  const payout = saved && !payoutErrors({ ...saved, maxLeverage: PERPS_MARKET?.max ?? null }).length ? { ...fallback, ...saved } : fallback;
+  document.querySelector(`input[name="paper-payout"][value="${payout.model}"]`).checked = true;
+  $('paper-leverage').max = String(LEVERAGE_MAX); $('paper-leverage').value = String(payout.leverage);
+  $('paper-fee').value = String(payout.feeBps); $('paper-buffer').value = String(payout.bufferBps);
+}
 
 /** The window's only sound is its alert tone. Muting keeps every alert on screen and as a silent notification. */
 function drawMute() {
@@ -1477,7 +1615,15 @@ for (const input of document.querySelectorAll('input[name="guard-mode"], input[n
 }
 for (const side of ['long', 'short']) $(`entry-${side}`).addEventListener('click', pressSide);
 for (const input of document.querySelectorAll('input[name="auto-mode"]')) input.addEventListener('change', onAutoMode);
-for (const input of document.querySelectorAll('input[name="auto-reversal"], input[name="auto-opposite"], input[name="auto-afterhold"]')) input.addEventListener('change', onAutoOption);
+for (const input of document.querySelectorAll('input[name="auto-reversal"], input[name="auto-opposite"], input[name="auto-second"], input[name="auto-take"], input[name="auto-swing"], input[name="auto-afterhold"]')) input.addEventListener('change', onAutoOption);
+$('auto-take-slope').addEventListener('change', onAutoOption);
+$('auto-cooldown').addEventListener('input', () => { saveSettings(); drawAuto(); });
+for (const input of document.querySelectorAll('input[name="paper-payout"]')) input.addEventListener('change', () => { saveSettings(); drawAuto(); });
+for (const id of PAYOUT_INPUTS) $(id).addEventListener('input', () => { saveSettings(); drawAuto(); });
+$('trades-csv').addEventListener('click', downloadTrades);
+$('trades-copy').addEventListener('click', () => void copyTrades());
+$('trades-clear').addEventListener('click', () => { if (!trades.length) return; clearedTrades = trades; trades = []; void saveTrades(); drawTrades(); });
+$('trades-undo').addEventListener('click', () => { if (!clearedTrades) return; trades = cleanRecords([...clearedTrades, ...trades]); clearedTrades = null; void saveTrades(); drawTrades(); });
 for (const input of document.querySelectorAll('input[name="auto-afterhold"]')) input.addEventListener('change', saveSettings);
 $('timeframe').addEventListener('change', () => { if (!setTimeframe(Number($('timeframe').value))) $('timeframe').value = String(timeframe); else saveSettings(); drawAuto(); queueDraw(); });
 for (const id of Object.values(PAPER_INPUTS)) $(id).addEventListener('input', () => { saveSettings(); drawAuto(); });
@@ -1530,7 +1676,7 @@ if (PERPS_BETA) {
   for (const button of document.querySelectorAll('.chips button[data-sl]')) button.textContent = button.textContent.replace('bust', 'liq.');
   for (const side of ['long', 'short']) $(`entry-${side}`).title = $(`entry-${side}`).title.replace('at the leverage the page shows', 'at the leverage chosen above');
 }
-drawPositions(); draw();
+drawPositions(); draw(); drawTrades();
 if (SYMBOL_OK) {
   await startFeed();
 } else {

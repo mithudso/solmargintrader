@@ -382,6 +382,28 @@ try {
     await setInput(scalp, 'paper-close-min', '5');
     await setInput(scalp, 'paper-hold', '15');
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.paperTiming?.holdS)`)) === 15, 'paper timing restored');
+    // The new closing rules start Off; the cooldown starts on 60 s and is saved; the payout starts on the 1000x page at 1,000x.
+    assert(await state(`['auto-second', 'auto-take', 'auto-swing'].map(n => document.querySelector('input[name="' + n + '"]:checked').value).join()`) === 'off,off,off', 'new rules not off');
+    assert(await state(`document.getElementById('auto-take-slope').value`) === '5', 'take slope default');
+    assert(await state(`document.getElementById('auto-cooldown').value`) === '60', 'cooldown default');
+    await setInput(scalp, 'auto-cooldown', '0');
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.cooldownS)`)) === 0, 'cooldown saved');
+    await setInput(scalp, 'auto-cooldown', '60');
+    assert(await state(`document.querySelector('input[name="paper-payout"]:checked').value + ',' + document.getElementById('paper-leverage').value`) === '1000x,1000', 'payout default');
+    assert(await state(`/At 1,000× the 1000x payout busts 9\\.8 bp against the trade\\. Its close fee is 2\\.0% of the collateral/.test(document.getElementById('paper-payout-text').textContent)`), 'payout read-out');
+    await setInput(scalp, 'paper-leverage', '100');
+    await until(() => state(`/At 100× the 1000x payout busts 99\\.8 bp/.test(document.getElementById('paper-payout-text').textContent)`), 'lower leverage, further bust');
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.payouts?.SOL?.leverage)`)) === 100, 'leverage saved per coin');
+    await trustedClick(scalp, `document.querySelector('input[name="paper-payout"][value="perps"]')`);
+    await until(() => state(`/At 100× a Perps trade is liquidated 66\\.0 bp against it/.test(document.getElementById('paper-payout-text').textContent) && !document.getElementById('paper-fee').disabled`), 'perps payout read-out');
+    await setInput(scalp, 'paper-leverage', '300');
+    await until(() => state(`/at most 250× on this market/.test(document.getElementById('paper-payout-text').textContent) && document.getElementById('paper-payout-text').dataset.state === 'error'`), 'perps cap refused');
+    await trustedClick(scalp, `document.querySelector('input[name="paper-payout"][value="1000x"]')`);
+    await setInput(scalp, 'paper-leverage', '1000');
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.payouts?.SOL?.model + stored.jupiter1000xScalp?.payouts?.SOL?.leverage)`)) === '1000x1000', 'payout restored');
+    assert(await state(`document.getElementById('paper-fee').disabled`) === true, 'perps fee open under the 1000x payout');
+    // The trades table is there and empty, with its export buttons waiting for a trade.
+    assert(await state(`/No finished Auto trades on SOL yet/.test(document.getElementById('trades-totals').textContent) && document.getElementById('trades-csv').disabled && document.getElementById('trades-table').tHead.rows[0].cells.length === 13`), 'trades table');
     // A scripted change cannot switch it on.
     await ev(scalp, `(() => { const r = document.querySelector('input[name="auto-mode"][value="paper"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await sleep(300);
@@ -393,20 +415,29 @@ try {
     await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="paper"]')`);
     await until(() => state(`/never end/.test(document.getElementById('auto-status').textContent)`), 'paper refused without a close rule');
     assert(await mode() === 'off', 'paper started with no close rule');
+    // Take what you can get never closes a losing trade, so on its own it is no way out.
+    await trustedClick(scalp, `document.querySelector('input[name="auto-take"][value="on"]')`);
+    await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="paper"]')`);
+    await until(() => state(`/not a way out on its own/.test(document.getElementById('auto-status').textContent)`), 'take alone refused');
+    assert(await mode() === 'off', 'paper started with take alone');
     // With a close rule, paper starts and waits; the only rule cannot then be unticked.
     await trustedClick(scalp, `document.querySelector('input[name="auto-opposite"][value="on"]')`);
     await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="paper"]')`);
     await until(() => state(`/Paper: waiting for the next strong call/.test(document.getElementById('auto-status').textContent) && document.getElementById('auto').dataset.state === 'paper'`), 'paper waiting');
     await trustedClick(scalp, `document.querySelector('input[name="auto-opposite"][value="off"]')`);
-    await until(() => state(`/never end/.test(document.getElementById('auto-status').textContent)`), 'turning off the only rule refused');
+    // Take what you can get is still On, and it is not a way out: the refusal says so.
+    await until(() => state(`/not a way out on its own/.test(document.getElementById('auto-status').textContent)`), 'turning off the only rule refused');
     assert(await state(`document.querySelector('input[name="auto-opposite"]:checked').value`) === 'on', 'the rule was turned off');
     assert(await state(`document.getElementById('timeframe').disabled`) === true, 'the timeframe can change under a running auto');
     assert(await state(`['paper-open', 'paper-hold', 'paper-close-min', 'paper-close-max'].every(id => document.getElementById(id).disabled)`) === true, 'the paper timing can change under a running auto');
+    assert(await state(`['paper-leverage', 'auto-cooldown', 'auto-max'].every(id => document.getElementById(id).disabled)`) === true, 'the payout or cooldown can change under a running auto');
+    assert(await state(`/The trade closes at the first of: the next strong opposite call · in profit after fees with the 5 s slope no longer going its way/.test(document.getElementById('auto-exits').textContent)`), 'exits text with take');
     assert(await state(`document.getElementById('guard').dataset.state`) === 'idle', 'paper auto touched the guard');
     await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="off"]')`);
     await until(async () => /Auto stopped: you switched it off/.test(await status()), 'switched off');
     assert(await mode() === 'off', 'did not switch off');
     await trustedClick(scalp, `document.querySelector('input[name="auto-opposite"][value="off"]')`);
+    await trustedClick(scalp, `document.querySelector('input[name="auto-take"][value="off"]')`);
     return start;
   });
 

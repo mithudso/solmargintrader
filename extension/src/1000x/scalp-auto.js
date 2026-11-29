@@ -10,11 +10,17 @@
  * closed inside the hold that follows, and its close lands a few seconds after Close is pressed. Its entry and exit
  * are the oracle prices at those landing moments, not at the moment of the call.
  *
+ * A paper trade is also paid the way a real one is (paperNet): at the leverage chosen, by the 1000x page's own payout
+ * arithmetic or by a straight leveraged move less the Perps fees, and it is liquidated the moment the oracle price goes
+ * past its liquidation distance at any point while it is open, not only at its close.
+ *
  * MoveTimer watches for a big move and runs a countdown. What it can honestly say is when to
  * look, not which way: see docs/JUPITER-1000X-SCALP.md and research/papers/LAG-STUDY.md.
  *
  * Pure. Callers pass the clock and the data.
  */
+
+import { payoutPercent, bustFraction, SCORE_HORIZONS } from './scalp-model.js';
 
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const positive = value => finite(value) && value > 0;
@@ -22,9 +28,84 @@ const positive = value => finite(value) && value > 0;
 export const AUTO_LIMITS = Object.freeze({
   maxTradesDefault: 3,
   maxTradesCeiling: 20,
-  // After a close, no new entry for this long, so a flickering call cannot turn into a stream of trades.
+  // After a close, no new entry for this long, so a flickering call cannot turn into a stream of trades. The owner
+  // chooses it (2026-11-29): 0 lets the next strong call in at once; longer suits holding out for a bigger swing.
+  cooldownDefaultS: 60,
+  cooldownMaxS: 600,
+  // The default, in milliseconds.
   cooldownMs: 60_000,
 });
+
+/**
+ * How a paper trade is paid, chosen by the owner (2026-11-29) so that its result is net of what a real trade costs.
+ *
+ * '1000x' is the page's own payout arithmetic (scalp-model.js quotePosition, ported from the saved frontend): a close fee
+ * of 0.2 bp of the position size comes out of the collateral, a win under 0.2 bp pays nothing, a larger win grows faster
+ * than the move and is capped at 25 times the collateral less 3%, and the position busts 1/leverage less that fee against it.
+ *
+ * 'perps' is a straight leveraged move less a fee each way (feeBps of the position size), liquidated when the loss
+ * leaves only the buffer (bufferBps: the maintenance margin, plus the liquidation fee on the GUM markets) after both fees:
+ * 1/leverage - 2 fee - buffer from entry. That reproduces the liquidation distances in docs/JUPITER-PERPS-PAPER.md (6 bp
+ * at 250x and 166 bp at 50x on SOL; 218 bp at 25x on ZEC). Borrow, funding and price impact beyond the fee are left
+ * out: over a trade of a minute or two the first two are a small fraction of a basis point.
+ *
+ * Lower leverage puts the liquidation further away (the owner, 2026-11-29); every figure scales with it.
+ */
+export const PAYOUT_MODELS = Object.freeze(['1000x', 'perps']);
+export const LEVERAGE_MAX = 1000;
+export const PERPS_FEE_MAX_BPS = 100;
+export const PERPS_BUFFER_MAX_BPS = 1000;
+export const PAYOUT_DEFAULT = Object.freeze({ model: '1000x', leverage: 1000, feeBps: 7, bufferBps: 20 });
+
+const sign = side => side === 'long' ? 1 : -1;
+/** The move from entry to a price in the trade's favour, in basis points. */
+const moveBp = (side, entry, price) => sign(side) * (price / entry - 1) * 1e4;
+
+/** How far the price may go against a paper trade before it is liquidated, in bp of entry; null when the terms are unusable. */
+export function liquidationBps(payout) {
+  const lev = payout?.leverage;
+  if (!Number.isInteger(lev) || lev < 1 || lev > LEVERAGE_MAX) return null;
+  if (payout.model === 'perps') return finite(payout.feeBps) && finite(payout.bufferBps) ? 1e4 / lev - 2 * payout.feeBps - payout.bufferBps : null;
+  return payout.model === '1000x' ? bustFraction(lev) * 1e4 : null;
+}
+
+/**
+ * Why these payout terms cannot be used, as plain sentences; empty when they can. `maxLeverage` is the most the Perps
+ * market for this coin allows, or null when there is none; it is not used for the 1000x payout.
+ */
+export function payoutErrors(payout) {
+  const errors = [], lev = payout?.leverage;
+  if (!PAYOUT_MODELS.includes(payout?.model)) return ['Choose how a paper trade is paid: the 1000x payout or Perps.'];
+  if (!Number.isInteger(lev) || lev < 1 || lev > LEVERAGE_MAX) return [`Leverage must be a whole number from 1 to ${LEVERAGE_MAX.toLocaleString('en-US')}.`];
+  if (payout.model === 'perps') {
+    if (!finite(payout.feeBps) || payout.feeBps < 0 || payout.feeBps > PERPS_FEE_MAX_BPS) errors.push(`The Perps fee must be from 0 to ${PERPS_FEE_MAX_BPS} bp each way.`);
+    if (!finite(payout.bufferBps) || payout.bufferBps < 0 || payout.bufferBps > PERPS_BUFFER_MAX_BPS) errors.push(`The liquidation buffer must be from 0 to ${PERPS_BUFFER_MAX_BPS} bp.`);
+    if (!Number.isInteger(payout.maxLeverage) || payout.maxLeverage < 1) errors.push('Jupiter Perps has no market for this coin, so there are no Perps terms to pay a paper trade with.');
+    else if (lev > payout.maxLeverage) errors.push(`Perps allows at most ${payout.maxLeverage}× on this market.`);
+    if (errors.length) return errors;
+  }
+  const liq = liquidationBps(payout);
+  if (!(liq > 0)) errors.push(`At ${lev}× the fees and the buffer use up the whole collateral: the position would be liquidated as it opens.`);
+  return errors;
+}
+
+/**
+ * What a paper trade closed at `exit` made, as a percent of its collateral, after the fees and the payout rules of its
+ * terms. A move against it as far as the liquidation distance loses everything. Null on unusable input.
+ */
+export function paperNet({ payout, side, entry, exit }) {
+  if (!positive(entry) || !positive(exit) || (side !== 'long' && side !== 'short')) return null;
+  const liq = liquidationBps(payout);
+  if (liq === null) return null;
+  const move = moveBp(side, entry, exit);
+  if (-move >= liq) return { percent: -100, liquidated: true };
+  if (payout.model === 'perps') return { percent: Math.max(-100, (move - 2 * payout.feeBps) * payout.leverage / 100), liquidated: false };
+  const quote = payoutPercent({ entry, mark: exit, side, leverage: payout.leverage });
+  return quote ? { percent: quote.percent, liquidated: quote.liquidated } : null;
+}
+
+const cleanPayout = payout => ({ model: payout.model, leverage: payout.leverage,
+  feeBps: payout.model === 'perps' ? payout.feeBps : null, bufferBps: payout.model === 'perps' ? payout.bufferBps : null });
 
 /**
  * How a paper trade is timed, in whole seconds (the owner's figures, 2026-11-28). Every press lags: the position starts
@@ -69,6 +150,18 @@ export function reversalAgainst(call, side) {
 const clean = options => ({
   closeOnReversal: options?.closeOnReversal === true,
   closeOnOpposite: options?.closeOnOpposite === true,
+  // Close on the second strong call against the trade, not the first (the owner, 2026-11-29). Counted after the hold:
+  // each time the call turns strong against it is one, however long it stays so.
+  closeOnSecondOpposite: options?.closeOnSecondOpposite === true,
+  // Take what you can get (the owner, 2026-11-29): close a trade that is in profit after fees as soon as the slope over
+  // `takeSlopeS` seconds stops going its way (not up for a long, not down for a short). It never closes a losing trade.
+  closeOnTake: options?.closeOnTake === true,
+  takeSlopeS: TAKE_SLOPES.includes(options?.takeSlopeS) ? options.takeSlopeS : TAKE_SLOPE_DEFAULT_S,
+  // Seconds after a close before a new entry may be pressed.
+  cooldownS: options?.cooldownS === undefined ? AUTO_LIMITS.cooldownDefaultS : options.cooldownS,
+  // Swing: a trade closed by a strong call the other way is followed by one that way, as soon as the close has landed and
+  // while that call still shows; it does not wait for the cooldown or for a new call.
+  swing: options?.swing === true,
   hasStop: options?.hasStop === true,
   maxTrades: options?.maxTrades,
   // What counts as a closing signal once the hold is over (the owner asked for both to be tried, 2026-11-28):
@@ -78,15 +171,30 @@ const clean = options => ({
   afterHold: options?.afterHold === 'fresh' ? 'fresh' : 'showing',
 });
 
+/** The slope windows "take what you can get" can watch: the window's slope ladder. */
+export const TAKE_SLOPES = Object.freeze([...SCORE_HORIZONS]);
+export const TAKE_SLOPE_DEFAULT_S = 5;
+
+/** The direction of the slope over `window` seconds (+1, -1 or 0), or null when it is not ready. */
+const slopeVote = (slopes, window) => {
+  const row = Array.isArray(slopes) ? slopes.find(item => item?.window === window) : null;
+  return row?.ready === true && (row.slopeVote === 1 || row.slopeVote === -1 || row.slopeVote === 0) ? row.slopeVote : null;
+};
+
 /** Why these options cannot run in this mode, as a list of plain sentences; empty when they can. */
 export function optionErrors(mode, options) {
   const errors = [], o = clean(options);
   if (!Number.isInteger(o.maxTrades) || o.maxTrades < 1 || o.maxTrades > AUTO_LIMITS.maxTradesCeiling) {
     errors.push(`Max trades must be a whole number from 1 to ${AUTO_LIMITS.maxTradesCeiling}.`);
   }
-  const signalExit = o.closeOnReversal || o.closeOnOpposite;
-  if (mode === 'paper' && !signalExit) errors.push('A paper trade has no stop loss, so turn a closing rule On or it would never end.');
-  if (mode === 'live' && !signalExit && !o.hasStop) errors.push('A live auto trade needs a way out: a stop loss with Press Close chosen, or a closing rule turned On. Without one nothing would end the trade but the bust.');
+  if (!Number.isInteger(o.cooldownS) || o.cooldownS < 0 || o.cooldownS > AUTO_LIMITS.cooldownMaxS) {
+    errors.push(`The cooldown must be whole seconds from 0 to ${AUTO_LIMITS.cooldownMaxS}.`);
+  }
+  // Take what you can get is not counted as a way out: it never closes a trade that is losing.
+  const signalExit = o.closeOnReversal || o.closeOnOpposite || o.closeOnSecondOpposite, way = signalExit || (mode === 'live' && o.hasStop);
+  if (!way && o.closeOnTake) errors.push(`Take what you can get closes only a trade in profit, so it is not a way out on its own: turn another closing rule On${mode === 'live' ? ', or set a stop loss with Press Close' : ''}.`);
+  else if (mode === 'paper' && !way) errors.push('A paper trade has no stop loss, so turn a closing rule On or it would never end.');
+  else if (mode === 'live' && !way) errors.push('A live auto trade needs a way out: a stop loss with Press Close chosen, or a closing rule turned On. Without one nothing would end the trade but the bust.');
   return errors;
 }
 
@@ -94,7 +202,11 @@ export class AutoTrader {
   #mode = 'off';
   #options = clean({});
   #timing = { ...PAPER_TIMING };
+  #payout = cleanPayout(PAYOUT_DEFAULT);
   #random;
+  // After a close on a strong call the other way, with Swing on: { direction } of that call, until it stops showing.
+  #swing = null;
+  #seq = 0;
   #lastSignal = null;
   #position = null;
   #pending = false;
@@ -117,22 +229,23 @@ export class AutoTrader {
   }
 
   /** Start waiting for the next strong call. A strong call that is already showing does not count: it must clear or turn first. */
-  start({ mode, options, call, nowMs, timing = PAPER_TIMING }) {
+  start({ mode, options, call, nowMs, timing = PAPER_TIMING, payout = PAYOUT_DEFAULT }) {
     if (mode !== 'paper' && mode !== 'live') return { ok: false, errors: ['Unknown auto mode.'] };
     if (this.#mode !== 'off') return { ok: false, errors: ['Auto is already running.'] };
     const errors = optionErrors(mode, options);
-    if (mode === 'paper') errors.push(...paperTimingErrors(timing));
+    if (mode === 'paper') errors.push(...paperTimingErrors(timing), ...payoutErrors(payout));
     if (this.#position || this.#pending) errors.push('A trade from this window is still open.');
     if (errors.length) return { ok: false, errors };
     this.#mode = mode;
     this.#options = clean(options);
     // Fixed for the run: a trade under way keeps the timing it started with.
-    if (mode === 'paper') this.#timing = Object.fromEntries(TIMING_KEYS.map(key => [key, timing[key]]));
+    if (mode === 'paper') { this.#timing = Object.fromEntries(TIMING_KEYS.map(key => [key, timing[key]])); this.#payout = cleanPayout(payout); }
     this.#lastSignal = strongSignal(call);
+    this.#swing = null;
     this.#trades = 0;
     this.#lastCloseMs = null;
     this.#stopped = '';
-    this.#note('started', { mode, ...this.#options, ...(mode === 'paper' ? this.#timing : {}) }, nowMs);
+    this.#note('started', { mode, ...this.#options, ...(mode === 'paper' ? { ...this.#timing, payout: this.#payout.model, leverage: this.#payout.leverage } : {}) }, nowMs);
     return { ok: true, errors: [] };
   }
 
@@ -148,6 +261,7 @@ export class AutoTrader {
     this.#note('stopped', { reason, open: Boolean(this.#position), ...(dropped ? { dropped } : {}) }, nowMs);
     if (paper) this.#position = null;
     this.#entry = null;
+    this.#swing = null;
     this.#mode = 'off';
     this.#pending = false;
     this.#stopped = reason;
@@ -167,13 +281,15 @@ export class AutoTrader {
   get position() { return this.#position ? { ...this.#position, ...(this.#position.close ? { close: { ...this.#position.close } } : {}) } : null; }
   get busy() { return this.#pending || Boolean(this.#position); }
   get timing() { return { ...this.#timing }; }
+  get payout() { return { ...this.#payout }; }
 
   /**
-   * One closed bar. `block` is why an entry could not be pressed right now ('' when it could).
+   * One closed bar. `block` is why an entry could not be pressed right now ('' when it could). `price` is the fresh oracle
+   * price (null when there is none) and `slopes` the window's slope ladder: "take what you can get" reads both.
    * Returns { type: 'open', side, paper } or { type: 'close', reason } or null. A paper action also carries when it
    * lands (`landsMs`); a paper close also carries when Close was pressed (`pressMs`, the moment of the signal: it is never queued behind the hold).
    */
-  onCall({ call, nowMs, block = '' }) {
+  onCall({ call, nowMs, block = '', price = null, slopes = null }) {
     if (this.#mode === 'off') return null;
     const signal = strongSignal(call), fresh = signal !== null && signal !== this.#lastSignal;
     this.#lastSignal = signal;
@@ -194,8 +310,17 @@ export class AutoTrader {
       const freshOnly = this.#options.afterHold === 'fresh', was = position.seen;
       const nowOpposite = signal === against, nowReversal = reversalAgainst(call, position.side);
       position.seen = { opposite: nowOpposite, reversal: nowReversal };
+      // Strong calls against the trade since the hold, each counted on the bar it turns so. Under 'showing' a call already
+      // against it when the hold ends is the first; under 'fresh' only one that turns after the hold counts. Its own
+      // record of the bar before, so that a retried close does not count the same call twice.
+      const before = position.counting ? position.lastOpposite : freshOnly ? was.opposite : false;
+      position.counting = true;
+      position.lastOpposite = nowOpposite;
+      if (nowOpposite && !before) position.oppositeCalls += 1;
       if (this.#options.closeOnOpposite && nowOpposite && (!freshOnly || !was.opposite)) reason = 'opposite';
+      else if (this.#options.closeOnSecondOpposite && position.oppositeCalls >= 2) reason = 'second';
       else if (this.#options.closeOnReversal && nowReversal && (!freshOnly || !was.reversal)) reason = 'reversal';
+      else if (this.#options.closeOnTake && this.#takeNow(position, price, slopes)) reason = 'take';
       if (!reason) return null;
       position.closing = true;
       if (this.#mode === 'paper') {
@@ -209,34 +334,62 @@ export class AutoTrader {
       this.#note('close-signal', { reason, afterHold: this.#options.afterHold, side: position.side }, nowMs);
       return { type: 'close', reason };
     }
-    if (!fresh || this.#pending) return null;
+    if (this.#pending) return null;
+    // A swing waits only as long as the call that closed the last trade still shows.
+    if (this.#swing && signal !== this.#swing.direction) this.#swing = null;
+    const swinging = this.#swing !== null;
+    if (!fresh && !swinging) return null;
     if (this.#trades >= this.#options.maxTrades) {
       this.stop(`reached its limit of ${this.#options.maxTrades} trade${this.#options.maxTrades === 1 ? '' : 's'}`, nowMs);
       return null;
     }
-    if (this.#lastCloseMs !== null && nowMs - this.#lastCloseMs < AUTO_LIMITS.cooldownMs) {
+    if (!swinging && this.#lastCloseMs !== null && nowMs - this.#lastCloseMs < this.#options.cooldownS * 1000) {
       this.#note('skipped', { signal, why: 'cooling down after the last trade' }, nowMs);
       return null;
     }
-    if (block) { this.#note('skipped', { signal, why: block }, nowMs); return null; }
+    if (block) {
+      // A swing is tried again on the next bar while its call shows; it is noted once.
+      if (!swinging || !this.#swing.noted) this.#note('skipped', { signal, why: block, ...(swinging ? { swing: true } : {}) }, nowMs);
+      if (swinging) this.#swing.noted = true;
+      return null;
+    }
+    this.#swing = null;
     this.#pending = true;
     const side = signal === 'up' ? 'long' : 'short', paper = this.#mode === 'paper';
-    this.#entry = { side, pressedMs: nowMs, landsMs: paper ? nowMs + this.#timing.openS * 1000 : null };
-    this.#note('entry-signal', { signal, ...(paper ? { landsInS: this.#timing.openS } : {}) }, nowMs);
+    this.#entry = { side, pressedMs: nowMs, landsMs: paper ? nowMs + this.#timing.openS * 1000 : null,
+      callTier: call?.tier ?? null, callNet: finite(call?.net) ? call.net : null, swing: swinging };
+    this.#note('entry-signal', { signal, ...(swinging ? { swing: true } : {}), ...(paper ? { landsInS: this.#timing.openS } : {}) }, nowMs);
     return paper ? { type: 'open', side, paper, landsMs: this.#entry.landsMs } : { type: 'open', side, paper };
   }
 
   /**
-   * The trade is open: for a live trade, the position was listed with its real entry price; for a paper one, the
-   * entry has landed. A paper position cannot close until its hold has passed.
+   * In profit after fees and the slope no longer going its way. A paper trade is valued by its own terms; a live one by the
+   * page's payout at the leverage it was listed with. With no price, no slope or no leverage the rule does not fire.
    */
-  opened({ side, price, nowMs }) {
+  #takeNow(position, price, slopes) {
+    if (!positive(price)) return false;
+    const vote = slopeVote(slopes, this.#options.takeSlopeS);
+    if (vote === null || vote === sign(position.side)) return false;
+    const terms = this.#mode === 'paper' ? this.#payout : Number.isInteger(position.leverage) ? { model: '1000x', leverage: position.leverage } : null;
+    const net = terms ? paperNet({ payout: terms, side: position.side, entry: position.entry, exit: price }) : null;
+    return net !== null && !net.liquidated && net.percent > 0;
+  }
+
+  /**
+   * The trade is open: for a live trade, the position was listed with its real entry price; for a paper one, the
+   * entry has landed. A paper position cannot close until its hold has passed. `leverage` is a live position's own,
+   * as listed; "take what you can get" values a live trade with it.
+   */
+  opened({ side, price, nowMs, leverage = null }) {
     if (!['long', 'short'].includes(side) || !positive(price)) return false;
-    const pressedMs = this.#entry?.pressedMs ?? nowMs;
+    const pressedMs = this.#entry?.pressedMs ?? nowMs, from = this.#entry, paper = this.#mode === 'paper';
     this.#pending = false;
     this.#entry = null;
     this.#position = { side, entry: price, atMs: nowMs, pressedMs, closing: false,
-      holdUntilMs: nowMs + (this.#mode === 'paper' ? this.#timing.holdS : LIVE_HOLD_S) * 1000, close: null, holdNoted: false, seen: { opposite: false, reversal: false } };
+      holdUntilMs: nowMs + (paper ? this.#timing.holdS : LIVE_HOLD_S) * 1000, close: null, holdNoted: false, seen: { opposite: false, reversal: false },
+      leverage: Number.isInteger(leverage) && leverage > 0 ? leverage : null, counting: false, lastOpposite: false, oppositeCalls: 0, callTier: from?.callTier ?? null, callNet: from?.callNet ?? null, swing: from?.swing === true,
+      // Paper only: how far the price has gone for and against the trade while open, and where it is liquidated.
+      bestBp: paper ? 0 : null, worstBp: paper ? 0 : null, liqBps: paper ? liquidationBps(this.#payout) : null };
     this.#trades += 1;
     this.#note('opened', { side, price, ...(this.#mode === 'paper' ? { lateS: (nowMs - pressedMs) / 1000 } : {}) }, nowMs);
     return true;
@@ -256,7 +409,18 @@ export class AutoTrader {
       this.opened({ side: entry.side, price, nowMs });
       return 'opened';
     }
-    const close = this.#position?.close;
+    const position = this.#position;
+    if (position && positive(price)) {
+      // Liquidation does not wait for the hold or for a close that is under way: the page would end the trade there.
+      const move = moveBp(position.side, position.entry, price);
+      position.bestBp = Math.max(position.bestBp, move);
+      position.worstBp = Math.min(position.worstBp, move);
+      if (position.liqBps !== null && -move >= position.liqBps) {
+        this.closed({ price, nowMs, reason: 'liquidated' });
+        return 'liquidated';
+      }
+    }
+    const close = position?.close;
     if (close && nowMs >= close.landsMs && positive(price)) {
       this.closed({ price, nowMs, reason: close.reason });
       return 'closed';
@@ -282,14 +446,25 @@ export class AutoTrader {
     if (!position) return null;
     this.#position = null;
     this.#lastCloseMs = nowMs;
-    const bp = positive(price) ? (position.side === 'long' ? 1 : -1) * (price / position.entry - 1) * 1e4 : null;
+    const paper = this.#mode === 'paper', priced = positive(price);
+    const bp = priced ? moveBp(position.side, position.entry, price) : null;
+    if (paper && priced) { position.bestBp = Math.max(position.bestBp, bp); position.worstBp = Math.min(position.worstBp, bp); }
+    // A paper trade is paid by its terms; a live one is left to the page, so only its price move is estimated here.
+    const net = paper && priced ? (reason === 'liquidated' ? { percent: -100, liquidated: true } : paperNet({ payout: this.#payout, side: position.side, entry: position.entry, exit: price })) : null;
+    const terms = paper ? this.#payout : { model: null, leverage: null, feeBps: null, bufferBps: null };
     // heldMs: from the open landing to the close; tookMs: from the entry press (the call) to the close.
-    const result = { side: position.side, entry: position.entry, exit: positive(price) ? price : null, bp, reason, paper: this.#mode === 'paper', atMs: nowMs,
-      heldMs: nowMs - position.atMs, tookMs: nowMs - position.pressedMs, ...(position.close ? { closeSignalMs: position.close.signalMs, closePressMs: position.close.pressMs } : {}) };
+    const result = { id: ++this.#seq, side: position.side, entry: position.entry, exit: priced ? price : null, bp, reason, paper, atMs: nowMs,
+      heldMs: nowMs - position.atMs, tookMs: nowMs - position.pressedMs, ...(position.close ? { closeSignalMs: position.close.signalMs, closePressMs: position.close.pressMs } : {}),
+      callMs: position.pressedMs, openMs: position.atMs, holdUntilMs: position.holdUntilMs, callTier: position.callTier, callNet: position.callNet, swing: position.swing,
+      oppositeCalls: position.oppositeCalls, bestBp: position.bestBp, worstBp: position.worstBp, liqBps: position.liqBps,
+      netPct: net ? net.percent : null, liquidated: net ? net.liquidated : null, payout: terms.model, leverage: terms.leverage, feeBps: terms.feeBps, bufferBps: terms.bufferBps,
+      options: { ...this.#options }, timing: paper ? { ...this.#timing } : null };
     this.#results.push(result);
-    if (this.#results.length > 50) this.#results.shift();
-    this.#note('closed', { reason, bp, ...(result.paper ? { tookS: result.tookMs / 1000 } : {}) }, nowMs);
-    return result;
+    if (this.#results.length > 200) this.#results.shift();
+    this.#note('closed', { reason, bp, ...(net ? { netPct: net.percent } : {}), ...(paper ? { tookS: result.tookMs / 1000 } : {}) }, nowMs);
+    // Swing: the call that closed the trade opens the next one, once the close has landed.
+    if (this.#options.swing && (reason === 'opposite' || reason === 'second') && this.#mode !== 'off') this.#swing = { direction: opposite(position.side), noted: false };
+    return { ...result, options: { ...result.options }, timing: result.timing ? { ...result.timing } : null };
   }
 
   /** A short line for the window. With the time, a paper trade says how long until its next step. */
@@ -305,20 +480,29 @@ export class AutoTrader {
         return `Paper: ${p.side} from ${p.entry}, closing (${p.close.reason}): the close lands in ${secs(p.close.landsMs - nowMs)}. Trades ${left}.`;
       }
       const hold = timed && nowMs < p.holdUntilMs ? `, no close for ${secs(p.holdUntilMs - nowMs)}` : '';
-      return `${mode}: ${p.side} open from ${p.entry}${hold}${p.closing ? ', closing now' : ''}. Trades ${left}.`;
+      const liq = p.liqBps !== null ? `, liquidated ${p.liqBps.toFixed(1)} bp against` : '';
+      return `${mode}: ${p.side} open from ${p.entry}${hold}${liq}${p.closing ? ', closing now' : ''}. Trades ${left}.`;
     }
+    if (this.#swing) return `${mode}: swinging ${this.#swing.direction === 'up' ? 'long' : 'short'} on the call that closed the last trade. Trades ${left}.`;
     return `${mode}: waiting for the next strong call. Trades ${left}.`;
   }
 
+  /**
+   * n: trades with a price at the close. wins: those the price moved for. ahead: paper trades that made money after fees
+   * and the payout rules; netPct their total, as a percent of one trade's collateral (every trade puts up the same).
+   */
   summary() {
-    const done = this.#results.filter(r => r.bp !== null);
-    return { n: done.length, wins: done.filter(r => r.bp > 0).length, bp: done.reduce((sum, r) => sum + r.bp, 0) };
+    const done = this.#results.filter(r => r.bp !== null), paid = done.filter(r => r.netPct !== null);
+    return { n: done.length, wins: done.filter(r => r.bp > 0).length, bp: done.reduce((sum, r) => sum + r.bp, 0),
+      paid: paid.length, ahead: paid.filter(r => r.netPct > 0).length, netPct: paid.reduce((sum, r) => sum + r.netPct, 0),
+      liquidated: paid.filter(r => r.liquidated).length };
   }
 
   snapshot() {
-    return { mode: this.#mode, options: { ...this.#options }, timing: { ...this.#timing }, position: this.position, pending: this.#pending,
+    return { mode: this.#mode, options: { ...this.#options }, timing: { ...this.#timing }, payout: { ...this.#payout }, swing: this.#swing ? { ...this.#swing } : null,
+      position: this.position, pending: this.#pending,
       entry: this.#entry ? { ...this.#entry } : null, trades: this.#trades,
-      results: this.#results.map(r => ({ ...r })), log: this.#log.map(e => ({ ...e })), stopped: this.#stopped };
+      results: this.#results.map(r => ({ ...r, options: { ...r.options }, timing: r.timing ? { ...r.timing } : null })), log: this.#log.map(e => ({ ...e })), stopped: this.#stopped };
   }
 }
 

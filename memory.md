@@ -1,7 +1,7 @@
 # Work continuation
 
-Version: 751
-Delta: v750 to v751. Record the manager-poll error report and its fix (extension 0.29.1). Earlier: Earlier delta, v749 to v750. Record the After-the-hold choice (extension 0.29.0): the call showing or a new signal only, both offered so the owner can test them. Earlier: Earlier delta, v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
+Version: 752
+Delta: v751 to v752. Record paper payout, leverage, cooldown, swing, second-opposite and take-what-you-can-get exits, the trades table (extension 0.30.0) and the signal shadow study. Earlier: Earlier delta, v750 to v751. Record the manager-poll error report and its fix (extension 0.29.1). Earlier: Earlier delta, v749 to v750. Record the After-the-hold choice (extension 0.29.0): the call showing or a new signal only, both offered so the owner can test them. Earlier: Earlier delta, v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
 
 Earlier delta, v747 to v748. Record Paper timing in the scalp window (extension 0.27.0): a paper auto trade starts 5 s after the call, cannot close for 15 s, and its close lands 5 to 10 s after Close is pressed. Earlier:
 
@@ -12,6 +12,21 @@ Earlier delta, v745 to v746. Record Auto trading and the big-move timer in the s
 Earlier delta, v744 to v745. Record the lag study: big moves are not corrected, there is no 30 second gap in exchange activity, Jupiter 1000x volume lags price by about a minute, and the Perps page trades are one bot. Earlier:
 
 Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+
+## Scalp window: paper payout, new exits, trades table, signal shadow · 2026-11-29
+
+Request (`prompts.md` v357 and v358). The owner's third message pointed out that nothing had reached the loaded build (still 0.29.1): the work existed only in a worktree. Shipped as extension 0.30.0.
+
+Done:
+- **Paper payout** (`scalp-auto.js` `paperNet`, `liquidationBps`, `payoutErrors`): a paper trade is paid at a leverage from 1 to 1,000, either by the 1000x page's own formula (`quotePosition`: 0.2 bp close fee on the size, nothing paid under 0.2 bp, convex win capped at 25x less 3%) or by Perps (move less a fee each way, liquidated at 1/leverage less both fees and a buffer; JLP 7 bp and 20 bp, GUM 3.5 bp and maintenance plus 75 bp; leverage capped at the market's max). It is liquidated the moment any price while open passes the distance, inside the hold too. Results carry net % of collateral, best and worst excursion, and the terms. "0 to 1000": 1 is the floor (0 is no position). I read "set the margin" in the third message as this leverage setting.
+- **Exits**: second strong opposite call (`closeOnSecondOpposite`, counted per onset after the hold, so a retried close does not count twice); take what you can get (`closeOnTake`, `takeSlopeS` from the slope ladder, default 5 s; profit after fees by the paper payout, or live by the 1000x payout at the listed leverage; never a way out on its own).
+- **Cooldown** 0 to 600 s (default 60, remembered). **Swing**: after a close by a strong opposite call, open that way when the close lands while the call shows. I read "swing bid" as reversing into that call.
+- **Trades table** (`scalp-trades.js`): 40 fields per trade, stored per coin (last 1,000), CSV download, TSV copy, Clear with Undo.
+- **Signal shadow** (`research/scripts/scalp_1s_shadow.py`, `research/papers/SIGNAL-SHADOW.md`): from the call, 58 to 65% at 1 s, 49 to 55% at 30 s, near a coin flip from a minute on; from the 5 s entry, 51 to 54% on the base recording and under 50% after 15 to 30 s live. Streak position 2, 3 or 4 had no consistent effect.
+
+Verification: extension 1004 tests pass (13 new); `npm run e2e:scalp` exit 0 with the new controls checked; research shadow tests 5 pass.
+
+Next: the owner reloads the extension (chrome://extensions, reload) and reopens the scalp window to get 0.30.0. Paper in the Perps view-only window (SOL, ETH, BTC from the Perps page) is still off; use the 1000x window with the Perps payout.
 
 ## Extension error `background operation failed manager-poll` · 2026-11-28
 

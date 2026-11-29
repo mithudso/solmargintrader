@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, strongSignal, reversalAgainst, optionErrors, paperTimingErrors } from '../src/1000x/scalp-auto.js';
+import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, PAYOUT_DEFAULT, strongSignal, reversalAgainst, optionErrors, paperTimingErrors, payoutErrors, liquidationBps, paperNet, TAKE_SLOPES, TAKE_SLOPE_DEFAULT_S } from '../src/1000x/scalp-auto.js';
 import { weightedCall, ExperimentBook, CALL_HORIZON } from '../src/1000x/scalp-experiments.js';
 import { ScoreBook, cone, HORIZON_S } from '../src/1000x/scalp-model.js';
 import { ExitGuard } from '../src/1000x/exit-guard.js';
@@ -228,7 +228,8 @@ test('results are signed by side, estimated from the last price, and totalled', 
   assert.equal(auto.onCall({ call: call('down'), nowMs: T0 + 100_000 }).paper, true);
   auto.opened({ side: 'short', price: 100, nowMs: T0 + 100_000 });
   assert.ok(Math.abs(auto.closed({ price: 100.05, nowMs: T0 + 130_000, reason: 'reversal' }).bp + 5) < 1e-9, 'a short loses when price rises');
-  assert.deepEqual({ ...auto.summary(), bp: Math.round(auto.summary().bp * 1e6) / 1e6 }, { n: 2, wins: 1, bp: 5 });
+  const { n, wins, bp, paid, liquidated } = auto.summary();
+  assert.deepEqual({ n, wins, bp: Math.round(bp * 1e6) / 1e6, paid, liquidated }, { n: 2, wins: 1, bp: 5, paid: 2, liquidated: 0 });
   assert.equal(auto.closed({ price: 1, nowMs: T0 }), null, 'nothing is open');
 });
 
@@ -244,12 +245,221 @@ test('opened refuses a position it cannot value, and stop leaves an open trade o
   assert.equal(auto.start({ mode: 'live', options: exits, call: mixed(), nowMs: T0 + 3 }).ok, false, 'and will not start over an open trade');
 });
 
+/* ------------------------------------------------------------ paper payout -- */
+
+const near = (actual, expected, why) => assert.ok(Math.abs(actual - expected) < 1e-6, `${why ?? ''} ${actual} != ${expected}`);
+const PERPS_SOL = Object.freeze({ model: 'perps', leverage: 50, feeBps: 7, bufferBps: 20, maxLeverage: 250 });
+
+test('the lower the leverage, the further away the liquidation, and terms that cannot be paid are refused', () => {
+  assert.deepEqual({ ...PAYOUT_DEFAULT }, { model: '1000x', leverage: 1000, feeBps: 7, bufferBps: 20 });
+  near(liquidationBps({ model: '1000x', leverage: 1000 }), 9.8, 'the page\'s bust at 1,000x');
+  near(liquidationBps({ model: '1000x', leverage: 100 }), 99.8);
+  near(liquidationBps({ model: '1000x', leverage: 1 }), 9999.8);
+  // docs/JUPITER-PERPS-PAPER.md: about 0.06% at 250x and 1.66% at 50x on SOL; 2.22% at 25x on ZEC (here 2.18%).
+  near(liquidationBps({ ...PERPS_SOL, leverage: 250 }), 6);
+  near(liquidationBps(PERPS_SOL), 166);
+  near(liquidationBps({ model: 'perps', leverage: 25, feeBps: 3.5, bufferBps: 175 }), 218);
+  assert.deepEqual(payoutErrors(PAYOUT_DEFAULT), []);
+  assert.deepEqual(payoutErrors(PERPS_SOL), []);
+  for (const leverage of [0, -1, 1001, 2.5, NaN, '50']) assert.match(payoutErrors({ model: '1000x', leverage }).join(' '), /whole number from 1 to 1,000/, String(leverage));
+  assert.match(payoutErrors({ model: 'spot', leverage: 10 }).join(' '), /how a paper trade is paid/);
+  assert.match(payoutErrors({ ...PERPS_SOL, leverage: 251 }).join(' '), /at most 250/);
+  assert.match(payoutErrors({ ...PERPS_SOL, maxLeverage: null }).join(' '), /no market for this coin/);
+  assert.match(payoutErrors({ ...PERPS_SOL, feeBps: -1 }).join(' '), /fee must be/);
+  assert.match(payoutErrors({ ...PERPS_SOL, bufferBps: NaN }).join(' '), /buffer must be/);
+  assert.match(payoutErrors({ ...PERPS_SOL, leverage: 300, maxLeverage: 1000 }).join(' '), /use up the whole collateral/);
+  const auto = new AutoTrader();
+  assert.equal(auto.start({ mode: 'paper', options: exits, call: mixed(), nowMs: T0, payout: { ...PERPS_SOL, leverage: 251 } }).ok, false);
+  assert.equal(auto.start({ mode: 'live', options: exits, call: mixed(), nowMs: T0, payout: { model: 'spot' } }).ok, true, 'live is paid by the page');
+});
+
+test('a paper trade is paid net of fees: the 1000x payout pays nothing under 0.2 bp, and Perps takes a fee each way', () => {
+  const at1000 = { model: '1000x', leverage: 1000 };
+  // Price moved for the trade, and it still lost: the close fee is 2% of the collateral at 1,000x.
+  near(paperNet({ payout: at1000, side: 'long', entry: 100, exit: 100.001 }).percent, -2, 'a 0.1 bp win');
+  assert.ok(paperNet({ payout: at1000, side: 'long', entry: 100, exit: 100.01 }).percent < 0, 'a 1 bp win does not cover the fee');
+  assert.ok(paperNet({ payout: at1000, side: 'long', entry: 100, exit: 100.05 }).percent > 20, 'a 5 bp win pays');
+  near(paperNet({ payout: at1000, side: 'long', entry: 100, exit: 99.95 }).percent, -52, '5 bp against at 1,000x and the fee');
+  near(paperNet({ payout: at1000, side: 'short', entry: 100, exit: 99.95 }).percent, paperNet({ payout: at1000, side: 'long', entry: 100, exit: 100.05 }).percent, 'a short is the mirror');
+  assert.deepEqual(paperNet({ payout: at1000, side: 'long', entry: 100, exit: 99.9 }), { percent: -100, liquidated: true }, '10 bp against is past the bust');
+  near(paperNet({ payout: { model: '1000x', leverage: 10 }, side: 'long', entry: 100, exit: 100.001 }).percent, -0.02, 'the fee scales with leverage');
+  // Perps: (move - 2 fees) x leverage. 20 bp for the trade less 14 bp of fees at 50x is 3% of the collateral.
+  near(paperNet({ payout: PERPS_SOL, side: 'long', entry: 100, exit: 100.2 }).percent, 3);
+  near(paperNet({ payout: PERPS_SOL, side: 'short', entry: 100, exit: 100.2 }).percent, -17);
+  assert.deepEqual(paperNet({ payout: PERPS_SOL, side: 'long', entry: 100, exit: 98.3 }), { percent: -100, liquidated: true });
+  for (const bad of [{ entry: 0 }, { exit: NaN }, { side: 'flat' }, { payout: { model: '1000x', leverage: 0 } }]) {
+    assert.equal(paperNet({ payout: at1000, side: 'long', entry: 100, exit: 100, ...bad }), null, JSON.stringify(bad));
+  }
+});
+
+test('a paper trade is liquidated the moment the price goes past its liquidation distance, even inside the hold', () => {
+  const auto = new AutoTrader({ random: () => 0 });
+  auto.start({ mode: 'paper', options: exits, call: mixed(), nowMs: T0 });
+  bar(auto, call('up'), 1);
+  assert.equal(auto.paperStep({ nowMs: T0 + 6000, price: 100 }), 'opened');
+  assert.equal(auto.paperStep({ nowMs: T0 + 7000, price: 100.03 }), null);
+  assert.equal(auto.paperStep({ nowMs: T0 + 8000, price: 99.91 }), null, '9 bp against is inside the 9.8 bp bust');
+  assert.match(auto.status(T0 + 8000), /liquidated 9\.8 bp against/);
+  assert.equal(auto.paperStep({ nowMs: T0 + 9000, price: 99.9 }), 'liquidated', 'inside the hold: the page does not wait');
+  const result = auto.snapshot().results.at(-1);
+  assert.deepEqual({ reason: result.reason, netPct: result.netPct, liquidated: result.liquidated, payout: result.payout, leverage: result.leverage }, { reason: 'liquidated', netPct: -100, liquidated: true, payout: '1000x', leverage: 1000 });
+  near(result.bestBp, 3, 'the best the trade saw');
+  near(result.worstBp, -10, 'and the worst');
+  assert.equal(auto.summary().liquidated, 1);
+  assert.equal(auto.position, null);
+  // The same path at 100x survives: the liquidation is 99.8 bp away.
+  const low = new AutoTrader({ random: () => 0 });
+  low.start({ mode: 'paper', options: exits, call: mixed(), nowMs: T0, payout: { model: '1000x', leverage: 100 } });
+  bar(low, call('up'), 1); low.paperStep({ nowMs: T0 + 6000, price: 100 });
+  assert.equal(low.paperStep({ nowMs: T0 + 9000, price: 99.9 }), null);
+  assert.equal(low.position.side, 'long');
+});
+
+test('the cooldown after a close is the owner\'s to choose, from 0 to 600 seconds', () => {
+  for (const cooldownS of [-1, 601, 2.5, '60', NaN]) assert.match(optionErrors('paper', { ...exits, cooldownS }).join(' '), /cooldown must be whole seconds/, String(cooldownS));
+  assert.deepEqual(optionErrors('paper', { ...exits, cooldownS: 0 }), []);
+  const after = cooldownS => {
+    const auto = new AutoTrader();
+    auto.start({ mode: 'live', options: { ...exits, cooldownS }, call: mixed(), nowMs: T0 });
+    bar(auto, call('up'), 1); auto.opened({ side: 'long', price: 100, nowMs: T0 + 2000 }); auto.closed({ price: 100, nowMs: T0 + 40_000 });
+    bar(auto, mixed(), 41);
+    return auto;
+  };
+  assert.equal(after(0).onCall({ call: call('down'), nowMs: T0 + 42_000 })?.type, 'open', 'no wait at all');
+  const long = after(300);
+  assert.equal(long.onCall({ call: call('down'), nowMs: T0 + 40_000 + 299_000 }), null, 'five minutes');
+  bar(long, mixed(), 341);
+  assert.equal(long.onCall({ call: call('down'), nowMs: T0 + 40_000 + 301_000 })?.type, 'open');
+  assert.equal(new AutoTrader().start({ mode: 'paper', options: { ...exits, cooldownS: 700 }, call: mixed(), nowMs: T0 }).ok, false);
+});
+
+test('swing: a trade closed by a strong call the other way is followed by one that way while the call still shows', () => {
+  const swinging = (swing, closeAt = 25) => {
+    const auto = paperAuto({ options: { ...exits, closeOnReversal: false, closeOnOpposite: true, swing } });
+    bar(auto, call('up'), 1); step(auto, 6, 100);
+    assert.equal(bar(auto, call('down'), closeAt)?.reason, 'opposite');
+    assert.equal(step(auto, closeAt + 5, 100), 'closed');
+    return auto;
+  };
+  const on = swinging(true);
+  assert.match(on.status(at(30)), /swinging short/);
+  assert.deepEqual(bar(on, call('down'), 31), { type: 'open', side: 'short', paper: true, landsMs: at(36) }, 'the same call, still showing, opens the other way at once');
+  assert.equal(step(on, 36, 100), 'opened');
+  assert.equal(on.position.swing, true);
+  assert.equal(bar(swinging(false), call('down'), 31), null, 'off: that call is not new, and the cooldown runs');
+  const faded = swinging(true);
+  assert.equal(bar(faded, call('down', 'lean'), 31), null, 'the call has faded: no swing');
+  assert.equal(bar(faded, call('down'), 32), null, 'and it is not taken up again later, inside the cooldown');
+  // A close by the reversal rule is not a strong call the other way: no swing.
+  const reversal = paperAuto({ options: { ...exits, swing: true } });
+  bar(reversal, call('up'), 1); step(reversal, 6, 100);
+  assert.equal(bar(reversal, call('down'), 25)?.reason, 'reversal');
+  step(reversal, 30, 100);
+  assert.equal(bar(reversal, call('down'), 31), null);
+});
+
+test('the second strong opposite call closes the trade; the first does not, and one that only lingers counts once', () => {
+  const second = { ...exits, closeOnReversal: false, closeOnOpposite: false, closeOnSecondOpposite: true };
+  assert.deepEqual(optionErrors('paper', second), [], 'it is a way out on its own');
+  for (const afterHold of ['showing', 'fresh']) {
+    const auto = paperAuto({ options: { ...second, afterHold } });
+    bar(auto, call('up'), 1); step(auto, 6, 100);
+    assert.equal(bar(auto, call('down'), 10), null, 'inside the hold nothing counts');
+    bar(auto, mixed(), 11);
+    assert.equal(bar(auto, call('down'), 22), null, 'the first, after the hold');
+    assert.equal(bar(auto, call('down'), 23), null, 'still the first');
+    bar(auto, call('up'), 24);
+    assert.deepEqual(bar(auto, call('down'), 25), { type: 'close', reason: 'second', paper: true, pressMs: at(25), landsMs: at(30) }, afterHold);
+    step(auto, 30, 100);
+    assert.equal(auto.snapshot().results.at(-1).oppositeCalls, 2);
+  }
+  // A strong call against the trade when the hold ends: the first under 'showing', not a call at all under 'fresh'.
+  const lingering = afterHold => {
+    const auto = paperAuto({ options: { ...second, afterHold } });
+    bar(auto, call('up'), 1); step(auto, 6, 100);
+    bar(auto, call('down'), 20);
+    bar(auto, call('down'), 22);
+    bar(auto, mixed(), 23);
+    return bar(auto, call('down'), 24);
+  };
+  assert.equal(lingering('showing')?.reason, 'second');
+  assert.equal(lingering('fresh'), null);
+});
+
+// A slope ladder with every window ready and the given direction for `window`, others up.
+const ladder = (window, vote) => TAKE_SLOPES.map(w => ({ window: w, ready: true, slopeVote: w === window ? vote : 1 }));
+
+test('take what you can get: after the hold, a trade in profit after fees closes once the slope stops going its way', () => {
+  assert.deepEqual(TAKE_SLOPES, [5, 10, 20, 30, 60, 300]);
+  assert.equal(TAKE_SLOPE_DEFAULT_S, 5);
+  const take = { ...exits, closeOnReversal: false, closeOnOpposite: true, closeOnTake: true };
+  const make = (options = take, payout = LOW) => { const auto = paperAuto({ options, payout }); bar(auto, mixed(), 0); bar(auto, call('up'), 1); step(auto, 6, 100); return auto; };
+  const onBar = (auto, s, price, vote, window = 5, c = mixed()) => auto.onCall({ call: c, nowMs: at(s), price, slopes: ladder(window, vote) });
+  const auto = make();
+  assert.equal(onBar(auto, 10, 101, 0), null, 'inside the hold nothing counts');
+  assert.equal(onBar(auto, 22, 101, 1), null, 'in profit, and the slope still rises');
+  assert.equal(onBar(auto, 23, 99, -1), null, 'the slope turned, but the trade is losing');
+  assert.equal(onBar(auto, 24, 100.001, 0), null, 'a 0.1 bp gain does not cover the close fee');
+  assert.deepEqual(onBar(auto, 25, 101, 0), { type: 'close', reason: 'take', paper: true, pressMs: at(25), landsMs: at(30) }, 'flat is not positive');
+  // A short takes the mirror: a slope that is not falling.
+  const short = paperAuto({ options: take });
+  bar(short, mixed(), 0); bar(short, call('down'), 1); step(short, 6, 100);
+  assert.equal(onBar(short, 22, 99, -1), null);
+  assert.equal(onBar(short, 23, 99, 1)?.reason, 'take');
+  // The slope it watches is the one chosen; a slope that is not ready, or no price, does nothing.
+  const slow = make({ ...take, takeSlopeS: 60 });
+  assert.equal(onBar(slow, 22, 101, -1, 5), null, 'the 5 s slope is not the one chosen');
+  assert.equal(slow.onCall({ call: mixed(), nowMs: at(23), price: 101, slopes: [{ window: 60, ready: false, slopeVote: null }] }), null);
+  assert.equal(onBar(slow, 24, null, -1, 60), null, 'no fresh price');
+  assert.equal(onBar(slow, 25, 101, -1, 60)?.reason, 'take');
+  // It never stands alone: a losing trade would have no way out.
+  assert.match(optionErrors('paper', { ...exits, closeOnReversal: false, closeOnTake: true }).join(' '), /not a way out on its own/);
+  assert.match(optionErrors('live', { ...exits, closeOnReversal: false, closeOnTake: true }).join(' '), /stop loss with Press Close/);
+  assert.deepEqual(optionErrors('live', { ...exits, closeOnReversal: false, closeOnTake: true, hasStop: true }), []);
+});
+
+test('take what you can get values a live trade by the page payout at its listed leverage, and not at all without it', () => {
+  const options = { ...exits, closeOnReversal: false, closeOnOpposite: true, closeOnTake: true };
+  const live = (leverage) => {
+    const auto = new AutoTrader();
+    auto.start({ mode: 'live', options, call: mixed(), nowMs: T0 });
+    bar(auto, call('up'), 1); auto.opened({ side: 'long', price: 100, nowMs: T0 + 2000, leverage });
+    return auto;
+  };
+  const flat = ladder(5, 0);
+  assert.equal(live(1000).onCall({ call: mixed(), nowMs: T0 + 20_000, price: 100.01, slopes: flat }), null, '1 bp at 1,000x is a loss after the close fee');
+  assert.deepEqual(live(1000).onCall({ call: mixed(), nowMs: T0 + 20_000, price: 100.05, slopes: flat }), { type: 'close', reason: 'take' });
+  assert.equal(live(null).onCall({ call: mixed(), nowMs: T0 + 20_000, price: 100.05, slopes: flat }), null, 'no leverage, no value: it does not fire');
+  assert.equal(live(1000).onCall({ call: mixed(), nowMs: T0 + 10_000, price: 100.05, slopes: flat }), null, 'the page\'s 15 s hold');
+});
+
+test('a paper result carries what the trades table needs', () => {
+  const auto = paperAuto({ payout: { ...PERPS_SOL }, options: { ...exits, cooldownS: 30 } });
+  auto.onCall({ call: { ...call('up'), net: 0.42 }, nowMs: at(1) });
+  step(auto, 6, 100);
+  step(auto, 8, 100.3);
+  bar(auto, call('down', 'lean'), 22);
+  assert.equal(step(auto, 27, 100.2), 'closed');
+  const r = auto.snapshot().results.at(-1);
+  assert.deepEqual({ id: r.id, side: r.side, callMs: r.callMs, openMs: r.openMs, holdUntilMs: r.holdUntilMs, closeSignalMs: r.closeSignalMs, closePressMs: r.closePressMs, atMs: r.atMs,
+    callTier: r.callTier, callNet: r.callNet, payout: r.payout, leverage: r.leverage, feeBps: r.feeBps, bufferBps: r.bufferBps, liqBps: r.liqBps, reason: r.reason, cooldownS: r.options.cooldownS, openS: r.timing.openS },
+  { id: 1, side: 'long', callMs: at(1), openMs: at(6), holdUntilMs: at(21), closeSignalMs: at(22), closePressMs: at(22), atMs: at(27),
+    callTier: 'strong', callNet: 0.42, payout: 'perps', leverage: 50, feeBps: 7, bufferBps: 20, liqBps: 166, reason: 'reversal', cooldownS: 30, openS: 5 });
+  near(r.bp, 20); near(r.bestBp, 30); near(r.worstBp, 0); near(r.netPct, 3);
+  assert.equal(r.liquidated, false);
+  const { paid, ahead, netPct } = auto.summary();
+  assert.deepEqual({ paid, ahead }, { paid: 1, ahead: 1 });
+  near(netPct, 3);
+});
+
 /* ------------------------------------------------------------ paper timing -- */
 
-// A paper auto whose close delays are drawn from `draw` (0 gives the shortest, just under 1 the longest).
-const paperAuto = ({ options = exits, timing, draw = () => 0 } = {}) => {
+// A paper auto whose close delays are drawn from `draw` (0 gives the shortest, just under 1 the longest). The timing tests
+// move the price by whole percents, so they pay at 10x: at the default 1,000x those moves would liquidate the trade.
+const LOW = Object.freeze({ model: '1000x', leverage: 10 });
+const paperAuto = ({ options = exits, timing, draw = () => 0, payout = LOW } = {}) => {
   const auto = new AutoTrader({ random: draw });
-  assert.deepEqual(auto.start({ mode: 'paper', options, call: mixed(), nowMs: T0, ...(timing ? { timing } : {}) }).errors, []);
+  assert.deepEqual(auto.start({ mode: 'paper', options, call: mixed(), nowMs: T0, payout, ...(timing ? { timing } : {}) }).errors, []);
   return auto;
 };
 const at = s => T0 + s * 1000;

@@ -1,0 +1,104 @@
+/**
+ * The scalp window's trades table: one flat record per finished Auto trade, kept in the browser's local storage per coin,
+ * shown in the window and exported as CSV (for a spreadsheet or a script) or tab-separated text (for pasting).
+ *
+ * A record holds every time, price and term a result was computed from, so a row can be checked or recomputed without the
+ * window: when the call came, when the entry and the close landed, the prices then, how far the price went for and against
+ * the trade while it was open, and the payout terms (docs/JUPITER-1000X-SCALP.md, "Trades table").
+ *
+ * Pure: no storage and no DOM.
+ */
+
+export const TRADES_KEPT = 1000;
+
+const finite = value => typeof value === 'number' && Number.isFinite(value);
+const iso = ms => finite(ms) ? new Date(ms).toISOString() : null;
+const seconds = (from, to) => finite(from) && finite(to) ? Math.round(to - from) / 1000 : null;
+const round = (value, places) => finite(value) ? Number(value.toFixed(places)) : null;
+
+/** The closing rules that were On, in a short form for one cell. */
+export function rulesText(options) {
+  const o = options ?? {}, on = [];
+  if (o.closeOnReversal) on.push('reversal');
+  if (o.closeOnOpposite) on.push('opposite');
+  if (o.closeOnSecondOpposite) on.push('second-opposite');
+  if (o.closeOnTake) on.push(`take-${o.takeSlopeS}s`);
+  if (o.hasStop) on.push('stop-loss');
+  return on.join('+');
+}
+
+/** A result from AutoTrader.closed, with the window's own context, as one flat record. */
+export function tradeRecord(result, { symbol, page, timeframeS }) {
+  const r = result, t = r.timing ?? {};
+  return {
+    id: r.id ?? null, symbol, page, mode: r.paper ? 'paper' : 'live', timeframeS: timeframeS ?? null, side: r.side,
+    callAt: iso(r.callMs), openAt: iso(r.openMs), holdEndsAt: iso(r.holdUntilMs), closeSignalAt: iso(r.closeSignalMs), closePressAt: iso(r.closePressMs), closeAt: iso(r.atMs),
+    openDelayS: seconds(r.callMs, r.openMs), heldS: round(r.heldMs / 1000, 3), tookS: round(r.tookMs / 1000, 3),
+    callTier: r.callTier ?? null, callNet: round(r.callNet, 4), swing: r.swing === true,
+    entry: finite(r.entry) ? r.entry : null, exit: finite(r.exit) ? r.exit : null,
+    moveBp: round(r.bp, 3), bestBp: round(r.bestBp, 3), worstBp: round(r.worstBp, 3),
+    payout: r.payout ?? null, leverage: r.leverage ?? null, feeBps: r.feeBps ?? null, bufferBps: r.bufferBps ?? null, liquidationBp: round(r.liqBps, 3),
+    netPct: round(r.netPct, 4), liquidated: r.liquidated === null || r.liquidated === undefined ? null : r.liquidated === true,
+    reason: r.reason ?? null, oppositeCalls: r.oppositeCalls ?? null,
+    rules: rulesText(r.options), afterHold: r.options?.afterHold ?? null, cooldownS: r.options?.cooldownS ?? null, swingOn: r.options?.swing === true,
+    openS: t.openS ?? null, holdS: t.holdS ?? null, closeMinS: t.closeMinS ?? null, closeMaxS: t.closeMaxS ?? null,
+  };
+}
+
+/** Column order and what each column means. The header row of an export is these keys. */
+export const TRADE_FIELDS = Object.freeze([
+  ['id', 'Trade number in the window that made it'], ['symbol', 'Coin'], ['page', 'Jupiter page the window was opened from'],
+  ['mode', 'paper or live'], ['timeframeS', 'Seconds ahead the call looked'], ['side', 'long or short'],
+  ['callAt', 'When the strong call came and the entry was pressed (UTC)'], ['openAt', 'When the position started'],
+  ['holdEndsAt', 'When the hold ended'], ['closeSignalAt', 'When a closing rule fired'], ['closePressAt', 'When Close was pressed'],
+  ['closeAt', 'When the close landed, or the liquidation'], ['openDelayS', 'Seconds from the call to the open'], ['heldS', 'Seconds open'],
+  ['tookS', 'Seconds from the call to the close'], ['callTier', 'Tier of the entry call'], ['callNet', 'Net score of the entry call'],
+  ['swing', 'Opened by a swing'], ['entry', 'Oracle price when the position started (live: the listed entry)'],
+  ['exit', 'Oracle price when the close landed (live: the last price seen)'], ['moveBp', 'Price move for the trade, bp'],
+  ['bestBp', 'Furthest the price went for the trade while open, bp (paper)'], ['worstBp', 'Furthest it went against, bp (paper)'],
+  ['payout', '1000x payout or perps'], ['leverage', 'Leverage paid at'], ['feeBps', 'Perps fee each way, bp'],
+  ['bufferBps', 'Perps liquidation buffer, bp'], ['liquidationBp', 'Distance from entry to liquidation, bp'],
+  ['netPct', 'Result after fees and the payout rules, % of collateral'], ['liquidated', 'Liquidated'],
+  ['reason', 'What closed it'], ['oppositeCalls', 'Strong calls against it after the hold'], ['rules', 'Closing rules that were On'],
+  ['afterHold', 'showing or fresh'], ['cooldownS', 'Cooldown, s'], ['swingOn', 'Swing was On'],
+  ['openS', 'Paper open delay, s'], ['holdS', 'Paper hold, s'], ['closeMinS', 'Shortest paper close delay, s'], ['closeMaxS', 'Longest paper close delay, s'],
+].map(([key, meaning]) => Object.freeze({ key, meaning })));
+
+/**
+ * One cell. Numbers and true/false as they are; text quoted when it holds the separator, a quote or a line break, and a
+ * text cell that a spreadsheet would read as a formula is prefixed with an apostrophe. Empty for a missing value.
+ */
+function cell(value, separator) {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '';
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  let text = String(value);
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  if (separator === '\t') return text.replace(/[\t\r\n]+/g, ' ');
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+/** Records as CSV text (comma, a header row of field names, CRLF line ends as RFC 4180 has them). */
+export function toCsv(records) {
+  const keys = TRADE_FIELDS.map(field => field.key);
+  return [keys.join(','), ...records.map(record => keys.map(key => cell(record[key], ',')).join(','))].join('\r\n') + '\r\n';
+}
+
+/** Records as tab-separated text, for pasting into a spreadsheet. */
+export function toTsv(records) {
+  const keys = TRADE_FIELDS.map(field => field.key);
+  return [keys.join('\t'), ...records.map(record => keys.map(key => cell(record[key], '\t')).join('\t'))].join('\n') + '\n';
+}
+
+/** Stored records as read back: anything that is not a record of this shape is left out, and only the last TRADES_KEPT stay. */
+export function cleanRecords(stored) {
+  if (!Array.isArray(stored)) return [];
+  return stored.filter(row => row && typeof row === 'object' && (row.side === 'long' || row.side === 'short') && typeof row.closeAt === 'string').slice(-TRADES_KEPT);
+}
+
+/** Totals for the table's caption: trades, how many made money after fees, the total, and liquidations. */
+export function tradeTotals(records) {
+  const paid = records.filter(row => finite(row.netPct));
+  return { n: records.length, paid: paid.length, ahead: paid.filter(row => row.netPct > 0).length, netPct: paid.reduce((sum, row) => sum + row.netPct, 0),
+    liquidated: records.filter(row => row.liquidated === true).length, moveBp: records.reduce((sum, row) => sum + (finite(row.moveBp) ? row.moveBp : 0), 0) };
+}
