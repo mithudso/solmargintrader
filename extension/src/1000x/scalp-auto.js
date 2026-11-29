@@ -41,9 +41,10 @@ export const AUTO_LIMITS = Object.freeze({
 /**
  * How a paper trade is paid, chosen by the owner (2026-11-29) so that its result is net of what a real trade costs.
  *
- * '1000x' is the page's own payout arithmetic (scalp-model.js quotePosition, ported from the saved frontend): a close fee
- * of 0.2 bp of the position size comes out of the collateral, a win under 0.2 bp pays nothing, a larger win grows faster
- * than the move and is capped at 25 times the collateral less 3%, and the position busts 1/leverage less that fee against it.
+ * '1000x' is the 1000x program's payout arithmetic (scalp-model.js quotePosition, exact on Jupiter's real settlements): a
+ * close fee of 0.2 bp of the position size comes out of the collateral, a win under 0.2 bp pays nothing, a larger win pays
+ * less than the linear profit (most cut on small moves) and at most 25 times the collateral, less a 3% to 5% win fee, and
+ * the position busts 1/leverage less that fee against it.
  *
  * 'perps' is a straight leveraged move less a fee each way (feeBps of the position size), liquidated when the loss
  * leaves only the buffer (bufferBps: the maintenance margin, plus the liquidation fee on the GUM markets) after both fees:

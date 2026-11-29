@@ -1033,7 +1033,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Sixteen-tile vote, tiers, 30 second cone, slope ladder history and reversal timing, session score and the BigInt payout port",
-      "lines": 394
+      "lines": 416
     },
     {
       "path": "extension/src/1000x/perps-bridge.js",
@@ -1306,7 +1306,7 @@
       "component": "repo",
       "kind": "markdown",
       "summary": "The 1s scalp window: readings, slope ladder, exit guard rails, limits and verification",
-      "lines": 710
+      "lines": 712
     },
     {
       "path": "extension/src/core/commands.js",

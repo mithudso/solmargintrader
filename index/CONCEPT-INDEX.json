@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T12:42:16+00:00",
+  "generatedAt": "2026-11-29T13:14:33+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -920,7 +920,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 52
+          "hits": 53
         },
         {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1458,
+      "matchingFiles": 1460,
       "shown": 30,
       "files": [
         {
@@ -1006,12 +1006,12 @@
           "hits": 734
         },
         {
-          "path": "docs/design/oracle-ui-2399/report.json",
-          "hits": 668
+          "path": "memory.md",
+          "hits": 671
         },
         {
-          "path": "memory.md",
-          "hits": 664
+          "path": "docs/design/oracle-ui-2399/report.json",
+          "hits": 668
         },
         {
           "path": "research/json/strategy_experiment/results/results.json",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 294
+          "hits": 300
         },
         {
           "path": "FILES.md",
@@ -1095,7 +1095,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 112
+          "hits": 113
         },
         {
           "path": "skills/trading-and-investing/SKILL.md",
