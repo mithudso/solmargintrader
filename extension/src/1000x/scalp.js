@@ -25,6 +25,7 @@ import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
 import { HISTORY_URL, MATCH_WINDOW_MS, RECONCILE_MS, walletOk, openPositions, matchOpened, closedResult } from './live-results.js';
 import { PaperBots, MAX_BOTS } from './paper-bots.js';
 import { BlitzPaper, BLITZ_DEFAULTS, blitzErrors, rv60 } from './blitz-paper.js';
+import { TickTape, measureFill, fillSummary, cleanFills } from './fill-delay.js';
 import { SCALP_BOT_SUITE } from './scalp-bots-data.js';
 import { veryStrong, VeryStrongScore, shapeWindowFor, turnRead } from './very-strong.js';
 import { POWERED_BY } from '../jupiter/attribution.js';
@@ -149,6 +150,9 @@ const bots = new PaperBots();
 // Paper Blitz (blitz-paper.js): 1000x's fixed-timer mode on paper, beside Auto and the bots.
 const blitz = new BlitzPaper();
 let blitzKey = '', blitzNote = '';
+// Recent oracle ticks, to time when a live press's fill price was first published (fill-delay.js).
+const tape = new TickTape();
+let fillKey = '';
 let botsKey = '', botsNote = '';
 const MAX_CUSTOM_BOTS = 6;
 let autoKey = null, autoEntering = false, autoLogKey = '', autoNote = '';
@@ -167,7 +171,7 @@ const payoutDefault = () => PERPS_MARKET?.venue === 'GUM'
   ? { model: PERPS_BETA ? 'perps' : '1000x', leverage: PERPS_BETA ? PERPS_MARKET.max : PAYOUT_DEFAULT.leverage, feeBps: PERPS_TERMS[SYMBOL]?.takerBps ?? 3.5, bufferBps: (PERPS_TERMS[SYMBOL]?.maintenanceBps ?? 100) + 75 }
   : { ...PAYOUT_DEFAULT, leverage: AUTO_DEFAULTS.leverage };
 const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: AUTO_DEFAULTS.afterHold,
-  cooldownS: AUTO_DEFAULTS.cooldownS, payouts: {}, entryUsd: '5', entrySize: null, resultsWallet: null, bots: [], blitz: { ...BLITZ_DEFAULTS } });
+  cooldownS: AUTO_DEFAULTS.cooldownS, payouts: {}, entryUsd: '5', entrySize: null, resultsWallet: null, bots: [], blitz: { ...BLITZ_DEFAULTS }, fills: [] });
 let settings = { ...DEFAULT_SETTINGS }, trades = [], clearedTrades = null, tradesKey = '', audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
 
@@ -950,6 +954,7 @@ function saveSettings() {
     resultsWallet: walletOk(settings.resultsWallet) ? settings.resultsWallet : null,
     bots: Array.isArray(settings.bots) ? settings.bots : [],
     blitz: blitzSaved(),
+    fills: cleanFills(settings.fills),
     // The payout is kept per coin: its Perps terms are that coin's. An unusable one is not saved.
     payouts: { ...settings.payouts, ...(SYMBOL_OK && !tradeablePayoutErrors(paperPayout()).length ? { [SYMBOL]: storedPayout(paperPayout()) } : {}) },
     defaults: DEFAULTS_VERSION };
@@ -1203,7 +1208,8 @@ function finishAutoTrade(reason) {
 }
 
 /** The position id and margin a tracked trade was matched to, for its row. */
-const matchFields = tracked => ({ leverage: tracked?.leverage ?? null, positionId: tracked?.match?.positionId ?? null, marginUsd: tracked?.match?.marginUsd ?? null });
+const matchFields = tracked => ({ leverage: tracked?.leverage ?? null, positionId: tracked?.match?.positionId ?? null, marginUsd: tracked?.match?.marginUsd ?? null,
+  fillBlockS: tracked?.fill?.blockS ?? null, fillFirstS: tracked?.fill?.firstS ?? null });
 
 /** Match each tracked trade still without one to the public positions list; the first match teaches the wallet. */
 function matchTrades() {
@@ -1214,6 +1220,14 @@ function matchTrades() {
     if (!match) continue;
     tracked.match = match;
     note('position-matched', { mode: tracked.mode, positionId: match.positionId });
+    // How long this press took to fill: kept, shown beside Paper timing, and offered as the paper open delay.
+    const fill = measureFill({ pressedMs: tracked.pressedMs, openedMs: match.openedMs, entry: match.entry, tape });
+    if (fill) {
+      tracked.fill = fill;
+      note('fill-measured', { blockS: fill.blockS, firstS: fill.firstS, mode: tracked.mode });
+      settings = { ...settings, fills: cleanFills([...(settings.fills ?? []), { ...fill, symbol: SYMBOL }]) };
+      void persist(); fillKey = ''; drawFillDelay();
+    }
     if (!settings.resultsWallet) { settings = { ...settings, resultsWallet: match.owner }; void persist(); tradesKey = ''; drawTrades(); }
   }
 }
@@ -1679,6 +1693,24 @@ function addBotFromAuto() {
   botsKey = ''; drawBots();
 }
 
+/* -------------------------------------------------------------- fill delay -- */
+
+/** How long live presses took to land, beside Paper timing, with the paper open delay they imply. */
+function drawFillDelay() {
+  const sum = fillSummary(settings.fills), current = Number($('paper-open').value), locked = $('paper-open').disabled;
+  const key = JSON.stringify([sum, current, locked]);
+  if (key === fillKey) return;
+  fillKey = key;
+  $('fill-delay-text').textContent = !sum
+    ? 'Live fill delay: not measured yet. Each live or hand press is timed from the press to the block it lands in.'
+    : `Your live presses landed ${sum.medianBlockS.toFixed(1)} s after the press (median of ${sum.n}; ${sum.minBlockS.toFixed(1)} to ${sum.maxBlockS.toFixed(1)} s)`
+      + `${sum.medianFirstS === null ? '' : `; the fill price was first published ${sum.medianFirstS.toFixed(1)} s after`}. Paper opens ${Number.isFinite(current) ? current : '–'} s after a call.`;
+  const use = $('fill-delay-use');
+  use.hidden = !sum;
+  use.disabled = !sum || locked || sum.openDelayS === current;
+  use.textContent = sum ? `Use ${sum.openDelayS} s as the paper open delay` : 'Use as the paper open delay';
+}
+
 /* ------------------------------------------------------------ paper blitz -- */
 
 const BLITZ_KEYS = Object.freeze(['timerS', 'what', 'entryNeed', 'busyPct', 'leverage']);
@@ -1830,6 +1862,7 @@ function onUpdate(snapshot) {
   const quote = snapshot.quote;
   if (quote && quote.exchangeMs > lastQuoteMs) {
     lastQuoteMs = quote.exchangeMs;
+    tape.push(quote.exchangeMs, quote.price);
     // The guard comes first: a fault in the read-outs must never cost a trigger.
     handleGuard(guard.onQuote(quote, Date.now()));
     try {
@@ -1904,7 +1937,7 @@ function draw() {
     document.title = `${mark} ${SYMBOL} ${quote ? quote.price : ''} · ${text}`;
     if (activeTab === 'live') drawChart();
     if (drawnVersion !== barsVersion) { drawnVersion = barsVersion; drawRibbon(); drawTiles(); drawSlopes(); drawShapes(); }
-    drawCrowd(Date.now()); drawVeryStrong(); drawTurn(); drawBots(); drawBlitz();
+    drawCrowd(Date.now()); drawVeryStrong(); drawTurn(); drawBots(); drawBlitz(); drawFillDelay();
     if (activeTab === 'experiments' && Date.now() - experimentsDrawnMs >= 2000) drawExperiments();
   } catch (error) {
     readoutError = `A read-out could not be drawn (${String(error?.message ?? error).slice(0, 80)}). The guard is unaffected.`;
@@ -1999,7 +2032,7 @@ try {
       payouts: stored.payouts && typeof stored.payouts === 'object' && !Array.isArray(stored.payouts) ? stored.payouts : {},
       entryUsd: usdAmount(stored.entryUsd) ?? '5', entrySize: stored.entrySize === 'usd' ? 'usd' : null, resultsWallet: walletOk(stored.resultsWallet) ? stored.resultsWallet : null,
       bots: Array.isArray(stored.bots) ? stored.bots.filter(bot => bot && typeof bot === 'object' && typeof bot.id === 'string' && /^custom-\d+$/.test(bot.id)).slice(0, MAX_CUSTOM_BOTS) : [],
-      defaults: DEFAULTS_VERSION, blitz: cleanBlitz(stored.blitz) };
+      defaults: DEFAULTS_VERSION, blitz: cleanBlitz(stored.blitz), fills: cleanFills(stored.fills) };
   }
 } catch { /* defaults: alert only */ }
 try { if (SYMBOL_OK) trades = cleanRecords((await chrome.storage.local.get(tradesStorageKey()))[tradesStorageKey()]); } catch { /* an empty table */ }
@@ -2067,6 +2100,14 @@ $('trades-csv').addEventListener('click', downloadTrades);
 $('trades-copy').addEventListener('click', () => void copyTrades());
 $('trades-clear').addEventListener('click', () => void clearTrades());
 $('trades-undo').addEventListener('click', () => void undoClear());
+$('fill-delay-use').addEventListener('click', () => {
+  const sum = fillSummary(settings.fills);
+  if (!sum || $('paper-open').disabled) return;
+  $('paper-open').value = String(sum.openDelayS);
+  $('paper-open').dispatchEvent(new Event('input', { bubbles: true }));
+  $('paper-open').dispatchEvent(new Event('change', { bubbles: true }));
+  fillKey = ''; drawFillDelay();
+});
 $('blitz-start').addEventListener('click', startBlitz);
 $('blitz-stop').addEventListener('click', () => { blitz.stop('you stopped it'); blitzNote = ''; blitzKey = ''; drawBlitz(); });
 for (const el of document.querySelectorAll('#paper-blitz select, #paper-blitz input')) el.addEventListener('change', () => { blitzNote = ''; saveSettings(); blitzKey = ''; drawBlitz(); });
