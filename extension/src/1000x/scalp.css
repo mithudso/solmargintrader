@@ -209,3 +209,5 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #shapes td[data-direction=down]{background:var(--down-bg);color:#ffe3e3}
 #shapes td.recorded{color:var(--muted)}
 #trades-totals[data-state=error]{color:var(--down)}
+#auto .rule.sub{padding-left:14px;font-size:11px;color:var(--muted)}
+#auto[data-swing=off] .rule.sub{opacity:.5}

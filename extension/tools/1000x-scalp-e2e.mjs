@@ -397,7 +397,14 @@ try {
     await setInput(scalp, 'paper-hold', '15');
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.paperTiming?.holdS)`)) === 15, 'paper timing restored');
     // The new closing rules start Off; the cooldown starts on 60 s and is saved; the payout starts on the 1000x page at 1,000x.
-    assert(await state(`['auto-second', 'auto-take', 'auto-swing'].map(n => document.querySelector('input[name="' + n + '"]:checked').value).join()`) === 'off,off,off', 'new rules not off');
+    assert(await state(`['auto-second', 'auto-take', 'auto-swing', 'auto-swing-very', 'auto-swing-slope'].map(n => document.querySelector('input[name="' + n + '"]:checked').value).join()`) === 'off,off,off,off,off', 'new rules not off');
+    // The swing filters are named in the line of exits when Swing is On.
+    await trustedClick(scalp, `document.querySelector('input[name="auto-opposite"][value="on"]')`);
+    await trustedClick(scalp, `document.querySelector('input[name="auto-swing"][value="on"]')`);
+    await trustedClick(scalp, `document.querySelector('input[name="auto-swing-very"][value="on"]')`);
+    await trustedClick(scalp, `document.querySelector('input[name="auto-swing-slope"][value="on"]')`);
+    await until(() => state(`/except a swing into the call that closed it \\(only if Very strong, only with the 5 s slope its way\\)/.test(document.getElementById('auto-exits').textContent) && document.getElementById('auto').dataset.swing === 'on'`), 'swing filters in the exits line');
+    for (const name of ['auto-swing-slope', 'auto-swing-very', 'auto-swing', 'auto-opposite']) await trustedClick(scalp, `document.querySelector('input[name="${name}"][value="off"]')`);
     assert(await state(`document.getElementById('auto-take-slope').value`) === '5', 'take slope default');
     assert(await state(`document.getElementById('auto-cooldown').value`) === '60', 'cooldown default');
     await setInput(scalp, 'auto-cooldown', '0');

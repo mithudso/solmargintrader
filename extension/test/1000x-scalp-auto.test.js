@@ -358,6 +358,44 @@ test('swing: a trade closed by a strong call the other way is followed by one th
   assert.equal(bar(reversal, call('down'), 31), null);
 });
 
+test('swing filters: only on a Very strong call, and only with the chosen slope pointing the new way', () => {
+  // A long closed by a strong down call, with Swing on and the given filters. Returns the auto at the moment the close lands.
+  const closed = filters => {
+    const auto = paperAuto({ options: { ...exits, closeOnReversal: false, closeOnOpposite: true, swing: true, ...filters } });
+    bar(auto, call('up'), 1); step(auto, 6, 100);
+    bar(auto, call('down'), 25); step(auto, 30, 100);
+    return auto;
+  };
+  const down = (slopeVote, window = 5) => [{ window, ready: true, slopeVote }];
+  const onBar = (auto, s, { very = null, slopes = null } = {}) => auto.onCall({ call: call('down'), nowMs: at(s), slopes, context: { veryStrong: very } });
+  // Very strong only: a plain strong call waits, and swings the bar it turns Very strong.
+  const very = closed({ swingNeed: 'very' });
+  assert.equal(onBar(very, 31, { very: null }), null);
+  assert.match(very.status(at(31)), /a swing short waits while the call shows: the call is not Very strong/);
+  assert.equal(onBar(very, 32, { very: 'up' }), null, 'Very strong the other way does not count');
+  assert.equal(onBar(very, 33, { very: 'down' })?.side, 'short');
+  // Slope: the 10 s slope must point down; flat or up waits.
+  const slope = closed({ swingSlope: true, swingSlopeS: 10 });
+  assert.equal(onBar(slope, 31, { slopes: down(0, 10) }), null, 'flat');
+  assert.equal(onBar(slope, 32, { slopes: down(-1, 5) }), null, 'only the chosen window counts');
+  assert.match(slope.status(at(32)), /the 10 s slope does not point down/);
+  assert.equal(onBar(slope, 33, { slopes: down(-1, 10) })?.side, 'short');
+  // Both: each must hold on the same bar.
+  const both = closed({ swingNeed: 'very', swingSlope: true });
+  assert.equal(onBar(both, 31, { very: 'down', slopes: down(1) }), null);
+  assert.equal(onBar(both, 32, { very: null, slopes: down(-1) }), null);
+  assert.equal(onBar(both, 33, { very: 'down', slopes: down(-1) })?.side, 'short');
+  // A swing still waiting when its call fades is dropped, and the cooldown applies again.
+  const faded = closed({ swingNeed: 'very' });
+  onBar(faded, 31);
+  assert.equal(faded.onCall({ call: mixed(), nowMs: at(32) }), null);
+  assert.equal(onBar(faded, 33, { very: 'down' }), null, 'not new, and inside the cooldown');
+  // The defaults keep the plain behaviour.
+  assert.equal(onBar(closed({}), 31)?.side, 'short');
+  const o = closed({ swingNeed: 'sideways', swingSlopeS: 7 }).snapshot().options;
+  assert.deepEqual([o.swingNeed, o.swingSlope, o.swingSlopeS], ['strong', false, 5]);
+});
+
 test('the second strong opposite call closes the trade; the first does not, and one that only lingers counts once', () => {
   const second = { ...exits, closeOnReversal: false, closeOnOpposite: false, closeOnSecondOpposite: true };
   assert.deepEqual(optionErrors('paper', second), [], 'it is a way out on its own');
