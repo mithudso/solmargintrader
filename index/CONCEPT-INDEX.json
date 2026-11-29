@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T17:52:01+00:00",
+  "generatedAt": "2026-11-29T18:19:47+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -51,7 +51,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 179
+          "hits": 181
         },
         {
           "path": "llms-filemap.txt",
@@ -62,11 +62,11 @@
           "hits": 157
         },
         {
-          "path": "extension/src/1000x/scalp.js",
-          "hits": 154
+          "path": "extension/tools/1000x-scalp-e2e.mjs",
+          "hits": 136
         },
         {
-          "path": "extension/tools/1000x-scalp-e2e.mjs",
+          "path": "extension/src/1000x/scalp.js",
           "hits": 128
         },
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1678,
+      "matchingFiles": 1679,
       "shown": 30,
       "files": [
         {
@@ -805,16 +805,20 @@
           "hits": 79
         },
         {
+          "path": "extension/src/1000x/scalp.js",
+          "hits": 78
+        },
+        {
+          "path": "memory.md",
+          "hits": 72
+        },
+        {
           "path": "extension/src/core/grid.js",
           "hits": 67
         },
         {
-          "path": "memory.md",
-          "hits": 66
-        },
-        {
           "path": "extension/README.md",
-          "hits": 63
+          "hits": 64
         },
         {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
@@ -830,10 +834,6 @@
         },
         {
           "path": "botmanager/tests/test_legacy.py",
-          "hits": 55
-        },
-        {
-          "path": "design/bot-control-room/mockup.css",
           "hits": 55
         }
       ],
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 682
+          "hits": 684
         },
         {
           "path": "docs/design/oracle-ui-2399/report.json",
@@ -1039,7 +1039,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 230
+          "hits": 233
         },
         {
           "path": "llms-infra.txt",
