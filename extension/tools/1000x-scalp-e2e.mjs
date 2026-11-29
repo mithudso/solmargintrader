@@ -93,7 +93,7 @@ const wire = (label, disabled) => {
   button.addEventListener('click', () => { window.__clicks.close++; button.textContent = 'Closing…'; button.disabled = true; setTimeout(() => { document.getElementById('rows').innerHTML = ''; }, 1200); });
 };
 window.__addRow = (label = 'Close in 3s', disabled = true) => { document.getElementById('rows').innerHTML = rowHtml('Long', '$100.0000', '$99.9020'); wire(label, disabled); };
-window.__unlock = () => { const button = document.querySelector('#rows .row-close'); button.textContent = 'Close'; button.disabled = false; };
+window.__unlock = () => { const button = document.querySelector('#rows .row-close'); if (!button) return; button.textContent = 'Close'; button.disabled = false; };
 // The order form: quick sizes fill the amount a moment later, and a side press lists the position after an "opening" row.
 const amount = document.getElementById('degen-amount'), hint = document.getElementById('degen-amount-hint');
 // The line under the amount is drawn from the page's own state, as on the real page.
@@ -103,9 +103,30 @@ amount.addEventListener('input', () => { hint.textContent = amount.value ? '≈ 
 for (const [id, value] of [['quick-25', '3.95088'], ['quick-half', '7.90176'], ['quick-max', '15.80352']]) {
   document.getElementById(id).addEventListener('click', () => { window.__clicks.quick.push(id); setTimeout(() => { amount.value = value; hint.textContent = '≈ $' + value; sides(); }, 40); });
 }
+// window.__multi: each press is its own row, entered at window.__px (the price of the press), and a Close removes only its
+// own row, so a hand position and Auto's can be open at once.
+const wireRow = (row, label, disabled) => {
+  const button = row.querySelector('.row-close');
+  button.textContent = label; button.disabled = disabled;
+  button.addEventListener('click', () => { window.__clicks.close++; button.textContent = 'Closing…'; button.disabled = true; setTimeout(() => row.remove(), 1200); });
+};
+const pressMulti = side => {
+  const entry = Number(window.__px ?? 100.01), opening = document.createElement('tr');
+  opening.setAttribute('aria-busy', 'true');
+  opening.innerHTML = '<td>SOL opening</td><td></td><td>Pending / $' + entry.toFixed(2) + '</td><td></td><td></td><td></td><td></td><td><button type="button" disabled>Opening</button></td>';
+  document.getElementById('rows').append(opening);
+  setTimeout(() => {
+    const holder = document.createElement('tbody');
+    holder.innerHTML = rowHtml(side === 'long' ? 'Long' : 'Short', '$' + entry.toFixed(4), '$' + (entry * (side === 'long' ? 1 - 0.00098 : 1 + 0.00098)).toFixed(4));
+    const row = holder.firstElementChild;
+    opening.replaceWith(row); wireRow(row, 'Close in 2s', true);
+    setTimeout(() => { const close = row.querySelector('.row-close'); close.textContent = 'Close'; close.disabled = false; }, 1500);
+  }, 800);
+};
 for (const button of document.querySelectorAll('[data-side]')) button.addEventListener('click', () => {
   const side = button.dataset.side;
   window.__clicks[side]++; window.__clicks.amounts.push(amount.value);
+  if (window.__multi) { pressMulti(side); return; }
   document.getElementById('rows').innerHTML = '<tr aria-busy="true"><td>SOL opening</td><td></td><td>Pending / $100.01</td><td></td><td></td><td></td><td></td><td><button type="button" disabled>Opening</button></td></tr>';
   setTimeout(() => {
     document.getElementById('rows').innerHTML = rowHtml(side === 'long' ? 'Long' : 'Short', '$100.0100', side === 'long' ? '$99.9120' : '$100.1080');
@@ -286,6 +307,7 @@ try {
   const setInput = (page, id, value) => ev(page, `(() => { const el = document.getElementById(${JSON.stringify(id)}); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   const text = (page, id) => ev(page, `document.getElementById(${JSON.stringify(id)}).textContent`);
   const guardState = page => ev(page, `document.getElementById('guard').dataset.state`);
+  const autoWatchState = page => ev(page, `document.getElementById('auto-watch').dataset.state`);
 
   const { targetId } = await browser.call('Target.createTarget', { url: 'about:blank' });
   const portal = await until(() => targets.get(targetId), 'portal target'); await ready.get(portal.sessionId);
@@ -418,7 +440,7 @@ try {
     for (const name of ['auto-opposite', 'auto-take', 'auto-swing-very', 'auto-swing']) await trustedClick(scalp, `document.querySelector('input[name="${name}"][value="off"]')`);
     await trustedClick(scalp, `document.querySelector('input[name="auto-afterhold"][value="showing"]')`);
     await setInput(scalp, 'paper-leverage', '1000');
-    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => [stored.jupiter1000xScalp?.afterHold, stored.jupiter1000xScalp?.payouts?.SOL?.leverage, stored.jupiter1000xScalp?.defaults].join())`)) === 'showing,1000,3', 'baseline saved, and the defaults marked as moved');
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => [stored.jupiter1000xScalp?.afterHold, stored.jupiter1000xScalp?.payouts?.SOL?.leverage, stored.jupiter1000xScalp?.defaults].join())`)) === 'showing,1000,4', 'baseline saved, and the defaults marked as moved');
     // After the hold, two ways to read a closing signal are offered for comparison: the call showing (default) and a new signal only.
     assert(await state(`document.querySelector('input[name="auto-afterhold"]:checked').value`) === 'showing', 'after-hold default');
     await trustedClick(scalp, `document.querySelector('input[name="auto-afterhold"][value="fresh"]')`);
@@ -768,14 +790,15 @@ try {
     await until(() => state(`document.getElementById('auto').dataset.state === 'live'`), 'live started');
     const before = await clicks();
     assert(await ramp(0.03, async () => (await clicks()).long > before.long, 150_000), 'auto never pressed Long on a rising price');
-    await until(async () => await guardState(scalp) === 'armed', 'the new trade is watched', 20_000);
+    await until(async () => await autoWatchState(scalp) === 'armed', 'the new trade is watched', 20_000);
+    assert(!['armed', 'triggered', 'clicked'].includes(await guardState(scalp)), 'Auto’s trade took the Order box’s watch');
     await until(() => state(`/LIVE: long open/.test(document.getElementById('auto-status').textContent)`), 'auto shows the trade open');
     const opened = await state(`({ auto: document.getElementById('auto-status').textContent, entry: document.getElementById('entry-status').textContent, guard: document.getElementById('guard-status').textContent })`);
     assert(/LIVE: long open/.test(opened.auto) && /Opened long/.test(opened.entry), JSON.stringify(opened));
     const mid = await clicks();
     assert(mid.long === before.long + 1 && mid.short === before.short && mid.close === before.close, `more than one press: ${JSON.stringify(mid)}`);
     assert(await ramp(-0.03, async () => (await clicks()).close > before.close, 150_000), 'auto never pressed Close on a falling price');
-    await until(async () => await guardState(scalp) === 'closed', 'closed', 30_000);
+    await until(async () => await autoWatchState(scalp) === 'closed', 'closed', 30_000);
     const after = await clicks();
     assert(after.close === before.close + 1 && after.all === before.all && after.long === mid.long, `presses: ${JSON.stringify(after)}`);
     await until(() => state(`/Results: [01] of 1 up/.test(document.getElementById('auto-status').textContent) && /Trades 1\\/3/.test(document.getElementById('auto-status').textContent)`), 'the result is recorded');
@@ -784,6 +807,71 @@ try {
     await setSelect('timeframe', '30');
     fixture.state.price = 100;
     return { opened, after };
+  });
+
+  await check('while a live Auto trade is open, a hand Short opens with its own take profit and stop loss, and each level closes only its own position', async () => {
+    const watch = () => state(`({ hand: document.getElementById('guard').dataset.state, handText: document.getElementById('guard-status').textContent, auto: document.getElementById('auto-watch').dataset.state,
+      autoText: document.getElementById('auto-watch').textContent, status: document.getElementById('auto-status').textContent, entry: document.getElementById('entry-status').textContent,
+      options: [...document.getElementById('guard-position').options].map(option => option.textContent) })`);
+    const push = () => ev(portal, `window.__px = ${fixture.state.price.toFixed(4)}`);
+    await ev(portal, `document.getElementById('rows').innerHTML = ''; window.__multi = true`);
+    try {
+    await until(() => state(`document.getElementById('guard-position').options.length === 0`), 'no position listed');
+    await sleep(5200); // the bridge refuses a second entry within five seconds of the last
+    // Auto has no closing rule, only its own levels. The hand trade has the Order box's, which press Close.
+    for (const name of ['reversal', 'opposite', 'second', 'take']) await trustedClick(scalp, `document.querySelector('input[name="auto-${name}"][value="off"]')`);
+    await setInput(scalp, 'auto-tp', '8'); await setInput(scalp, 'auto-sl', '8');
+    await setInput(scalp, 'guard-tp', '5'); await setInput(scalp, 'guard-sl', '5');
+    await trustedClick(scalp, `document.querySelector('input[name="guard-mode"][value="close"]')`);
+    assert(/Auto’s stop loss 8 bp \(live only\)/.test(await text(scalp, 'auto-exits')), `exits do not name Auto’s own stop loss: ${await text(scalp, 'auto-exits')}`);
+    await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="live"]')`);
+    await until(() => state(`document.getElementById('auto').dataset.state === 'live'`), 'live started on Auto’s stop loss alone');
+    assert(await state(`document.getElementById('auto-tp').disabled && document.getElementById('auto-sl').disabled`), 'Auto’s levels can change under a running auto');
+    const before = await clicks();
+    await push();
+    for (const end = Date.now() + 150_000; (await clicks()).long === before.long && Date.now() < end;) { fixture.state.price += 0.03; await push(); await sleep(1000); }
+    assert((await clicks()).long === before.long + 1, 'auto never pressed Long on a rising price');
+    await until(async () => await autoWatchState(scalp) === 'armed', 'Auto’s trade watched with its own levels', 20_000);
+    const autoOpen = await watch();
+    const [, autoTp, autoSl] = /TP ([0-9.]+) · SL ([0-9.]+) · will press Close/.exec(autoOpen.autoText) ?? [];
+    assert(autoTp && autoSl && !['armed', 'triggered', 'clicked'].includes(autoOpen.hand) && /LIVE: long open/.test(autoOpen.status), `Auto’s trade not on its own watch: ${JSON.stringify(autoOpen)}`);
+    // The hand call, made while Auto's trade runs.
+    await sleep(5200);
+    const p = fixture.state.price;
+    await push();
+    await trustedClick(scalp, `document.getElementById('entry-short')`);
+    await until(async () => (await clicks()).short === before.short + 1, 'one Short press');
+    await until(async () => await guardState(scalp) === 'armed', 'the hand Short armed with the Order box’s levels', 20_000);
+    const both = await watch();
+    const [, handTp, handSl] = /TP ([0-9.]+) · SL ([0-9.]+)/.exec(both.handText) ?? [];
+    const near = (a, b) => Math.abs(Number(a) - b) < 1e-6 * b;
+    assert(near(handTp, p * (1 - 5e-4)) && near(handSl, p * (1 + 5e-4)), `hand levels not from its own entry ${p}: ${JSON.stringify(both)}`);
+    assert(both.auto === 'armed' && /LIVE: long open/.test(both.status) && /Opened short\. Levels armed/.test(both.entry), `both not watched: ${JSON.stringify(both)}`);
+    assert(both.options.length === 2 && both.options.some(option => /long .*Auto’s trade/.test(option)) && both.options.some(option => /short/.test(option) && !/Auto/.test(option)), JSON.stringify(both.options));
+    // The hand take profit: price falls 6 bp. Auto's long is still inside its own 8 bp stop.
+    fixture.state.price = p * (1 - 6e-4);
+    await until(async () => (await clicks()).close === before.close + 1, 'the hand take profit pressed Close', 20_000);
+    await until(async () => await guardState(scalp) === 'closed', 'the hand Short closed', 20_000);
+    const handDone = await watch();
+    assert(handDone.auto === 'armed' && handDone.options.length === 1 && /long/.test(handDone.options[0]) && /LIVE: long open/.test(handDone.status), `Auto’s trade was touched: ${JSON.stringify(handDone)}`);
+    // Auto's own take profit then closes Auto's trade.
+    fixture.state.price = Number(autoTp) + 0.02;
+    await until(async () => (await clicks()).close === before.close + 2, 'Auto’s take profit pressed Close', 20_000);
+    await until(async () => await autoWatchState(scalp) === 'closed', 'Auto’s trade closed', 30_000);
+    await until(() => state(`/Trades 1\\/3/.test(document.getElementById('auto-status').textContent) && /Results: 1 of 1 up/.test(document.getElementById('auto-status').textContent)`), 'Auto’s result is recorded');
+    const after = await clicks();
+    assert(after.close === before.close + 2 && after.all === before.all && after.long === before.long + 1 && after.short === before.short + 1, `presses: ${JSON.stringify(after)}`);
+    return { autoOpen: autoOpen.autoText, hand: both.handText, after };
+    } finally {
+      // Whatever happened, leave nothing running for the checks after this one.
+      if (await state(`document.querySelector('input[name="auto-mode"]:checked').value`) !== 'off') await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="off"]')`);
+      await setInput(scalp, 'auto-tp', ''); await setInput(scalp, 'auto-sl', '');
+      await trustedClick(scalp, `document.querySelector('.chips [data-clear="both"]')`);
+      await ev(portal, `window.__multi = false; document.getElementById('rows').innerHTML = ''`);
+      fixture.state.price = 100;
+      await until(() => state(`!['armed', 'triggered', 'clicked'].includes(document.getElementById('guard').dataset.state)`), 'the hand watch let go', 15_000).catch(() => {});
+      if (await state(`!document.getElementById('auto-watch-stop').hidden`)) await trustedClick(scalp, `document.getElementById('auto-watch-stop')`);
+    }
   });
 
   await check('the Experiments tab tests every setting at every interval, shows what each tile uses, and stays out of the order panel', async () => {

@@ -61,3 +61,20 @@ test('saved settings move step by step: a choice made after one move is not undo
   const done = { defaults: DEFAULTS_VERSION, paperTiming: { openS: 5 } };
   assert.equal(moveToDefaults(done), done, 'once only');
 });
+
+test('Auto gets its own levels once: the Order box levels it used are copied, and the Order box keeps them', () => {
+  // The owner's saved window before the split: distances that press Close, which live Auto used.
+  const used = moveToDefaults({ defaults: 3, mode: 'close', unit: 'bp', takeProfit: '10', stopLoss: '4.95' });
+  assert.deepEqual([used.autoTakeProfit, used.autoStopLoss, used.takeProfit, used.stopLoss], ['10', '4.95', '10', '4.95']);
+  assert.equal(used.defaults, DEFAULTS_VERSION);
+  // Alert only, or prices: Auto never counted them, so Auto starts with none.
+  const alert = moveToDefaults({ defaults: 3, mode: 'alert', unit: 'bp', takeProfit: '10', stopLoss: '5' });
+  assert.deepEqual([alert.autoTakeProfit, alert.autoStopLoss], ['', '']);
+  const prices = moveToDefaults({ defaults: 3, mode: 'close', unit: 'price', takeProfit: '101.2', stopLoss: '99.8' });
+  assert.deepEqual([prices.autoTakeProfit, prices.autoStopLoss], ['', '']);
+  // Once only: Auto's levels cleared after the move stay cleared.
+  const cleared = { defaults: DEFAULTS_VERSION, mode: 'close', unit: 'bp', takeProfit: '10', stopLoss: '5', autoTakeProfit: '', autoStopLoss: '' };
+  assert.equal(moveToDefaults(cleared), cleared);
+  // A window saved before any of this (no version) moves all the way, levels included.
+  assert.equal(moveToDefaults({ mode: 'close', stopLoss: '3' }).autoStopLoss, '3');
+});
