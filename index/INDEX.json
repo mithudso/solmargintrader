@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-29T14:32:26+00:00",
+  "generatedAt": "2026-11-29T14:42:05+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "114f3ab",
+  "commit": "0aa6c1c",
   "counts": {
     "files": 8179,
-    "bytes": 301281647,
+    "bytes": 301281967,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1463,
@@ -77276,9 +77276,9 @@
       "title": "1000x-scalp-e2e",
       "summary": "Real-browser gate for the 1s scalp window and its take-profit / stop-loss guard. Loads the unpacked extension into Chrome for Testing and serves a local stand-in for https://jup.ag/1000x whose positions table copies the markup of the public bundle. Oracle quotes come from a loopback WebSocket that the test steers.",
       "summarySource": "docstring",
-      "bytes": 95356,
-      "lines": 952,
-      "sha1": "392136386d8eee64d46f7f594c396aa850c7bafa",
+      "bytes": 95676,
+      "lines": 955,
+      "sha1": "1e01e9447c6e07054c1ea320e7101dd3b6510739",
       "symbols": [
         "CATALOG",
         "EXT",
@@ -251685,5 +251685,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "d7ab61d21ea24248fdcf9470f3f4b589f2d7d1528137f78e8bad1dd17c875da0"
+  "textSha256": "0f126e9a2d3a2fe1f4f6122951bc981b6fc86b9400ab275a6d95b47f714ce9e8"
 }
