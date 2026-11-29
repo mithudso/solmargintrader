@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { callOf, veryNoCrowd, prepare, seeded, runStrategy, summarize, strategyGrid, STRONG, LEAN } from '../tools/lib/scalp-backtest.mjs';
+import { callOf, veryNoCrowd, prepare, seeded, runStrategy, summarize, strategyGrid, STRONG, LEAN, SIDES } from '../tools/lib/scalp-backtest.mjs';
 
 test('the recorded score becomes the window call; the grid covers every setting once', () => {
   assert.deepEqual(callOf(0.8, true), { ready: true, direction: 'up', tier: 'strong', net: 0.8 });
@@ -39,4 +39,28 @@ test('a strategy runs the window\'s own paper trades over a recorded stretch', (
   assert.equal(sum.trades, results.length);
   assert.ok(sum.meanNetPct > 0 && sum.winRate === 1 && sum.liquidated === 0);
   assert.deepEqual(summarize([]), { trades: 0, meanNetPct: null, seNetPct: null, winRate: null, liquidated: 0, meanMoveBp: null, totalNetPct: 0, meanTookS: null });
+});
+
+test('a one-sided run refuses every entry the other way, swings included, and keeps its closing rules', () => {
+  // Strong up, then strong down, in turn: a two-sided run swings both ways; a short-only one only shorts.
+  const n = 900, time = [], close = [], score = [], ready = [];
+  for (let i = 0; i < n; i++) {
+    time.push(1_800_000_000 + i);
+    close.push(100 * (1 + 0.3e-4 * Math.sin(i / 25)));
+    const phase = i % 150;
+    // Each strong call lasts 20 s, so it still shows when the close it caused lands: that is when a swing opens.
+    score.push(phase >= 1 && phase <= 20 ? 0.9 : phase >= 76 && phase <= 95 ? -0.9 : 0);
+    ready.push(true);
+  }
+  const stretch = prepare({ time, close, high: close, low: close, score, ready });
+  const strategy = strategyGrid().find(s => s.name === 'enter strong · opposite · showing · cd0 · swing on · 100x');
+  assert.ok(strategy, 'a swinging strategy');
+  const sides = r => new Set(r.map(x => x.side));
+  assert.deepEqual([...sides(runStrategy([stretch], strategy))].sort(), ['long', 'short']);
+  const short = runStrategy([stretch], strategy, 7, { only: 'short' }), long = runStrategy([stretch], strategy, 7, { only: 'long' });
+  assert.ok(short.length > 0 && short.every(r => r.side === 'short'), 'short only: no long, not even as a swing');
+  assert.ok(long.length > 0 && long.every(r => r.side === 'long'));
+  assert.ok(short.every(r => r.reason === 'opposite'), 'a short still closes on the strong call the other way');
+  assert.deepEqual(SIDES, [null, 'short', 'long']);
+  assert.throws(() => runStrategy([stretch], strategy, 7, { only: 'up' }), /only must be/);
 });
