@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-29T23:21:42+00:00",
+  "generatedAt": "2026-11-29T23:25:20+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "5cd5ed4",
+  "commit": "4f6a831",
   "counts": {
     "files": 8199,
-    "bytes": 302676834,
+    "bytes": 302678250,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1465,
@@ -63579,11 +63579,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Jupiter 1000x: 1s scalp window and exit guard",
-      "summary": "Version: 2.29.0. Delta: **an update waits while a live position is watched**: the extension's auto-reload no longer loads new code while a scalp window watches a live position (its take profit or stop loss, an entry in flight, or live Auto), because a reload closes the window and leaves the position unwatched; the version badge says **update waiting**; extension 0.43.0, 2026-11-29.",
+      "summary": "Version: 2.29.0. Delta: the replay of Auto's levels corrected a second time (the trades were the paper bots', and the 8 Paper Blitz trades, which a level cannot close, are left out: 1,000\u00d7 goes from \u2212190.7% to between \u221223.6% and +67.0% on 11 trades, 4 or 5 still liquidated); and **an update waits while a live position is watched**: the extension's auto-reload no longer loads new code while a scalp",
       "summarySource": "opening-prose",
-      "bytes": 94060,
-      "lines": 868,
-      "sha1": "85859c5df73c069d80a6c871e936bc1d639cde4a",
+      "bytes": 94695,
+      "lines": 871,
+      "sha1": "b83a34eebefba888e7308998521cdd05ce58151e",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -65647,7 +65647,7 @@
       "summarySource": "derived",
       "bytes": 81350,
       "lines": 2550,
-      "sha1": "7da901e7e1ec47fca343f1d88d3cffeca4385eac",
+      "sha1": "482b4a5115d132141176d493a6c55168092e3a38",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -81822,9 +81822,9 @@
       "title": "Work continuation",
       "summary": "Version: 775 Delta: v774 to v775. Record extension 0.43.0: the auto-reload waits while a scalp window watches a live position. Earlier: Earlier delta, v773 to v774. Correct the replay of Auto's levels for the hold and the close delay (a side agent's note). Earlier: Earlier delta, v772 to v773.",
       "summarySource": "opening-prose",
-      "bytes": 1054528,
-      "lines": 6007,
-      "sha1": "637bed676bf5884cc498c907d5aa57c49e10aac3",
+      "bytes": 1055309,
+      "lines": 6010,
+      "sha1": "1427d8b4a7df5661f13cad8e567187bf4d06c061",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -252175,5 +252175,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "79929eadc0d8559d3be7c50c6297a0ef8e780811b2add9ef99a0842a2ae9eed9"
+  "textSha256": "3137542d513a7dbd04709ced8cdd70a0914fac0d75cf262fbeb21443453a9376"
 }
