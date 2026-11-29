@@ -24,6 +24,7 @@ import { CROWD_ENDPOINT, CROWD_STALE_MS, readCrowd, crowdLean, CrowdHistory } fr
 import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
 import { HISTORY_URL, MATCH_WINDOW_MS, RECONCILE_MS, walletOk, openPositions, matchOpened, closedResult } from './live-results.js';
 import { PaperBots, MAX_BOTS } from './paper-bots.js';
+import { BlitzPaper, BLITZ_DEFAULTS, blitzErrors, rv60 } from './blitz-paper.js';
 import { SCALP_BOT_SUITE } from './scalp-bots-data.js';
 import { veryStrong, VeryStrongScore, shapeWindowFor, turnRead } from './very-strong.js';
 import { POWERED_BY } from '../jupiter/attribution.js';
@@ -145,6 +146,9 @@ let openNow = [], lastPress = null;
 const liveTrades = new Map();
 // Paper bots (paper-bots.js): the backtest suite and any added from the Auto settings, each on its own paper engine.
 const bots = new PaperBots();
+// Paper Blitz (blitz-paper.js): 1000x's fixed-timer mode on paper, beside Auto and the bots.
+const blitz = new BlitzPaper();
+let blitzKey = '', blitzNote = '';
 let botsKey = '', botsNote = '';
 const MAX_CUSTOM_BOTS = 6;
 let autoKey = null, autoEntering = false, autoLogKey = '', autoNote = '';
@@ -163,7 +167,7 @@ const payoutDefault = () => PERPS_MARKET?.venue === 'GUM'
   ? { model: PERPS_BETA ? 'perps' : '1000x', leverage: PERPS_BETA ? PERPS_MARKET.max : PAYOUT_DEFAULT.leverage, feeBps: PERPS_TERMS[SYMBOL]?.takerBps ?? 3.5, bufferBps: (PERPS_TERMS[SYMBOL]?.maintenanceBps ?? 100) + 75 }
   : { ...PAYOUT_DEFAULT, leverage: AUTO_DEFAULTS.leverage };
 const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: AUTO_DEFAULTS.afterHold,
-  cooldownS: AUTO_DEFAULTS.cooldownS, payouts: {}, entryUsd: '5', entrySize: null, resultsWallet: null, bots: [] });
+  cooldownS: AUTO_DEFAULTS.cooldownS, payouts: {}, entryUsd: '5', entrySize: null, resultsWallet: null, bots: [], blitz: { ...BLITZ_DEFAULTS } });
 let settings = { ...DEFAULT_SETTINGS }, trades = [], clearedTrades = null, tradesKey = '', audio = null, priceLines = [], lastStatus = '', opening = false, logCount = -1;
 let lastFeedStartMs = 0, unprotectedAlertMs = 0, reportedLive = null, releaseLock = null, readoutError = '';
 
@@ -945,6 +949,7 @@ function saveSettings() {
     entrySize: size() === 'usd' ? 'usd' : null,
     resultsWallet: walletOk(settings.resultsWallet) ? settings.resultsWallet : null,
     bots: Array.isArray(settings.bots) ? settings.bots : [],
+    blitz: blitzSaved(),
     // The payout is kept per coin: its Perps terms are that coin's. An unusable one is not saved.
     payouts: { ...settings.payouts, ...(SYMBOL_OK && !tradeablePayoutErrors(paperPayout()).length ? { [SYMBOL]: storedPayout(paperPayout()) } : {}) },
     defaults: DEFAULTS_VERSION };
@@ -1517,9 +1522,12 @@ async function pollCrowd(now) {
   } finally { crowdInFlight = false; }
 }
 
+const PLATE_TITLE = $('crowd-meter').title;
 function drawCrowd(now) {
   const fresh = crowd?.ok && now - crowd.updatedMs <= CROWD_STALE_MS, c = crowd?.counts, lean = crowdLean(crowd, now);
-  $('crowd').dataset.lean = lean ?? 'none';
+  const plate = $('crowd-meter');
+  plate.dataset.lean = lean ?? 'none';
+  plate.dataset.fresh = String(Boolean(fresh && c?.n));
   const share = fresh && c.longShare !== null ? c.longShare : 0.5;
   $('crowd-long').style.width = `${Math.round(share * 100)}%`;
   $('crowd-meter').setAttribute('aria-valuenow', String(Math.round(share * 100)));
@@ -1530,6 +1538,16 @@ function drawCrowd(now) {
   if ($('crowd-text').textContent !== text) $('crowd-text').textContent = text;
   const all = crowd?.all, detail = fresh && c.n ? `1000× ${c.x1000} · 500× ${c.x500} · other ${c.other} · all open ${all.n} (${all.long} long, ${all.short} short) · ${crowdHistory.length} reads this session` : '';
   if ($('crowd-detail').textContent !== detail) $('crowd-detail').textContent = detail;
+  const tag = fresh && c.n ? `${c.long}L ${c.short}S` : crowd ? `${Math.min(99, Math.round((now - crowd.updatedMs) / 1000))} s old` : '–';
+  if ($('crowd-tag').textContent !== tag) $('crowd-tag').textContent = tag;
+  const title = `${PLATE_TITLE}\n\nNow: ${text}${detail ? `\n${detail}` : ''}`;
+  if (plate.title !== title) plate.title = title;
+}
+
+/** A price with as many decimals as its size needs, always the same number, so it keeps one width as it ticks. */
+function priceText(price) {
+  const digits = price >= 1000 ? 2 : price >= 100 ? 3 : price >= 10 ? 4 : price >= 1 ? 5 : 6;
+  return price.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 /** The live record on both clocks, the entry one first: it is the one a trade lives on. */
@@ -1540,6 +1558,7 @@ function scoreText(s) {
   return ` This window, ${timeframe} s on: from a ${delay} s entry right ${right(s.entry)}; from the call ${right(s.call)}${s.waiting ? `; ${s.waiting} waiting` : ''}.`;
 }
 
+const VERY_TITLE = $('very-strong').title, TURN_TITLE = $('turn').title;
 function drawVeryStrong() {
   const v = very, record = scoreText(veryScore.stats());
   const text = !v ? 'Very strong: warming up.'
@@ -1547,7 +1566,7 @@ function drawVeryStrong() {
       : v.agree ? `Very strong: no (${v.agree} of ${v.of} agree; not with it: ${v.parts.filter(part => part.vote !== v.parts[0].vote).map(part => part.label).join(', ')}).${record}`
         : `Very strong: no strong call.${record}`;
   $('very-strong').dataset.direction = v?.direction ?? 'none';
-  if ($('very-strong').textContent !== text) $('very-strong').textContent = text;
+  if ($('very-strong').textContent !== text) { $('very-strong').textContent = text; $('very-strong').title = `${VERY_TITLE}\n\nNow: ${text}`; }
 }
 
 function drawTurn() {
@@ -1556,7 +1575,7 @@ function drawTurn() {
     : t.direction ? `TURN ${t.direction === 'up' ? 'UP' : 'DOWN'}${t.best ? ' (V + prior slope the other way: the best on the recordings)' : ''}: ${t.reasons.join('; ')}.${record}`
       : `Turn: no.${record}`;
   $('turn').dataset.direction = t?.direction ?? 'none';
-  if ($('turn').textContent !== text) $('turn').textContent = text;
+  if ($('turn').textContent !== text) { $('turn').textContent = text; $('turn').title = `${TURN_TITLE}\n\nNow: ${text}`; }
 }
 
 function drawShapes() {
@@ -1660,6 +1679,60 @@ function addBotFromAuto() {
   botsKey = ''; drawBots();
 }
 
+/* ------------------------------------------------------------ paper blitz -- */
+
+const BLITZ_KEYS = Object.freeze(['timerS', 'what', 'entryNeed', 'busyPct', 'leverage']);
+/** A saved Blitz setting, or the default for any part that is missing or unusable. */
+function cleanBlitz(saved) {
+  const o = { ...BLITZ_DEFAULTS, ...Object.fromEntries(BLITZ_KEYS.filter(k => saved && typeof saved === 'object' && k in saved).map(k => [k, saved[k]])) };
+  return blitzErrors(o).length ? { ...BLITZ_DEFAULTS } : Object.fromEntries(BLITZ_KEYS.map(k => [k, o[k]]));
+}
+const checkedValue = name => document.querySelector(`input[name="${name}"]:checked`)?.value;
+/** Paper Blitz as set in its box; the fill lands after the Paper timing's open delay. */
+const blitzOptions = () => ({ timerS: Number($('blitz-timer').value), leverage: Number($('blitz-leverage').value), what: checkedValue('blitz-what') ?? 'call',
+  entryNeed: checkedValue('blitz-entry') ?? 'strong', busyPct: Number(checkedValue('blitz-busy') ?? 99), openDelayS: Math.round(paperTiming().openS) });
+function blitzSaved() {
+  const { openDelayS, ...kept } = blitzOptions();
+  return blitzErrors({ ...kept, openDelayS: 0 }).length ? settings.blitz : kept;
+}
+
+/** One leg of a finished Blitz, as a row of the trades table. */
+function blitzTrade(done, leg) {
+  const way = leg.side === 'long' ? 1 : -1;
+  return { paper: true, side: leg.side, callMs: done.pressMs, openMs: done.openMs, atMs: leg.closeMs, heldMs: leg.closeMs - done.openMs, tookMs: leg.closeMs - done.pressMs,
+    entry: done.entry, exit: leg.exit, bp: way * Math.log(leg.exit / done.entry) * 1e4, bestBp: leg.bestBp, worstBp: leg.worstBp,
+    payout: '1000x', leverage: done.leverage, liqBps: bustFraction(done.leverage) * 1e4, netPct: leg.netPct, liquidated: leg.liquidated,
+    reason: leg.liquidated ? 'liquidated' : `Blitz timer (${done.timerS} s)`, callTier: done.callTier, callNet: done.callNet,
+    timing: { openS: Math.round((done.openMs - done.pressMs) / 1000) }, bot: `Blitz ${done.timerS} s ${done.what === 'pair' ? 'pair' : 'call'}` };
+}
+
+function drawBlitz() {
+  const now = Date.now(), t = blitz.tally;
+  const tallyText = t.trades
+    ? `${t.trades} Blitz${t.trades === 1 ? '' : 'es'}, ${t.ahead} ahead; mean ${signed(t.meanNetPct, 2)}%, total ${signed(t.netPct, 1)}% of one position's collateral; ${t.liquidated} leg${t.liquidated === 1 ? '' : 's'} liquidated.`
+    : 'No Paper Blitz finished yet.';
+  const key = [blitz.running, blitz.status(now), tallyText, blitzNote].join('|');
+  if (key === blitzKey) return;
+  blitzKey = key;
+  $('blitz-state').textContent = blitz.running ? 'running' : 'off';
+  $('blitz-status').textContent = blitzNote || blitz.status(now);
+  $('blitz-tally').textContent = tallyText;
+  for (const el of document.querySelectorAll('#paper-blitz select, #paper-blitz input')) el.disabled = blitz.running;
+  $('blitz-start').disabled = blitz.running; $('blitz-stop').disabled = !blitz.running;
+  const pair = checkedValue('blitz-what') === 'pair';
+  document.querySelector('[aria-label="Blitz call"]').hidden = pair;
+  document.querySelector('[aria-label="Blitz busy"]').hidden = !pair;
+}
+
+function startBlitz() {
+  const typed = paperTiming(), timing = paperTimingErrors(typed);
+  if (timing.length) { blitzNote = `Not started: ${timing.join(' ')}`; blitzKey = ''; drawBlitz(); return; }
+  const result = blitz.start(blitzOptions(), { call: view?.call ?? null, context: callContext(Date.now()) });
+  blitzNote = result.ok ? '' : `Not started: ${result.errors.join(' ')}`;
+  if (result.ok) note('blitz-started', blitzOptions());
+  blitzKey = ''; drawBlitz();
+}
+
 /* ------------------------------------------------------------- move timer -- */
 
 /** A short tone when the move window opens. Muted, or no audio device: the line still shows it. */
@@ -1746,6 +1819,9 @@ function onClosed(count) {
   // The paper bots read the same call, independently of Auto and of each other.
   try { if (bots.running && view?.call) { const now = Date.now(); bots.onCall({ call: view.call, nowMs: now, price: currentPrice(), slopes: view.slopes, context: callContext(now) }); } }
   catch (error) { bots.stopAll(Date.now(), 'internal error'); botsNote = `The bots stopped after an internal error (${String(error?.message ?? error).slice(0, 80)}).`; }
+  // Paper Blitz learns the session's volatility from every bar, running or not, and reads the call when it runs.
+  try { const now = Date.now(); blitz.onBar({ call: view?.call ?? null, context: blitz.running ? callContext(now) : null, vol: rv60(bars), nowMs: now }); }
+  catch (error) { blitz.stop('of an internal error'); blitzNote = `Paper Blitz stopped after an internal error (${String(error?.message ?? error).slice(0, 80)}).`; }
   if (Date.now() - experimentsSavedMs >= 60_000) void saveExperiments();
 }
 
@@ -1790,6 +1866,8 @@ function tick() {
   void pollCrowd(now);
   try { for (const { bot, result } of bots.paperStep({ nowMs: now, price: currentPrice() })) void addTrade({ ...result, bot: bot.name }); }
   catch (error) { bots.stopAll(now, 'internal error'); botsNote = `The bots stopped after an internal error (${String(error?.message ?? error).slice(0, 80)}).`; }
+  try { const done = blitz.paperStep({ nowMs: now, price: currentPrice() }); if (done) for (const leg of done.legs) void addTrade(blitzTrade(done, leg)); }
+  catch (error) { blitz.stop('of an internal error'); blitzNote = `Paper Blitz stopped after an internal error (${String(error?.message ?? error).slice(0, 80)}).`; }
   try { paperTick(now); }
   catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
   // Auto goes on only while its trade is in order: a close that failed or cannot be confirmed ends it.
@@ -1815,7 +1893,7 @@ function draw() {
   if (disposed) return;
   const quote = latest?.quote, live = Boolean(quote && latest.streamStatus === 'live' && quoteFresh(quote, Date.now()));
   $('coin').disabled = LIVE_STATES.includes(guard.snapshot().state) || entry.pending || opening;
-  $('price').textContent = quote ? `$${quote.price.toLocaleString(undefined, { maximumFractionDigits: 6 })}` : '—';
+  $('price').textContent = quote ? `$${priceText(quote.price)}` : '—';
   const state = live ? 'live' : latest?.status === 'error' || latest?.status === 'unsupported' ? 'error' : quote ? 'stale' : 'connecting';
   $('feed').dataset.state = state;
   $('feed').textContent = live ? `Live oracle price · ${((Date.now() - quote.exchangeMs) / 1000).toFixed(1)} s old · ${seconds.bars.length} one-second bars`
@@ -1826,7 +1904,7 @@ function draw() {
     document.title = `${mark} ${SYMBOL} ${quote ? quote.price : ''} · ${text}`;
     if (activeTab === 'live') drawChart();
     if (drawnVersion !== barsVersion) { drawnVersion = barsVersion; drawRibbon(); drawTiles(); drawSlopes(); drawShapes(); }
-    drawCrowd(Date.now()); drawVeryStrong(); drawTurn(); drawBots();
+    drawCrowd(Date.now()); drawVeryStrong(); drawTurn(); drawBots(); drawBlitz();
     if (activeTab === 'experiments' && Date.now() - experimentsDrawnMs >= 2000) drawExperiments();
   } catch (error) {
     readoutError = `A read-out could not be drawn (${String(error?.message ?? error).slice(0, 80)}). The guard is unaffected.`;
@@ -1921,7 +1999,7 @@ try {
       payouts: stored.payouts && typeof stored.payouts === 'object' && !Array.isArray(stored.payouts) ? stored.payouts : {},
       entryUsd: usdAmount(stored.entryUsd) ?? '5', entrySize: stored.entrySize === 'usd' ? 'usd' : null, resultsWallet: walletOk(stored.resultsWallet) ? stored.resultsWallet : null,
       bots: Array.isArray(stored.bots) ? stored.bots.filter(bot => bot && typeof bot === 'object' && typeof bot.id === 'string' && /^custom-\d+$/.test(bot.id)).slice(0, MAX_CUSTOM_BOTS) : [],
-      defaults: DEFAULTS_VERSION };
+      defaults: DEFAULTS_VERSION, blitz: cleanBlitz(stored.blitz) };
   }
 } catch { /* defaults: alert only */ }
 try { if (SYMBOL_OK) trades = cleanRecords((await chrome.storage.local.get(tradesStorageKey()))[tradesStorageKey()]); } catch { /* an empty table */ }
@@ -1989,6 +2067,9 @@ $('trades-csv').addEventListener('click', downloadTrades);
 $('trades-copy').addEventListener('click', () => void copyTrades());
 $('trades-clear').addEventListener('click', () => void clearTrades());
 $('trades-undo').addEventListener('click', () => void undoClear());
+$('blitz-start').addEventListener('click', startBlitz);
+$('blitz-stop').addEventListener('click', () => { blitz.stop('you stopped it'); blitzNote = ''; blitzKey = ''; drawBlitz(); });
+for (const el of document.querySelectorAll('#paper-blitz select, #paper-blitz input')) el.addEventListener('change', () => { blitzNote = ''; saveSettings(); blitzKey = ''; drawBlitz(); });
 $('bots-start').addEventListener('click', () => { const results = bots.startAll({ call: view?.call ?? null, nowMs: Date.now() }); const failed = results.filter(r => !r.ok); botsNote = failed.length ? `${failed.length} did not start: ${failed[0].errors.join(' ')}` : ''; botsKey = ''; drawBots(); });
 $('bots-stop').addEventListener('click', () => { bots.stopAll(Date.now(), 'you stopped it'); botsKey = ''; drawBots(); });
 $('bots-add').addEventListener('click', addBotFromAuto);
@@ -2047,7 +2128,13 @@ if (PERPS_BETA) {
   for (const side of ['long', 'short']) $(`entry-${side}`).title = $(`entry-${side}`).title.replace('at the leverage the page shows', 'at the leverage chosen above');
 }
 loadBots();
-drawPositions(); draw(); drawTrades(); drawBots();
+{
+  // Paper Blitz starts on the settings last used.
+  const b = settings.blitz ?? BLITZ_DEFAULTS;
+  $('blitz-timer').value = String(b.timerS); $('blitz-leverage').value = String(b.leverage);
+  for (const [name, value] of [['blitz-what', b.what], ['blitz-entry', b.entryNeed], ['blitz-busy', b.busyPct]]) document.querySelector(`input[name="${name}"][value="${value}"]`).checked = true;
+}
+drawPositions(); draw(); drawTrades(); drawBots(); drawBlitz();
 if (SYMBOL_OK) {
   await startFeed();
 } else {

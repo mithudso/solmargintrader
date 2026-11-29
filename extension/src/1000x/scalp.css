@@ -195,17 +195,7 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #very-strong{margin:6px 0 2px;padding:3px 8px;border-left:3px solid var(--line);font-size:12px;color:var(--muted)}
 #very-strong[data-direction=up]{border-color:var(--up);background:var(--up-bg);color:#d9fbef;font-weight:800}
 #very-strong[data-direction=down]{border-color:var(--down);background:var(--down-bg);color:#ffe3e3;font-weight:800}
-#crowd{margin:6px 0;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#141e2d}
-#crowd p{margin:0}
-#crowd[data-lean=up]{border-color:var(--up)}
-#crowd[data-lean=down]{border-color:var(--down)}
-#crowd-text{font-weight:650;font-variant-numeric:tabular-nums}
-#crowd-meter{position:relative;height:10px;margin:4px 0;border-radius:5px;background:var(--down-bg);overflow:hidden}
-#crowd-meter::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #9aa7bd}
-#crowd-long{display:block;height:100%;width:50%;background:var(--up)}
-#crowd[data-lean=none] #crowd-long{opacity:.6}
-#crowd-detail{font-size:11px;font-variant-numeric:tabular-nums}
-#shapes td[data-direction=up]{background:var(--up-bg);color:#d9fbef}
+#crowd[data-lean=none] #shapes td[data-direction=up]{background:var(--up-bg);color:#d9fbef}
 #shapes td[data-direction=down]{background:var(--down-bg);color:#ffe3e3}
 #shapes td.recorded{color:var(--muted)}
 #trades-totals[data-state=error]{color:var(--down)}
@@ -225,3 +215,22 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #bots-table tr[data-running=true] td:first-child{color:#d6f6ff;font-weight:650}
 #bots-table td[data-sign=up]{color:#9ff0cf}
 #bots-table td[data-sign=down]{color:#ffb3b3}
+#paper-blitz .blitz-row{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0}
+#paper-blitz select{font-size:11px}
+#paper-blitz .rule{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:3px 0}
+#paper-blitz .rule.sub{padding-left:14px;font-size:11px;color:var(--muted)}
+#paper-blitz [hidden]{display:none!important}
+/* The oracle price, printed on the crowd: a fixed frame, so nothing around it moves as the price or the crowd changes. */
+.plate{position:relative;display:inline-flex;align-items:center;gap:8px;width:17em;height:30px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--down-bg);overflow:hidden;font-variant-numeric:tabular-nums;white-space:nowrap}
+.plate[data-fresh=false]{background:#1b2434}
+.plate[data-lean=up]{border-color:var(--up);box-shadow:inset 0 0 0 1px var(--up)}
+.plate[data-lean=down]{border-color:var(--down);box-shadow:inset 0 0 0 1px var(--down)}
+.plate::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #9aa7bd;opacity:.55}
+#crowd-long{position:absolute;left:0;top:0;bottom:0;width:50%;background:var(--up-bg);transition:width .3s ease}
+.plate[data-fresh=false] #crowd-long{background:#232e40}
+.plate #price{position:relative;z-index:1;flex:1 1 auto;text-align:right;font-size:16px;font-weight:750;color:#f4f8ff;text-shadow:0 1px 2px #0008}
+#crowd-tag{position:relative;z-index:1;flex:0 0 4.6em;text-align:right;font-size:11px;font-weight:650;color:#e7edf8;text-shadow:0 1px 2px #0008}
+/* Lines whose text changes every second keep one height: the full text is in their tooltip. */
+#very-strong,#turn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;height:calc(2lh + 6px)}
+#call-meta,#call-score,#move-text{min-height:2lh}
+#auto-status,#entry-status,#guard-status,#blitz-status,#bots-note{min-height:calc(2lh + 8px)}

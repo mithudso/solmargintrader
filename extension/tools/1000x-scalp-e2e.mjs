@@ -380,6 +380,27 @@ try {
     assert(await state(`[...document.getElementById('timeframe').options].map(o => o.value).join()`) === '5,10,15,20,30,60' && await state(`document.getElementById('timeframe').value`) === '30', 'timeframe options');
     // Crowd watch: the stand-in's top ten are 7 long and 3 short, so the meter leans long at 70%.
     await until(() => state(`/Crowd · top 10 by uPnL: 7 long · 3 short · leans LONG/.test(document.getElementById('crowd-text').textContent) && document.getElementById('crowd-meter').getAttribute('aria-valuenow') === '70' && /1000× 7 · 500× 3 · other 0 · all open 11/.test(document.getElementById('crowd-detail').textContent)`), 'crowd meter');
+    // The crowd is the background of the oracle price, in a fixed frame; the lines that change every second keep their height,
+    // so nothing under them moves (the owner, 2026-11-29).
+    assert(await state(`(() => { const plate = document.getElementById('crowd-meter'); return plate.contains(document.getElementById('price')) && document.getElementById('crowd-tag').textContent === '7L 3S' && plate.dataset.lean === 'up' && Math.abs(parseFloat(getComputedStyle(document.getElementById('crowd-long')).width) / plate.clientWidth - 0.7) < 0.05 && /Now: Crowd · top 10/.test(plate.title); })()`), 'price on the crowd');
+    assert(await state(`/^\\$[0-9,]+\\.[0-9]{3,4}$/.test(document.getElementById('price').textContent)`), `price decimals fixed (4 under $100, 3 to $999): ${await state(`document.getElementById('price').textContent`)}`);
+    assert(await state(`(() => {
+      const below = () => document.getElementById('tab-live').getBoundingClientRect().top, plate = () => document.getElementById('crowd-meter').getBoundingClientRect().width;
+      const top = below(), width = plate(), kept = Object.fromEntries(['very-strong', 'turn', 'price'].map(id => [id, document.getElementById(id).textContent]));
+      for (const id of ['very-strong', 'turn']) document.getElementById(id).textContent = 'A much longer line than usual, '.repeat(12);
+      document.getElementById('price').textContent = '$1,234,567.8901';
+      const longTop = below(), longWidth = plate();
+      for (const id of ['very-strong', 'turn']) document.getElementById(id).textContent = 'Short.';
+      document.getElementById('price').textContent = '—';
+      const steady = top === longTop && top === below() && width === longWidth && width === plate();
+      // Put the window's own text back: the checks after this read it.
+      for (const [id, text] of Object.entries(kept)) document.getElementById(id).textContent = text;
+      return steady;
+    })()`), 'the content under the read-out moved when its lines changed length');
+    if (OUT) {
+      const shot = await browser.call('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1200, height: 420, scale: 1 } }, scalp.sessionId);
+      fs.writeFileSync(path.join(OUT, 'price-on-crowd.png'), Buffer.from(shot.data, 'base64'));
+    }
     // The shapes table has a row for each window, and Very strong says what it is waiting for.
     assert(await state(`[...document.querySelectorAll('#shapes tbody tr')].map(row => row.cells[0].textContent).join()`) === '5 s,10 s,15 s,20 s,30 s,60 s', 'shapes rows');
     assert(await state(`/^(VERY STRONG|Very strong: )/.test(document.getElementById('very-strong').textContent)`), 'very strong line');
@@ -426,6 +447,19 @@ try {
     assert(await state(`document.getElementById('auto-take-slope').value`) === '5', 'take slope default');
     assert(await state(`document.getElementById('auto-cooldown').value`) === '60', 'cooldown baseline');
     assert(await state(`document.getElementById('auto-max').max + ',' + document.querySelector('input[name="auto-forever"]:checked').value`) === '10000,off', 'paper max and run forever defaults');
+    // Paper Blitz: a 15 s timer at 1,000x on the call by default; only the leverages 1000x offers; it starts, waits and stops.
+    assert(await state(`document.getElementById('blitz-timer').value + ',' + document.getElementById('blitz-leverage').value + ',' + document.querySelector('input[name="blitz-what"]:checked').value + ',' + [...document.getElementById('blitz-leverage').options].map(o => o.value).join('/')`) === '15,1000,call,500/600/700/800/900/1000', 'paper blitz defaults');
+    assert(await state(`document.querySelector('[aria-label="Blitz busy"]').hidden && !document.querySelector('[aria-label="Blitz call"]').hidden`), 'call row shown, busy row hidden');
+    await trustedClick(scalp, `document.getElementById('blitz-start')`);
+    await until(() => state(`/Blitz 15 s at 1000×: waiting for the next strong call/.test(document.getElementById('blitz-status').textContent) && document.getElementById('blitz-timer').disabled`), 'paper blitz waiting');
+    await trustedClick(scalp, `document.getElementById('blitz-stop')`);
+    await until(() => state(`!document.getElementById('blitz-timer').disabled && document.getElementById('blitz-state').textContent === 'off'`), 'paper blitz stopped');
+    await trustedClick(scalp, `document.querySelector('input[name="blitz-what"][value="pair"]')`);
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.blitz?.what)`)) === 'pair' && await state(`!document.querySelector('[aria-label="Blitz busy"]').hidden`), 'pair chosen and saved');
+    await trustedClick(scalp, `document.getElementById('blitz-start')`);
+    await until(() => state(`/pair at 1000×: learning how busy this coin gets/.test(document.getElementById('blitz-status').textContent)`), 'pair warming up');
+    await trustedClick(scalp, `document.getElementById('blitz-stop')`);
+    await trustedClick(scalp, `document.querySelector('input[name="blitz-what"][value="call"]')`);
     // Paper bots: the backtest suite is listed, starts and stops as one, and a bot is added from the Auto settings.
     await until(() => state(`document.querySelectorAll('#bots-table tbody tr').length === 6 && /^A · enter strong · reversal/.test(document.querySelector('#bots-table tbody tr td').textContent)`), 'the bot suite is listed');
     assert(await state(`/none of the 936 strategies won the backtest/.test(document.querySelector('#bots-table tbody tr td').title)`), 'each suite bot says it is unproven');
