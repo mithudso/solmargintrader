@@ -1,5 +1,6 @@
 # Research
 
+- [Research compendium](RESEARCH-COMPENDIUM.md) summarizes every strategy, study, finding and paper in the repository by category, with conclusions, open questions and next steps. Start there.
 - [Papers and strategy research](papers/) holds write-ups, model comparisons and research-only strategy cards.
 - [Scripts](scripts/) holds research runners. Existing Python module commands such as `python -m research.coin_week` still resolve from the repository root.
 - [JSON evidence](json/) holds configurations, manifests and structured results. The sealed [ETH](json/eth-week-20261117/report.md), [HYPE](json/hype-week-20261127/report.md), [native-pair](json/native-pairs-week-20261117/report.md) and [strategy-comparison](json/strategy_experiment/REPORT.md) bundles keep their reports beside their data.

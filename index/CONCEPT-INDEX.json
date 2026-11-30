@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T01:41:42+00:00",
+  "generatedAt": "2026-11-30T01:55:23+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4509,
+      "matchingFiles": 4510,
       "shown": 30,
       "files": [
         {
@@ -161,12 +161,12 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4290,
+      "matchingFiles": 4291,
       "shown": 30,
       "files": [
         {
           "path": "memory.md",
-          "hits": 520
+          "hits": 522
         },
         {
           "path": "llms-executable.txt",
@@ -175,6 +175,10 @@
         {
           "path": "docs/FILES.md",
           "hits": 481
+        },
+        {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 331
         },
         {
           "path": "llms-filemap.txt",
@@ -279,10 +283,6 @@
         {
           "path": "research/strategy_experiment/candidate/core/universe.py",
           "hits": 38
-        },
-        {
-          "path": "research/strategy_experiment/original/core/universe.py",
-          "hits": 38
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 3983,
+      "matchingFiles": 3984,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3824,
+      "matchingFiles": 3825,
       "shown": 30,
       "files": [
         {
@@ -559,7 +559,7 @@
           "hits": 36
         },
         {
-          "path": "research/hype-suite/HYPE-31d/summary.json",
+          "path": "research/RESEARCH-COMPENDIUM.md",
           "hits": 36
         }
       ],
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 1986,
+      "matchingFiles": 1987,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1684,
+      "matchingFiles": 1685,
       "shown": 30,
       "files": [
         {
@@ -757,6 +757,10 @@
           "hits": 156
         },
         {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 140
+        },
+        {
           "path": "ecosystem/web/styles.css",
           "hits": 129
         },
@@ -798,7 +802,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 83
+          "hits": 84
         },
         {
           "path": "soltui/tests/test_bots.py",
@@ -831,10 +835,6 @@
         {
           "path": "backtester/guides/ladder_grid.md",
           "hits": 57
-        },
-        {
-          "path": "research/json/native-pairs-week-20261117/markets/ETH-USD/summary.json",
-          "hits": 57
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1626,
+      "matchingFiles": 1627,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1486,
+      "matchingFiles": 1487,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 695
+          "hits": 697
         },
         {
           "path": "docs/design/oracle-ui-2399/report.json",
@@ -1036,6 +1036,10 @@
         {
           "path": ".cdo/reviews-2026-11-12/oracle.json",
           "hits": 271
+        },
+        {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 270
         },
         {
           "path": "extension/src/1000x/scalp.js",
@@ -1108,10 +1112,6 @@
         {
           "path": "soltui/JUPITER_ORDER_WIDGET_IMPLEMENTATION_GUIDE.md",
           "hits": 105
-        },
-        {
-          "path": "research/json/zec-expanded-20261113.llms/special-runner-summary.json",
-          "hits": 104
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1321,
+      "matchingFiles": 1322,
       "shown": 30,
       "files": [
         {
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 946,
+      "matchingFiles": 947,
       "shown": 30,
       "files": [
         {
@@ -1352,6 +1352,10 @@
           "hits": 48
         },
         {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 44
+        },
+        {
           "path": "research/json/strategy_experiment/FILES.md",
           "hits": 44
         },
@@ -1378,10 +1382,6 @@
         {
           "path": "skills/trading-and-investing/references/trading-strategies-and-styles.md",
           "hits": 41
-        },
-        {
-          "path": "TRADINGVIEW-CARD-READINESS.md",
-          "hits": 36
         }
       ],
       "source": "backtester/core/strategies/__init__.py FAMILY"
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 869,
+      "matchingFiles": 870,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 745,
+      "matchingFiles": 746,
       "shown": 30,
       "files": [
         {
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 680,
+      "matchingFiles": 681,
       "shown": 30,
       "files": [
         {
@@ -1696,6 +1696,10 @@
         {
           "path": "research/papers/results/cpcv_combos_tables.md",
           "hits": 97
+        },
+        {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 96
         },
         {
           "path": "research/json/strategy_experiment/results/initial-gapped-run/results.json",
@@ -1784,10 +1788,6 @@
         {
           "path": "research/papers/TRADINGVIEW-SCRIPT-CARDS.md",
           "hits": 37
-        },
-        {
-          "path": "skills/trading-and-investing/references/indicator-signal-implementation-and-backtesting.md",
-          "hits": 34
         }
       ],
       "source": "backtester/core/strategies/__init__.py FAMILY"
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 625,
+      "matchingFiles": 626,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 594,
+      "matchingFiles": 595,
       "shown": 30,
       "files": [
         {
@@ -1977,6 +1977,10 @@
         {
           "path": "FILES.md",
           "hits": 72
+        },
+        {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 70
         },
         {
           "path": "research/papers/RANKED_LISTS.md",
@@ -2057,10 +2061,6 @@
         {
           "path": "TRADINGVIEW-CARD-COVERAGE.md",
           "hits": 28
-        },
-        {
-          "path": "docs/TRADINGVIEW-CARD-COVERAGE.md",
-          "hits": 28
         }
       ],
       "source": "backtester/core/strategies/__init__.py FAMILY"
@@ -2077,7 +2077,7 @@
         "k_test",
         "path_sharpes"
       ],
-      "matchingFiles": 315,
+      "matchingFiles": 316,
       "shown": 30,
       "files": [
         {
@@ -2115,6 +2115,10 @@
         {
           "path": "research/strategy_experiment/original/core/cpcv.py",
           "hits": 60
+        },
+        {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 48
         },
         {
           "path": "backtester/tests/test_cross_asset_cpcv.py",
@@ -2157,11 +2161,11 @@
           "hits": 22
         },
         {
-          "path": "docs/CONCEPTS.md",
-          "hits": 21
+          "path": "memory.md",
+          "hits": 22
         },
         {
-          "path": "memory.md",
+          "path": "docs/CONCEPTS.md",
           "hits": 21
         },
         {
@@ -2195,10 +2199,6 @@
         {
           "path": "research/papers/CROSS-ASSET-TRANSFER.md",
           "hits": 17
-        },
-        {
-          "path": "extension/src/ui/desk-model.js",
-          "hits": 16
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -2214,7 +2214,7 @@
         "sign_flips",
         "stability"
       ],
-      "matchingFiles": 263,
+      "matchingFiles": 264,
       "shown": 30,
       "files": [
         {
@@ -2348,7 +2348,7 @@
         "obv",
         "volume-flow"
       ],
-      "matchingFiles": 254,
+      "matchingFiles": 255,
       "shown": 30,
       "files": [
         {
@@ -2420,6 +2420,10 @@
           "hits": 14
         },
         {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 14
+        },
+        {
           "path": "research/json/tradingview-card-readiness.json",
           "hits": 14
         },
@@ -2466,10 +2470,6 @@
         {
           "path": "research/json/strategy_experiment/results/initial-gapped-run/manifest.json",
           "hits": 13
-        },
-        {
-          "path": "research/json/strategy_experiment/results/manifest.json",
-          "hits": 13
         }
       ],
       "source": "backtester/core/strategies/__init__.py FAMILY"
@@ -2485,7 +2485,7 @@
         "vwap_reversion",
         "ou_reversion"
       ],
-      "matchingFiles": 250,
+      "matchingFiles": 251,
       "shown": 30,
       "files": [
         {
@@ -2527,6 +2527,10 @@
         {
           "path": "research/results/minute_sweep_x1_common.txt",
           "hits": 35
+        },
+        {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 34
         },
         {
           "path": "extension/test/fixtures/1000x-scalp-parity.json",
@@ -2603,10 +2607,6 @@
         {
           "path": "research/strategy_experiment/candidate/strategy_cards/ou_half_life_sizing.md",
           "hits": 13
-        },
-        {
-          "path": "research/strategy_experiment/original/strategy_cards/ou_half_life_sizing.md",
-          "hits": 13
         }
       ],
       "source": "backtester/core/strategies/__init__.py FAMILY"
@@ -2623,7 +2623,7 @@
         "anti-informative",
         "multiple-testing"
       ],
-      "matchingFiles": 237,
+      "matchingFiles": 238,
       "shown": 30,
       "files": [
         {
@@ -2641,6 +2641,10 @@
         {
           "path": "research/scripts/verify_numbers.py",
           "hits": 39
+        },
+        {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 38
         },
         {
           "path": "FILES.md",
@@ -2741,10 +2745,6 @@
         {
           "path": "research/strategy_experiment/candidate/core/cpcv.py",
           "hits": 14
-        },
-        {
-          "path": "research/strategy_experiment/original/core/cpcv.py",
-          "hits": 14
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -2759,7 +2759,7 @@
         "garch",
         "risk-overlay"
       ],
-      "matchingFiles": 114,
+      "matchingFiles": 116,
       "shown": 30,
       "files": [
         {
@@ -2773,6 +2773,10 @@
         {
           "path": "research/json/strategy_experiment/results/results.json",
           "hits": 64
+        },
+        {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 35
         },
         {
           "path": "research/results/minute_sweep_x1_common.txt",
@@ -2876,10 +2880,6 @@
         },
         {
           "path": "research/json/hype-structure-20261127/backtests/all-1h-perp1x-short/run_manifest.json",
-          "hits": 9
-        },
-        {
-          "path": "research/json/hype-structure-20261127/backtests/all-1h-spot-25bps/run_manifest.json",
           "hits": 9
         }
       ],
