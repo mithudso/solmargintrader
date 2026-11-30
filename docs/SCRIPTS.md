@@ -203,7 +203,7 @@ from this into a document, you want `cpcv_sweep.py` instead.
 | `--fee-bps` · `--slippage-bps` | 6 · 2 | **do not zero these to make a result look better** |
 | `--fill-delay` | 1 | 1 is the conservative choice; 0 fills on the signal bar |
 | `--split` | 0.7 | in-sample fraction for the walk-forward legs |
-| `--borrow-bps-long/short` · `--utilization` | — | financing for perp mode |
+| `--borrow-bps-long/short` · `--utilization` · `--utilization-short` | — | financing for perp mode (longs on the asset's custody, shorts on USDC's) |
 | `--synthetic N` | — | N bars of generated data; no `data/` needed |
 | `--data` · `--allow-gaps` · `--seed` · `--out` · `--no-charts` | — | plumbing |
 

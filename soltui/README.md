@@ -208,8 +208,9 @@ Settings saves defaults for subsequent runs; per-run controls do not change save
 Estimates use the **Jupiter Perps** schedule: **6 bps (0.06%) on notional per entry and exit**.
 Settings keeps the fee editable for scenario testing and migrates a legacy fee setting to
 6 bps once. The default slippage/impact allowance is 2 bps per side. Hourly borrow scenarios
-are 0.8 bps long and 0.15 bps short, on full entry notional; these are editable assumptions,
-not fetched or historical rates. Fees, borrowing, adverse execution costs, and isolated
+are 0.15 bps long and 0.08 bps short, on full entry notional: the rates Jupiter's SOL pool showed on
+2026-11-28 to 30 (they were 0.8 and 0.15 before 2026-11-30). They are editable assumptions, not fetched
+or historical rates, and settings saved before then keep their own values. Fees, borrowing, adverse execution costs, and isolated
 liquidation stay in P&L. Network, keeper and collateral-swap costs are excluded. This is a
 cost estimate, not a Jupiter quote. Coinbase still supplies price candles. Assets beyond
 Jupiter's SOL/ETH/BTC JLP markets use synthetic Jupiter economics, not a claim of tradability.

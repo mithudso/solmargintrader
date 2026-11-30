@@ -35,8 +35,10 @@ class Execution:
     leverage: float = 2.0
     allow_short: bool = False
     min_confidence: float = 0.80
-    borrow_long_bps_hour: float = 0.8
-    borrow_short_bps_hour: float = 0.15
+    # Jupiter's SOL pool on 2026-11-28..30 (recorder perps-pool): 0.0015%/h long, 0.0008%/h short. They were 0.8 and 0.15,
+    # the backtester's old 50%-utilization rates, about 5x and 2x what the pool charged.
+    borrow_long_bps_hour: float = 0.15
+    borrow_short_bps_hour: float = 0.08
 
     def __post_init__(self) -> None:
         if self.fee_schedule != "jupiter-perps":
@@ -70,7 +72,7 @@ class Execution:
     def costs(self) -> CostConfig:
         # These are explicit hourly scenario rates, not utilization ceilings.
         return CostConfig(fee_bps=self.fee_bps, perp_base_fee_bps=self.fee_bps,
-                          slippage_bps=self.slippage_bps, utilization=1.0,
+                          slippage_bps=self.slippage_bps, utilization=1.0, utilization_short=1.0,
                           max_hourly_rate_bps_long=self.borrow_long_bps_hour,
                           max_hourly_rate_bps_short=self.borrow_short_bps_hour,
                           liquidation_forfeits_collateral=True)

@@ -91,6 +91,12 @@ class SplitResult:
     out_of_sample: BacktestResult | None = None
 
 
+
+def _short_utilization(costs: dict) -> float:
+    """The utilization shorts paid on; older manifests have one figure for both sides."""
+    short = costs.get("utilization_short")
+    return costs["utilization"] if short is None else short
+
 def library_versions() -> dict[str, str]:
     """Versions pinned into the manifest so a run can be reproduced."""
     versions = {"python": platform.python_version()}
@@ -175,7 +181,8 @@ def render_report(
         lines.append(
             f"Borrow (max/hr): long {manifest.costs['max_hourly_rate_bps_long']:g}bps, "
             f"short {manifest.costs['max_hourly_rate_bps_short']:g}bps "
-            f"@ utilization {manifest.costs['utilization']:g} "
+            f"@ utilization {manifest.costs['utilization']:g} long, "
+            f"{_short_utilization(manifest.costs):g} short "
             f"(floor {manifest.costs['min_hourly_rate_bps']:g}bps)"
         )
         lines.append(

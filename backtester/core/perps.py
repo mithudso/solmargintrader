@@ -31,10 +31,19 @@ class LiquidationInfo:
     below_maintenance: bool
 
 
+def side_utilization(costs: CostConfig, side: Side) -> float:
+    """The pool utilization a side pays on: the asset's custody for longs, the USDC custody for shorts."""
+    if side is Side.SHORT and costs.utilization_short is not None:
+        return costs.utilization_short
+    return costs.utilization
+
+
 def hourly_borrow_rate(costs: CostConfig, side: Side, utilization: float) -> float:
     """Borrow rate per hour as a decimal fraction of notional.
 
-    Flat-linear published model: `rate = max_rate * utilization`.
+    Flat-linear model: `rate = max_rate * utilization`. Jupiter's fee page now describes a per-asset jump-rate curve
+    (`jumpRateState`: slow up to a target utilization, steep above it); at the low utilization of 2026-11 the
+    flat-linear defaults reproduce the rates the pool showed, and `kink_utilization` approximates the steep part.
 
     Governance separately proposed a dual-slope ("jump rate") curve with a
     kink and a minimum rate floor, which is mathematically incompatible with
@@ -88,7 +97,7 @@ def accrue_borrow_fee(
         raise ValueError("hours cannot be negative")
     if notional < 0:
         raise ValueError("notional cannot be negative")
-    u = costs.utilization if utilization is None else utilization
+    u = side_utilization(costs, side) if utilization is None else utilization
     rate = hourly_borrow_rate(costs, side, u)
     return rate * notional * hours
 
