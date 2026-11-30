@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T09:59:22+00:00",
+  "generatedAt": "2026-11-30T14:55:52+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4295,
+      "matchingFiles": 4300,
       "shown": 30,
       "files": [
         {
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 3987,
+      "matchingFiles": 3992,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3833,
+      "matchingFiles": 3835,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 1996,
+      "matchingFiles": 1997,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1688,
+      "matchingFiles": 1693,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1636,
+      "matchingFiles": 1644,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1496,
+      "matchingFiles": 1502,
       "shown": 30,
       "files": [
         {
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 320
+          "hits": 321
         },
         {
           "path": "FILES.md",
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1330,
+      "matchingFiles": 1331,
       "shown": 30,
       "files": [
         {
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 948,
+      "matchingFiles": 949,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 870,
+      "matchingFiles": 882,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 746,
+      "matchingFiles": 749,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 628,
+      "matchingFiles": 631,
       "shown": 30,
       "files": [
         {
@@ -2485,7 +2485,7 @@
         "vwap_reversion",
         "ou_reversion"
       ],
-      "matchingFiles": 251,
+      "matchingFiles": 252,
       "shown": 30,
       "files": [
         {
@@ -2623,7 +2623,7 @@
         "anti-informative",
         "multiple-testing"
       ],
-      "matchingFiles": 242,
+      "matchingFiles": 247,
       "shown": 30,
       "files": [
         {
@@ -2673,6 +2673,10 @@
         {
           "path": "strategy-optimization-concept-family.md",
           "hits": 25
+        },
+        {
+          "path": "backtester/core/report_card.py",
+          "hits": 24
         },
         {
           "path": "backtester/tests/test_interpret.py",
@@ -2740,10 +2744,6 @@
         },
         {
           "path": "research/json/results/geometry_short_k2.json",
-          "hits": 14
-        },
-        {
-          "path": "research/strategy_experiment/candidate/core/cpcv.py",
           "hits": 14
         }
       ],

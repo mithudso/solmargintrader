@@ -584,6 +584,76 @@
       "lines": 364
     },
     {
+      "path": "backtester/core/trial_ledger.py",
+      "component": "backtester",
+      "kind": "python",
+      "summary": "Append-only, hash-chained ledger of every configuration tried; supplies the Deflated Sharpe's N and trial variance",
+      "lines": 528
+    },
+    {
+      "path": "backtester/core/holdout.py",
+      "component": "backtester",
+      "kind": "python",
+      "summary": "Chronological splits with a purge gap, a spend-once sealed holdout and one-bit search feedback",
+      "lines": 259
+    },
+    {
+      "path": "backtester/core/leakage.py",
+      "component": "backtester",
+      "kind": "python",
+      "summary": "Point-in-time firewall, publication-time event joins, replay check for lookahead, forward-only label store",
+      "lines": 259
+    },
+    {
+      "path": "backtester/core/random_entry.py",
+      "component": "backtester",
+      "kind": "python",
+      "summary": "Random-entry null: the rule's own trades placed at random",
+      "lines": 146
+    },
+    {
+      "path": "backtester/core/report_card.py",
+      "component": "backtester",
+      "kind": "python",
+      "summary": "Six-line report card with a frozen pass rule; refuses to pass while a line is missing",
+      "lines": 407
+    },
+    {
+      "path": "backtester/core/sharpe_tests.py",
+      "component": "backtester",
+      "kind": "python",
+      "summary": "Sharpe-difference tests against hold: Memmel z and Ledoit-Wolf studentised block bootstrap",
+      "lines": 261
+    },
+    {
+      "path": "backtester/core/calibration.py",
+      "component": "backtester",
+      "kind": "python",
+      "summary": "Brier, ranked probability score, reliability, skill against the base rate, directional skill",
+      "lines": 292
+    },
+    {
+      "path": "backtester/core/online_fdr.py",
+      "component": "backtester",
+      "kind": "python",
+      "summary": "Online false-discovery promotion gate (e-LOND, LORD++) with e-value builders",
+      "lines": 299
+    },
+    {
+      "path": "backtester/core/resample.py",
+      "component": "backtester",
+      "kind": "python",
+      "summary": "Circular and stationary block bootstrap indices shared by the gates",
+      "lines": 62
+    },
+    {
+      "path": "backtester/statscli.py",
+      "component": "backtester",
+      "kind": "python",
+      "summary": "Command line for the ledger, Sharpe test, FDR gate and holdout status",
+      "lines": 137
+    },
+    {
       "path": "backtester/core/cointegration.py",
       "component": "backtester",
       "kind": "python",
@@ -750,6 +820,13 @@
       "kind": "python",
       "summary": "Whether a result on one coin transfers to another",
       "lines": 838
+    },
+    {
+      "path": "research/scripts/oracle_calibration.py",
+      "component": "research",
+      "kind": "python",
+      "summary": "Read-only report of whether each oracle strategy's calls beat the base rate",
+      "lines": 119
     },
     {
       "path": "research/scripts/turnover_table.py",
