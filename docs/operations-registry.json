@@ -124,7 +124,7 @@
     },
     {
       "path": "soltui/commands.py",
-      "sha256": "339e63677e49d5ab69041d9dbee20dbfe8277350deab22585238a8391072dc0a"
+      "sha256": "0b8e7bdccc95c72d1690cf4c6da284fe598c6f28f1d75a0460549f875a4674b5"
     },
     {
       "path": "soltui/make_icon.py",
