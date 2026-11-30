@@ -74,6 +74,17 @@ def config_hash(config: Mapping[str, Any]) -> str:
         raise LedgerError(f"config is not JSON-serialisable with finite numbers: {exc}") from exc
 
 
+def trial_identity(config: Mapping[str, Any], data_window: Mapping[str, Any], cost_scenario: Any) -> str:
+    """The id of a trial: its configuration, data window and cost scenario, hashed.
+
+    Public so a caller that mirrors trials from another log can tell whether one is already
+    counted without writing it.
+    """
+    return sha256_hex(
+        canonical_json({"config": config_hash(config), "window": data_window, "cost": cost_scenario})
+    )
+
+
 def returns_hash(returns: Sequence[float] | np.ndarray) -> str:
     """Hash of a return stream's exact float64 bytes (little-endian)."""
     arr = np.ascontiguousarray(np.asarray(returns, dtype="<f8"))
@@ -315,9 +326,7 @@ class TrialLedger:
                 raise LedgerError(f"n_obs must be an int >= 2, got {n_obs!r}")
             if not (math.isfinite(skew) and math.isfinite(kurtosis)):
                 raise LedgerError("skew and kurtosis must be finite")
-        trial_id = sha256_hex(
-            canonical_json({"config": config_hash(config), "window": data_window, "cost": cost_scenario})
-        )
+        trial_id = trial_identity(config, data_window, cost_scenario)
 
         def write(handle: Any) -> tuple[TrialRecord, bool]:
             existing = self._by_id.get(trial_id)
@@ -384,6 +393,43 @@ class TrialLedger:
                 "sharpe_variance": float(sharpe_variance), "n_obs": n_obs, "skew": 0.0,
                 "kurtosis": 3.0, "returns_hash": None, "evidence_level": evidence_level,
                 "note": note, "recorded_at": self._clock(),
+            }
+            self._append_locked(handle, body)
+            return self._records[-1], True
+
+        return self._with_lock(write)
+
+    def record_unscored(
+        self,
+        config: Mapping[str, Any],
+        *,
+        data_window: Mapping[str, Any],
+        cost_scenario: Any,
+        evidence_level: str = "in-sample",
+        note: str = "",
+    ) -> tuple[TrialRecord, bool]:
+        """Count a configuration that was tried but produced no usable Sharpe.
+
+        A candidate that was admitted and then could not be scored (too few trades, a
+        crash) still spent a look at the data, so it adds to N. It carries no Sharpe and is
+        left out of the pooled mean and variance, which describe only what was measured.
+        """
+        if evidence_level not in EVIDENCE_LEVELS:
+            raise LedgerError(f"evidence_level must be one of {EVIDENCE_LEVELS}, got {evidence_level!r}")
+        if not data_window:
+            raise LedgerError("data_window is required")
+        trial_id = trial_identity(config, data_window, cost_scenario)
+
+        def write(handle: Any) -> tuple[TrialRecord, bool]:
+            existing = self._by_id.get(trial_id)
+            if existing is not None:
+                return existing, False
+            body = {
+                "kind": "unscored", "trial_id": trial_id, "n_configs": 1, "config": dict(config),
+                "data_window": dict(data_window), "cost_scenario": cost_scenario, "sharpe": 0.0,
+                "sharpe_variance": 0.0, "n_obs": 0, "skew": 0.0, "kurtosis": 3.0,
+                "returns_hash": None, "evidence_level": evidence_level, "note": note,
+                "recorded_at": self._clock(),
             }
             self._append_locked(handle, body)
             return self._records[-1], True
@@ -460,15 +506,18 @@ class TrialLedger:
         return float(total)
 
     def trial_sharpe_stats(self) -> tuple[float, float, int]:
-        """Pooled `(mean, variance, count)` of all trial Sharpes, sweeps included.
+        """Pooled `(mean, variance, count)` of all scored trial Sharpes, sweeps included.
+
+        Unscored trials count toward N but have no Sharpe, so `count` is the scored count.
 
         Sample variance (ddof=1) by the law of total variance: within-sweep variance plus
         the spread of the group means. A single trial is a group of size 1, variance 0.
         """
-        groups = [(r.n_configs, r.sharpe, r.sharpe_variance) for r in self._unique_records()]
+        groups = [(r.n_configs, r.sharpe, r.sharpe_variance)
+                  for r in self._unique_records() if r.kind != "unscored"]
         n_total = sum(g[0] for g in groups)
         if n_total < 2:
-            raise LedgerError(f"need >= 2 counted trials to estimate trial variance, have {n_total}")
+            raise LedgerError(f"need >= 2 scored trials to estimate trial variance, have {n_total}")
         mean = sum(n * m for n, m, _ in groups) / n_total
         ss = sum((n - 1) * v + n * (m - mean) ** 2 for n, m, v in groups)
         return mean, ss / (n_total - 1), n_total
@@ -487,8 +536,8 @@ class TrialLedger:
         `use_effective=False` uses the raw count, which is the stricter test.
         Raises `DeflatedSharpeError` when the ledger holds fewer than 2 trials.
         """
-        _, variance, n_raw = self.trial_sharpe_stats()
-        n = self.effective_trials() if use_effective else float(n_raw)
+        _, variance, _ = self.trial_sharpe_stats()
+        n = self.effective_trials() if use_effective else float(self.raw_trials)
         if n < 2:
             raise DeflatedSharpeError(
                 f"effective trial count is {n}; every counted trial had the same return stream"
@@ -502,7 +551,7 @@ class TrialLedger:
         if rec is None:
             raise LedgerError(f"unknown trial id {trial_id!r}")
         if rec.kind != "trial":
-            raise LedgerError("a sweep summary has no single Sharpe to deflate")
+            raise LedgerError(f"a {rec.kind} record has no single Sharpe to deflate")
         return self.deflate(rec.sharpe, rec.n_obs, skew=rec.skew, kurtosis=rec.kurtosis,
                             use_effective=use_effective)
 
@@ -515,6 +564,7 @@ class TrialLedger:
             "raw_trials": self.raw_trials,
             "effective_trials": self.effective_trials(),
             "sweeps": sum(1 for r in recs if r.kind == "sweep"),
+            "unscored": sum(1 for r in recs if r.kind == "unscored"),
             "by_evidence_level": {
                 lvl: sum(r.n_configs for r in recs if r.evidence_level == lvl)
                 for lvl in EVIDENCE_LEVELS
@@ -524,12 +574,13 @@ class TrialLedger:
             "head_hash": self._last_hash,
             "n_entries": self._next_seq,
         }
-        if self.raw_trials >= 2:
+        scored = [r for r in recs if r.kind != "unscored"]
+        if sum(r.n_configs for r in scored) >= 2:
             mean, var, _ = self.trial_sharpe_stats()
             out["trial_sharpe_mean"] = mean
             out["trial_sharpe_variance"] = var
-        if recs:
-            out["max_trial_sharpe"] = max(r.sharpe for r in recs)
+        if scored:
+            out["max_trial_sharpe"] = max(r.sharpe for r in scored)
         return out
 
     # ------------------------------------------------------------------ integrity

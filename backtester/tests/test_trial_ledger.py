@@ -253,6 +253,35 @@ class TestReviewRegressions(LedgerCase):
         self.assertEqual(s["n_entries"], 2)
 
 
+class TestUnscored(LedgerCase):
+    def test_an_unscored_trial_counts_toward_n_but_not_toward_the_sharpe_pool(self) -> None:
+        for i in range(5):
+            self.rec({"i": i}, i)
+        before = self.ledger.trial_sharpe_stats()
+        for i in range(3):
+            self.ledger.record_unscored({"u": i}, data_window=WINDOW, cost_scenario=COST)
+        after = self.ledger.trial_sharpe_stats()
+        self.assertEqual(self.ledger.raw_trials, 8)
+        self.assertEqual(self.ledger.effective_trials(), 8.0)
+        self.assertEqual(before, after)                       # mean, variance and scored count
+        self.assertEqual(self.ledger.deflate(0.1, 500).n_trials, 8.0)
+        self.assertEqual(self.ledger.summary()["unscored"], 3)
+
+    def test_an_unscored_repeat_is_not_counted_twice(self) -> None:
+        _, new = self.ledger.record_unscored({"u": 1}, data_window=WINDOW, cost_scenario=COST)
+        _, again = self.ledger.record_unscored({"u": 1}, data_window=WINDOW, cost_scenario=COST)
+        self.assertTrue(new)
+        self.assertFalse(again)
+        self.assertEqual(self.ledger.raw_trials, 1)
+
+    def test_it_cannot_be_deflated_on_its_own_and_the_chain_still_verifies(self) -> None:
+        rec, _ = self.ledger.record_unscored({"u": 1}, data_window=WINDOW, cost_scenario=COST)
+        with self.assertRaises(LedgerError):
+            self.ledger.deflate_record(rec.trial_id)
+        self.assertEqual(self.ledger.verify(), [])
+        self.assertEqual(TrialLedger.open(self.path, "study-a").raw_trials, 1)
+
+
 class TestSummary(LedgerCase):
     def test_summary_reports_the_counts_and_evidence_split(self) -> None:
         self.rec({"i": 0}, 1)

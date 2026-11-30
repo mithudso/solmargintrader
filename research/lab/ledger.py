@@ -115,21 +115,16 @@ class TrialLedger:
 
 
 def global_trial_count(root: str | Path, asset: str, interval: str) -> int:
-    """Admitted trials across every lab ledger under `root` for one asset and interval.
+    """Trials across every lab study under `root` for one asset and interval.
 
-    The deflated Sharpe ratio is deflated by this count, not by the study's own, so
-    that running a second study on the same data does not reset the search burden.
+    The count lives in the core trial ledger (`backtester.core.trial_ledger`), mirrored by
+    `research.lab.global_ledger`; this reads it, so there is one counter and not two. The
+    deflated Sharpe ratio is deflated by this count, not by the study's own, so running a
+    second study on the same data does not reset the search burden.
     """
-    total = 0
-    for path in Path(root).rglob(LEDGER):
-        ledger = TrialLedger(path.parent)
-        try:
-            contract = ledger.contract
-        except LedgerError:
-            continue
-        if contract.get("asset") == asset and contract.get("interval") == interval:
-            total += len(ledger.admitted())
-    return total
+    from .global_ledger import global_stats
+
+    return int(global_stats(root, asset, interval)["n_total"])
 
 
 def spent_holdouts(root: str | Path, asset: str, interval: str) -> list[tuple[int, int]]:

@@ -29,7 +29,8 @@ from backtester.core.deflated_sharpe import (
 from backtester.core.types import INTERVAL_SECONDS, periods_per_year
 
 from . import evaluate as ev
-from .ledger import LedgerError, TrialLedger, global_trial_count, spent_holdouts
+from .global_ledger import global_stats, mirror, open_global
+from .ledger import LedgerError, TrialLedger, spent_holdouts
 from .space import SPACE, complexity, describe, make, sample, spec_id
 
 DISCLAIMER = "Research output, not investment advice; simulation only. Leverage can lose more than the stake."
@@ -206,15 +207,28 @@ def _search_stats(trials, blocks, args, contract) -> dict[str, Any]:
         else:
             members = {}
     root = args.get("ledger_root") or str(Path(args["out"]).parent)
-    n_global = max(global_trial_count(root, contract["asset"], contract["interval"]), len(trials))
+    # N and the trial-Sharpe variance come from the one core trial ledger, so the two
+    # numbers the Deflated Sharpe needs describe the same set of trials. This study's own
+    # trials are in it once the study closes; until then `max` keeps N from dipping.
+    core = open_global(root, contract["asset"], contract["interval"])
+    for t in trials:        # this study's own trials belong in the pool it is deflated against
+        mirror(core, contract, t["id"], t["spec"], t)
+    pool = global_stats(root, contract["asset"], contract["interval"])
+    n_global = max(pool["n_total"], len(trials))
     per_period = [t["stress"]["per_period_median"] for t in trials]
     finite = [x for x in per_period if x is not None and math.isfinite(x)]
+    study_variance = trial_sharpe_variance(finite) if len(finite) >= 2 else float("nan")
     return {
         "trials_study": len(trials),
         "trials_global": n_global,
+        "trials_global_source": pool["path"],
+        "trials_global_head_hash": pool["head_hash"],
+        "trials_global_entries": pool["n_entries"],
         "pbo": float(pbo.get("pbo", float("nan"))),
         "pbo_members": sorted(members),
-        "trial_variance": trial_sharpe_variance(finite) if len(finite) >= 2 else float("nan"),
+        "trial_variance": pool["variance"] if pool["scored"] >= 2 and math.isfinite(pool["variance"])
+        else study_variance,
+        "trial_variance_study": study_variance,
         "per_period_sharpes": finite,
         "positive_stress_median": sum(1 for x in finite if x > 0),
     }
