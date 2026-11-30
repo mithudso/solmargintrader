@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-11-30T14:49:01+00:00",
+  "generatedAt": "2026-11-30T15:00:28+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "fef0df2",
+  "commit": "a3be0e0",
   "counts": {
-    "files": 8250,
-    "bytes": 303828162,
+    "files": 8251,
+    "bytes": 303839863,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1470,
       "test": 631,
       "code-python": 577,
-      "result": 410,
+      "result": 411,
       "config": 278,
       "code-js": 212,
       "other": 151,
@@ -22,7 +22,7 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4841,
+      "research": 4842,
       "backtester": 1664,
       "extension": 292,
       "soltui": 217,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7600
+    "withSummary": 7601
   },
   "files": [
     {
@@ -81892,11 +81892,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Request (`prompts.md`, 2026-11-30 strategy lab). Files: `research/lab/` (space, ledger, evaluate, protocol, forward, CLI), `research/tests/test_lab.py` (10 tests, CI step added), `docs/STRATEGY-LAB.md` (tool and the four-step plan), studies in `research/json/lab/`, pre-registered forward test in `research/json/lab-forward/zec-1d-adx-trend-prereg`. Request (`prompts.md` v396).",
+      "summary": "Request (`prompts.md` v397). New file: `research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md` (1.0.0); addendum in `hype_walk_forward_2026-11-27.md`; compendium 1.4.1. Request (`prompts.md`, 2026-11-30 strategy lab).",
       "summarySource": "opening-prose",
-      "bytes": 1092570,
-      "lines": 6182,
-      "sha1": "d95f8a2215ccde503f9f814ae5ec98a811a5b371",
+      "bytes": 1094066,
+      "lines": 6190,
+      "sha1": "f0738f9125f93e6c6b77169141c83a40c89e95d5",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86570,11 +86570,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Request, as the owner wrote it: Using the optimizer you just wrote, the /Users/mitch/dev/solmargintrader/research/RESEARCH-COMPENDIUM.md, and /Users/mitch/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt and its linked docs, create an ideal trading strategy generator and forward and backtester.",
+      "summary": "Request, as the owner wrote it: Yes, draft that pre-registration note now. (Answering the open question whether to draft the per-bar scoring pre-registration for the HYPE RSI forward trial, SKaaS task \"Research method 9\".)",
       "summarySource": "opening-prose",
-      "bytes": 354508,
-      "lines": 5753,
-      "sha1": "c08f8e52280a6ec20907a1fb29c8f146af7a9fe3",
+      "bytes": 354928,
+      "lines": 5763,
+      "sha1": "54e2addbd92550bb212d441848bb89a3258a7fb1",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86732,11 +86732,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Research compendium: every strategy, study, finding and paper in this repository",
-      "summary": "Version 1.4.0. As of 2026-11-30, source revision `0c39595` (master after PR 440), plus the strategy lab. Delta: 1.3.0 to 1.4.0; adds the strategy lab's first four studies (none promoted; no holdout opened) and its pre-registered ZEC daily `adx_trend` paper-forward test.",
+      "summary": "Version 1.4.1. As of 2026-11-30, source revision `7fcb3af` (master after PR 441). Delta: 1.4.0 to 1.4.1; links the pre-registered per-bar scoring of the HYPE RSI forward trial (method 9, HYPE part). Earlier: 1.3.0 to 1.4.0; adds the strategy lab's first four studies (none promoted; no holdout opened) and its pre-registered ZEC daily `adx_trend` paper-forward test.",
       "summarySource": "opening-prose",
-      "bytes": 220770,
-      "lines": 1021,
-      "sha1": "ab961fceca814049e7ed38d1087de9c9f164e387",
+      "bytes": 221265,
+      "lines": 1024,
+      "sha1": "9fdf1d6567a72049541f2a72b6c900ff0cee87be",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -97427,6 +97427,24 @@
       "frontmatter": {}
     },
     {
+      "id": "research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md",
+      "path": "research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md",
+      "dir": "research/papers/results",
+      "name": "hype_forward_per_bar_scoring_2026-11-30.md",
+      "ext": ".md",
+      "kind": "result",
+      "title": "HYPE RSI forward trial: pre-registered per-bar scoring (2026-11-30)",
+      "summary": "Report version: 1.0.0. Research only. Not investment advice. Paper trial; no order, no funded account and no key is involved. This note is a pre-registration: it fixes how the forward trial will be scored per bar before the trial ends. Its commit on `master` is its timestamp.",
+      "summarySource": "opening-prose",
+      "bytes": 8871,
+      "lines": 79,
+      "sha1": "2f6464c74b430136ff72195b304a661d17c778ff",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/papers/results/hype_study_2026-11-27.md",
       "path": "research/papers/results/hype_study_2026-11-27.md",
       "dir": "research/papers/results",
@@ -97472,9 +97490,9 @@
       "title": "HYPE: walk-forward tests, findings and the live forward trial (2026-11-27)",
       "summary": "A 1-hour RSI dip buyer looked best on HYPE, so it was put through rolling walk-forward tests on three real price histories and then started as a live paper trial. Result: re-optimizing the rule's parameters adds no skill, the frozen rule earns a modest positive return mainly while HYPE falls and lags holding while it rises, and the live trial is too short to settle anything.",
       "summarySource": "opening-prose",
-      "bytes": 14703,
-      "lines": 154,
-      "sha1": "18a48955610d0af6d31be3afb64ec49ea605ea7e",
+      "bytes": 15122,
+      "lines": 156,
+      "sha1": "69caddec16b1359bdfb7029a85e38a55ba7fd3e9",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -253449,5 +253467,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "5574ba6a675781969f0ee9c966e5dd600662a95250369d839f167d9ea9294dd1"
+  "textSha256": "bef364f121b5686dee70af344a79fb68aeeec555a2e20d02344453a6a37f3b20"
 }
