@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-30T06:52:34+00:00",
+  "generatedAt": "2026-11-30T07:05:50+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "63bf2e6",
+  "commit": "a953b97",
   "counts": {
     "files": 8227,
-    "bytes": 303416144,
+    "bytes": 303418859,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1469,
@@ -4253,9 +4253,9 @@
       "title": "Retrieval before exploration",
       "summary": "Use the configured global AI hub semantic search first when it is available. If the connector is unreachable or returns no relevant hit, use the existing local keyword index (`INDEX_NO_AUTO=1 python3 index/search.py --text \"<query>\"`) and targeted source reads. See",
       "summarySource": "opening-prose",
-      "bytes": 21265,
+      "bytes": 21548,
       "lines": 273,
-      "sha1": "18eebdf54cc9b83bea502dd05b8174f034e6b25a",
+      "sha1": "aab86137c61488ef3f5d541ff8bbce0e57dd9dd9",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -81872,11 +81872,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 788 Delta: v787 to v788. Record the one-time migration of saved SolTUI borrow rates from the old defaults. Earlier: v786 to v787. Record the re-analysis of HYPE-31d, ZEC-31d and the HYPE week after the voltarget fix. Earlier: v785 to v786. Record the backtest borrow defaults moved to the observed Jupiter rates, per side, and the open task to correct older perp figures.",
+      "summary": "Version: 789 Delta: v787 to v788. Record the one-time migration of saved SolTUI borrow rates from the old defaults. Earlier: v786 to v787. Record the re-analysis of HYPE-31d, ZEC-31d and the HYPE week after the voltarget fix. Earlier: v785 to v786. Record the backtest borrow defaults moved to the observed Jupiter rates, per side, and the open task to correct older perp figures.",
       "summarySource": "opening-prose",
-      "bytes": 1083373,
-      "lines": 6134,
-      "sha1": "9651e2ab862a7135b47527a64a0c57c8041fd917",
+      "bytes": 1085069,
+      "lines": 6143,
+      "sha1": "701f488fc8c6a2b552f487651782ea35c30b9cd1",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86550,11 +86550,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 391 Delta: v390 to v391. Record the side agent's note, passed on by the owner, that saved SolTUI settings keep the old borrow fee. Earlier: v389 to v390. Record the owner's approval to rerun the HYPE suites affected by the voltarget double correction. Earlier: v388 to v389.",
+      "summary": "User requests, verbatim: Version: 392 Delta: v390 to v391. Record the side agent's note, passed on by the owner, that saved SolTUI settings keep the old borrow fee. Earlier: v389 to v390. Record the owner's approval to rerun the HYPE suites affected by the voltarget double correction. Earlier: v388 to v389.",
       "summarySource": "opening-prose",
-      "bytes": 351310,
-      "lines": 5698,
-      "sha1": "277a00fe7e04e10071633dae06fb5e41f9e9ee70",
+      "bytes": 352046,
+      "lines": 5713,
+      "sha1": "afd9994184700ffd135549196ee2be9987634d0a",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -252888,5 +252888,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "c975346994636b378f195b652d21e6294829fb69c51284a832551d7001ca54d2"
+  "textSha256": "e9b706ad08571f6a25b34d259a588c53543cfb2b715a2ee743f29ae686cdba39"
 }
