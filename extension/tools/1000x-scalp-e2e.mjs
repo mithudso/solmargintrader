@@ -377,7 +377,7 @@ try {
     // The page's own Long and Short are disabled, because no amount is in its field yet. The window's are not: the amount is set by the press.
     assert(await ev(portal, `[...document.querySelectorAll('[data-side]')].every(button => button.disabled)`), 'the stand-in page should start with its side buttons disabled');
     assert(!seen.long && !seen.short, `Long or Short is disabled although nothing stands in the way: ${seen.why}`);
-    assert(/^Ready: one press of Long or Short opens/.test(seen.why), `the window does not say it is ready: ${seen.why}`);
+    assert(/^Ready: one press of Live long or Live short opens .*, a real position on the Jupiter tab\./.test(seen.why), `the window does not say it is ready: ${seen.why}`);
     assert(seen.badge === 'TP/SL off' && /does not block Long or Short/.test(seen.watch), `guard wording: ${seen.badge} | ${seen.watch}`);
     return seen;
   });
@@ -494,6 +494,20 @@ try {
     assert(await state(`document.querySelector('#bots-table .bot-expand[aria-expanded="true"]') !== null`), 'the open bot is marked expanded');
     await trustedClick(scalp, `document.querySelector('#bots-table .bot-expand[aria-expanded="true"]')`);
     await until(() => state(`document.querySelector('#bots-table tr.bot-detail') === null`), 'Bot B closes again');
+    // To Auto copies a bot's settings into the Auto box: Bot B closes at the second opposite call, with a new signal
+    // after the hold, no cooldown, a swing only with the 5 s slope, and the 1000x payout at 1,000x. The box is put back after.
+    const radios = ['auto-reversal', 'auto-opposite', 'auto-second', 'auto-take', 'auto-swing', 'auto-swing-very', 'auto-swing-slope', 'auto-entry', 'auto-afterhold', 'paper-payout'];
+    const inputs = ['auto-cooldown', 'auto-swing-slope-s', 'auto-take-slope', 'paper-leverage', 'paper-open', 'paper-hold', 'paper-close-min', 'paper-close-max'];
+    const autoBox = () => state(`(${JSON.stringify(radios)}).map(n => document.querySelector('input[name="' + n + '"]:checked').value).concat((${JSON.stringify(inputs)}).map(id => document.getElementById(id).value))`);
+    const before = await autoBox();
+    await trustedClick(scalp, `[...document.querySelectorAll('#bots-table tbody tr')].find(tr => /B · enter strong · second/.test(tr.textContent)).querySelector('.bot-to-auto')`);
+    await until(() => state(`/^Copied B into Auto/.test(document.getElementById('bots-note').textContent)`), 'Bot B copied into Auto');
+    const copied = await autoBox();
+    assert(copied.slice(0, 9).join() === 'off,off,on,off,on,off,on,strong,fresh' && copied[10] === '0' && copied[11] === '5' && copied[13] === '1000', `Bot B's settings not in the Auto box: ${copied.join()}`);
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.afterHold + ',' + stored.jupiter1000xScalp?.cooldownS)`)) === 'fresh,0', 'the copied after-hold and cooldown are saved');
+    for (const [k, name] of radios.entries()) if (copied[k] !== before[k]) await trustedClick(scalp, `document.querySelector('input[name="${name}"][value="${before[k]}"]')`);
+    for (const [k, id] of inputs.entries()) if (copied[radios.length + k] !== before[radios.length + k]) await setInput(scalp, id, before[radios.length + k]);
+    assert((await autoBox()).join() === before.join(), 'the Auto box was not put back');
     await trustedClick(scalp, `document.getElementById('bots-start')`);
     await until(() => state(`document.getElementById('bots-count').textContent === '6 of 6 running'`), 'start all bots');
     await trustedClick(scalp, `document.getElementById('bots-stop')`);
@@ -1032,7 +1046,7 @@ try {
       why: document.getElementById('entry-status').textContent, chips: [...document.querySelectorAll('.chips button[data-sl]')].map(chip => chip.textContent) })`);
     assert(panel.market === '1s scalp · Perps' && /Market/.test(panel.page) && /runs them itself/.test(panel.note) && /only while this window/.test(panel.note), JSON.stringify(panel));
     assert(JSON.stringify(panel.sizes) === JSON.stringify([['0.25', true, false], ['0.5', false, true], ['0.75', true, false], ['1', false, false], ['usd', true, false]]) && await state(`document.getElementById('entry-usd').disabled`) === true, `sizes: ${JSON.stringify(panel.sizes)}`);
-    assert(panel.leverage.join() === ',25,50' && !panel.long && /^Ready: one press/.test(panel.why) && panel.chips.every(text => /liq\./.test(text)), JSON.stringify(panel));
+    assert(panel.leverage.join() === ',25,50' && !panel.long && /^Ready: one press of Live long/.test(panel.why) && panel.chips.every(text => /liq\./.test(text)), JSON.stringify(panel));
     await trustedClick(scalp, `document.querySelector('input[name="entry-leverage"][value="25"]')`);
     await trustedClick(scalp, `document.querySelector('.chips [data-tp="50"]')`);
     await trustedClick(scalp, `document.querySelector('.chips [data-sl="0.5"]')`);

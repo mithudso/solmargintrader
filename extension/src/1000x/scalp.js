@@ -1051,7 +1051,7 @@ function drawEntry(guardLive) {
           : snap.state === 'failed' ? `NOT OPENED: ${reasonText(snap.note)}. The page’s ${request.side} button was not pressed.`
             // Idle: say in plain sight what is needed to open, or that the buttons are ready. Hover is not enough.
             : block ? `A press would not go through: ${block}`
-              : `Ready: one press of Long or Short opens ${size() === 'usd' ? `$${usdAmount($('entry-usd').value) ?? $('entry-usd').value.trim()}` : `${label[size()]} of the available funds`} at ${planned ? `${planned.toLocaleString()}×` : 'the page’s leverage'}.${guardLive
+              : `Ready: one press of Live long or Live short opens ${size() === 'usd' ? `$${usdAmount($('entry-usd').value) ?? $('entry-usd').value.trim()}` : `${label[size()]} of the available funds`} at ${planned ? `${planned.toLocaleString()}×` : 'the page’s leverage'}, a real position on the Jupiter tab.${guardLive
                 ? ' A take profit or stop loss is live on another position, so the new one opens without levels until that one is disarmed.' : ''}`;
 }
 
@@ -1885,7 +1885,11 @@ function drawBots() {
     button.type = 'button'; button.textContent = bot.running ? 'On' : 'Off';
     button.title = bot.running ? 'Running: press to stop this bot.' : 'Off: press to start this bot.';
     button.addEventListener('click', () => toggleBot(bot.id));
-    run.append(button);
+    const copy = document.createElement('button');
+    copy.type = 'button'; copy.textContent = 'To Auto'; copy.className = 'bot-to-auto';
+    copy.title = `Copy ${bot.name.split(' · ')[0]}'s settings into the Auto box: entry, closing rules, after the hold, cooldown, swing, paper payout and paper timing. Only while Auto is off. Auto's take profit and stop loss stay as they are.`;
+    copy.addEventListener('click', () => copyBotToAuto(bot.id));
+    run.append(button, ' ', copy);
     if (bot.origin === 'custom') {
       const remove = document.createElement('button');
       remove.type = 'button'; remove.textContent = '×'; remove.title = 'Remove this bot.';
@@ -1906,6 +1910,38 @@ function drawBots() {
     td.append(dl); detail.append(td);
     return [tr, detail];
   }));
+}
+
+/**
+ * Copy a bot's settings into the Auto box (the owner, 2026-11-30), so it can be run as Auto, in Paper or live. Only while
+ * Auto is off: the box is locked while it runs. Auto's own take profit and stop loss are left as they are and said so.
+ */
+function copyBotToAuto(id) {
+  const bot = bots.list().find(row => row.id === id);
+  if (!bot) return;
+  const short = bot.name.split(' · ')[0];
+  if (auto.mode !== 'off') { botsNote = `Switch Auto off before copying ${short} into it: its settings are locked while it runs.`; botsKey = ''; drawBots(); return; }
+  const o = bot.options, p = bot.payout, t = bot.timing;
+  const pick = (name, value) => { const input = document.querySelector(`input[name="${name}"][value="${value}"]`); if (input) input.checked = true; };
+  const choose = (sel, value) => { if ([...$(sel).options].some(option => option.value === String(value))) $(sel).value = String(value); };
+  pick('auto-entry', ['turn', 'very'].includes(o.entryNeed) ? o.entryNeed : 'strong');
+  setRule('reversal', o.closeOnReversal === true); setRule('opposite', o.closeOnOpposite === true);
+  setRule('second', o.closeOnSecondOpposite === true); setRule('take', o.closeOnTake === true);
+  choose('auto-take-slope', o.takeSlopeS ?? TAKE_SLOPE_DEFAULT_S);
+  pick('auto-afterhold', o.afterHold === 'fresh' ? 'fresh' : 'showing');
+  $('auto-cooldown').value = String(o.cooldownS);
+  setRule('swing', o.swing === true); setRule('swing-very', o.swingNeed === 'very'); setRule('swing-slope', o.swingSlope === true);
+  choose('auto-swing-slope-s', o.swingSlopeS ?? TAKE_SLOPE_DEFAULT_S);
+  pick('paper-payout', p.model === 'perps' ? 'perps' : '1000x');
+  $('paper-leverage').value = String(p.leverage);
+  if (p.model === 'perps') { $('paper-fee').value = String(p.feeBps); $('paper-buffer').value = String(p.bufferBps); }
+  for (const [key, inputId] of Object.entries(PAPER_INPUTS)) $(inputId).value = String(t[key]);
+  saveSettings(); drawAuto(); drawAutoWatch();
+  const tp = $('auto-tp').value.trim(), sl = $('auto-sl').value.trim();
+  const levels = tp || sl ? `take profit ${tp || 'none'}, stop loss ${sl || 'none'}` : 'none set';
+  botsNote = `Copied ${short} into Auto: entry, closing rules, after the hold, cooldown, swing, paper payout (${p.leverage.toLocaleString('en-US')}×) and paper timing. Auto's own levels were left as they were (${levels}); ${short} has none, so clear them to run exactly as it does. Live Auto opens at the Manual live trade box's leverage, not the paper payout's.`;
+  note('bot-to-auto', { bot: bot.name });
+  botsKey = ''; drawBots();
 }
 
 function toggleBot(id) {
