@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T05:14:09+00:00",
+  "generatedAt": "2026-11-30T05:37:07+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4510,
+      "matchingFiles": 4511,
       "shown": 30,
       "files": [
         {
@@ -161,12 +161,12 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4291,
+      "matchingFiles": 4292,
       "shown": 30,
       "files": [
         {
           "path": "memory.md",
-          "hits": 537
+          "hits": 544
         },
         {
           "path": "llms-executable.txt",
@@ -178,7 +178,7 @@
         },
         {
           "path": "research/RESEARCH-COMPENDIUM.md",
-          "hits": 334
+          "hits": 335
         },
         {
           "path": "llms-filemap.txt",
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 3984,
+      "matchingFiles": 3986,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3826,
+      "matchingFiles": 3829,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 1987,
+      "matchingFiles": 1990,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1627,
+      "matchingFiles": 1632,
       "shown": 30,
       "files": [
         {
@@ -920,7 +920,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 54
+          "hits": 56
         },
         {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1487,
+      "matchingFiles": 1490,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 718
+          "hits": 716
         },
         {
           "path": "docs/design/oracle-ui-2399/report.json",
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1322,
+      "matchingFiles": 1323,
       "shown": 30,
       "files": [
         {
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 947,
+      "matchingFiles": 948,
       "shown": 30,
       "files": [
         {
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 681,
+      "matchingFiles": 684,
       "shown": 30,
       "files": [
         {
@@ -1675,7 +1675,7 @@
         },
         {
           "path": "research/papers/RANKED_LISTS.md",
-          "hits": 202
+          "hits": 206
         },
         {
           "path": "research/papers/results/tables.md",
@@ -1707,7 +1707,7 @@
         },
         {
           "path": "research/RESEARCH-COMPENDIUM.md",
-          "hits": 93
+          "hits": 95
         },
         {
           "path": "research/json/tradingview-script-understanding.json",
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 626,
+      "matchingFiles": 628,
       "shown": 30,
       "files": [
         {
@@ -2077,7 +2077,7 @@
         "k_test",
         "path_sharpes"
       ],
-      "matchingFiles": 319,
+      "matchingFiles": 325,
       "shown": 30,
       "files": [
         {
@@ -2118,7 +2118,7 @@
         },
         {
           "path": "research/RESEARCH-COMPENDIUM.md",
-          "hits": 49
+          "hits": 52
         },
         {
           "path": "backtester/tests/test_cross_asset_cpcv.py",
@@ -2145,6 +2145,10 @@
           "hits": 26
         },
         {
+          "path": "memory.md",
+          "hits": 26
+        },
+        {
           "path": "soltui/tui.py",
           "hits": 25
         },
@@ -2157,10 +2161,6 @@
           "hits": 23
         },
         {
-          "path": "memory.md",
-          "hits": 23
-        },
-        {
           "path": "CONCEPTS.md",
           "hits": 22
         },
@@ -2170,6 +2170,10 @@
         },
         {
           "path": "research/papers/coin-intelligence/eth-ethereum.md",
+          "hits": 21
+        },
+        {
+          "path": "research/scripts/voltarget_cadence_cpcv.py",
           "hits": 21
         },
         {
@@ -2194,10 +2198,6 @@
         },
         {
           "path": "llms-sitemap.txt",
-          "hits": 17
-        },
-        {
-          "path": "research/papers/CROSS-ASSET-TRANSFER.md",
           "hits": 17
         }
       ],
@@ -2623,7 +2623,7 @@
         "anti-informative",
         "multiple-testing"
       ],
-      "matchingFiles": 238,
+      "matchingFiles": 239,
       "shown": 30,
       "files": [
         {
@@ -2759,7 +2759,7 @@
         "garch",
         "risk-overlay"
       ],
-      "matchingFiles": 117,
+      "matchingFiles": 124,
       "shown": 30,
       "files": [
         {
@@ -2775,24 +2775,28 @@
           "hits": 64
         },
         {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 43
+        },
+        {
           "path": "research/results/minute_sweep_x1_common.txt",
           "hits": 32
         },
         {
-          "path": "research/RESEARCH-COMPENDIUM.md",
+          "path": "research/papers/RANKED_LISTS.md",
           "hits": 31
+        },
+        {
+          "path": "memory.md",
+          "hits": 25
+        },
+        {
+          "path": "backtester/strategy_cards/garch_vol_forecast.md",
+          "hits": 23
         },
         {
           "path": "backtester/tests/test_signal_redundancy.py",
           "hits": 23
-        },
-        {
-          "path": "research/papers/RANKED_LISTS.md",
-          "hits": 23
-        },
-        {
-          "path": "backtester/strategy_cards/garch_vol_forecast.md",
-          "hits": 21
         },
         {
           "path": "research/strategy_experiment/original/strategy_cards/garch_vol_forecast.md",
@@ -2812,6 +2816,10 @@
         },
         {
           "path": "research/json/strategy_experiment/results/initial-gapped-run/comparison.md",
+          "hits": 16
+        },
+        {
+          "path": "research/scripts/voltarget_cadence_cpcv.py",
           "hits": 16
         },
         {
@@ -2855,6 +2863,10 @@
           "hits": 13
         },
         {
+          "path": "backtester/strategy_cards/voltarget.md",
+          "hits": 12
+        },
+        {
           "path": "skills/trading-and-investing/references/regime-detection-and-classification.md",
           "hits": 12
         },
@@ -2868,18 +2880,6 @@
         },
         {
           "path": "research/json/hype-structure-20261127/backtests/all-1d-perp1x-short/run_manifest.json",
-          "hits": 9
-        },
-        {
-          "path": "research/json/hype-structure-20261127/backtests/all-1d-spot-25bps/run_manifest.json",
-          "hits": 9
-        },
-        {
-          "path": "research/json/hype-structure-20261127/backtests/all-1d-spot-6bps/run_manifest.json",
-          "hits": 9
-        },
-        {
-          "path": "research/json/hype-structure-20261127/backtests/all-1h-perp1x-short/run_manifest.json",
           "hits": 9
         }
       ],

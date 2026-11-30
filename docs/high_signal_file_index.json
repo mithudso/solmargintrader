@@ -490,7 +490,7 @@
       "component": "backtester",
       "kind": "python",
       "summary": "Trailing-window indicator functions, each returning a scalar for the current bar",
-      "lines": 478
+      "lines": 492
     },
     {
       "path": "backtester/core/metrics.py",
@@ -651,14 +651,14 @@
       "component": "backtester",
       "kind": "python",
       "summary": "Indicator-driven strategies, one screen each",
-      "lines": 446
+      "lines": 443
     },
     {
       "path": "backtester/core/strategies/advanced.py",
       "component": "backtester",
       "kind": "python",
       "summary": "The nine implemented from spec-only cards, incl. the Ichimoku displacement trap",
-      "lines": 482
+      "lines": 504
     },
     {
       "path": "backtester/core/strategies/textbook.py",
@@ -728,7 +728,7 @@
       "component": "research",
       "kind": "python",
       "summary": "Per-bar readout: what every strategy, signal and indicator says about the last bar",
-      "lines": 1303
+      "lines": 1304
     },
     {
       "path": "research/scripts/sweep.py",
@@ -882,7 +882,7 @@
       "component": "research",
       "kind": "markdown",
       "summary": "Ranked results",
-      "lines": 1093
+      "lines": 1103
     },
     {
       "path": "research/papers/TOP_COINS.md",
@@ -1900,7 +1900,7 @@
       "component": "repo",
       "kind": "yaml",
       "summary": "Extension, backtester, soltui, mongo, liquidity, executor and doc/index drift jobs",
-      "lines": 527
+      "lines": 530
     },
     {
       "path": "CONTRIBUTING.md",
