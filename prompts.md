@@ -17,6 +17,12 @@ Implement all of those in recommended order.
 ```
 
 (The recommended order was: trial ledger and sealed holdout with a data firewall; a report card with the six reporting fields; a Sharpe-difference test against hold; oracle calibration; an online-FDR gate over the forward cohorts. Also the random-entry null the research plan names.)
+## 2026-11-30 strategy lab: generator, backtester, forward tester and plan
+
+Request, as the owner wrote it:
+
+```text
+Using the optimizer you just wrote, the /Users/mitch/dev/solmargintrader/research/RESEARCH-COMPENDIUM.md, and /Users/mitch/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt and its linked docs, create an ideal trading strategy generator and forward and backtester. And devise an actionable plan to create, test, and implement a profitable trading strategy.
 
 ## 2026-11-30 critique of the compendium's methods and tracked task list
 
