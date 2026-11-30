@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-30T04:46:03+00:00",
+  "generatedAt": "2026-11-30T05:14:09+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "3243e5c",
+  "commit": "d8b7153",
   "counts": {
     "files": 8215,
-    "bytes": 303968222,
+    "bytes": 303970057,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1468,
@@ -78272,9 +78272,9 @@
       "title": "zec-advisory-e2e",
       "summary": "Real Chrome, real native messaging, and stubbed public GUM data in a disposable profile.",
       "summarySource": "docstring",
-      "bytes": 17211,
-      "lines": 320,
-      "sha1": "c661f62ebdf0f9342e82e26ec9279fefebe4694f",
+      "bytes": 17583,
+      "lines": 324,
+      "sha1": "4efa10dbd491ddb873f8bb3145754259084529ec",
       "symbols": [
         "API_TOKEN",
         "CHROME",
@@ -81869,11 +81869,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 783 Delta: v782 to v783. Record the documentation disagreements resolved in their source documents, and the GARCH cadence defect confirmed open in the registered code. Earlier: v781 to v782. Record extension 0.48.0: Perps fee and liquidation terms checked against Jupiter's fee, liquidation and Beta-market pages. Earlier: v780 to v781.",
+      "summary": "Version: 784 Delta: v783 to v784. Record the ZEC advisory e2e race fix. Earlier: v782 to v783. Record the documentation disagreements resolved in their source documents, and the GARCH cadence defect confirmed open in the registered code. Earlier: v781 to v782. Record extension 0.48.0: Perps fee and liquidation terms checked against Jupiter's fee, liquidation and Beta-market pages.",
       "summarySource": "opening-prose",
-      "bytes": 1073376,
-      "lines": 6095,
-      "sha1": "2729a1fa681c5b08011843e6363310ca4a42829c",
+      "bytes": 1074196,
+      "lines": 6099,
+      "sha1": "3fc61cdad9ba5474df3923cdd9f4d8b623aaf164",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86547,11 +86547,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 387 Delta: v386 to v387. Record the owner's approval to fix the documentation disagreements the research compendium found, and the question which concepts the compendium says are worth researching. Earlier: v385 to v386. Record the owner's report that the Jupiter Perps fees are misrepresented, with the fee page to read. Earlier: v384 to v385.",
+      "summary": "Version: 388 Delta: v387 to v388. Record the owner's approval of the GARCH cadence fix and the e2e race fix, and the request to turn the research topic list into pith topics for an outside research agent. Earlier: v386 to v387.",
       "summarySource": "opening-prose",
-      "bytes": 348608,
-      "lines": 5663,
-      "sha1": "3c1b7af536dbee7f3a9834dd2394114b0905343b",
+      "bytes": 349251,
+      "lines": 5671,
+      "sha1": "39aad3aa0a6be2cc3ad44bbc593f3c2084923948",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -252541,5 +252541,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "2623c6953d7dc7738c4da6192a94779f2c1fa12cd02df7fa5da4e9ad94e392bd"
+  "textSha256": "f161cd0acc09de4c9a8afe5b1266ac3c70d0005408db1cc29fbb64ef8d469a82"
 }

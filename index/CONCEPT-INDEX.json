@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T04:46:03+00:00",
+  "generatedAt": "2026-11-30T05:14:09+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -166,7 +166,7 @@
       "files": [
         {
           "path": "memory.md",
-          "hits": 532
+          "hits": 537
         },
         {
           "path": "llms-executable.txt",
@@ -194,7 +194,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 183
+          "hits": 184
         },
         {
           "path": "research/json/results/coinbase50_20261111_summary.json",
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1685,
+      "matchingFiles": 1686,
       "shown": 30,
       "files": [
         {
@@ -802,7 +802,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 85
+          "hits": 86
         },
         {
           "path": "soltui/tests/test_bots.py",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 318
+          "hits": 316
         },
         {
           "path": "FILES.md",
@@ -2759,7 +2759,7 @@
         "garch",
         "risk-overlay"
       ],
-      "matchingFiles": 116,
+      "matchingFiles": 117,
       "shown": 30,
       "files": [
         {
