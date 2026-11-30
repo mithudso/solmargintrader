@@ -588,7 +588,7 @@
       "component": "backtester",
       "kind": "python",
       "summary": "Append-only, hash-chained ledger of every configuration tried; supplies the Deflated Sharpe's N and trial variance",
-      "lines": 528
+      "lines": 577
     },
     {
       "path": "backtester/core/holdout.py",
@@ -602,7 +602,7 @@
       "component": "backtester",
       "kind": "python",
       "summary": "Point-in-time firewall, publication-time event joins, replay check for lookahead, forward-only label store",
-      "lines": 259
+      "lines": 262
     },
     {
       "path": "backtester/core/random_entry.py",
@@ -616,28 +616,28 @@
       "component": "backtester",
       "kind": "python",
       "summary": "Six-line report card with a frozen pass rule; refuses to pass while a line is missing",
-      "lines": 407
+      "lines": 415
     },
     {
       "path": "backtester/core/sharpe_tests.py",
       "component": "backtester",
       "kind": "python",
       "summary": "Sharpe-difference tests against hold: Memmel z and Ledoit-Wolf studentised block bootstrap",
-      "lines": 261
+      "lines": 269
     },
     {
       "path": "backtester/core/calibration.py",
       "component": "backtester",
       "kind": "python",
       "summary": "Brier, ranked probability score, reliability, skill against the base rate, directional skill",
-      "lines": 292
+      "lines": 294
     },
     {
       "path": "backtester/core/online_fdr.py",
       "component": "backtester",
       "kind": "python",
       "summary": "Online false-discovery promotion gate (e-LOND, LORD++) with e-value builders",
-      "lines": 299
+      "lines": 326
     },
     {
       "path": "backtester/core/resample.py",
