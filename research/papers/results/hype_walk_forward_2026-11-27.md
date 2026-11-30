@@ -140,6 +140,8 @@ The 1h RSI dip buyer was frozen and started as a finite paper trial, because a w
 
 The frozen rule made 31 round trips in the 168 days of Hyperliquid hourly test blocks (0.18 a day) and 9 in the 28 days of Binance test blocks (0.32 a day). A 14-day sample therefore yields about 3 to 5 round trips. The trial will most likely end **inconclusive** by its own rule. It tests that the pipeline runs unattended and gives an early warning if the rule breaks at once. Reaching 8 round trips would take about 4 to 6 weeks at those rates, and 20 about 2 to 3.5 months.
 
+**Addendum, 2026-11-30.** A per-bar read-out that uses every bar and an exposure-matched random-entry null was registered before the trial ends: [hype_forward_per_bar_scoring_2026-11-30.md](hype_forward_per_bar_scoring_2026-11-30.md). It does not change the rule, the accounts, the sample or the read-out rule above, and it cannot raise the verdict. At that date the trial was at 73 of 336 bars with no RSI fills yet.
+
 ## What would change the conclusion
 
 - A forward sample with at least 20 trades in which the strict account stays above cash and above buy-and-hold across more than one market regime.

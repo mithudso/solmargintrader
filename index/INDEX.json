@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-11-30T15:10:26+00:00",
+  "generatedAt": "2026-11-30T15:14:11+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "f535226",
+  "commit": "994826d",
   "counts": {
-    "files": 8272,
-    "bytes": 304051980,
+    "files": 8273,
+    "bytes": 304063682,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1471,
       "test": 641,
       "code-python": 588,
-      "result": 410,
+      "result": 411,
       "config": 278,
       "code-js": 212,
       "other": 151,
@@ -22,7 +22,7 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4843,
+      "research": 4844,
       "backtester": 1683,
       "extension": 292,
       "soltui": 217,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7622
+    "withSummary": 7623
   },
   "files": [
     {
@@ -82607,9 +82607,9 @@
       "title": "Work continuation",
       "summary": "Request (`prompts.md`, \"statistical gates from the trading-strategy-analysis family\"). Files: `backtester/core/{trial_ledger,holdout,leakage,random_entry,report_card,sharpe_tests,calibration,online_fdr,resample}.py`, `backtester/statscli.py`, `research/scripts/oracle_calibration.py`, `docs/STATISTICAL-GATES.md`, nine new backtester test modules plus `research/tests/test_oracle_calibration.py` (wir",
       "summarySource": "opening-prose",
-      "bytes": 1094378,
-      "lines": 6191,
-      "sha1": "f8f4f558431cf44bee099f3ecb8072d9d57bde43",
+      "bytes": 1095874,
+      "lines": 6199,
+      "sha1": "ccbfab1f6ef73122d3cb35c682d1f8df1300a735",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87285,9 +87285,9 @@
       "title": "Prompt history",
       "summary": "Requests, as the owner wrote them: Based on this doc and the docs it references, how would a llm best interact with a trading strategy? HOw can I use agents to maximize my return? What methods of analysis and reporting have I not covered? /Users/mitch/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt",
       "summarySource": "opening-prose",
-      "bytes": 355292,
-      "lines": 5770,
-      "sha1": "3ffca70a898e99bcc0db2fa3440baff1f9b5cf83",
+      "bytes": 355713,
+      "lines": 5781,
+      "sha1": "6355f2ba6ee973636e76e3e32b21d270343145a5",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87445,11 +87445,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Research compendium: every strategy, study, finding and paper in this repository",
-      "summary": "Version 1.4.0. As of 2026-11-30, source revision `0c39595` (master after PR 440), plus the strategy lab. Delta: 1.3.0 to 1.4.0; adds the strategy lab's first four studies (none promoted; no holdout opened) and its pre-registered ZEC daily `adx_trend` paper-forward test.",
+      "summary": "Version 1.4.1. As of 2026-11-30, source revision `7fcb3af` (master after PR 441). Delta: 1.4.0 to 1.4.1; links the pre-registered per-bar scoring of the HYPE RSI forward trial (method 9, HYPE part). Earlier: 1.3.0 to 1.4.0; adds the strategy lab's first four studies (none promoted; no holdout opened) and its pre-registered ZEC daily `adx_trend` paper-forward test.",
       "summarySource": "opening-prose",
-      "bytes": 220770,
-      "lines": 1021,
-      "sha1": "ab961fceca814049e7ed38d1087de9c9f164e387",
+      "bytes": 221265,
+      "lines": 1024,
+      "sha1": "9fdf1d6567a72049541f2a72b6c900ff0cee87be",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -98140,6 +98140,24 @@
       "frontmatter": {}
     },
     {
+      "id": "research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md",
+      "path": "research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md",
+      "dir": "research/papers/results",
+      "name": "hype_forward_per_bar_scoring_2026-11-30.md",
+      "ext": ".md",
+      "kind": "result",
+      "title": "HYPE RSI forward trial: pre-registered per-bar scoring (2026-11-30)",
+      "summary": "Report version: 1.0.0. Research only. Not investment advice. Paper trial; no order, no funded account and no key is involved. This note is a pre-registration: it fixes how the forward trial will be scored per bar before the trial ends. Its commit on `master` is its timestamp.",
+      "summarySource": "opening-prose",
+      "bytes": 8871,
+      "lines": 79,
+      "sha1": "2f6464c74b430136ff72195b304a661d17c778ff",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/papers/results/hype_study_2026-11-27.md",
       "path": "research/papers/results/hype_study_2026-11-27.md",
       "dir": "research/papers/results",
@@ -98185,9 +98203,9 @@
       "title": "HYPE: walk-forward tests, findings and the live forward trial (2026-11-27)",
       "summary": "A 1-hour RSI dip buyer looked best on HYPE, so it was put through rolling walk-forward tests on three real price histories and then started as a live paper trial. Result: re-optimizing the rule's parameters adds no skill, the frozen rule earns a modest positive return mainly while HYPE falls and lags holding while it rises, and the live trial is too short to settle anything.",
       "summarySource": "opening-prose",
-      "bytes": 14703,
-      "lines": 154,
-      "sha1": "18a48955610d0af6d31be3afb64ec49ea605ea7e",
+      "bytes": 15122,
+      "lines": 156,
+      "sha1": "69caddec16b1359bdfb7029a85e38a55ba7fd3e9",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -254233,5 +254251,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "08479cf833629f37a05367d738fdeb20d4a5d16509f6ce56b048ae67673e018c"
+  "textSha256": "1eaef055cd35b41c09f5a3837d8550fa867e98cbfaac2c16b6002d9f4ab30424"
 }
