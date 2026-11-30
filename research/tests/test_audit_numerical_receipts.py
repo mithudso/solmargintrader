@@ -123,7 +123,7 @@ class NumericalReceiptTests(unittest.TestCase):
 
     def test_rotation_charges_directional_borrow(self):
         panel = ratio_rotation.Panel(('A',), np.arange(3) * 86400, np.full((3, 1), 100.), '1d')
-        costs = CostConfig(fee_bps=0, slippage_bps=0, max_hourly_rate_bps_long=10, max_hourly_rate_bps_short=1, utilization=1)
+        costs = CostConfig(fee_bps=0, slippage_bps=0, max_hourly_rate_bps_long=10, max_hourly_rate_bps_short=1, utilization=1, utilization_short=1)
         long = ratio_rotation.simulate(panel, np.ones((3, 1)), costs, accrue_borrow=True)
         short = ratio_rotation.simulate(panel, -np.ones((3, 1)), costs, accrue_borrow=True)
         self.assertAlmostEqual(long.borrow_cost_total / short.borrow_cost_total, 10.)

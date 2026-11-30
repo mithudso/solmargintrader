@@ -131,12 +131,14 @@ class JupiterSimulation(unittest.TestCase):
         notional = 1 / (.2 + .0008)
         expected_fee = notional * .0012
         expected_slip = notional * .0004
-        expected_borrow = notional * .8 / 10000
+        expected_borrow = notional * ex.borrow_long_bps_hour / 10000
         self.assertAlmostEqual(result['net_return'], -expected_fee - expected_slip - expected_borrow)
         self.assertAlmostEqual(result['fees_bps'], expected_fee * 10000)
         self.assertAlmostEqual(result['borrow_bps'], expected_borrow * 10000)
         short = sim.settle(ex, -1, [(100, 100, 100, 100)] * 60)
-        self.assertAlmostEqual(short['borrow_bps'], notional * .15)
+        # A short pays its own hourly rate at full weight, not the long's utilization (2026-11-30).
+        self.assertAlmostEqual(short['borrow_bps'], notional * ex.borrow_short_bps_hour)
+        self.assertEqual((ex.borrow_long_bps_hour, ex.borrow_short_bps_hour), (0.15, 0.08))
         self.assertGreater(short['net_return'], result['net_return'])
 
     def test_down_short_profits_and_intraminute_liquidation_cannot_recover(self):
