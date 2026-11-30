@@ -155,3 +155,44 @@ export function strategyGrid() {
   }
   return grid;
 }
+
+const median = values => {
+  if (!values.length) return null;
+  const s = [...values].sort((a, b) => a - b), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+// A strategy is compared, and can be someone's best, only with this many trades on the side in question.
+export const SIDE_MIN_TRADES = 20;
+
+/**
+ * The short-only against long-only answer from a `--sides` summary, set by set (research/papers/SHORT-ONLY-SCALP.md):
+ * how many strategies did better short-only, the medians, how many were positive with 95% confidence, the best of each,
+ * and the set's drift. `verdict` is 'short' or 'long' when that side did better in most strategies on every set, else
+ * 'mixed'. Pure: the scalp window shows this, and the helper prints it.
+ */
+export function sideReport(summary) {
+  const sets = [];
+  for (const [set, data] of Object.entries(summary?.sets ?? {})) {
+    const rows = Object.entries(data.results ?? {}).filter(([, r]) => r?.shortOnly && r?.longOnly);
+    if (!rows.length) continue;
+    const enough = side => rows.filter(([, r]) => r[side].trades >= SIDE_MIN_TRADES && Number.isFinite(r[side].meanNetPct));
+    const both = rows.filter(([, r]) => r.shortOnly.trades >= SIDE_MIN_TRADES && r.longOnly.trades >= SIDE_MIN_TRADES
+      && Number.isFinite(r.shortOnly.meanNetPct) && Number.isFinite(r.longOnly.meanNetPct));
+    const positive = side => enough(side).filter(([, r]) => Number.isFinite(r[side].seNetPct) && r[side].meanNetPct - 1.96 * r[side].seNetPct > 0).length;
+    const best = side => {
+      const top = enough(side).sort((a, b) => b[1][side].meanNetPct - a[1][side].meanNetPct)[0];
+      return top ? { strategy: top[0], meanNetPct: top[1][side].meanNetPct, seNetPct: top[1][side].seNetPct, trades: top[1][side].trades } : null;
+    };
+    const shortBeatsLong = both.filter(([, r]) => r.shortOnly.meanNetPct > r.longOnly.meanNetPct).length;
+    sets.push({
+      set, coinHours: Number.isFinite(data.seconds) ? data.seconds / 3600 : null, driftBp: Number.isFinite(data.driftBp) ? data.driftBp : null,
+      compared: both.length, shortBeatsLong,
+      medianShortOnly: median(both.map(([, r]) => r.shortOnly.meanNetPct)), medianLongOnly: median(both.map(([, r]) => r.longOnly.meanNetPct)),
+      positiveShortOnly: positive('shortOnly'), positiveLongOnly: positive('longOnly'),
+      bestShortOnly: best('shortOnly'), bestLongOnly: best('longOnly'),
+    });
+  }
+  const leans = sets.filter(s => s.compared > 0).map(s => (s.shortBeatsLong * 2 > s.compared ? 'short' : s.shortBeatsLong * 2 < s.compared ? 'long' : 'tie'));
+  const verdict = leans.length && leans.every(l => l === 'short') ? 'short' : leans.length && leans.every(l => l === 'long') ? 'long' : 'mixed';
+  return { strategies: summary?.strategies ?? null, sets, verdict, anyShortOnlyPositive: sets.some(s => s.positiveShortOnly > 0) };
+}

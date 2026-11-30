@@ -245,3 +245,12 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #guard[data-venue=perps] #auto-watch-line{display:none}
 /* An update waits for this window's live watch to end (live-watch.js). */
 #version[data-state="waiting"]{color:#ffe1a8;background:#4a3414}
+/* Short only or long only? (scalp.sides through SolTUI) */
+#sides{margin-top:8px}
+#sides-note{min-height:calc(2lh + 8px)}
+#sides-note[data-state="error"]{color:#ffb3b3}
+#sides-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px}
+#sides-table th,#sides-table td{padding:2px 4px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sides-table th:first-child,#sides-table td:first-child{width:30%;text-align:left}
+#sides-table td[data-sign=up]{color:#9ff0cf}
+#sides-table td[data-sign=down]{color:#ffb3b3}

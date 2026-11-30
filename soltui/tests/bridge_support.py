@@ -52,6 +52,7 @@ HEAVY = {
     "backtest.run": {"rows": [], "evaluable": 0, "positive": 0, "skipped": [], "cancelled": False,
                      "message": "stub"},
     "backtest.untested_sweep": {"output": "stub"},
+    "scalp.sides": {"strategies": 936, "sets": [], "verdict": "mixed", "anyShortOnlyPositive": False},
     "paper.start": {"summary": {"bar": 0}, "text": "stub", "fills": [], "mode": "stub"},
     "paperexperiment.start": {"id": "stub", "phase": "starting"},
     "paperexperiment.resume": {"id": "stub", "phase": "starting"},

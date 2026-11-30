@@ -3595,3 +3595,11 @@ def research_protocol(ctx: Context, p: dict[str, Any]) -> Any:
         return handle(p["request"])
     except (ValueError, TypeError, KeyError, OSError):
         raise CommandError("failed", "Owner refused invalid, incompatible or unavailable research evidence.") from None
+
+
+# -- the scalp window's short-only test ------------------------------------------------------------
+# scalp.sides lives in a stdlib-only module so the deployed native-host wrapper can register it from the checkout
+# without reinstalling soltui; registering here makes every install carry it too.
+from . import scalp_sides as _scalp_sides  # noqa: E402
+
+_scalp_sides.register(sys.modules[__name__])
