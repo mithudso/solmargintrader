@@ -219,7 +219,7 @@ jobs:
         run: python3 -W error::ResourceWarning -m unittest research.tests.test_reversal_shapes research.tests.test_reversal_second_turn research.tests.test_mtf_reversal oracle_leverage.tests.test_mtf_forward oracle_leverage.tests.test_quotes oracle_leverage.tests.test_console oracle_leverage.tests.test_forward oracle_leverage.tests.test_market oracle_leverage.tests.test_process_adapters -v
 
       - name: Weekly coin study acquisition and temporal isolation
-        run: python3 -W error::ResourceWarning -m unittest research.tests.test_coin_week research.tests.test_coin_week_batch research.tests.test_coin_structure research.tests.test_scalp_1s research.tests.test_scalp_1s_questions -v
+        run: python3 -W error::ResourceWarning -m unittest research.tests.test_coin_week research.tests.test_coin_week_batch research.tests.test_coin_week_compare research.tests.test_coin_week_reanalyze research.tests.test_coin_structure research.tests.test_scalp_1s research.tests.test_scalp_1s_questions -v
 
       - name: Vol-target cadence parity across the ensemble wrapper and the hourly rerun
         run: python3 -W error::ResourceWarning -m unittest research.tests.test_zec_ensembles research.tests.test_voltarget_cadence_cpcv -v

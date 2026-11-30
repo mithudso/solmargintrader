@@ -1,31 +1,36 @@
 {
-  "schema": "weekly-coin-publication/v1",
-  "version": "2.0.0",
+ "schema": "weekly-coin-publication/v1",
+ "version": "2.1.0",
+ "delta": "2.0.0 to 2.1.0; re-analysed on the same frozen inputs after the voltarget cadence fix (PR 432)",
+ "full_local_run": "/Users/mitch/.local/share/solmargintrader/research/reanalysis-20261130/v2/HYPE-20261127-binance-usdt",
+ "reanalysis_of": {
   "full_local_run": "/Users/mitch/.local/share/solmargintrader/research/weekly-coin/HYPE-20261127-binance-usdt",
-  "original_manifest_sha256": "dbb064ba80bbcb8f72cf4335979b094003ddd4a51ec1e481b2c0ec8bc029dcc0",
-  "archive_entries": 79,
-  "offline_verification": {
-    "command": "python -m research.coin_week --output <extracted archive> --phase verify",
-    "status": "verified",
-    "artifact_count": 78,
-    "strategy_rows": 491712
+  "original_manifest_sha256": "dbb064ba80bbcb8f72cf4335979b094003ddd4a51ec1e481b2c0ec8bc029dcc0"
+ },
+ "original_manifest_sha256": "752ef3719a5e5d5ae2f71eee99d7cd875d295bd2bccdea139ac762f4a4d8956d",
+ "archive_entries": 80,
+ "offline_verification": {
+  "command": "python -m research.coin_week --output <extracted archive> --phase verify",
+  "status": "verified",
+  "artifact_count": 79,
+  "strategy_rows": 491712
+ },
+ "files": {
+  "artifacts.zip": {
+   "sha256": "2c8f54547ad6bf3ab5118f4ab8a346613fa9c44119908e63c44856d40c0fc513",
+   "bytes": 20092695
   },
-  "files": {
-    "artifacts.zip": {
-      "sha256": "bee60069b6d72d3a93e1c48ea214d5072306b35eaf326749c0f4823c4d334874",
-      "bytes": 20718526
-    },
-    "correlations.png": {
-      "sha256": "af47a53f667333dbe4d6fdae619341d55b3607b82548884aa42f31a11b1570e0",
-      "bytes": 258007
-    },
-    "report.md": {
-      "sha256": "f5a93600cf3139fea73006a2f2120a573a8b9b4db7ab15e2085d4a733e0b02b7",
-      "bytes": 13794
-    },
-    "summary.json": {
-      "sha256": "f35f1d6426ba15f00c1228706bdb534a21fd125f373697ca0c4cbf240d039266",
-      "bytes": 59474
-    }
+  "correlations.png": {
+   "sha256": "af47a53f667333dbe4d6fdae619341d55b3607b82548884aa42f31a11b1570e0",
+   "bytes": 258007
+  },
+  "report.md": {
+   "sha256": "fec6ec218f537ac768f6a18fa5d3483849c5ba8a95d3ed465d2b7fb1ccedc0ca",
+   "bytes": 13560
+  },
+  "summary.json": {
+   "sha256": "85b15d8aad94f4386506dd17f23a5e989c217f44c40c1c369e79da7e5cb2976d",
+   "bytes": 59386
   }
+ }
 }

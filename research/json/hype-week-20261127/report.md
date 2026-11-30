@@ -39,7 +39,7 @@ The underlying committee combines member exposures as follows: single/all = mini
 | 1m | 10 | single [ma ribbon {"base": 40, "windows": 5}] (`69c90c6bd446d2b0754439be`) | Underlying strategy + positive 64-bar log-price regression slope filter | 4.99% | -1.66% | 325 |
 | 1m | 15 | single [ma ribbon {"base": 40, "windows": 5}] (`69c90c6bd446d2b0754439be`) | Underlying strategy + positive 64-bar log-price regression slope filter | 4.17% | -3.05% | 331 |
 | 1m | 25 | single [ma ribbon {"base": 40, "windows": 5}] (`69c90c6bd446d2b0754439be`) | Underlying strategy + positive 64-bar log-price regression slope filter | 2.56% | -5.79% | 333 |
-| 1m | 60 | single [voltarget {"target_vol": 0.007905694150420948, "trend_window": 200, "vol_window": 60}] (`966dec0239fbbc8476a686f5`) | Underlying strategy + positive 64-bar log-price regression slope filter | -0.22% | -0.52% | 445 |
+| 1m | 60 | single [ma ribbon {"base": 40, "windows": 5}] (`69c90c6bd446d2b0754439be`) | Underlying strategy + positive 64-bar log-price regression slope filter | -2.91% | -14.79% | 337 |
 | 5m | 10 | single [atr sized {"atr_period": 30, "risk_per_trade": 0.01, "stop_atr_multiple": 1.5, "trend_window": 200}] (`2da0b6492a2a23d8ce6d5c06`) | Underlying strategy without an extra filter | 4.76% | 6.62% | 3 |
 | 5m | 15 | single [atr sized {"atr_period": 30, "risk_per_trade": 0.01, "stop_atr_multiple": 1.5, "trend_window": 200}] (`2da0b6492a2a23d8ce6d5c06`) | Underlying strategy without an extra filter | 4.64% | 6.30% | 3 |
 | 5m | 25 | gate [ts momentum {"threshold": 0.0, "window": 60}; swing confluence {"breakout": 20, "exit_lookback": 10, "ma_window": 50, "min_confirms": 2}] (`22c6ecf463b61d953fe4ff33`) | Underlying strategy without an extra filter | 4.42% | 0.31% | 30 |
@@ -56,7 +56,6 @@ The underlying committee combines member exposures as follows: single/all = mini
 Selected policy definitions (parameters are the frozen configuration):
 
 - `69c90c6bd446d2b0754439be` at 1m: single [ma ribbon {"base": 40, "windows": 5}]. persistence=1 bars; exposure rebalance threshold=0.0.
-- `966dec0239fbbc8476a686f5` at 1m: single [voltarget {"target_vol": 0.007905694150420948, "trend_window": 200, "vol_window": 60}]. persistence=1 bars; exposure rebalance threshold=0.0.
 - `2da0b6492a2a23d8ce6d5c06` at 5m: single [atr sized {"atr_period": 30, "risk_per_trade": 0.01, "stop_atr_multiple": 1.5, "trend_window": 200}]. persistence=1 bars; exposure rebalance threshold=0.0.
 - `22c6ecf463b61d953fe4ff33` at 5m: gate [ts momentum {"threshold": 0.0, "window": 60}; swing confluence {"breakout": 20, "exit_lookback": 10, "ma_window": 50, "min_confirms": 2}]. internal permission signal > 0: adx trend {"adx_period": 14, "adx_threshold": 25.0}. persistence=1 bars; exposure rebalance threshold=0.0.
 - `40363f7588411d89c7f161d1` at 10m: gate [macd {"fast": 12, "signal": 9, "slow": 26}; obv trend {"ma_window": 20}]. internal permission signal > 0: adx trend {"adx_period": 14, "adx_threshold": 25.0}. persistence=1 bars; exposure rebalance threshold=0.0.

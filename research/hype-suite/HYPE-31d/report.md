@@ -39,8 +39,8 @@ The underlying committee combines member exposures as follows: single/all = mini
 |---|---:|---|---|---:|---:|---:|
 | 1m | 10 | single [atr sized {"atr_period": 30, "risk_per_trade": 0.0075, "stop_atr_multiple": 2, "trend_window": 200}] (`1f6fa03af8d139bde9a61f11`) | Underlying strategy + positive 64-bar log-price regression slope filter | 0.86% | 1.48% | 9 |
 | 1m | 15 | single [atr sized {"atr_period": 30, "risk_per_trade": 0.0075, "stop_atr_multiple": 2, "trend_window": 200}] (`1f6fa03af8d139bde9a61f11`) | Underlying strategy + positive 64-bar log-price regression slope filter | 0.55% | 0.57% | 9 |
-| 1m | 25 | single [voltarget {"target_vol": 0.015811388300841896, "trend_window": 300, "vol_window": 60}] (`b99bf042adf0b8f01c24996d`) | Underlying strategy without an extra filter | -0.00% | -0.12% | 277 |
-| 1m | 60 | single [voltarget {"target_vol": 0.015811388300841896, "trend_window": 300, "vol_window": 60}] (`b99bf042adf0b8f01c24996d`) | Underlying strategy without an extra filter | -0.02% | -0.34% | 277 |
+| 1m | 25 | single [atr sized {"atr_period": 30, "risk_per_trade": 0.0075, "stop_atr_multiple": 2, "trend_window": 200}] (`1f6fa03af8d139bde9a61f11`) | Underlying strategy + positive 64-bar log-price regression slope filter | -0.07% | -1.23% | 9 |
+| 1m | 60 | single [grid {"anchor_window": 120, "levels": 8, "step": 0.1}] (`3440ccda392e28465604a354`) | Underlying strategy + positive 64-bar log-price regression slope filter | -0.80% | -0.89% | 13 |
 | 5m | 10 | single [dca {"instalments": 10, "interval": 48}] (`3f819c47ece380adbc32dc7c`) | Underlying strategy + causal 48-bar shape filter | 2.01% | 3.89% | 3 |
 | 5m | 15 | single [dca {"instalments": 10, "interval": 48}] (`3f819c47ece380adbc32dc7c`) | Underlying strategy + causal 48-bar shape filter | 1.67% | 3.58% | 3 |
 | 5m | 25 | single [dca {"instalments": 18, "interval": 30}] (`54e6dc2396bede599663b2b6`) | Underlying strategy + causal 48-bar shape filter | 1.01% | 2.58% | 40 |
@@ -53,7 +53,7 @@ The underlying committee combines member exposures as follows: single/all = mini
 Selected policy definitions (parameters are the frozen configuration):
 
 - `1f6fa03af8d139bde9a61f11` at 1m: single [atr sized {"atr_period": 30, "risk_per_trade": 0.0075, "stop_atr_multiple": 2, "trend_window": 200}]. persistence=1 bars; exposure rebalance threshold=0.0.
-- `b99bf042adf0b8f01c24996d` at 1m: single [voltarget {"target_vol": 0.015811388300841896, "trend_window": 300, "vol_window": 60}]. persistence=1 bars; exposure rebalance threshold=0.0.
+- `3440ccda392e28465604a354` at 1m: single [grid {"anchor_window": 120, "levels": 8, "step": 0.1}]. persistence=1 bars; exposure rebalance threshold=0.0.
 - `3f819c47ece380adbc32dc7c` at 5m: single [dca {"instalments": 10, "interval": 48}]. persistence=1 bars; exposure rebalance threshold=0.0.
 - `54e6dc2396bede599663b2b6` at 5m: single [dca {"instalments": 18, "interval": 30}]. persistence=1 bars; exposure rebalance threshold=0.0.
 - `064fc09244bc9bafb884f00a` at 5m: mean [ts momentum {"threshold": 0.0, "window": 60}; bb breakout {"num_std": 2.0, "squeeze_lookback": 0, "squeeze_quantile": 0.25, "window": 20}]. persistence=1 bars; exposure rebalance threshold=0.0.
