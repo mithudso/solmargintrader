@@ -415,7 +415,7 @@
       "component": "backtester",
       "kind": "python",
       "summary": "Entry point: python3 -m backtester.cli",
-      "lines": 371
+      "lines": 377
     },
     {
       "path": "backtester/gridcli.py",
@@ -450,7 +450,7 @@
       "component": "backtester",
       "kind": "markdown",
       "summary": "Scope, correctness priorities, usage",
-      "lines": 561
+      "lines": 571
     },
     {
       "path": "backtester/PROMPT.md",
@@ -483,7 +483,7 @@
       "component": "backtester",
       "kind": "python",
       "summary": "BarWindow (the structural lookahead guard), CostConfig, RunManifest",
-      "lines": 505
+      "lines": 514
     },
     {
       "path": "backtester/core/indicators.py",
@@ -504,7 +504,7 @@
       "component": "backtester",
       "kind": "python",
       "summary": "Borrow-fee accrual and liquidation price for the perp mode",
-      "lines": 181
+      "lines": 190
     },
     {
       "path": "backtester/core/gridsim.py",
@@ -609,7 +609,7 @@
       "component": "backtester",
       "kind": "python",
       "summary": "Run reports, walk-forward splits and manifest-last artifact hashes",
-      "lines": 379
+      "lines": 386
     },
     {
       "path": "backtester/core/plotting.py",
@@ -1719,7 +1719,7 @@
       "component": "soltui",
       "kind": "python",
       "summary": "Configuration",
-      "lines": 294
+      "lines": 296
     },
     {
       "path": "soltui/setup_app.py",
@@ -1747,7 +1747,7 @@
       "component": "soltui",
       "kind": "markdown",
       "summary": "Packaging traps already paid for \u2014 read before rebuilding",
-      "lines": 709
+      "lines": 710
     },
     {
       "path": "soltui/tests",
