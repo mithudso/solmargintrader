@@ -152,6 +152,16 @@ root, so an abbreviated one fails the build.
 | `backtester/core/funding.py` | Signed Hyperliquid funding history, optional OKX cross-check |
 | `backtester/core/archive_price.py` | Jupiter spot-price snapshot (this is what `data/JLP_spot.csv` is) |
 | `backtester/core/cpcv.py` | Combinatorial purged cross-validation |
+| `backtester/core/trial_ledger.py` | Append-only, hash-chained ledger of every configuration tried; supplies the Deflated Sharpe's N and trial variance |
+| `backtester/core/holdout.py` | Chronological splits with a purge gap, a spend-once sealed holdout and one-bit search feedback |
+| `backtester/core/leakage.py` | Point-in-time firewall, publication-time event joins, replay check for lookahead, forward-only label store |
+| `backtester/core/random_entry.py` | Random-entry null: the rule's own trades placed at random |
+| `backtester/core/report_card.py` | Six-line report card with a frozen pass rule; refuses to pass while a line is missing |
+| `backtester/core/sharpe_tests.py` | Sharpe-difference tests against hold: Memmel z and Ledoit-Wolf studentised block bootstrap |
+| `backtester/core/calibration.py` | Brier, ranked probability score, reliability, skill against the base rate, directional skill |
+| `backtester/core/online_fdr.py` | Online false-discovery promotion gate (e-LOND, LORD++) with e-value builders |
+| `backtester/core/resample.py` | Circular and stationary block bootstrap indices shared by the gates |
+| `backtester/statscli.py` | Command line for the ledger, Sharpe test, FDR gate and holdout status |
 | `backtester/core/cointegration.py` | Cointegration tests for the pairs work |
 | `backtester/core/pairs.py` | Pairs-trading construction |
 | `backtester/core/universe.py` | Asset universe selection, with the survivorship-bias refusal |
@@ -190,6 +200,7 @@ The danger here is overstating a result, so the honesty machinery is the point.
 | `research/scripts/sweep.py` | Parameter sweeps |
 | `research/scripts/cpcv_sweep.py` | CPCV sweep plus `interpret()`, which exists to kill the "lots of strategies work" misreading |
 | `research/scripts/cross_asset_cpcv.py` | Whether a result on one coin transfers to another |
+| `research/scripts/oracle_calibration.py` | Read-only report of whether each oracle strategy's calls beat the base rate |
 | `research/scripts/turnover_table.py` | One turnover pull shared by all ten coin spokes |
 | `research/scripts/verify_numbers.py` | Re-derives every figure quoted in the research docs; exit 0 means they all check out |
 | `research/scripts/full_suite.py` | One command: fetch fresh candles and funding for the universe, then the registry sweep and the compound 5m sweep on every asset |

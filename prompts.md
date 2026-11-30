@@ -1,5 +1,23 @@
 # Prompt history
 
+## 2026-11-30 statistical gates from the trading-strategy-analysis family
+
+Requests, as the owner wrote them:
+
+```text
+Based on this doc and the docs it references, how would a llm best interact with a trading strategy? HOw can I use agents to maximize my return? What methods of analysis and reporting have I not covered?
+```
+
+```text
+/Users/mitch/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt
+```
+
+```text
+Implement all of those in recommended order.
+```
+
+(The recommended order was: trial ledger and sealed holdout with a data firewall; a report card with the six reporting fields; a Sharpe-difference test against hold; oracle calibration; an online-FDR gate over the forward cohorts. Also the random-entry null the research plan names.)
+
 ## 2026-11-30 critique of the compendium's methods and tracked task list
 
 Requests, as the owner wrote them:

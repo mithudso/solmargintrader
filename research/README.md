@@ -1,6 +1,7 @@
 # Research
 
 - [Research compendium](RESEARCH-COMPENDIUM.md) summarizes every strategy, study, finding and paper in the repository by category, with conclusions, open questions and next steps. Start there.
+- [Statistical gates](../docs/STATISTICAL-GATES.md) documents the trial ledger, sealed holdout, report card, Sharpe-difference tests, calibration and the online-FDR gate that the plan's standard protocol calls for.
 - [Outside research topics](OUTSIDE-RESEARCH-TOPICS.md) turns the compendium's open questions into twelve self-contained briefs for an outside research agent.
 - [Research plan](RESEARCH-PLAN.json) (JSON) orders that work into nine workstreams and four phases, with pre-registered pass rules, stop rules and the tracked tasks.
 - [Papers and strategy research](papers/) holds write-ups, model comparisons and research-only strategy cards.
