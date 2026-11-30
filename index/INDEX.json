@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-30T07:59:45+00:00",
+  "generatedAt": "2026-11-30T09:01:40+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "4492aab",
+  "commit": "e09896b",
   "counts": {
     "files": 8227,
-    "bytes": 303425835,
+    "bytes": 303427618,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1469,
@@ -4253,9 +4253,9 @@
       "title": "Retrieval before exploration",
       "summary": "Use the configured global AI hub semantic search first when it is available. If the connector is unreachable or returns no relevant hit, use the existing local keyword index (`INDEX_NO_AUTO=1 python3 index/search.py --text \"<query>\"`) and targeted source reads. See",
       "summarySource": "opening-prose",
-      "bytes": 21548,
+      "bytes": 21636,
       "lines": 273,
-      "sha1": "11adf8bbaab4bba4194e1041d9ce7c04d7621326",
+      "sha1": "86189b4afd4ec649d62ab130752f88ecdfbce05a",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -81874,11 +81874,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 790 Delta: v789 to v790. Record extension 0.49.0: entries no longer refused while no position is open. Earlier: v787 to v788. Record the one-time migration of saved SolTUI borrow rates from the old defaults. Earlier: v786 to v787. Record the re-analysis of HYPE-31d, ZEC-31d and the HYPE week after the voltarget fix. Earlier: v785 to v786.",
+      "summary": "Version: 791 Delta: v789 to v790. Record extension 0.49.0: entries no longer refused while no position is open. Earlier: v787 to v788. Record the one-time migration of saved SolTUI borrow rates from the old defaults. Earlier: v786 to v787. Record the re-analysis of HYPE-31d, ZEC-31d and the HYPE week after the voltarget fix. Earlier: v785 to v786.",
       "summarySource": "opening-prose",
-      "bytes": 1086439,
-      "lines": 6151,
-      "sha1": "1a1106fb5e18afb9b7ee189373265dd78b4dae25",
+      "bytes": 1087797,
+      "lines": 6158,
+      "sha1": "b3cb5eae722ce4cd9f18f1b87c83ee9a9d87dda3",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86552,11 +86552,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "User requests, verbatim: Version: 393 Delta: v392 to v393. Record the owner's screenshot of the scalp window refusing Live long and Live short because the positions table was not visible. Earlier: v390 to v391. Record the side agent's note, passed on by the owner, that saved SolTUI settings keep the old borrow fee. Earlier: v389 to v390.",
+      "summary": "User requests, verbatim: That answered two open questions: split the strategy-analysis spokes into their own hub (yes), and research the four queued topics (yes). The paraphrase is mine; the quoted line above is the owner's. User requests, verbatim:",
       "summarySource": "opening-prose",
-      "bytes": 352705,
-      "lines": 5717,
-      "sha1": "c3cbfa1f0a42e8643d129c1516f8a1636e284e04",
+      "bytes": 353042,
+      "lines": 5726,
+      "sha1": "565bc529e1da35ed5c1dcd52a040cda6e31c93c5",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -252890,5 +252890,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "0ce030a8ce46357729f8c1f421e90407e60ba871fb2b595082598f52871763fc"
+  "textSha256": "896c94b2548a0e001b5f63c1463adbdb33ad4baafd6ddc1dc731d2d182fb8bbc"
 }

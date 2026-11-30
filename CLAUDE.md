@@ -244,11 +244,11 @@ Gate-validated venue research for running the Z-score short at zero or near-zero
 
 ### Trading strategy analysis and optimization family
 
-Gate-validated research on tuning a strategy without fooling yourself: parameter search and walk-forward, shrinking the best of many candidates, how LLM-driven strategy discovery goes wrong, how backtest engines and simulators differ, and what happens after the search (research validity, allocation and capacity, edge decay, attribution, robustness and sensitivity). Read it before choosing an optimizer or promoting a tuned strategy. Not saturated: four research rounds, 46 concepts, and each independent gap check still found more adjacent topics; four above-threshold topics are queued (VaR and ES backtesting, multi-period convex optimization, fractional differentiation, off-policy evaluation). Material without an exact source quote is in each pack's `llms-tentative.txt`, not in the facts.
+Gate-validated research on tuning a strategy without fooling yourself: parameter search and walk-forward, shrinking the best of many candidates, how LLM-driven strategy discovery goes wrong, how backtest engines and simulators differ, and what happens after the search (research validity, allocation and capacity, edge decay, attribution, robustness and sensitivity). Read it before choosing an optimizer or promoting a tuned strategy. Not saturated: 50 concepts after four research rounds and three independent gap checks, and each check still found more adjacent topics (the last four, researched on 2026-11-30, are VaR and ES backtesting, multi-period convex optimization, fractional differentiation and off-policy evaluation). The guides live in the `trading-strategy-analysis` skill hub. Material without an exact source quote is in each pack's `llms-tentative.txt`, not in the facts.
 
 | File | Path | Holds | Ask it for |
 |---|---|---|---|
-| llms.txt | ~/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt | Forty-six concept packs and thirteen cohort topic packs plus twelve existing ones (71 sitemap entries), from 1,520 claims that each carry an exact source quote and passed research-gate/v4 on 2026-11-29 and 2026-11-30. Educational, not financial advice. | Facts, Members, Sitemap |
+| llms.txt | ~/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt | Fifty concept packs and fourteen cohort topic packs plus twelve existing ones (76 sitemap entries), from 1,588 claims that each carry an exact source quote and passed research-gate/v4 on 2026-11-29 and 2026-11-30. Educational, not financial advice. | Facts, Members, Sitemap |
 
 ## Website verification and activation boundaries
 
