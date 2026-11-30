@@ -44,6 +44,15 @@ class JupiterSimulation(unittest.TestCase):
             self.assertFalse(migrated.armed)
             path.write_text(json.dumps({"fee_schedule": "jupiter-perps", "fee_bps": 7}))
             self.assertEqual(config.load_settings(path).fee_bps, 7)
+            # The old default borrow (0.8/0.15 bps/h) moves to the observed Jupiter rates once; a chosen rate stays.
+            path.write_text(json.dumps({"fee_schedule": "jupiter-perps", "borrow_long_bps_hour": 0.8, "borrow_short_bps_hour": 0.15}))
+            migrated = config.load_settings(path)
+            self.assertEqual((migrated.borrow_long_bps_hour, migrated.borrow_short_bps_hour), (0.15, 0.08))
+            path.write_text(json.dumps({"fee_schedule": "jupiter-perps", "borrow_long_bps_hour": 1.2, "borrow_short_bps_hour": 0.15}))
+            self.assertEqual(config.load_settings(path).borrow_long_bps_hour, 1.2)
+            path.write_text(json.dumps({"fee_schedule": "jupiter-perps", "borrow_schedule": "jupiter-observed-2026-11",
+                                        "borrow_long_bps_hour": 0.8, "borrow_short_bps_hour": 0.15}))
+            self.assertEqual(config.load_settings(path).borrow_long_bps_hour, 0.8, "a rate saved after the migration is chosen")
         for changes in ({"leverage": float("nan")}, {"leverage": 251}, {"min_confidence": 1.01},
                         {"min_confidence": float("inf")}, {"allow_short": 1}, {"use_leverage": "false"}):
             with self.subTest(changes=changes), self.assertRaises(config.ConfigError):
