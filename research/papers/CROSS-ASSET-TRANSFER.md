@@ -206,7 +206,8 @@ block settings, not to any signal tuning.
   upper bound on what these mechanisms could do on DOGE or ZEC with their own parameters. They
   are a measurement of whether SOL's choices carry — and mostly they do not.
 - **No PBO for the new assets.** PBO needs a configuration population; this run evaluated 25
-  singles plus 5 named configurations, not the 1,287-strong search that made PBO meaningful.
+  singles plus 5 named configurations, not the 1,287-strong search that made PBO meaningful (1,121 after the combination redundancy
+  gate).
 
 ## Consequences for the existing documents
 

@@ -531,8 +531,11 @@ So it can only act on a grid holding nothing with nothing resting. **Measure it 
 it helps:**
 
 ```bash
-node tools/measure-recentre.js --csv ../data/SOL_1d.csv
+node ../research/scripts/perps/measure-recentre.mjs --csv ../data/SOL_1d.csv
 ```
+
+The script moved from `extension/tools/` to `research/scripts/perps/`. With no `--csv` it reads
+`data/SOL_1d.csv` at the repository root, a gitignored fetch cache that a worktree does not have.
 
 On SOL daily (1,875 bars) it fires **exactly once, on the first bar** — because once bids rest they
 stay resting, and if they fill there is a lot. And the honest result is that on this path it made
@@ -853,7 +856,7 @@ Two results matter here:
   it**, and the two must not be quoted together. The simulator moved the ladder
   unconditionally every block. `recentreDecision()` may only move it when nothing is resting
   and no lot is open, because `tick()` cannot cancel, so it fires far less often. Measured on
-  the same daily series with `tools/measure-recentre.js`, it fires **once, on the first bar**,
+  the same daily series with `research/scripts/perps/measure-recentre.mjs`, it fires **once, on the first bar**,
   and then the ladder is frozen again for 1,874 bars.
 
 **Not verified — do these before risking money:**

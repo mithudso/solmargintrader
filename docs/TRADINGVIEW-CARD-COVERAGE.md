@@ -1,13 +1,28 @@
 # TradingView indicator and strategy card coverage
 
-Version: 1.1.0 (2026-11-08). Delta: preserve source coverage across active and incomplete research cards.
+Version: 1.2.0 (2026-11-30). Delta: 1.1.0 to 1.2.0; state the current card locations and why this ledger counts 747 script publications where later reviews count 742.
+
+**Current locations (read this first).** The counts in the next paragraph record the
+completeness review of PR #97. Later reviews the same day (PRs #101 and #96) moved cards
+between the research, guide and incomplete directories. The current split, from
+`research/json/tradingview-card-readiness.json`, is: of the 1,083 created cards, 764
+incomplete, 282 unimplemented research and 37 guides; across all 1,142 cards, 34 active, 42
+guides, 302 research and 764 incomplete. [The readiness report](TRADINGVIEW-CARD-READINESS.md)
+is authoritative for locations.
+
+**747 against 742.** This ledger counts 747 script publications: 742 saved script HTML pages
+plus 5 captured only as Markdown exports (`DQFElcPl`, `KGcaTbQY`, `Q9OQye4C`, `WBQdFanB`,
+`nH9Youzp`). The later full-source review in
+[TRADINGVIEW-SCRIPT-CARDS](../research/papers/TRADINGVIEW-SCRIPT-CARDS.md) read the 742 HTML
+pages, which is why it reports 742.
 
 Created **1083 specification cards** after checking existing cards, the strategy registry, indicator functions and Compound scorecard. Existing code and measured cards keep their status.
 
-The subsequent completeness review keeps **292 new usable specifications** in the
-active directory and moves **791 incomplete cards** to
-`backtester/strategy_cards/incomplete/`. All 59 pre-existing cards stay active;
-the active catalog has 351 cards and all 1,142 remain preserved. See
+The subsequent completeness review (PR #97) kept **292 new usable specifications** in
+the active directory and moved **791 incomplete cards** to
+`backtester/strategy_cards/incomplete/`. All 59 pre-existing cards stayed active;
+the active catalog then had 351 cards and all 1,142 remain preserved. These were the
+counts at that step; see "Current locations" above. See
 [the per-card readiness report](TRADINGVIEW-CARD-READINESS.md) and
 `research/json/tradingview-card-readiness.json` for exact evidence, paths and gaps.
 The creation dispositions below record the original existence check, not runtime

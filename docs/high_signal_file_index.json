@@ -875,14 +875,14 @@
       "component": "research",
       "kind": "markdown",
       "summary": "The strategy survey",
-      "lines": 801
+      "lines": 806
     },
     {
       "path": "research/papers/RANKED_LISTS.md",
       "component": "research",
       "kind": "markdown",
       "summary": "Ranked results",
-      "lines": 1083
+      "lines": 1093
     },
     {
       "path": "research/papers/TOP_COINS.md",
@@ -903,7 +903,7 @@
       "component": "research",
       "kind": "markdown",
       "summary": "Cross-asset transfer findings",
-      "lines": 224
+      "lines": 225
     },
     {
       "path": "research/papers/PROMPT_STRATEGIES.md",
@@ -949,7 +949,7 @@
       "component": "extension",
       "kind": "markdown",
       "summary": "Includes the Verification status section; read it before extending",
-      "lines": 939
+      "lines": 942
     },
     {
       "path": "extension/src/1000x/feed.js",

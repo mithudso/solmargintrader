@@ -21,8 +21,8 @@ distinguished by three properties that make it harder than ordinary hyperparamet
    standard error large enough to reorder a leaderboard. Ranking on it is ranking on noise plus
    signal, and the ratio of the two is usually unknown.
 2. **The search is adversarial to the evaluator.** Every configuration tried is another draw from
-   the distribution of maxima. The best of 1,287 trials is expected to look good even when none of
-   them has an edge.
+   the distribution of maxima. The best of 1,121 trials (1,287 before the 2026-08-06 redundancy gate) is
+   expected to look good even when none of them has an edge.
 3. **The data cannot be resampled.** There is one realized price path. Unlike A/B testing you cannot
    collect a fresh sample; you can only partition the one you have, and partitions leak through
    serial correlation.
@@ -52,7 +52,7 @@ optimization, whose whole culture assumes you can hold out an i.i.d. slice.
 ### 3.1 Parameter search
 | Concept | Status | Where / note |
 | --- | --- | --- |
-| Grid / preset sweep | `HAVE` | `research/scripts/sweep.py`, `research/scripts/cpcv_sweep.py` (1,287 configs) |
+| Grid / preset sweep | `HAVE` | `research/scripts/sweep.py`, `research/scripts/cpcv_sweep.py` (1,121 configs; 1,287 before the redundancy gate) |
 | Random / Bayesian / TPE / CMA-ES / genetic search | `GAP` | **Deliberately not wanted.** A more efficient searcher over a PBO-0.700 objective finds overfit configurations faster. Search efficiency is the wrong axis to improve here. |
 | Presets as the unit of search | `HAVE` | cards carry `presets: {short, medium, long}`, drift-tested against `sweep.py` |
 
@@ -147,7 +147,8 @@ That is the Deflated Sharpe Ratio (Bailey & López de Prado): compute the expect
 under the null across N trials given the observed *variance of trial Sharpes*, then evaluate the
 candidate against that inflated benchmark rather than against zero.
 
-With 1,287 configurations searched (75 singles + 1,002 pairs + 210 triples), the null expectation is
+With 1,121 configurations searched (75 singles + 846 pairs + 200 triples; 1,287 with 1,002 pairs and
+210 triples before the 2026-08-06 redundancy gate), the null expectation is
 not zero, and comparing to zero overstates every result in `RANKED_LISTS.md`.
 
 Note this is a **different quantity from the PBO**: the burden counts the whole search, while the
