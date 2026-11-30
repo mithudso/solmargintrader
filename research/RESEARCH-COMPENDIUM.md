@@ -1,7 +1,9 @@
 # Research compendium: every strategy, study, finding and paper in this repository
 
-Version 1.2.0. As of 2026-11-30, source revision `9a59814` (master after PR 426).
-Delta: 1.1.0 to 1.2.0; the GARCH cadence defect is fixed, both vol-target rules have a
+Version 1.3.0. As of 2026-11-30, source revision `1aad234` (master after PR 439).
+Delta: 1.2.0 to 1.3.0; adds the section "Method critique and tracked tasks" (twelve findings
+from a review against the trading-strategy-analysis family, eleven SKaaS tasks) and states
+that the bottom line is a power-limited null. Earlier: 1.1.0 to 1.2.0; the GARCH cadence defect is fixed, both vol-target rules have a
 cadence-correct hourly CPCV, the ensemble wrapper's double correction of `voltarget` is fixed
 (suites run 2026-11-17 to 2026-11-30 flagged), and outside research topics are added. Earlier: 1.0.0 to 1.1.0; the documentation disagreements listed
 in 1.0.0 are resolved in their source documents.
@@ -37,6 +39,12 @@ breakout, grids, regime filters, patterns, cycles, news, TradingView built-ins, 
 tiers). Every real-money result is a loss or a pure cost. Passive holding beat the active
 candidates wherever the two were compared. Several prospective paper tests are running
 and none has a result yet.
+
+Read this as "no edge established", not "no edge exists". Most nulls rest on 4 to 60
+trades, mostly on one asset in one market cycle, and no power figure is reported anywhere,
+so the pipeline's ability to detect a real edge is unmeasured. Holdouts were reused across
+studies and deflated Sharpe figures use per-study trial counts, not the repository's total
+(see [Method critique and tracked tasks](#method-critique-and-tracked-tasks)).
 
 1. **Live money: losses and costs only.** The Aero LP manager on Base was archived on
    2026-11-08 as unprofitable, after no pool cleared its deposit bar
@@ -225,6 +233,52 @@ questions drawn from these, written for an outside research agent, are in
    [audit_integrity](../research/json/strategy_experiment/audit_integrity.md)).
 9. **Do not resume grid re-centring work** until the extension's `tick()` has a cancel path
    (source: [extension README](../extension/README.md)).
+10. **Fix the method before running more studies:** the eleven tasks under
+    [Method critique and tracked tasks](#method-critique-and-tracked-tasks), starting with the
+    global trial ledger, the planted-edge canary and the exposure-matched null (suggested).
+
+## Method critique and tracked tasks
+
+Added 2026-11-30 (suggested, not from a source document). This is a review of the methods
+in this file against the gate-validated family
+`~/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt`
+(50 concept packs, 1,588 quote-bound claims). Scope limits: the family file is an index with
+five inline facts, so the review used its pack titles as a topic map and did not open the
+member packs; no number in this file was re-checked against its source paper.
+
+**What the work does well.** CPCV with PBO and DSR instead of one split; a baseline beside
+every winner; trial counts and fee sweeps; audits for look-ahead and cadence defects; the
+"later records win" rule and evidence levels; break-even arithmetic per venue, so hit rate is
+never mistaken for profit.
+
+**Findings, ranked.** Each has a SKaaS task in project `solmargintrader`
+(`0e034120-5845-45a3-a812-631e94becbbc`), with a pass rule and a stop rule in the task.
+
+| # | Finding | Task (SKaaS id) | Family pack |
+|---|---|---|---|
+| 1 | The headline is a power-limited null: nulls on 4 to 60 trades, no minimum detectable effect | Method 2: planted-edge and null canary (`ade349cb-cb5d-40a1-8141-5dd356ee069f`) | Sharpe-comparison tests; Monte Carlo and bootstrap |
+| 2 | Holdouts are burned: they reuse data seen in earlier studies, and some leads were picked in hindsight | Method 1: one global trial ledger (`c9389883-8d0b-4488-b229-ef805724bd79`) | Adaptive data analysis and holdout reuse |
+| 3 | DSR uses the wrong N: adx_trend's 0.568 deflates against 200 configurations while the repository has tried about 22,913, 6,048, 1,707, 936 and 44,000 | Method 1 (same task) | Backtest pitfalls and DSR; online FDR |
+| 4 | No exposure-matched baseline: "dataset explains more than strategy" is beta, and rarely-trading filters win by sitting in cash | Method 3: random-entry null and beta regression (`b314a382-2ad6-4232-864a-38929b78f7c7`) | Performance attribution |
+| 5 | Quoted z-scores and hit rates treat overlapping calls as independent ("z up to 23") | Method 4: dependence-robust errors (`b58a5e41-1801-4641-92f6-63845dd2dcc8`) | Bootstrap; sample uniqueness |
+| 6 | Hit rate is the main signal metric; Oracle Brier and reliability are unreported | Method 5: IC and proper scoring rules (`0013dc4f-5ae0-438f-8ed9-65c5d6a45538`) | Information coefficient; forecast calibration |
+| 7 | CPCV ranks are unstable (rank correlation 0.566 across block counts) yet ratings read one median; purge, embargo and 21-vs-28 paths are unstated | Method 6: rank-stability ratings (`b1332334-0641-45aa-986a-742f6193cbd5`) | Stability selection; walk-forward efficiency |
+| 8 | Almost only retail indicators were tested; the one robust forecast (volatility) is treated as a wrapper; cross-sectional gaps are stale | Method 7: vol-timing, carry and cross-sectional tests (`16986190-ef3d-4f05-a524-b3a3d98a0a9f`; depends on methods 1 to 3) | Alpha decay and crowding; allocation; model predictive control |
+| 9 | Regime handling is thin: no break tests, one regime split, no edge-decay check | Method 8: structural breaks and rolling stability (`efe8dac0-ca8f-43ca-ba5c-304ff0eec182`) | Structural-break tests; regime detection |
+| 10 | The HYPE RSI trial is expected to end inconclusive (3 to 5 round trips against 8 needed) | Method 9: per-bar scoring before the 2026-12-11 read-out (`41b19b06-ee05-4b18-97b8-a03c7ce0d6b5`; depends on method 3) | Online FDR; Monte Carlo |
+| 11 | Reproducibility is partial: evidence outside the repo, memory-only numbers, no live-money ledger, DSR 0.571 vs 0.568, 28 vs 21 paths, 34 vs 43 cards | Method 10: reproducible evidence (`4734a4d3-ee01-4be6-bde6-2385e98d4b53`) | Reproducibility and data lineage |
+| 12 | Agent-written code and papers caused the repository's real losses (slippage double count, Ichimoku leak, annualisation, voltarget double correction) | Method 11: independent verifier and canaries (`47357c31-68ec-4f00-9933-e5fc3032ebc0`) | Look-ahead and memorization bias; multi-agent LLM frameworks |
+
+**Order.** Methods 1, 2 and 3 first; they block method 7. Method 9 must be written before
+the HYPE read-out on 2026-12-11 12:00 UTC. Overlap with [RESEARCH-PLAN.json](RESEARCH-PLAN.json)
+is large and should be merged, not duplicated: method 1 is its W2 (full-ledger DSR); method 7's
+vol-timing part is W3; method 8 is W4 (regime dependence); method 5 is W7 (oracle calibration);
+method 10 is part of W0 (evidence hygiene); and its standard protocol already names a
+random-entry control, a stationary block bootstrap and the per-path first quartile (method 3
+adds exposure matching and the alpha-beta split to that control; method 4 adds recomputing
+the past quoted z-scores). Not in that plan: the planted-edge canary and power figure
+(method 2), rank-stability ratings (method 6), per-bar scoring of the forward trials
+(method 9) and the independent verifier (method 11).
 
 ## 1. Strategy library and backtester methodology
 
