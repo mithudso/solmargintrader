@@ -192,7 +192,8 @@ caveat that limits it.
 
 Ordered by value. Section-level steps follow in each section. Twelve self-contained research
 questions drawn from these, written for an outside research agent, are in
-[OUTSIDE-RESEARCH-TOPICS](OUTSIDE-RESEARCH-TOPICS.md).
+[OUTSIDE-RESEARCH-TOPICS](OUTSIDE-RESEARCH-TOPICS.md). The work is ordered, with pass and stop rules, in
+[RESEARCH-PLAN.json](RESEARCH-PLAN.json).
 
 1. **Keep new strategy capital in cash and keep the funded bots close-only** until a
    frozen rule passes its forward gate against passive controls (source:

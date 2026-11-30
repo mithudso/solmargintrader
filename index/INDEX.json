@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-11-30T09:01:40+00:00",
+  "generatedAt": "2026-11-30T09:40:29+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "e09896b",
+  "commit": "188d2dd",
   "counts": {
-    "files": 8227,
-    "bytes": 303427618,
+    "files": 8228,
+    "bytes": 303451403,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1469,
       "test": 630,
       "code-python": 570,
       "result": 397,
-      "config": 277,
+      "config": 278,
       "code-js": 212,
       "other": 151,
       "data": 32,
@@ -22,7 +22,7 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4819,
+      "research": 4820,
       "backtester": 1664,
       "extension": 292,
       "soltui": 217,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7581
+    "withSummary": 7582
   },
   "files": [
     {
@@ -81874,11 +81874,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 791 Delta: v789 to v790. Record extension 0.49.0: entries no longer refused while no position is open. Earlier: v787 to v788. Record the one-time migration of saved SolTUI borrow rates from the old defaults. Earlier: v786 to v787. Record the re-analysis of HYPE-31d, ZEC-31d and the HYPE week after the voltarget fix. Earlier: v785 to v786.",
+      "summary": "Request (`prompts.md` v395). File: `research/RESEARCH-PLAN.json` (schema `solmargintrader-research-plan/v1`, 1.0.0, status proposed), linked from `research/README.md` and the compendium's next steps. Version: 792 Delta: v791 to v792. Record the research plan JSON. Earlier: v789 to v790. Record extension 0.49.0: entries no longer refused while no position is open. Earlier: v787 to v788.",
       "summarySource": "opening-prose",
-      "bytes": 1087797,
-      "lines": 6158,
-      "sha1": "b3cb5eae722ce4cd9f18f1b87c83ee9a9d87dda3",
+      "bytes": 1089243,
+      "lines": 6166,
+      "sha1": "cff2200dff0b582b5a0cf09e17b330260363eeca",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86552,11 +86552,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "User requests, verbatim: That answered two open questions: split the strategy-analysis spokes into their own hub (yes), and research the four queued topics (yes). The paraphrase is mine; the quoted line above is the owner's. User requests, verbatim:",
+      "summary": "Request, as the owner wrote it: Write a research plan for the research topics you mentioned and output it as a json file User requests, verbatim:",
       "summarySource": "opening-prose",
-      "bytes": 353042,
-      "lines": 5726,
-      "sha1": "565bc529e1da35ed5c1dcd52a040cda6e31c93c5",
+      "bytes": 353323,
+      "lines": 5734,
+      "sha1": "7c3f4a204e15ba0524500a086da1aae4c1a202c3",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86698,9 +86698,9 @@
       "title": "Research",
       "summary": "The working paper is [What holds up on HYPE? Strategies, patterns and price levels](papers/HYPE-STRATEGIES-PATTERNS-LEVELS.md), published with two figures at https://oraclebot.io/papers/hype-strategies-patterns-levels.pdf . Rebuild its figures with `python -m research.hype_paper_figures` and its PDF with `python -m website.scripts.build_paper research/json/hype-paper-20261127/paper.json`.",
       "summarySource": "opening-prose",
-      "bytes": 4155,
-      "lines": 29,
-      "sha1": "89d8c8f2ed88bf5f955e4055e2d01ce95faab17a",
+      "bytes": 4322,
+      "lines": 30,
+      "sha1": "16c3b7593a07565747fc866ea5f9f3e7da71a374",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86716,9 +86716,27 @@
       "title": "Research compendium: every strategy, study, finding and paper in this repository",
       "summary": "Version 1.2.0. As of 2026-11-30, source revision `9a59814` (master after PR 426). Delta: 1.1.0 to 1.2.0; the GARCH cadence defect is fixed, both vol-target rules have a cadence-correct hourly CPCV, the ensemble wrapper's double correction of `voltarget` is fixed",
       "summarySource": "opening-prose",
-      "bytes": 214366,
-      "lines": 965,
-      "sha1": "e1291a17941cb01739bb4dde193a33b79a382ee8",
+      "bytes": 214458,
+      "lines": 966,
+      "sha1": "626491d5548dd4cf25ecfac287127a7f023103d8",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/RESEARCH-PLAN.json",
+      "path": "research/RESEARCH-PLAN.json",
+      "dir": "research",
+      "name": "RESEARCH-PLAN.json",
+      "ext": ".json",
+      "kind": "config",
+      "title": "RESEARCH-PLAN",
+      "summary": "Generated JSON object, 18 keys (schema, version, date, status, title, disclaimer...).",
+      "summarySource": "derived",
+      "bytes": 21799,
+      "lines": 260,
+      "sha1": "10af952ae0fd8886d4bb5af641f12f0358081858",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -252890,5 +252908,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "896c94b2548a0e001b5f63c1463adbdb33ad4baafd6ddc1dc731d2d182fb8bbc"
+  "textSha256": "578eb22518c528aa4a4988c2a32e4d38b76c2ccad1ec1a37474b13676048b5f9"
 }
