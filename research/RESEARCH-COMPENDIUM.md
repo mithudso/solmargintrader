@@ -1,7 +1,7 @@
 # Research compendium: every strategy, study, finding and paper in this repository
 
-Version 1.4.1. As of 2026-11-30, source revision `7fcb3af` (master after PR 441).
-Delta: 1.4.0 to 1.4.1; links the pre-registered per-bar scoring of the HYPE RSI forward trial (method 9, HYPE part). Earlier: 1.3.0 to 1.4.0; adds the strategy lab's first four studies (none promoted; no holdout opened) and its pre-registered ZEC daily `adx_trend` paper-forward test. Earlier: 1.2.0 to 1.3.0; adds the section "Method critique and tracked tasks" (twelve findings
+Version 1.4.2. As of 2026-11-30, source revision `0211a62` (master after PR 443).
+Delta: 1.4.1 to 1.4.2; the per-bar scoring script for the HYPE RSI trial is written and tested (method 9). Earlier: 1.4.0 to 1.4.1; links the pre-registered per-bar scoring of the HYPE RSI forward trial (method 9, HYPE part). Earlier: 1.3.0 to 1.4.0; adds the strategy lab's first four studies (none promoted; no holdout opened) and its pre-registered ZEC daily `adx_trend` paper-forward test. Earlier: 1.2.0 to 1.3.0; adds the section "Method critique and tracked tasks" (twelve findings
 from a review against the trading-strategy-analysis family, eleven SKaaS tasks) and states
 that the bottom line is a power-limited null. Earlier: 1.1.0 to 1.2.0; the GARCH cadence defect is fixed, both vol-target rules have a
 cadence-correct hourly CPCV, the ensemble wrapper's double correction of `voltarget` is fixed
@@ -273,7 +273,7 @@ never mistaken for profit.
 **Order.** Methods 1, 2 and 3 first; they block method 7. Method 9 must be written before
 the HYPE read-out on 2026-12-11 12:00 UTC: the HYPE part is done
 ([pre-registration](../research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md),
-2026-11-30; the scoring script is still to be written and tested); the META-FORWARD, ZEC
+2026-11-30; the scoring script `research/scripts/hype_study/forward_per_bar.py` is written and tested on synthetic stores, and runs once on the finished store); the META-FORWARD, ZEC
 ensemble and Volty accounts still need their own notes. Overlap with [RESEARCH-PLAN.json](RESEARCH-PLAN.json)
 is large and should be merged, not duplicated: method 1 is its W2 (full-ledger DSR); method 7's
 vol-timing part is W3; method 8 is W4 (regime dependence); method 5 is W7 (oracle calibration);
