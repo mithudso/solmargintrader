@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-11-30T01:41:42+00:00",
+  "generatedAt": "2026-11-30T01:55:23+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "bcae41d",
+  "commit": "a37fcf8",
   "counts": {
-    "files": 8214,
-    "bytes": 303720519,
+    "files": 8215,
+    "bytes": 303936166,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1467,
+      "doc": 1468,
       "test": 627,
       "code-python": 567,
       "result": 394,
@@ -22,7 +22,7 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4806,
+      "research": 4807,
       "backtester": 1664,
       "extension": 292,
       "soltui": 217,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7570
+    "withSummary": 7571
   },
   "files": [
     {
@@ -81868,11 +81868,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 778 Delta: v777 to v778. Record the regime test (short only in down markets, long only in up markets) and the bot settings row (0.45.0). Earlier: Earlier delta, v776 to v777. Record extension 0.44.0: the scalp window launches the side backtest through SolTUI. Earlier: Earlier delta, v775 to v776. Record the short-only test on the 1000x scalp: the pattern does not hold.",
+      "summary": "Version: 779 Delta: v778 to v779. Record the research compendium: every strategy, study and paper in one file by category. Earlier: Earlier delta, v777 to v778. Record the regime test (short only in down markets, long only in up markets) and the bot settings row (0.45.0). Earlier: Earlier delta, v776 to v777. Record extension 0.44.0: the scalp window launches the side backtest through SolTUI.",
       "summarySource": "opening-prose",
-      "bytes": 1062283,
-      "lines": 6049,
-      "sha1": "937067361c60b535d39c1d12ef23a07c73980118",
+      "bytes": 1064488,
+      "lines": 6059,
+      "sha1": "25ec41ea5df69240369ba896556dbbc6fb37273c",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86546,11 +86546,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 382 Delta: v381 to v382. Record the owner's request to test on the recorder's oracle too, and that Bot B's settings could not be seen. Earlier: Earlier delta, v380 to v381. Record the owner's request to backtest short only in down markets, and long only in up markets, by causal 1 h and 1 d slopes. Earlier: Earlier delta, v379 to v380.",
+      "summary": "Version: 383 Delta: v382 to v383. Record the owner's request to compile every strategy, study, finding and paper in the repository into one summarized file by category, with findings, conclusions, open questions and next steps. Earlier: Earlier delta, v381 to v382. Record the owner's request to test on the recorder's oracle too, and that Bot B's settings could not be seen.",
       "summarySource": "opening-prose",
-      "bytes": 346445,
-      "lines": 5629,
-      "sha1": "4f1619e4a466484d1feaeaad19d1390e16bf91da",
+      "bytes": 347036,
+      "lines": 5637,
+      "sha1": "246f07eb292c9c3898fe359ebe528dcda53ed9bd",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86674,9 +86674,27 @@
       "title": "Research",
       "summary": "The working paper is [What holds up on HYPE? Strategies, patterns and price levels](papers/HYPE-STRATEGIES-PATTERNS-LEVELS.md), published with two figures at https://oraclebot.io/papers/hype-strategies-patterns-levels.pdf . Rebuild its figures with `python -m research.hype_paper_figures` and its PDF with `python -m website.scripts.build_paper research/json/hype-paper-20261127/paper.json`.",
       "summarySource": "opening-prose",
-      "bytes": 3803,
-      "lines": 27,
-      "sha1": "2c16d0b99755c7acf605faada341a32ccd89f83a",
+      "bytes": 3996,
+      "lines": 28,
+      "sha1": "a54d37bbd2434998a3e744a4f609516d23586ac1",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/RESEARCH-COMPENDIUM.md",
+      "path": "research/RESEARCH-COMPENDIUM.md",
+      "dir": "research",
+      "name": "RESEARCH-COMPENDIUM.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Research compendium: every strategy, study, finding and paper in this repository",
+      "summary": "Version 1.0.0. As of 2026-11-30, source revision `9a59814` (master after PR 426). Educational research record, not financial advice. Leverage can lose more than the stake. This file summarizes everything the repository has written about trading strategies,",
+      "summarySource": "opening-prose",
+      "bytes": 212658,
+      "lines": 960,
+      "sha1": "3055d4c869eeb20546d8880e72ee1430015a11bc",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -252522,5 +252540,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "39b516e094476de5dce1e24342613e24c5e2190413e88cdf0251847a257be682"
+  "textSha256": "25d89c067f24da8abd34f08b877932c2d7ccadb31c5d5be19043271eb24eaea8"
 }
