@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-30T23:53:08+00:00",
+  "generatedAt": "2026-11-30T23:56:12+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "df5b806",
+  "commit": "657c00b",
   "counts": {
     "files": 8288,
-    "bytes": 304369491,
+    "bytes": 304370212,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1471,
@@ -98394,9 +98394,9 @@
       "title": "Volty v2 paper accounts per-bar scoring plan",
       "summary": "Version 1.0.0 (2026-11-30). This plan covers the six v2 reference-paper accounts on Binance ZEC/USDT. The retired initial cohort and the separately operated Jupiter GUM accounts are outside this sample. A lifecycle-only check found the chart 1m account and the 1m, 5m, 10m and 1h winners blocked by `missed_decision_window`. Preserve their own contiguous prefixes for descriptive read-out.",
       "summarySource": "opening-prose",
-      "bytes": 3003,
-      "lines": 16,
-      "sha1": "d7b5213e53dfda5aae4b7837451c0b2adebaab94",
+      "bytes": 3724,
+      "lines": 18,
+      "sha1": "8529cac9d7644a929318cd2e8bcff8a27b0c578b",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -254729,5 +254729,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "395542b75620922c3e73d33c48cdaeead5da2ae54850e4e2cb5f759afbfa92e8"
+  "textSha256": "3bc014fbb81eff68d6a2deaf396f2c2757cec1e06f8e9d3375c9fc159c8aa4b6"
 }
