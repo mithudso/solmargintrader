@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-30T15:10:05+00:00",
+  "generatedAt": "2026-11-30T15:10:26+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "2f7668f",
+  "commit": "f535226",
   "counts": {
     "files": 8272,
     "bytes": 304051980,
@@ -66381,7 +66381,7 @@
       "summarySource": "derived",
       "bytes": 84001,
       "lines": 2627,
-      "sha1": "06c7507cce00f3ac30dfdab9a43a4d470a0857b0",
+      "sha1": "8020170f62e72a7b26bedbef6b75376a9f7e5ecf",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -254233,5 +254233,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "7827f4c8b129f7bd2d2a64423e5b2be9a3e451646a8e11622f1c6dc903a63ef5"
+  "textSha256": "08479cf833629f37a05367d738fdeb20d4a5d16509f6ce56b048ae67673e018c"
 }
