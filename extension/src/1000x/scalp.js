@@ -1766,6 +1766,35 @@ function loadBots() {
   for (const bot of settings.bots) bots.add({ ...bot, payout: { ...bot.payout, maxLeverage: PERPS_MARKET?.max ?? null }, origin: 'custom' });
 }
 
+// Bots whose settings row is open. The owner, 2026-11-30: "I can't expand it to see what the actual settings are".
+const openBots = new Set();
+
+/** A bot's settings in plain words, one [label, value] per line, for its expanded row. */
+function botSettingRows(bot) {
+  const suite = SCALP_BOT_SUITE.bots.find(row => row.id === bot.id), o = bot.options, p = bot.payout, t = bot.timing;
+  const rules = [o.closeOnReversal && 'the first reversal against the trade', o.closeOnOpposite && 'the next strong opposite call',
+    o.closeOnSecondOpposite && 'the second strong opposite call', o.closeOnTake && `in profit after fees with the ${o.takeSlopeS} s slope no longer going its way`].filter(Boolean);
+  const swing = !o.swing ? 'off' : o.swingNeed === 'very' ? 'on, only into a Very strong call' : o.swingSlope ? `on, only with the ${o.swingSlopeS} s slope pointing the new way` : 'on';
+  const liq = liquidationBps(p);
+  const rows = [
+    ['Enters on', o.entryNeed === 'turn' ? 'a strong call that is also a Turn' : o.entryNeed === 'very' ? 'a strong call that is also Very strong' : 'any strong call'],
+    ['Closes at', rules.length ? rules.join('; or ') : 'nothing (it would never close)'],
+    ['After the hold', o.afterHold === 'fresh' ? 'a new signal only' : 'the call showing'],
+    ['Cooldown', `${o.cooldownS} s after a close`],
+    ['Swing', swing],
+    ['Payout', `${p.model === 'perps' ? `Perps, ${p.feeBps} bp fee each way` : '1000x payout'} at ${p.leverage.toLocaleString('en-US')}×${Number.isFinite(liq) ? `, liquidated ${liq.toFixed(1)} bp against the trade` : ''}`],
+    ['Paper timing', `opens ${t.openS} s after the call, no close for ${t.holdS} s, the close lands ${t.closeMinS === t.closeMaxS ? t.closeMinS : `${t.closeMinS} to ${t.closeMaxS}`} s after it is pressed`],
+    ['Take profit, stop loss', 'none: a bot closes only by its rules or by liquidation'],
+  ];
+  if (suite) {
+    rows.push(['Why it is here', suite.why]);
+    rows.push(['Backtest', suite.backtest.map(b => `${b.set}: ${signed(b.meanNetPct, 2)}% ± ${b.seNetPct.toFixed(2)} a trade, ${b.trades} trades, ${Math.round(b.winRate * 100)}% won`).join('; ')]);
+  } else rows.push(['Origin', 'added from the Auto settings']);
+  const tally = bot.tally;
+  rows.push(['In this window', tally.trades ? `${tally.trades} trades, ${tally.ahead} ahead, ${signed(tally.meanNetPct, 2)}% a trade, ${signed(tally.netPct, 1)}% in total` : 'no trade closed yet']);
+  return rows;
+}
+
 function botTitle(bot) {
   const suite = SCALP_BOT_SUITE.bots.find(row => row.id === bot.id), o = bot.options;
   const rules = [o.closeOnReversal && 'reversal', o.closeOnOpposite && 'opposite', o.closeOnSecondOpposite && 'second opposite', o.closeOnTake && `take (${o.takeSlopeS} s slope)`].filter(Boolean).join(' + ');
@@ -1838,16 +1867,20 @@ async function runSides(event) {
 
 function drawBots() {
   const list = bots.list(Date.now());
-  const key = JSON.stringify(list.map(bot => [bot.id, bot.running, bot.tally.trades, bot.error])) + botsNote;
+  const key = JSON.stringify(list.map(bot => [bot.id, bot.running, bot.tally.trades, bot.error, openBots.has(bot.id)])) + botsNote;
   if (key === botsKey) return;
   botsKey = key;
   $('bots-count').textContent = `${bots.running} of ${bots.size} running`;
   $('bots-note').textContent = botsNote || 'Paper only: the bots press nothing on the Jupiter page. None of them won the backtest; they run here to be tested on live prices.';
-  $('bots-table').tBodies[0].replaceChildren(...list.map(bot => {
-    const tr = document.createElement('tr'), suite = SCALP_BOT_SUITE.bots.find(row => row.id === bot.id);
+  $('bots-table').tBodies[0].replaceChildren(...list.flatMap(bot => {
+    const tr = document.createElement('tr'), suite = SCALP_BOT_SUITE.bots.find(row => row.id === bot.id), open = openBots.has(bot.id);
     tr.dataset.running = String(bot.running);
-    const name = document.createElement('td');
-    name.textContent = bot.name; name.title = botTitle(bot);
+    const name = document.createElement('td'), expand = document.createElement('button');
+    expand.type = 'button'; expand.className = 'bot-expand'; expand.textContent = open ? '▾' : '▸';
+    expand.setAttribute('aria-expanded', String(open));
+    expand.title = open ? 'Hide this bot\'s settings.' : 'Show this bot\'s settings, its backtest and its record in this window.';
+    expand.addEventListener('click', () => { if (openBots.has(bot.id)) openBots.delete(bot.id); else openBots.add(bot.id); botsKey = ''; drawBots(); });
+    name.append(expand, ` ${bot.name}`); name.title = botTitle(bot);
     const run = document.createElement('td'), button = document.createElement('button');
     button.type = 'button'; button.textContent = bot.running ? 'On' : 'Off';
     button.title = bot.running ? 'Running: press to stop this bot.' : 'Off: press to start this bot.';
@@ -1863,7 +1896,15 @@ function drawBots() {
     const t = bot.tally;
     tr.append(name, run, cell(String(t.trades)), cell(t.trades ? `${t.ahead}` : '–'), cell(t.meanNetPct === null ? '–' : signed(t.meanNetPct, 2), t.meanNetPct),
       cell(t.trades ? signed(t.netPct, 1) : '–', t.netPct), cell(suite ? suite.backtest.slice(1).map(b => signed(b.meanNetPct, 1)).join(' / ') : '–'));
-    return tr;
+    if (!open) return [tr];
+    const detail = document.createElement('tr'), td = document.createElement('td'), dl = document.createElement('dl');
+    detail.className = 'bot-detail'; td.colSpan = tr.children.length;
+    for (const [label, value] of botSettingRows(bot)) {
+      const dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; dl.append(dt, dd);
+    }
+    td.append(dl); detail.append(td);
+    return [tr, detail];
   }));
 }
 

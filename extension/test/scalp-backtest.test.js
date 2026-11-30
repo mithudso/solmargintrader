@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { callOf, veryNoCrowd, prepare, seeded, runStrategy, summarize, strategyGrid, STRONG, LEAN, SIDES, sideReport, SIDE_MIN_TRADES } from '../tools/lib/scalp-backtest.mjs';
+import { callOf, veryNoCrowd, prepare, seeded, runStrategy, summarize, strategyGrid, STRONG, LEAN, SIDES, sideReport, SIDE_MIN_TRADES, regimeOf, ClusteredMean, regimeReport, REGIME_MIN_TRADES } from '../tools/lib/scalp-backtest.mjs';
 
 test('the recorded score becomes the window call; the grid covers every setting once', () => {
   assert.deepEqual(callOf(0.8, true), { ready: true, direction: 'up', tier: 'strong', net: 0.8 });
@@ -87,4 +87,46 @@ test('the side report counts, medians and best of each side, and calls a verdict
   summary.sets.flat.results.a.shortOnly = r(5); summary.sets.flat.results.b.shortOnly = r(4);
   assert.equal(sideReport(summary).verdict, 'mixed', 'recordings that disagree give no verdict');
   assert.deepEqual(sideReport({}), { strategies: null, sets: [], verdict: 'mixed', anyShortOnlyPositive: false });
+});
+
+test('the market of a call comes from its own slopes only, and a gate refuses entries outside it', () => {
+  assert.equal(regimeOf(-1, -2), 'both down');
+  assert.equal(regimeOf(1, 2), 'both up');
+  assert.equal(regimeOf(-1, 2), 'mixed');
+  assert.equal(regimeOf(0, -2), 'mixed', 'a flat slope is not a direction');
+  assert.equal(regimeOf(null, -2), 'unknown');
+  assert.equal(regimeOf(-1, NaN), 'unknown');
+  // Clustered standard error by hand: clusters a = [1, 3], b = [5]; mean 3; residual sums -2 and +2.
+  const m = new ClusteredMean();
+  m.add(1, 'a'); m.add(3, 'a'); m.add(5, 'b'); m.add(NaN, 'b');
+  assert.deepEqual(m.result, { trades: 3, clusters: 2, mean: 3, se: Math.sqrt((4 + 4) * 2) / 3 });
+  assert.deepEqual(new ClusteredMean().result, { trades: 0, clusters: 0, mean: null, se: null });
+  // A short-only run gated to a "down market" that only the second half of the stretch is in.
+  const n = 900, time = [], close = [], score = [], ready = [];
+  for (let i = 0; i < n; i++) {
+    time.push(1_800_000_000 + i); close.push(100 * (1 + 0.3e-4 * Math.sin(i / 25)));
+    const phase = i % 150; score.push(phase >= 1 && phase <= 20 ? 0.9 : phase >= 76 && phase <= 95 ? -0.9 : 0); ready.push(true);
+  }
+  const bars = prepare({ time, close, high: close, low: close, score, ready });
+  bars.forEach((bar, i) => { bar.slope1h = i < 450 ? 1 : -1; bar.slope1d = -1; });
+  const strategy = strategyGrid().find(s => s.name === 'enter strong · opposite · showing · cd0 · swing on · 100x');
+  const gated = runStrategy([bars], strategy, 7, { only: 'short', gate: bar => (regimeOf(bar.slope1h, bar.slope1d) === 'both down' ? '' : 'not down') });
+  const free = runStrategy([bars], strategy, 7, { only: 'short' });
+  assert.ok(gated.length > 0 && gated.length < free.length, `gated ${gated.length} of ${free.length}`);
+  assert.ok(gated.every(r => r.side === 'short' && (r.callMs / 1000 - time[0]) >= 450), 'every gated entry was called in the down half');
+});
+
+test('the regime report: medians, sure counts and short against long, per market', () => {
+  const c = (mean, se = 1, trades = REGIME_MIN_TRADES) => ({ net: { trades, clusters: 10, mean, se } });
+  const summary = { seconds: 100, drift30sBp: { 'both down': { mean: -0.01 } }, results: {
+    a: { shortOnly: { 'both down': c(3, 1) }, longOnly: { 'both down': c(-1) }, shortInDown: { all: c(3, 1) }, longInUp: {} },
+    b: { shortOnly: { 'both down': c(-4) }, longOnly: { 'both down': c(-2) }, shortInDown: { all: c(-4) }, longInUp: {} },
+    thin: { shortOnly: { 'both down': c(50, 1, REGIME_MIN_TRADES - 1) }, longOnly: { 'both down': c(0) }, shortInDown: {}, longInUp: {} },
+  } };
+  const r = regimeReport(summary, ['all', 'both down']);
+  assert.deepEqual(r.variants.shortOnly['both down'], { strategies: 2, trades: 2 * REGIME_MIN_TRADES, medianNetPct: -0.5, surePositive: 1, sureNegative: 1 });
+  assert.deepEqual(r.shortVsLong['both down'], { strategies: 2, shortBetter: 1, medianGap: 1 });
+  assert.equal(r.variants.shortInDown.all.surePositive, 1);
+  assert.deepEqual(r.variants.longInUp.all, { strategies: 0, trades: 0, medianNetPct: null, surePositive: 0, sureNegative: 0 });
+  assert.equal(r.drift30sBp['both down'].mean, -0.01);
 });
