@@ -449,6 +449,12 @@ class GarchVolTarget:
         self.lam, self.target_vol, self.trend_window = lam, target_vol, trend_window
         self._variance_cursor = None
         self._variance = None
+        # Bars per year and the bar step (seconds) while every step seen so far
+        # has been equal, else None. Annualising with the observed cadence, not
+        # with 365, is what keeps intraday sizing honest; see
+        # `ind.periods_per_year_from_spacing`.
+        self._periods = None
+        self._step = None
         self.name = f"garch_voltarget_{lam:g}_{target_vol:g}"
         self.params: dict[str, Any] = {
             "lam": lam,
@@ -460,23 +466,39 @@ class GarchVolTarget:
         return self.trend_window + 1
 
     def on_bar(self, history: BarWindow) -> float:
+        if len(history) < 2:
+            self._variance_cursor = self._variance = self._periods = self._step = None
+            return 0.0
         current = history.bar()
-        previous = history.bar(1) if len(history) >= 2 else None
-        if (previous is not None and self._variance is not None
+        previous = history.bar(1)
+        if (self._variance is not None
                 and np.isfinite(self._variance)
                 and self._variance_cursor == (history.i - 1, previous.ts, previous.close)):
             ret = float(np.log(current.close) - np.log(previous.close))
             self._variance = (1 - self.lam) * ret ** 2 + self.lam * self._variance
+            # Only the one new step needs checking; the rest was checked at the seed.
+            if self._step is not None and current.ts - previous.ts != self._step:
+                self._periods = self._step = None
         else:
+            # ewma_vol annualises with its 365 default, so dividing by the same 365
+            # gives the per-bar variance whatever the cadence. Only the final
+            # annualisation below depends on the bar spacing.
             initial = ind.ewma_vol(history.closes, self.lam)
             self._variance = initial ** 2 / 365.0
+            try:
+                self._periods = ind.periods_per_year_from_spacing(history.ts)
+                self._step = current.ts - previous.ts
+            except ValueError:
+                self._periods = self._step = None
         self._variance_cursor = (history.i, current.ts, current.close)
         if len(history) < self.trend_window:
             return 0.0
         anchor = float(np.mean([history.bar(offset).close for offset in range(self.trend_window)]))
         if not np.isfinite(anchor) or current.close <= anchor:
             return 0.0
-        sigma = float(np.sqrt(self._variance * 365.0))
+        if self._periods is None:
+            raise ValueError("volatility targeting requires a regular positive cadence")
+        sigma = float(np.sqrt(self._variance * self._periods))
         if not np.isfinite(sigma) or sigma <= 0:
             return 0.0
         return float(min(1.0, self.target_vol / sigma))

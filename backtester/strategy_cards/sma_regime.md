@@ -99,8 +99,11 @@ that "not a bug". It was one: both rules annualised volatility with 365 periods 
 on hourly bars, so their cap bound on almost every bar and they collapsed into this
 trend gate (findings R1 and R2 in
 [audit_realism](../../research/json/strategy_experiment/audit_realism.md)).
-`voltarget` is now cadence-corrected; `garch_voltarget` is not (see
-[garch_vol_forecast](garch_vol_forecast.md)).
+Both are now cadence-corrected (2026-11-30). On the longest gap-free hourly stretch
+(23,178 bars, 2023-03-04 to 2025-10-25) this rule's CPCV row is median path Sharpe
++0.837, 67% of paths positive, 780 trades; the corrected vol-target rules now differ from
+it (`voltarget` +0.822 at 76% and 5,239 trades). The full table is on
+[voltarget](voltarget.md).
 
 The lesson stands in a sharper form. Three "strategies" returning one identical row says
 the configuration count overstates the distinct ideas in a sweep, and it is also a

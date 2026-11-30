@@ -890,6 +890,7 @@ INDICATOR_SKIP: dict[str, str] = {
     "true_range": "per-bar series consumed by `atr`",
     "fib_level": "needs a swing high and low chosen by the caller; used by the `fib_retracement` strategy",
     "rolling_realised_vol": "vectorised series form of `realised_vol`",
+    "periods_per_year_from_spacing": "annualisation helper read from bar timestamps, not a market reading",
 }
 
 

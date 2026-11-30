@@ -464,6 +464,11 @@ figure is transcribed by hand.
 | 25 | `dual_momentum_24_2` | momentum | **-4.633** | 2.094 | 0% | -39.2% | 728 |
 
 > 0 of 25 evaluable have a positive median. PBO **0.343** over 35 splits of 25 configurations (common blocks [1, 2, 3, 4, 5, 6, 7]).
+>
+> **Rows 15 and 17 predate the 2026-11-30 cadence fix.** `voltarget` and `garch_voltarget` then
+> annualised volatility with 365 periods a year on hourly bars, so their cap always bound and they
+> returned `sma_regime`'s row. Both now refuse a gapped history, so they cannot run on this window;
+> a cadence-correct rerun on a gap-free stretch is on `backtester/strategy_cards/voltarget.md`.
 
 ## Medium horizon (1d bars) — CPCV
 
@@ -607,6 +612,11 @@ Rows 6–8 are the redundancy finding sitting in plain sight: `voltarget`, `garc
 names, which is why they now share the `sma-gated` family. `atr_sized` shares that gate too and
 lands at −1.665 — its risk-normalised sizing changes the magnitude enough to move it eighteen
 places without changing a single entry or exit decision.
+
+**Corrected 2026-11-30.** The three-way identity was not only a shared gate: `voltarget` and
+`garch_voltarget` annualised volatility with 365 periods a year on hourly bars, so their size
+cap bound on every bar and they could not differ from `sma_regime` (audit R1). With the cadence
+fix they do differ; see `backtester/strategy_cards/voltarget.md`.
 
 ## Medium horizon (1d bars, medium parameters) — 25 configurations evaluated
 

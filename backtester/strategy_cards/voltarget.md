@@ -109,16 +109,39 @@ irregular cadence (`backtester/core/strategies/signals.py`). The −2.282 / −1
 row describes the old code; treat it as archived. With corrected sizing the paired
 experiment's hourly holdout (the last 1,323 of 4,410 contiguous bars) moved from
 −11.50% to −12.24% net and from Sharpe −2.172 to −2.436
-([REPORT](../../research/json/strategy_experiment/REPORT.md)). The hourly CPCV has not
-been rerun with the corrected sizing, so the rating does not use an hourly number.
+([REPORT](../../research/json/strategy_experiment/REPORT.md)).
+
+**Rerun with the fix (2026-11-30).** The published 8,823-bar window has two 6-hour gaps,
+and a volatility target now refuses an irregular cadence, so the rerun uses the longest
+gap-free hourly stretch in the cache: 23,178 SOL bars, 2023-03-04 to 2025-10-25, at the
+short-horizon presets, CPCV with 8 blocks and k=2
+(`research/scripts/voltarget_cadence_cpcv.py`; output in
+`research/results/voltarget_cadence_cpcv_1h.csv`). Forcing the old 365-period
+annualisation reproduces the defect on this stretch too: all three rules return one row.
+With the fix:
+
+| Rule | Median path Sharpe | Q1 | Paths positive | Median return | Trades |
+| --- | --- | --- | --- | --- | --- |
+| `sma_regime` (and both rules with the old annualisation) | +0.837 | −0.111 | 67% | +25.9% | 780 |
+| `voltarget` | +0.822 | +0.006 | 76% | +22.6% | 5,239 |
+| `garch_voltarget` | +0.790 | −0.077 | 71% | +21.0% | 5,371 |
+
+Read it narrowly. The stretch is SOL's 2023–2025 rise, so any long-only trend gate looks
+good on it, and it cannot be compared with the −2.282 row from a different year. Sizing
+by volatility cut the median return a little and lifted the worst-quartile Sharpe and the
+share of positive paths, at about 6.7 times the trades, because every resize is a fill that
+pays costs. That is the job the rule is meant to do, measured in-sample on one stretch of
+one asset; the rating does not use an hourly number.
 
 ## Caveats and limitations
 - Measured in the one configuration that wastes it. Read the numbers as "vol-targeted
   trend-following on SOL", not as a verdict on vol targeting.
 - The degeneracy into `sma_regime` when the cap binds means the standalone result is
   partly a duplicate of another card.
-- The hourly CPCV row predates the cadence fix and measured the annualisation defect, not
-  this rule. No corrected hourly CPCV exists yet.
+- The −2.282 hourly CPCV row predates the cadence fix and measured the annualisation
+  defect, not this rule. The corrected rerun above is one gap-free stretch, in-sample.
+- The rule refuses a history with a gap or an irregular bar spacing (it raises rather than
+  guess a cadence), so it cannot run on the published gapped hourly window.
 
 ## How to run
 ```bash
