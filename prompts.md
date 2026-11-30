@@ -6,7 +6,7 @@ User requests, verbatim:
 
 > Yes to the other questions
 
-> The user answered the two open questions: split the strategy-analysis spokes into their own hub, and research the four queued topics.
+That answered two open questions: split the strategy-analysis spokes into their own hub (yes), and research the four queued topics (yes). The paraphrase is mine; the quoted line above is the owner's.
 
 
 ## 2026-11-30 trading strategy full-suite: second round, cost-aware flow and the research command
