@@ -1,0 +1,15 @@
+# Volty v2 paper accounts per-bar scoring plan
+
+Version 1.0.0 (2026-11-30).
+
+## Cohort and read-out
+
+This plan covers the six v2 reference-paper accounts on Binance ZEC/USDT. The retired initial cohort and the separately operated Jupiter GUM accounts are outside this sample. A lifecycle-only check found the chart 1m account and the 1m, 5m, 10m and 1h winners blocked by `missed_decision_window`. Preserve their own contiguous prefixes for descriptive read-out. The daily frozen study winner, `88fa6f67104b15939219d7ae`, remains active. Its supplemental read-out uses its first 180 complete daily bars from 2026-11-13 00:00 UTC, closing at 2027-05-12 00:00 UTC. It has exploratory status because the daily account's eligibility was determined after the other books blocked. A block before that close yields a descriptive prefix. [Volty v2 data and simulator contract](https://github.com/mithudso/solmargintrader/blob/master/docs/VOLTY-FORWARD-SERVICE.md)
+
+## Per-bar measurements
+
+Use a consistent read-only copy and keep each book on its native calendar. Compute log changes from `snapshots.metrics.return` and the initial zero cumulative return. Include only eligible bars at or after activation. Check consecutive timestamps, native candles and complete 5m pairs for 10m. Join each decision to a durable confirmation strictly before its eligible bar. Validate the signal delay, then reproduce snapshots and retain the replay's individual fills. Signed units at the snapshot close alone cannot identify all within-bar reversals and costs.
+
+Use the frozen 1x Volty simulator, 10 bps fees and 2 bps slippage per side, and synthetic carry at 0.1 bps per hour. The timing null is conditional on the replayed fills. Keep side, completed holding duration, position size, modeled costs and carry. Under the no-skill reference model move each completed signed exposure episode to random admissible opens on the same candle calendar. Keep feasible close/reopen reversals on the same boundary and any terminal open leg anchored. Apply the simulator's frozen execution-cost model at the new prices with the same carry clock. Require the observed fill schedule to reproduce the original per-bar marked equity before using that null. If a stop or reversal cannot be represented without altering intrabar exposure or costs, omit the timing statistic and report why.
+
+For the complete daily window, report terminal log return, 2,000 random placements with seed 20261112 and a plus-one one-sided p-value. Show cash and cost-matched passive ZEC comparisons, net return, drawdown and exposure by side. Use a paired stationary bootstrap with seven-day mean blocks, 10,000 replicates and seed 20261113, and HAC alpha and beta to passive ZEC at lag seven if identifiable. Compare the faster blocked accounts descriptively by their own horizons. No result from this synthetic carry scenario establishes execution or funding economics on Jupiter. Preserve the spec, implementation, store and scorer hashes with any result.
