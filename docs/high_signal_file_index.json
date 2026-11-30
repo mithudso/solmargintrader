@@ -1089,7 +1089,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "The 1s scalp window: feed to bars to read-outs, chart with cone, weighted grid, slope ladder, the Experiments tab and the guard panel",
-      "lines": 2516
+      "lines": 2518
     },
     {
       "path": "extension/src/bg/jupiter-scalp-window.js",

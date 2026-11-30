@@ -72,7 +72,7 @@
     },
     {
       "path": "extension/package.json",
-      "sha256": "f4695edafea6b4a980f2b524d6fb4910a5bd8b447d535590186e3dac76d8071a"
+      "sha256": "8acaf4da3150a168509f6b4f54a5e14fc6b4dcdf00e0a6859336f50ffd2648ae"
     },
     {
       "path": "extension/src/core/commands.js",

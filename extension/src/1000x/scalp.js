@@ -1880,16 +1880,17 @@ function drawBots() {
     expand.setAttribute('aria-expanded', String(open));
     expand.title = open ? 'Hide this bot\'s settings.' : 'Show this bot\'s settings, its backtest and its record in this window.';
     expand.addEventListener('click', () => { if (openBots.has(bot.id)) openBots.delete(bot.id); else openBots.add(bot.id); botsKey = ''; drawBots(); });
-    name.append(expand, ` ${bot.name}`); name.title = botTitle(bot);
-    const run = document.createElement('td'), button = document.createElement('button');
-    button.type = 'button'; button.textContent = bot.running ? 'On' : 'Off';
-    button.title = bot.running ? 'Running: press to stop this bot.' : 'Off: press to start this bot.';
-    button.addEventListener('click', () => toggleBot(bot.id));
     const copy = document.createElement('button');
     copy.type = 'button'; copy.textContent = 'To Auto'; copy.className = 'bot-to-auto';
     copy.title = `Copy ${bot.name.split(' · ')[0]}'s settings into the Auto box: entry, closing rules, after the hold, cooldown, swing, paper payout and paper timing. Only while Auto is off. Auto's take profit and stop loss stay as they are.`;
     copy.addEventListener('click', () => copyBotToAuto(bot.id));
-    run.append(button, ' ', copy);
+    // To Auto sits by the name: the narrow Run column has no room for it, and the name is clipped anyway (full in its row).
+    name.append(expand, copy, ` ${bot.name}`); name.title = botTitle(bot);
+    const run = document.createElement('td'), button = document.createElement('button');
+    button.type = 'button'; button.textContent = bot.running ? 'On' : 'Off';
+    button.title = bot.running ? 'Running: press to stop this bot.' : 'Off: press to start this bot.';
+    button.addEventListener('click', () => toggleBot(bot.id));
+    run.append(button);
     if (bot.origin === 'custom') {
       const remove = document.createElement('button');
       remove.type = 'button'; remove.textContent = '×'; remove.title = 'Remove this bot.';
@@ -2094,7 +2095,8 @@ function drawMove() {
     else if (last) text += ` Last window: moved ${last.movedBp.toFixed(1)} bp, a typical ${snap.timeframe} s is ${last.typicalBp.toFixed(1)} bp.`;
     if (tally.n) text += ` More than typical in ${tally.bigger} of ${tally.n}; chance alone gives about half.`;
   }
-  if (line.textContent !== text) line.textContent = text;
+  // One line in the header: the whole of it is in the hover text.
+  if (line.textContent !== text) { line.textContent = text; line.title = text; }
 }
 
 /* ------------------------------------------------------------------- loop -- */

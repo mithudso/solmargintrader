@@ -260,4 +260,23 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #bots-table tr.bot-detail dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 10px;margin:4px 2px}
 #bots-table tr.bot-detail dt{color:#9db8b0}
 #bots-table tr.bot-detail dd{margin:0;color:#e3f2ee}
-#bots-table td:nth-child(2){overflow:visible}
+#bots-table .bot-to-auto{min-height:18px;padding:0 5px;margin-right:4px;font-size:10px;line-height:1}
+/* The call sits in the header, to the right of the crowd meter (the owner, 2026-11-30): three fixed one-line rows, so no
+   empty box is reserved and nothing below moves when a line changes. Each line's full text is in its hover text. */
+header .title{align-items:center;flex-wrap:wrap}
+header #call{flex:1 1 420px;min-width:300px;margin:0;padding:3px 8px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:1px;font-size:12px;line-height:16px}
+header #call .call-row{display:contents}
+header #call-main{font-size:15px;line-height:18px;white-space:nowrap}
+header #call[data-tier=lean] #call-main{font-size:14px}
+header #call .call-stats{display:flex;gap:8px;min-width:0;align-items:baseline}
+header #call-meta{flex:1 1 auto;min-width:0;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+header #call-score{flex:0 0 auto;min-height:0;white-space:nowrap;margin:0}
+header #timeframe-label{margin:0;white-space:nowrap}
+header #timeframe-label select{min-height:20px;font-size:11px;padding:0 4px}
+header #move{margin:0;padding:0 6px;flex-wrap:nowrap;min-width:0;gap:8px}
+header #move-text{flex:1 1 auto;min-width:0;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header #move label{white-space:nowrap}
+header #move input{width:44px;min-height:18px}
+header #move[data-phase=open] #move-text{font-size:12px}
+header #call .call-reads{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
+header #very-strong,header #turn{display:block;margin:0;padding:0 6px;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}

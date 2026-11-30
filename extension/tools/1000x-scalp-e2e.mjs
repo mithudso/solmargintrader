@@ -349,7 +349,7 @@ try {
   await check('the order form sits to the right of the chart, and help lives in hover text, not in paragraphs', async () => {
     if (await state('innerWidth') < 900) await browser.call('Emulation.setDeviceMetricsOverride', { width: 980, height: 940, deviceScaleFactor: 1, mobile: false }, scalp.sessionId);
     const layout = await until(() => state(`(() => { const chart = document.getElementById('chart').getBoundingClientRect(), order = document.getElementById('guard').getBoundingClientRect();
-      return order.left >= chart.right - 1 && Math.abs(order.top - document.getElementById('call').getBoundingClientRect().top) < 40 ? { chartRight: Math.round(chart.right), orderLeft: Math.round(order.left), overflow: document.documentElement.scrollWidth > innerWidth } : null; })()`), 'two-column layout');
+      return order.left >= chart.right - 1 && Math.abs(order.top - document.getElementById('tab-live').getBoundingClientRect().top) < 40 && (() => { const plate = document.getElementById('crowd-meter').getBoundingClientRect(), call = document.getElementById('call').getBoundingClientRect(); return call.left >= plate.right - 1 && call.top < plate.bottom; })() ? { chartRight: Math.round(chart.right), orderLeft: Math.round(order.left), overflow: document.documentElement.scrollWidth > innerWidth } : null; })()`), 'two-column layout');
     assert(!layout.overflow, 'the page overflows sideways');
     const help = await state(`({ tiles: [...document.querySelectorAll('.tile')].map(tile => tile.title.length), heads: [...document.querySelectorAll('#slopes thead th')].map(th => th.title.length),
       rows: [...document.querySelectorAll('#slopes tbody th')].map(th => th.title.length), prose: document.querySelectorAll('.legend, #slopes-note, #guard-help, #call-detail').length,
@@ -486,7 +486,7 @@ try {
     await trustedClick(scalp, `document.getElementById('sides-run')`);
     await until(() => state(`document.getElementById('sides-note').dataset.state === 'error' && /Could not run the side backtest/.test(document.getElementById('sides-note').textContent) && !document.getElementById('sides-run').disabled && document.getElementById('sides-table').hidden`), 'the side backtest reports an unreachable SolTUI', 20_000);
     // Paper bots: the backtest suite is listed, starts and stops as one, and a bot is added from the Auto settings.
-    await until(() => state(`document.querySelectorAll('#bots-table tbody tr').length === 6 && /^▸ A · enter strong · reversal/.test(document.querySelector('#bots-table tbody tr td').textContent)`), 'the bot suite is listed');
+    await until(() => state(`document.querySelectorAll('#bots-table tbody tr').length === 6 && /^▸To Auto A · enter strong · reversal/.test(document.querySelector('#bots-table tbody tr td').textContent)`), 'the bot suite is listed');
     assert(await state(`/none of the 936 strategies won the backtest/.test(document.querySelector('#bots-table tbody tr td').title)`), 'each suite bot says it is unproven');
     // A bot opens to its settings in words (the owner could not see Bot B's), and closes again.
     await trustedClick(scalp, `[...document.querySelectorAll('#bots-table tbody tr')].find(tr => /B · enter strong · second/.test(tr.textContent)).querySelector('.bot-expand')`);
