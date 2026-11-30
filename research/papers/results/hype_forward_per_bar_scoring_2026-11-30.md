@@ -72,6 +72,15 @@ This replaces the earlier tracked-task wording that retired the thread whenever 
 - Fills use candle opens. Perpetual funding, depth and real fills are not modelled, as in the trial.
 - This is a correction to how one forward test is read. It is not evidence that the rule works and it does not change the walk-forward conclusion: there is no validated edge.
 
+## Addendum, 2026-11-30: script written, two store facts found
+
+Written after the script and before any per-bar statistic was computed on forward bars. The script is `research/scripts/hype_study/forward_per_bar.py` with tests in `research/tests/test_hype_forward_per_bar.py`. Checking the structure of a copy of the running store (counts only, no returns) showed two facts that the note did not anticipate. Neither changes a registered number; the script handles both and lists both under `deviations` in its report.
+
+1. **A bar can have no stored snapshot.** The trial writes one snapshot per poll, so a bar that was caught up after an outage (a late bar) has none. At 76 sample bars the store had 75 snapshots per account, one bar missing. The note says `R_t` is the stored snapshot's `total_return`. For a bar with no snapshot the script takes `R_t` from an engine replay of the account on the stored candles. The replay is checked against every snapshot that does exist (tolerance 1e-9); if it disagrees anywhere, the run stops with no verdict.
+2. **The hold account's first two snapshots are placeholders.** The trial's `_simulate` returns a flat 0.0 when its window holds fewer than 3 bars, and only the hold account is windowed from activation. Its first two stored snapshots therefore say 0.0 while the engine's own figure for the second bar is a small loss (fees and the first move). The script ignores those two snapshots and takes both bars from the replay.
+
+Also added to the script and not in the note: it stops with no verdict if an account has no snapshots, if the last snapshot is not at the last stored sample bar, or if there are fewer than 2 sample bars; it records the checkout's `HEAD` and whether the script differs from it. The null's identity check (the account's own trades, replayed through the null's engine path, must reproduce its stored return to 1e-9) is a correctness gate and is reported under `checks`.
+
 ## Related
 
 - Tracked task "Research method 9: re-score the HYPE RSI forward trial per bar so it can conclude" in the SKaaS project `solmargintrader` (`41b19b06-ee05-4b18-97b8-a03c7ce0d6b5`). The META-FORWARD, ZEC ensemble and Volty paper accounts need their own notes on the same template; they are not covered here.
