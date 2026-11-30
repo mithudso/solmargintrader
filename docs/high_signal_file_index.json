@@ -1900,7 +1900,7 @@
       "component": "repo",
       "kind": "yaml",
       "summary": "Extension, backtester, soltui, mongo, liquidity, executor and doc/index drift jobs",
-      "lines": 530
+      "lines": 533
     },
     {
       "path": "CONTRIBUTING.md",
