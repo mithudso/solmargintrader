@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T01:55:23+00:00",
+  "generatedAt": "2026-11-30T02:59:48+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -789,16 +789,16 @@
           "hits": 100
         },
         {
+          "path": "extension/src/1000x/scalp.js",
+          "hits": 94
+        },
+        {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
           "hits": 92
         },
         {
           "path": "research/papers/TRADINGVIEW-SCRIPT-CARDS.md",
           "hits": 92
-        },
-        {
-          "path": "extension/src/1000x/scalp.js",
-          "hits": 91
         },
         {
           "path": "memory.md",
@@ -821,12 +821,12 @@
           "hits": 67
         },
         {
-          "path": "extension/README.md",
+          "path": "docs/JUPITER-1000X-SCALP.md",
           "hits": 66
         },
         {
-          "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 64
+          "path": "extension/README.md",
+          "hits": 66
         },
         {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 697
+          "hits": 700
         },
         {
           "path": "docs/design/oracle-ui-2399/report.json",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 312
+          "hits": 311
         },
         {
           "path": "FILES.md",
@@ -1043,7 +1043,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 235
+          "hits": 239
         },
         {
           "path": "llms-infra.txt",
@@ -1087,7 +1087,7 @@
         },
         {
           "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 122
+          "hits": 123
         },
         {
           "path": "extension/tools/1000x-e2e.mjs",

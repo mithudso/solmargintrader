@@ -139,7 +139,7 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
     </div>
 
     <aside id="guard" aria-labelledby="guard-title" data-state="idle">
-      <h2 id="guard-title" title="Open a position with the page's own order form, and protect a listed position with a take profit and stop loss. The window presses buttons on the Jupiter tab; Jupiter builds each trade and your wallet signs it. Closes fill at the oracle price about two seconds later with no price limit, and not before the 15 second minimum hold. The guard runs only while this window is open. A position you open here keeps its own take profit and stop loss while Auto trades: Auto's trade is watched separately, with the levels in the Auto box.">Order <span id="guard-badge" class="tag" title="State of the take profit and stop loss watch only. “TP/SL off” means no level is being watched; it does not block Long or Short.">TP/SL off</span></h2>
+      <h2 id="guard-title" title="Your own live trade, by hand: real money, separate from Paper, Paper bots and Auto. Open a position with the page's own order form, and protect a listed position with a take profit and stop loss. The window presses buttons on the Jupiter tab; Jupiter builds each trade and your wallet signs it. Closes fill at the oracle price about two seconds later with no price limit, and not before the 15 second minimum hold. The guard runs only while this window is open. A position you open here keeps its own take profit and stop loss while Auto trades: Auto's trade is watched separately, with the levels in the Auto box.">Manual live trade <span id="guard-badge" class="tag" title="State of the take profit and stop loss watch only. “TP/SL off” means no level is being watched; it does not block Long or Short.">TP/SL off</span></h2>
       <p id="guard-page" class="muted" role="status">Reading the Jupiter tab…</p>
       <p id="perps-note" hidden>Read-outs only. On the Jupiter Perps page this window presses nothing.</p>
 
@@ -179,10 +179,10 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
       </fieldset>
 
       <fieldset title="Long and Short open a real leveraged position with real funds. One press sends the order to the Jupiter page: there is no unlock and no second press.">
-        <legend>Open</legend>
+        <legend title="One press opens a real position on the Jupiter tab, at the size and leverage above, with the take profit and stop loss above armed from its real entry. It works while Paper, the paper bots or Auto run; Auto keeps its own trade and levels.">Open a live position now</legend>
         <div class="sides">
-          <button id="entry-long" type="button" data-side="long" title="Open a long: the window sets the size on the Jupiter page's order form and presses its Long button once, at the leverage the page shows. When the position is listed, the take profit and stop loss above are armed from its real entry. It works while Paper or Live Auto runs: Auto's trade keeps its own levels.">Long</button>
-          <button id="entry-short" type="button" data-side="short" title="Open a short: the window sets the size on the Jupiter page's order form and presses its Short button once, at the leverage the page shows. When the position is listed, the take profit and stop loss above are armed from its real entry. It works while Paper or Live Auto runs: Auto's trade keeps its own levels.">Short</button>
+          <button id="entry-long" type="button" data-side="long" title="Open a long: the window sets the size on the Jupiter page's order form and presses its Long button once, at the leverage the page shows. When the position is listed, the take profit and stop loss above are armed from its real entry. It works while Paper or Live Auto runs: Auto's trade keeps its own levels.">Live long</button>
+          <button id="entry-short" type="button" data-side="short" title="Open a short: the window sets the size on the Jupiter page's order form and presses its Short button once, at the leverage the page shows. When the position is listed, the take profit and stop loss above are armed from its real entry. It works while Paper or Live Auto runs: Auto's trade keeps its own levels.">Live short</button>
         </div>
       </fieldset>
       <p id="entry-status" role="status" aria-live="assertive"></p>

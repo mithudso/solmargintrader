@@ -260,3 +260,4 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #bots-table tr.bot-detail dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 10px;margin:4px 2px}
 #bots-table tr.bot-detail dt{color:#9db8b0}
 #bots-table tr.bot-detail dd{margin:0;color:#e3f2ee}
+#bots-table td:nth-child(2){overflow:visible}
