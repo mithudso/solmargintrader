@@ -73,11 +73,13 @@ export function seeded(seed) {
 export const SIDES = Object.freeze([null, 'short', 'long']);
 
 /**
- * Run one strategy over prepared stretches. Returns every closed paper trade's result. `only` 'short' or 'long'
+ * Run one strategy over prepared stretches. Returns every closed paper trade's result. `gate(bar, side)`, when given,
+ * returns why an entry that way may not open at this bar ('' when it may), as a regime filter does
+ * (research/papers/SHORT-ONLY-REGIMES.md). `only` 'short' or 'long'
  * refuses every entry the other way, swings included, through the AutoTrader's own `block`; closing rules and
  * everything else are unchanged (the owner, 2026-11-29: does the short-only pattern hold on the scalp?).
  */
-export function runStrategy(stretches, strategy, seed = 7, { only = null } = {}) {
+export function runStrategy(stretches, strategy, seed = 7, { only = null, gate = null } = {}) {
   if (!SIDES.includes(only)) throw new Error(`only must be 'short', 'long' or null, not ${only}`);
   const refused = only === 'short' ? 'up' : only === 'long' ? 'down' : null;
   const results = [];
@@ -91,7 +93,9 @@ export function runStrategy(stretches, strategy, seed = 7, { only = null } = {})
       // Each result is taken as it closes: the AutoTrader keeps only its last 200, and a long stretch has more.
       const event = auto.paperStep({ nowMs, price: bar.close });
       if (event === 'closed' || event === 'liquidated') results.push(auto.snapshot().results.at(-1));
-      const block = refused && strongSignal(bar.call) === refused ? `${only} only` : '';
+      // `gate(bar, side)` may refuse an entry too ('' lets it through): a regime filter reads only this bar and before.
+      const signal = strongSignal(bar.call);
+      const block = refused && signal === refused ? `${only} only` : gate && signal ? gate(bar, signal === 'up' ? 'long' : 'short') : '';
       auto.onCall({ call: bar.call, nowMs, price: bar.close, slopes: bar.slopes, context: { veryStrong: bar.very, turn: bar.turn }, block });
       if (auto.mode === 'off') break;
     }
@@ -195,4 +199,66 @@ export function sideReport(summary) {
   const leans = sets.filter(s => s.compared > 0).map(s => (s.shortBeatsLong * 2 > s.compared ? 'short' : s.shortBeatsLong * 2 < s.compared ? 'long' : 'tie'));
   const verdict = leans.length && leans.every(l => l === 'short') ? 'short' : leans.length && leans.every(l => l === 'long') ? 'long' : 'mixed';
   return { strategies: summary?.strategies ?? null, sets, verdict, anyShortOnlyPositive: sets.some(s => s.positiveShortOnly > 0) };
+}
+
+/**
+ * The market a trade was called in, from the 1 h and 1 d slopes at its call second (each an OLS slope of log price
+ * over the window ending at that second: nothing later). 'unknown' while a window is not yet full.
+ */
+export function regimeOf(slope1h, slope1d) {
+  if (!Number.isFinite(slope1h) || !Number.isFinite(slope1d)) return 'unknown';
+  if (slope1h < 0 && slope1d < 0) return 'both down';
+  if (slope1h > 0 && slope1d > 0) return 'both up';
+  return 'mixed';
+}
+
+/** Running mean with a standard error clustered on `cluster` (trades the same coin-day are not independent). */
+export class ClusteredMean {
+  #n = 0; #sum = 0; #clusters = new Map();
+  add(value, cluster) {
+    if (!Number.isFinite(value)) return;
+    this.#n += 1; this.#sum += value;
+    const c = this.#clusters.get(cluster) ?? { n: 0, sum: 0 };
+    c.n += 1; c.sum += value; this.#clusters.set(cluster, c);
+  }
+  get result() {
+    const n = this.#n, mean = n ? this.#sum / n : null, k = this.#clusters.size;
+    if (!n) return { trades: 0, clusters: 0, mean: null, se: null };
+    // Liang-Zeger: the residual sum of each cluster, squared, with the small-sample factor k / (k - 1).
+    let ss = 0;
+    for (const c of this.#clusters.values()) ss += (c.sum - c.n * mean) ** 2;
+    const se = k > 1 ? Math.sqrt(ss * k / (k - 1)) / n : null;
+    return { trades: n, clusters: k, mean, se };
+  }
+}
+
+export const REGIME_MIN_TRADES = 30;
+
+/**
+ * The answer from a scalp-regimes summary: per variant (shortOnly, longOnly, shortInDown, longInUp) and market, the
+ * strategies with at least REGIME_MIN_TRADES trades there, the median of their mean net % per trade, and how many were
+ * positive or negative with 95% confidence (clustered error); and per market, how many strategies did better short-only
+ * than long-only. Pure.
+ */
+export function regimeReport(summary, markets = ['all', 'both down', 'both up', 'mixed', '1h down', '1h up', '1d down', '1d up']) {
+  const rows = Object.values(summary?.results ?? {});
+  const cell = (r, variant, market) => r?.[variant]?.[market]?.net ?? null;
+  const enough = c => c && c.trades >= REGIME_MIN_TRADES && Number.isFinite(c.mean);
+  const variants = {};
+  for (const variant of ['shortOnly', 'longOnly', 'shortInDown', 'longInUp']) {
+    variants[variant] = {};
+    for (const market of markets) {
+      const cells = rows.map(r => cell(r, variant, market)).filter(enough);
+      const sure = sign => cells.filter(c => Number.isFinite(c.se) && sign * c.mean - 1.96 * c.se > 0).length;
+      variants[variant][market] = { strategies: cells.length, trades: cells.reduce((s, c) => s + c.trades, 0),
+        medianNetPct: median(cells.map(c => c.mean)), surePositive: sure(1), sureNegative: sure(-1) };
+    }
+  }
+  const shortVsLong = {};
+  for (const market of markets) {
+    const pairs = rows.map(r => [cell(r, 'shortOnly', market), cell(r, 'longOnly', market)]).filter(([s, l]) => enough(s) && enough(l));
+    shortVsLong[market] = { strategies: pairs.length, shortBetter: pairs.filter(([s, l]) => s.mean > l.mean).length,
+      medianGap: median(pairs.map(([s, l]) => s.mean - l.mean)) };
+  }
+  return { strategies: rows.length, seconds: summary?.seconds ?? null, drift30sBp: summary?.drift30sBp ?? null, variants, shortVsLong };
 }

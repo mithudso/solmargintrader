@@ -486,8 +486,14 @@ try {
     await trustedClick(scalp, `document.getElementById('sides-run')`);
     await until(() => state(`document.getElementById('sides-note').dataset.state === 'error' && /Could not run the side backtest/.test(document.getElementById('sides-note').textContent) && !document.getElementById('sides-run').disabled && document.getElementById('sides-table').hidden`), 'the side backtest reports an unreachable SolTUI', 20_000);
     // Paper bots: the backtest suite is listed, starts and stops as one, and a bot is added from the Auto settings.
-    await until(() => state(`document.querySelectorAll('#bots-table tbody tr').length === 6 && /^A · enter strong · reversal/.test(document.querySelector('#bots-table tbody tr td').textContent)`), 'the bot suite is listed');
+    await until(() => state(`document.querySelectorAll('#bots-table tbody tr').length === 6 && /^▸ A · enter strong · reversal/.test(document.querySelector('#bots-table tbody tr td').textContent)`), 'the bot suite is listed');
     assert(await state(`/none of the 936 strategies won the backtest/.test(document.querySelector('#bots-table tbody tr td').title)`), 'each suite bot says it is unproven');
+    // A bot opens to its settings in words (the owner could not see Bot B's), and closes again.
+    await trustedClick(scalp, `[...document.querySelectorAll('#bots-table tbody tr')].find(tr => /B · enter strong · second/.test(tr.textContent)).querySelector('.bot-expand')`);
+    await until(() => state(`(() => { const d = document.querySelector('#bots-table tr.bot-detail'); return !!d && /the second strong opposite call/.test(d.textContent) && /1000x payout at 1,000×, liquidated 9\\.8 bp/.test(d.textContent) && /only with the 5 s slope pointing the new way/.test(d.textContent) && /Backtest/.test(d.textContent); })()`), 'Bot B shows its settings');
+    assert(await state(`document.querySelector('#bots-table .bot-expand[aria-expanded="true"]') !== null`), 'the open bot is marked expanded');
+    await trustedClick(scalp, `document.querySelector('#bots-table .bot-expand[aria-expanded="true"]')`);
+    await until(() => state(`document.querySelector('#bots-table tr.bot-detail') === null`), 'Bot B closes again');
     await trustedClick(scalp, `document.getElementById('bots-start')`);
     await until(() => state(`document.getElementById('bots-count').textContent === '6 of 6 running'`), 'start all bots');
     await trustedClick(scalp, `document.getElementById('bots-stop')`);
