@@ -1719,7 +1719,7 @@
       "component": "soltui",
       "kind": "python",
       "summary": "Configuration",
-      "lines": 296
+      "lines": 305
     },
     {
       "path": "soltui/setup_app.py",
@@ -1747,7 +1747,7 @@
       "component": "soltui",
       "kind": "markdown",
       "summary": "Packaging traps already paid for \u2014 read before rebuilding",
-      "lines": 710
+      "lines": 711
     },
     {
       "path": "soltui/tests",
