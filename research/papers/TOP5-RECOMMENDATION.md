@@ -31,7 +31,7 @@ overfitting statistic selects +2.7% strategies before funding and borrow costs. 
 
 ## The selection rule actually used
 
-Of 1,287+ evaluated configurations, only **7** have been tested on *two independent robustness
+Of 1,287+ evaluated configurations (1,121 after the later combination redundancy gate), only **7** have been tested on *two independent robustness
 axes*: the CPCV path distribution **and** ±10% parameter perturbation (`research/scripts/perturb.py`).
 Ranking outside that set means ranking on the anti-informative axis alone. The five below are
 drawn from those seven, and ordered by how many checks they clear — not by Sharpe.

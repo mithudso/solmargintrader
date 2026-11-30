@@ -89,24 +89,32 @@ vol-targeted trend-following lose on SOL. The direction call was, and both cards
 share the same crude SMA trend gate. Replacing the variance model was the wrong
 repair.
 
-### The hourly run exposed a three-way degeneracy
+### Hourly results measure an open defect
 
-On 8,823 hourly bars at short-horizon scaling, `voltarget`, `garch_voltarget` and
-`sma_regime` produced **numerically identical** results — median path Sharpe −2.282,
-median return −19.9%, 292 trades, all three. That is not a coincidence and it is not a
-bug: at `target_vol` 0.8 on hourly SOL the volatility cap binds on essentially every
-bar, so `min(1, target/sigma)` collapses to 1.0 and both vol-targeted rules degenerate
-into the plain trend gate they share with the regime filter.
+The hourly CPCV run on 8,823 bars gave `voltarget`, `garch_voltarget` and `sma_regime`
+identical rows: median path Sharpe −2.282, median return −19.9%, 292 trades. This card
+used to call that identity "not a bug". It was one. `GarchVolTarget` annualises its
+variance with 365 periods a year on every interval
+(`backtester/core/strategies/advanced.py`, the `/ 365.0` seed and the `* 365.0` in
+`on_bar`), so on hourly bars `sigma` reads about √24 too low, the cap
+`min(1, target/sigma)` binds on almost every bar, and the rule becomes the plain trend
+gate it shares with `sma_regime` (findings R1 and R2 in
+[audit_realism](../../research/json/strategy_experiment/audit_realism.md)).
 
-The caveat was written on these cards before it was observed. Seeing three separate
-"strategies" return one identical row is the cleanest demonstration available that a
-sweep's configuration count overstates how many distinct ideas are in it.
+**This defect is still in the registered code.** `VolTargetTrend` was corrected to
+infer periods per year from the bar spacing; this rule was not. The paired experiment
+corrected a candidate copy only: its hourly holdout (the last 1,323 of 4,410 contiguous
+bars) moved from −11.50% to −12.43% net and from Sharpe −2.172 to −2.474
+([REPORT](../../research/json/strategy_experiment/REPORT.md)). Daily results are
+unaffected, because 365 periods is right for daily bars.
 
 ## Caveats and limitations
 - A variance forecast is not a return forecast. This changes sizing, never direction.
 - `lam` fixed at the RiskMetrics value, unswept. A fitted GARCH may behave
   differently, and this card does not speak to it.
 - Shares the trend gate with `voltarget.md`, so the two are not independent evidence.
+- Do not run or quote it on intraday bars until its annualisation follows the bar
+  spacing. Any intraday number from the current code measures the defect above.
 
 ## How to run
 ```bash

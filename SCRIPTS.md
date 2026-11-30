@@ -454,8 +454,9 @@ python3 research/scripts/cpcv_sweep.py --horizon medium --groups 8 --k 2 --stage
 ```
 
 **Expect fewer paths than 28.** Warm-up makes 1–2 blocks unusable for almost every
-configuration: of 1,287 evaluated, **3 reached 28 paths** (all `buy_and_hold`, the
-only zero-warm-up strategy), 1,094 ran on 21 and 190 on 15.
+configuration: of the 1,121 in the current results, **3 reached 28 paths** (all
+`buy_and_hold`, the only zero-warm-up strategy), 932 ran on 21 and 186 on 15. (The
+2026-08-04 run of 1,287, before the combination redundancy gate, gave 3, 1,094 and 190.)
 
 ### `python3 research/scripts/cross_asset_cpcv.py` — does it transfer?
 

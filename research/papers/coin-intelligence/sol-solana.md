@@ -267,7 +267,8 @@ measure.
 **Two different methods produced the findings below, and mixing them up matters.** The primary
 method is combinatorial purged cross-validation — 8 blocks, k=2, **up to** 28 paths — over 25
 registered strategies at 3 horizons, giving **75 singles** (25 × 3), 1,002 pairs and 210
-triples, 1,287 configurations. It is **purged in name only**, and the module says so: the
+triples, 1,287 configurations in the 2026-08-04 run (the combination redundancy gate later
+cut that to 846 pairs and 200 triples, 1,121 configurations). It is **purged in name only**, and the module says so: the
 strategies fit nothing, so purge and embargo are degenerate, and the only leakage control is
 warming each block from the bars immediately preceding it (`backtester/core/cpcv.py`). Add a
 *fitted* strategy to this harness and nothing here protects you. Findings 3, 4, 5, 7 and 8 come
@@ -371,7 +372,7 @@ answer is mostly no — with the qualification that a poor DOGE or ZEC number is
   it is tuned to a single regime transition, and CPCV's paths resample that same history. They
   widen the estimate, they do not add a second cycle. The 28-path headline is close to fiction:
   of the 1,287 configurations, **3 ever ran on 28 paths (0.2%) and all three are `buy_and_hold`**;
-  1,094 ran on 21 and 190 on 15.
+  1,094 ran on 21 and 190 on 15 (in today's 1,121: 3, 932 and 186).
 - **Trusting a rank.** With PBO at 0.700, being top of the table is not evidence. Rank by how
   many independent checks a configuration clears — see the checklist under "For this backtester",
   which is the canonical one — not by Sharpe.
