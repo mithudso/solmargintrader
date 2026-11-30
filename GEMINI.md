@@ -50,7 +50,7 @@ See [its guide](website/README.md) for independent billing, analysis and executi
 ## Before claiming a change works
 
 ```bash
-python3 -m unittest discover -s backtester/tests -t .   # 1228 tests
+python3 -m unittest discover -s backtester/tests -t .   # 1232 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1728 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
 cd extension && npm test                                # 1071 tests

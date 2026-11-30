@@ -1,8 +1,10 @@
 # Research compendium: every strategy, study, finding and paper in this repository
 
-Version 1.1.0. As of 2026-11-30, source revision `9a59814` (master after PR 426).
-Delta: 1.0.0 to 1.1.0; the documentation disagreements listed in 1.0.0 are resolved in their
-source documents, and the GARCH cadence defect is confirmed open in the registered code.
+Version 1.2.0. As of 2026-11-30, source revision `9a59814` (master after PR 426).
+Delta: 1.1.0 to 1.2.0; the GARCH cadence defect is fixed, both vol-target rules have a
+cadence-correct hourly CPCV, the ensemble wrapper's double correction of `voltarget` is fixed
+(suites run 2026-11-17 to 2026-11-30 flagged), and outside research topics are added. Earlier: 1.0.0 to 1.1.0; the documentation disagreements listed
+in 1.0.0 are resolved in their source documents.
 Educational research record, not financial advice. Leverage can lose more than the stake.
 
 This file summarizes everything the repository has written about trading strategies,
@@ -188,7 +190,9 @@ caveat that limits it.
 
 ## Potential next steps across the repository
 
-Ordered by value. Section-level steps follow in each section.
+Ordered by value. Section-level steps follow in each section. Twelve self-contained research
+questions drawn from these, written for an outside research agent, are in
+[OUTSIDE-RESEARCH-TOPICS](OUTSIDE-RESEARCH-TOPICS.md).
 
 1. **Keep new strategy capital in cash and keep the funded bots close-only** until a
    frozen rule passes its forward gate against passive controls (source:
@@ -210,10 +214,9 @@ Ordered by value. Section-level steps follow in each section.
    Hyperliquid funding, JLP prices and a peer-coin universe (source: sections 1 to 4).
 6. **Pre-register the weak threads above** with frozen rules, untouched windows, full
    trial counts and stressed costs, one at a time (source and suggested).
-7. **Fix the known defects before the next study** (source: sections 1 and 2):
-   `GarchVolTarget` still annualises with 365 periods a year on every interval, so its
-   intraday sizing is wrong; and the META-ANALYSIS evidence files live outside the
-   repository. The documentation disagreements listed in version 1.0.0 (hourly card text,
+7. **Fix the known defects before the next study** (source: sections 1 and 2): the
+   META-ANALYSIS evidence files live outside the repository. The `GarchVolTarget` cadence
+   defect was fixed on 2026-11-30. The documentation disagreements listed in version 1.0.0 (hourly card text,
    figure, CPCV-census and TradingView catalog counts, the `measure-recentre` path and the
    adx_trend DSR) were resolved in their source documents on 2026-11-30.
 8. **Run the missing statistical rows** (PSR, DSR with the full trial ledger, PBO, block
@@ -270,8 +273,8 @@ This section covers the registered strategy library and the rules the backtester
 9. **Pair results come from selection.** `all(sma_regime+zscore)` OOS Sharpe +2.572 and dual_momentum+vol_regime +1.345 (87% of paths, +75.1%) are top rows of searches with PBO 0.650 to 0.700. sma_regime plus either reversion rule gave numerically identical results to four decimals, so the filter did the work. Source: [sma_regime](../backtester/strategy_cards/sma_regime.md), [discount_to_anchor](../research/papers/strategy_research/discount_to_anchor.md).
 10. **Leverage is carry-dominated.** README run: 10x long from 2024-01-01 goes to -100% with 26 liquidations, borrow fees $722 vs trading fees $211; at 3x with a 15% deadband borrow fees reach $10,023 on $10,000 over about 580 days. On the SOL daily temporal holdout (2025-03-27 to 2026-11-08) lev_high -100.00%, lev_medium -99.66%, lev_low -74.38%. Source: [backtester README](../backtester/README.md), [comparison](../research/json/strategy_experiment/results/comparison.md).
 11. **Look-ahead leaks are the largest single distortion found.** RS ZigZag with higher-timeframe lookahead shows +4,735.44% (10 min, zero cost) where the confirmed-hour path loses -268.79% (uncollateralized sizing, so below -100% is possible). Source: [RS-ZIGZAG-PROXY-2333](../research/papers/RS-ZIGZAG-PROXY-2333.md). The engine blocks index leakage by construction, but cross-series misalignment (oracle venue, signal and fill the same series) is not guarded ([dex_cex_dislocation](../research/papers/strategy_research/dex_cex_dislocation.md)).
-12. **A later audit overrides the hourly vol-target claims.** The audit found `VolTargetTrend` and `GarchVolTarget` used a 365-bars-per-year volatility on hourly bars (Critical R1), and that the cards' "degeneracy is not a bug" text is unsupported (High R2). Corrected sizing made hourly results worse (voltarget -11.50% to -12.24%, 34 to 117 trades). The current `signals.py` infers periods per year from bar spacing, so `VolTargetTrend` is fixed. `advanced.py` still seeds and scales the GARCH variance with 365, so `GarchVolTarget` is **not** fixed: its intraday sizing remains wrong. Source: [audit_realism](../research/json/strategy_experiment/audit_realism.md), [REPORT](../research/json/strategy_experiment/REPORT.md), [memory.md](../memory.md) (v404).
-13. **The hourly card text is corrected.** voltarget.md, garch_vol_forecast.md and sma_regime.md no longer call the identical hourly row (median path Sharpe -2.282, median return -19.9%, 292 trades) "not a bug": the row is sma_regime's own result, the two vol-target rules matched it only because of the annualisation defect, and the garch card says the defect is still in its code. Source: [voltarget](../backtester/strategy_cards/voltarget.md), [garch_vol_forecast](../backtester/strategy_cards/garch_vol_forecast.md).
+12. **A later audit overrides the hourly vol-target claims.** The audit found `VolTargetTrend` and `GarchVolTarget` used a 365-bars-per-year volatility on hourly bars (Critical R1), and that the cards' "degeneracy is not a bug" text is unsupported (High R2). Corrected sizing made hourly results worse (voltarget -11.50% to -12.24%, 34 to 117 trades). The current `signals.py` infers periods per year from bar spacing, so `VolTargetTrend` is fixed. `GarchVolTarget` got the same correction on 2026-11-30 (`indicators.periods_per_year_from_spacing`, shared by both). A cadence-correct hourly CPCV on 23,178 gap-free bars (2023-03-04 to 2025-10-25, SOL's rise) gives sma_regime +0.837 median Sharpe on 780 trades, voltarget +0.822 (Q1 +0.006, 76% of paths positive) on 5,239 and garch_voltarget +0.790 on 5,371: sizing raised the worst quartile and the share of positive paths at about 6.7 times the trades. Forcing the old annualisation makes all three identical again ([voltarget](../backtester/strategy_cards/voltarget.md)). Source: [audit_realism](../research/json/strategy_experiment/audit_realism.md), [REPORT](../research/json/strategy_experiment/REPORT.md), [memory.md](../memory.md) (v404).
+13. **The hourly card text is corrected.** voltarget.md, garch_vol_forecast.md and sma_regime.md no longer call the identical hourly row (median path Sharpe -2.282, median return -19.9%, 292 trades) "not a bug": the row is sma_regime's own result, the two vol-target rules matched it only because of the annualisation defect. Both rules are now cadence-corrected. Source: [voltarget](../backtester/strategy_cards/voltarget.md), [garch_vol_forecast](../backtester/strategy_cards/garch_vol_forecast.md).
 14. **The experiment found no forecasting change and is not confirmation.** Accuracy identical for all 34 on 4 datasets (544 cells); scorecard common executable accuracy 149/318 = 46.86% against a 50% majority baseline. The holdouts reuse data examined in earlier research, so they are "exploratory, not independent confirmation". Source: [REPORT](../research/json/strategy_experiment/REPORT.md).
 15. **The DSO audit is mostly unexecuted.** Of 273 method rows, significance (PSR, DSR, PBO, White, SPA), robustness, CPCV and live-fill rows are "insufficient evidence (inputs absent)" or gaps; it makes no CLEAN claim. Source: [audit_integrity](../research/json/strategy_experiment/audit_integrity.md).
 16. **Resting-ladder grid: positive in simulation, thin and path-dependent.** Static ladder was out of range 86-93% of bars; re-centred daily median +7.5% (5 of 8 blocks), hourly -1.2% (3 of 8); worst daily block -22.5%. The live engine only re-centres when nothing rests and no lot is open, and that gate opened once in 1,875 bars. Source: [ladder_grid](../backtester/guides/ladder_grid.md).
@@ -295,7 +298,7 @@ This section covers the registered strategy library and the rules the backtester
 - Is hurst_switch's daily SOL rank an artifact of selection on that series? A third independent pass (peer universe or a different asset) is the stated test ([hurst_regime_test](../backtester/strategy_cards/hurst_regime_test.md)).
 - Does ou_reversion work as the hold-cap on bb_reversion and zscore, which is what it was specified for and remains untested ([ou_half_life_sizing](../backtester/strategy_cards/ou_half_life_sizing.md))?
 - Do voltarget, garch_vol_forecast and atr_position_sizing add value as wrappers around a signal with an edge? The cards call this "the most obvious untested gap" ([voltarget](../backtester/strategy_cards/voltarget.md)).
-- When will `GarchVolTarget` get the same cadence correction as `VolTargetTrend`, and what does a cadence-correct hourly CPCV show for both? The experiment corrected only candidate copies ([REPORT](../research/json/strategy_experiment/REPORT.md)).
+- Does vol sizing still raise the worst quartile outside SOL's 2023-2025 rise? The cadence-correct hourly CPCV covers one gap-free stretch; both rules refuse gapped history, so the published hourly window cannot be rerun ([voltarget](../backtester/strategy_cards/voltarget.md)).
 - Does the bb_breakout squeeze gate, off by default and never swept, add information ([bb_breakout](../backtester/strategy_cards/bb_breakout.md))?
 - Can the Orca pool-print basis be explained by microstructure? A pool mid from reserves or a second independent SOL/USDC pool would settle it ([dex_cex_dislocation](../research/papers/strategy_research/dex_cex_dislocation.md)).
 - Can a ladder that tracks the market (needs a cancel path in `tick()`) reproduce the +7.5% daily median, and does it survive hourly data ([ladder_grid](../backtester/guides/ladder_grid.md))?
@@ -304,7 +307,7 @@ This section covers the registered strategy library and the rules the backtester
 
 ### Potential next steps
 
-- Port the cadence correction to `GarchVolTarget` with a daily/hourly known-answer test, rerun the hourly CPCV with cadence-correct sizing, and update the ratings together with the `evaluation:` field (source: [audit_realism](../research/json/strategy_experiment/audit_realism.md) R2; README rule that numbers and `evaluation:` change together).
+- Rerun the cadence-correct hourly CPCV on a falling stretch (for example after the market recorder has one) and update the ratings together with the `evaluation:` field (source: [audit_realism](../research/json/strategy_experiment/audit_realism.md) R2; README rule that numbers and `evaluation:` change together).
 - Run the missing DSO statistical rows on candidate copies: PSR, DSR with the full trial ledger, PBO, block bootstrap, random-entry null, and the planted-edge/null canary (source: [audit_integrity](../research/json/strategy_experiment/audit_integrity.md) ST-01 to ST-25, DI-30, DI-31).
 - Test adx_trend on ZEC hourly and on a second uncorrelated asset before changing its rating (source: [adx_filtered_trend](../backtester/strategy_cards/adx_filtered_trend.md)).
 - Use voltarget and atr_position_sizing as wrappers around the best CPCV gate (suggested from the cards' "untested gap" notes), and test ou_reversion as the hold cap on bb_reversion and zscore (source).
@@ -557,6 +560,7 @@ This category holds about 37 files in 17 groups, dated 2026-07 to 2026-11-29 (mo
 - The hourly RSI dip buyer on HYPE is the single positive thread. It is a hindsight-selected, risk-off rule that trails holding in rising markets. Its forward test cannot reach a verdict by its own read-out rule.
 - Data quality limits Coinbase minute studies: gaps drop real trades, and HYPE and ZEC minute runs shrink to hours. Binance supplied the gap-free minute week; Hyperliquid supplied long history as perp prices, not spot.
 - Native-pair and ETH weekly results are exploratory: one week (or 2.5 to 3 days on reduced windows), 1,707 overlapping templates, best-of-many bias.
+- **`voltarget` rows in suites run from 2026-11-17 to 2026-11-30 are invalid.** The ensemble wrapper rescaled `voltarget`'s target for cadence while the rule itself already annualised from the bar spacing, so on one-minute bars its target was about 1,440 times too small and the member sat almost flat. Two of HYPE-31d's four selected one-minute ensembles and the 2026-11-27 HYPE week include such a member; the 2026-11-17 native-pairs week may. `garch_voltarget` members were unaffected. Fixed 2026-11-30; rerun before quoting a `voltarget` row from those runs. The running ZEC ensemble forward test uses a frozen environment from before 2026-11-17 and was not affected.
 
 ### Open questions
 

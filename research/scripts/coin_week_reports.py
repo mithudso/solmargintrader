@@ -29,7 +29,8 @@ def resolved_policy(config: dict, step: int) -> dict:
     ]:
         strategy = _Member(spec, interval="1m").strategy
         params = dict(strategy.params)
-        if spec["strategy"] in {"voltarget", "garch_voltarget"}:
+        # Mirrors zec_granular.member_signals: only GARCH is rescaled by cadence.
+        if spec["strategy"] == "garch_voltarget":
             params["target_vol"] = strategy.target_vol * math.sqrt(step / 60)
         spec["params"] = params
     return result

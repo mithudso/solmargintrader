@@ -113,7 +113,12 @@ class _Member:
     def __init__(self, spec: dict[str, Any], interval: str = "1h"):
         self.spec = copy.deepcopy(spec)
         self.strategy = build_strategy(spec["strategy"], **spec.get("params", {}))
-        if spec["strategy"] in {"voltarget", "garch_voltarget"}:
+        # Only the GARCH member needs its annual target rescaled: `step` runs its own
+        # EWMA recursion below and annualises it with sqrt(365) on every interval.
+        # `voltarget` delegates to VolTargetTrend.on_bar, which annualises from the
+        # bar spacing itself; rescaling it as well shrank its target by sqrt(24) on
+        # hourly bars (and far more on minute bars) from 2026-11-17 to 2026-11-30.
+        if spec["strategy"] == "garch_voltarget":
             self.strategy.target_vol *= math.sqrt(365 / periods_per_year(interval))
             self.strategy.params["target_vol"] = self.strategy.target_vol
         self.ewma_var = None

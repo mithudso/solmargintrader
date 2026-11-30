@@ -324,6 +324,20 @@ def rolling_realised_vol(
     return views.std(axis=1, ddof=1) * np.sqrt(periods_per_year)
 
 
+def periods_per_year_from_spacing(timestamps: np.ndarray) -> float:
+    """Bars per year implied by a regular, positive spacing of `timestamps` (seconds).
+
+    The volatility helpers below annualise with `periods_per_year`, and their 365
+    default is right only for daily bars: on hourly bars it reads volatility about
+    sqrt(24) too low, so a vol target's cap binds on almost every bar. A gap or an
+    irregular step has no single cadence, so it is refused rather than guessed.
+    """
+    steps = np.diff(np.asarray(timestamps))
+    if not len(steps) or not np.all(steps == steps[0]) or steps[0] <= 0:
+        raise ValueError("volatility targeting requires a regular positive cadence")
+    return 365.0 * 86400 / float(steps[0])
+
+
 def realised_vol(closes: np.ndarray, window: int = 20, periods_per_year: float = 365.0) -> float:
     """Annualised realised volatility from log returns over `window` bars."""
     if len(closes) < window + 1:
