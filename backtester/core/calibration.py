@@ -213,6 +213,8 @@ def reliability_table(
     else:
         raise CalibrationError("strategy must be 'quantile' or 'uniform'")
     edges = np.unique(edges)
+    if len(edges) == 1:         # a constant forecast: one bin holding every case
+        edges = np.array([edges[0], edges[0]])
     which = np.clip(np.searchsorted(edges, f, side="right") - 1, 0, len(edges) - 2)
     rows = []
     ece = 0.0

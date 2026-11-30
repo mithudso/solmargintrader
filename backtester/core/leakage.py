@@ -25,6 +25,7 @@ a forward test, is a valid control.
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 from dataclasses import dataclass, field
@@ -227,17 +228,19 @@ class ForwardOnlyStore:
         now = self._clock()
         if as_of > now:
             raise LookaheadError(f"as_of {as_of} is in the future of the write time {now}")
-        rows = [r for r in self._read() if r["key"] == key]
-        if rows and as_of <= rows[-1]["as_of"]:
-            raise LookaheadError(
-                f"{key!r}: as_of {as_of} is not after the latest stored {rows[-1]['as_of']}; "
-                "backfilling a label with hindsight is refused"
-            )
-        record = {"key": key, "as_of": float(as_of), "recorded_at": now, "value": value}
-        line = json.dumps(record, sort_keys=True, allow_nan=False) + "\n"
-        fd = os.open(self.path, os.O_WRONLY | os.O_APPEND)
+        # The read, the "as_of must increase" check and the write must be one step, or two
+        # writers can both pass the check and one of them backfills.
+        fd = os.open(self.path, os.O_RDWR | os.O_APPEND)
         try:
-            os.write(fd, line.encode("utf-8"))
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            rows = [r for r in self._read() if r["key"] == key]
+            if rows and as_of <= rows[-1]["as_of"]:
+                raise LookaheadError(
+                    f"{key!r}: as_of {as_of} is not after the latest stored {rows[-1]['as_of']}; "
+                    "backfilling a label with hindsight is refused"
+                )
+            record = {"key": key, "as_of": float(as_of), "recorded_at": now, "value": value}
+            os.write(fd, (json.dumps(record, sort_keys=True, allow_nan=False) + "\n").encode("utf-8"))
             os.fsync(fd)
         finally:
             os.close(fd)

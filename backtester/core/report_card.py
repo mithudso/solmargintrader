@@ -39,7 +39,7 @@ from .deflated_sharpe import DeflatedSharpeError, probabilistic_sharpe_ratio
 from .leakage import model_cutoff_status
 from .random_entry import random_entry_null
 from .sharpe_tests import compare_to_hold
-from .trial_ledger import EVIDENCE_LEVELS, TrialLedger, canonical_json, sharpe_moments
+from .trial_ledger import EVIDENCE_LEVELS, LedgerError, TrialLedger, canonical_json, sharpe_moments
 
 SCHEMA = "solmargintrader-report-card/v1"
 
@@ -64,6 +64,7 @@ class PassRule:
     require_positive_return: bool = True
     require_sharpe_difference_vs_hold: bool = False   # stricter; off by default
     max_random_entry_p: float | None = None           # e.g. 0.05 to require timing skill
+    allow_training_overlap: bool = False              # an LLM test the model may have seen cannot pass
 
     def __post_init__(self) -> None:
         if self.min_evidence_level not in EVIDENCE_LEVELS:
@@ -188,6 +189,11 @@ class ReportCard:
             p = (nulls.get("random_entry") or {}).get("p_value")
             put("random_entry", None if p is None else p < rule.max_random_entry_p,
                 f"random-entry p {p} against {rule.max_random_entry_p}")
+        if self.model.get("llm_used"):
+            status = self.model.get("test_vs_cutoff")
+            put("model_cutoff", None if status in (None, "unknown")
+                else (status == "after_cutoff" or rule.allow_training_overlap),
+                f"test window is {status} the model's training cutoff")
         level_ok = EVIDENCE_LEVELS.index(self.evidence_level) >= EVIDENCE_LEVELS.index(
             rule.min_evidence_level)
         put("evidence_level", level_ok, f"{self.evidence_level} against a floor of "
@@ -371,14 +377,16 @@ def build_report_card(
     if ledger is not None:
         summ = ledger.summary()
         search = {"n_trials_raw": summ["raw_trials"], "n_trials_effective": summ["effective_trials"],
-                  "ledger": str(ledger.path)}
+                  "ledger": str(ledger.path),
+                  "ledger_head_hash": ledger.head_hash, "ledger_entries": ledger.n_entries}
         try:
             dsr = ledger.deflate(sr, int(mom["n_obs"]), skew=float(mom["skew"]),
                                  kurtosis=float(mom["kurtosis"]))
             mult["dsr"] = dsr.deflated_sharpe
             mult["benchmark_sharpe"] = dsr.benchmark_sharpe
-        except (DeflatedSharpeError, ValueError):
-            pass   # fewer than two counted trials: the card shows the gap
+        except (DeflatedSharpeError, LedgerError) as exc:
+            # Fewer than two counted trials (or all one stream): show the gap with its reason.
+            mult["dsr_unavailable"] = str(exc)
 
     hold = compare_to_hold(strat, bench, periods_per_year=periods_per_year, n_boot=n_boot, seed=seed)
     nulls: dict[str, Any] = {"hold": hold.to_dict(), "random_entry": None,

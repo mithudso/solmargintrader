@@ -8,7 +8,11 @@ to report (0.564 vs 0.573 for one row). This module is that record.
 What it guarantees:
 
 * **Append-only and tamper-evident.** One JSON line per entry, each carrying the hash of
-  the previous line. `verify()` finds an edited, dropped or reordered line.
+  the previous line. `verify()` finds an edited or reordered line, and a dropped line that
+  later lines still follow. **Dropping the newest lines cannot be seen from the file
+  alone**, because a shorter chain is still a valid chain. Record `head_hash` and
+  `n_entries` (the report card and `summary()` carry them) somewhere the file's writer
+  cannot reach, and pass them to `verify(expected_head=..., expected_entries=...)`.
 * **Repeats do not count twice.** A trial's identity is the hash of (config, data window,
   cost scenario). Re-running the same thing, with another seed or another day, returns
   the existing record. A published audit of LLM-trading papers found 13 of 23 quoted
@@ -389,6 +393,40 @@ class TrialLedger:
     # ------------------------------------------------------------------ reading
 
     @property
+    def head_hash(self) -> str:
+        """Hash of the newest entry. Store it elsewhere to make truncation detectable."""
+        return self._last_hash
+
+    @property
+    def n_entries(self) -> int:
+        """Number of entries in the chain, the header included."""
+        return self._next_seq
+
+    @staticmethod
+    def repair_truncated(path: str | Path) -> int:
+        """Cut a partial final line left by a crash mid-append; return the bytes removed.
+
+        An explicit, logged repair: `open` refuses a ledger whose last line is incomplete
+        rather than guess. Only a final line with no newline is removed, and the removed
+        text is appended to `<path>.repair.log`. A ledger damaged anywhere else is not
+        touched and must be investigated by hand.
+        """
+        p = Path(path)
+        data = p.read_bytes()
+        if not data or data.endswith(b"\n"):
+            return 0
+        keep = data.rfind(b"\n") + 1
+        removed = data[keep:]
+        with p.with_name(p.name + ".repair.log").open("ab") as log:
+            log.write(canonical_json({"at": _now(), "removed_bytes": len(removed)}).encode() + b"\n")
+            log.write(removed + b"\n")
+        with p.open("r+b") as handle:
+            handle.truncate(keep)
+            handle.flush()
+            os.fsync(handle.fileno())
+        return len(removed)
+
+    @property
     def records(self) -> list[TrialRecord]:
         return list(self._records)
 
@@ -483,7 +521,8 @@ class TrialLedger:
             },
             "first_recorded_at": recs[0].recorded_at if recs else None,
             "last_recorded_at": recs[-1].recorded_at if recs else None,
-            "chain_ok": True,
+            "head_hash": self._last_hash,
+            "n_entries": self._next_seq,
         }
         if self.raw_trials >= 2:
             mean, var, _ = self.trial_sharpe_stats()
@@ -495,8 +534,13 @@ class TrialLedger:
 
     # ------------------------------------------------------------------ integrity
 
-    def verify(self) -> list[str]:
-        """Re-read the whole file from the start; return a list of problems (empty = ok)."""
+    def verify(self, *, expected_head: str | None = None,
+               expected_entries: int | None = None) -> list[str]:
+        """Re-read the whole file from the start; return a list of problems (empty = ok).
+
+        With `expected_head` and `expected_entries` (stored when the ledger was last
+        relied on) it also detects dropped newest entries and a rewritten history.
+        """
         problems: list[str] = []
         prev = GENESIS
         expected_seq = 0
@@ -525,4 +569,9 @@ class TrialLedger:
             expected_seq += 1
         if not lines:
             problems.append("empty ledger file (no header)")
+        if expected_entries is not None and expected_entries != expected_seq:
+            problems.append(f"{expected_seq} entries on disk, {expected_entries} expected "
+                            "(newest entries were dropped, or more were appended)")
+        if expected_head is not None and expected_head != prev:
+            problems.append("head hash differs from the one recorded")
         return problems

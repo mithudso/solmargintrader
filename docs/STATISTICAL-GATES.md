@@ -1,7 +1,7 @@
 # Statistical gates
 
-Version: 1.0.0
-Delta: first version. Trial ledger, sealed holdout, data firewall, random-entry null, report card, Sharpe-difference tests, calibration and an online-FDR promotion gate.
+Version: 1.0.1
+Delta: independent review fixes (ledger head hash and repair, atomic gate file, capped e-values, LLM training-overlap rule); first version, 1.0.0: Trial ledger, sealed holdout, data firewall, random-entry null, report card, Sharpe-difference tests, calibration and an online-FDR promotion gate.
 
 Educational research tooling, not financial advice. Everything here is offline, reads local files
 and places no order. `backtester/` stays simulation-only.
@@ -79,6 +79,11 @@ From the shell: `python -m backtester.statscli ledger summary study.jsonl`, `...
 
 - **A ledger is append-only and tamper-evident.** Each line carries the hash of the line before it, and
   `verify` finds an edited, dropped or reordered entry. One ledger belongs to one study.
+- **Dropping the newest ledger lines is invisible to the file alone.** A shorter chain is still a valid
+  chain. `summary()` and the report card carry `head_hash` and `n_entries`; keep them somewhere the
+  writer cannot reach and call `verify(expected_head=..., expected_entries=...)`. A crash mid-append
+  leaves the ledger refusing to open; `TrialLedger.repair_truncated(path)` removes the partial line and
+  logs it.
 - **A repeat is not a new trial.** The same configuration, window and cost scenario returns the first
   record. Identical return streams merge in the *effective* count; sweeps and everything else stay whole.
 - **Sharpe values are per observation.** The Deflated Sharpe needs that. Annualise only for display.
@@ -92,6 +97,10 @@ From the shell: `python -m backtester.statscli ledger summary study.jsonl`, `...
 - **Replay checks detect, they do not certify.** `replay_check` finds decisions that change when only the
   future is altered. Passing it proves nothing about what a model memorised; for that, test on a window
   after the model's training cutoff or run a forward test.
+- **An LLM test that may overlap the model's training data cannot pass** unless the rule says
+  `allow_training_overlap=True`: there skill and recall are one number.
+- **The gate file is replaced atomically** and an empty or corrupt one is refused, never treated as a
+  fresh alpha budget. E-values are capped at 1e300.
 - **The FDR gate defaults to a method valid under dependence.** e-LOND controls the false discovery rate
   for arbitrary dependence between e-values; LORD++ needs independent p-values and refuses to run
   unless you say you accept that. Neither says the edge persists after promotion.

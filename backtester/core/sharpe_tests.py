@@ -128,7 +128,7 @@ def _hac_se(y: np.ndarray) -> float:
 @dataclass(frozen=True)
 class LedoitWolfResult:
     n: int
-    difference: float
+    difference: float           # from the moment form (population variance); the test's own delta
     se: float
     p_value: float              # two-sided, studentised block bootstrap
     ci95: tuple[float, float]   # bootstrap-t interval for the difference
@@ -175,7 +175,13 @@ def ledoit_wolf_test(
     t_star = np.empty(n_boot)
     for i in range(n_boot):
         idx = circular_block_indices(n, block, rng)
-        d_star, y_star, _ = estimate(data[idx])
+        try:
+            d_star, y_star, _ = estimate(data[idx])
+        except SharpeTestError:
+            # A strategy that is flat most of the time can draw an all-flat resample; skip
+            # it here and let the 90% guard below decide whether too many were lost.
+            t_star[i] = math.nan
+            continue
         if n_blocks >= 1:
             sums = y_star[: n_blocks * block].reshape(n_blocks, block).sum(axis=1)
             psi = float(np.mean(sums**2)) / block
@@ -234,7 +240,9 @@ def compare_to_hold(
 ) -> SharpeComparison:
     """Test a strategy's per-bar net returns against buy-and-hold's on the same bars.
 
-    Verdict, from the Ledoit-Wolf p-value (the Memmel z is reported, not used):
+    `difference` is the plain `sharpe_strategy - sharpe_benchmark` (sample standard
+    deviation); the Ledoit-Wolf record carries its own moment-based delta, which differs by
+    O(1/n). Verdict, from the Ledoit-Wolf p-value (the Memmel z is reported, not used):
     `strategy_better`, `benchmark_better` or `no_detectable_difference` at level `alpha`.
     Total returns are compounded from the simple per-bar returns.
     """
@@ -253,8 +261,8 @@ def compare_to_hold(
         sharpe_strategy=mem.sharpe_a, sharpe_benchmark=mem.sharpe_b,
         sharpe_strategy_annual=mem.sharpe_a * scale if scale else None,
         sharpe_benchmark_annual=mem.sharpe_b * scale if scale else None,
-        difference=lw.difference,
-        difference_annual=lw.difference * scale if scale else None,
+        difference=mem.difference,
+        difference_annual=mem.difference * scale if scale else None,
         total_return_strategy=float(np.prod(1.0 + data[:, 0]) - 1.0),
         total_return_benchmark=float(np.prod(1.0 + data[:, 1]) - 1.0),
         memmel=mem, ledoit_wolf=lw, alpha=alpha, verdict=verdict,

@@ -170,6 +170,38 @@ class TestForwardOnlyStore(unittest.TestCase):
         self.assertEqual(len(self.store.known_at("ZEC", 5000)), 1)
 
 
+class TestStoreConcurrency(unittest.TestCase):
+    def test_two_writers_cannot_both_pass_the_no_backfill_check(self) -> None:
+        import threading
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = ForwardOnlyStore(Path(tmp) / "labels.jsonl", clock=lambda: 1000.0)
+            real_read = store._read
+
+            def slow_read():                      # a big file: widen the check-to-write window
+                rows = real_read()
+                threading.Event().wait(0.05)
+                return rows
+
+            store._read = slow_read               # type: ignore[method-assign]
+            outcomes: list[str] = []
+
+            def write() -> None:
+                try:
+                    store.append("k", 5.0, 1)
+                    outcomes.append("ok")
+                except LookaheadError:
+                    outcomes.append("refused")
+
+            threads = [threading.Thread(target=write) for _ in range(2)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+            self.assertEqual(sorted(outcomes), ["ok", "refused"])
+            self.assertEqual(len(real_read()), 1)
+
+
 class TestCutoff(unittest.TestCase):
     def test_status(self) -> None:
         self.assertEqual(model_cutoff_status(200, 100), "after_cutoff")

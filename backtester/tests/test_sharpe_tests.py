@@ -131,6 +131,23 @@ class TestLedoitWolf(unittest.TestCase):
             ledoit_wolf_test(r, r + np.random.default_rng(1).normal(0, 0.001, 100), n_boot=10)
 
 
+class TestReviewRegressions(unittest.TestCase):
+    def test_a_mostly_flat_strategy_does_not_abort_the_bootstrap(self) -> None:
+        # An all-flat resample has zero variance; it used to raise out of the whole test.
+        rng = np.random.default_rng(40)
+        a = np.zeros(100)
+        a[[10, 50, 90]] = [0.02, -0.01, 0.03]
+        b = rng.normal(0.0, 0.01, 100)
+        res = ledoit_wolf_test(a, b, n_boot=500, seed=1)
+        self.assertTrue(0 < res.p_value <= 1)
+
+    def test_compare_to_hold_difference_is_the_difference_of_the_reported_sharpes(self) -> None:
+        rng = np.random.default_rng(41)
+        a, b = correlated_pair(rng, 30, 0.3, 0.0008, 0.0002)
+        res = compare_to_hold(a, b, n_boot=200)
+        self.assertAlmostEqual(res.difference, res.sharpe_strategy - res.sharpe_benchmark)
+
+
 class TestCompareToHold(unittest.TestCase):
     def test_a_strategy_that_is_mostly_cash_in_a_rising_market_loses_to_hold(self) -> None:
         rng = np.random.default_rng(13)

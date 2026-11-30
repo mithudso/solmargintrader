@@ -156,6 +156,30 @@ class TestSixLines(CardCase):
         self.assertEqual(card.evaluate()["overall"], "incomplete")
 
 
+class TestReviewRegressions(CardCase):
+    def test_an_llm_test_that_overlaps_training_cannot_pass(self) -> None:
+        card = self.card(self.strong, model={"name": "m", "training_cutoff": 300, "test_start": 200})
+        v = card.evaluate()
+        self.assertEqual(v["criteria"]["model_cutoff"]["status"], "fail")
+        self.assertEqual(v["overall"], "fail")
+
+    def test_the_overlap_can_be_allowed_only_by_an_explicit_rule(self) -> None:
+        card = self.card(self.strong, model={"name": "m", "training_cutoff": 300, "test_start": 200},
+                         pass_rule=PassRule(allow_training_overlap=True))
+        self.assertEqual(card.evaluate()["criteria"]["model_cutoff"]["status"], "pass")
+
+    def test_a_missing_dsr_says_why(self) -> None:
+        empty = TrialLedger.open(Path(self.tmp.name) / "e.jsonl", "study")
+        card = self.card(self.strong, ledger=empty)
+        self.assertIn("dsr_unavailable", card.multiplicity)
+        self.assertIn("counted trials", card.multiplicity["dsr_unavailable"])
+
+    def test_the_card_records_the_ledger_head_to_store(self) -> None:
+        card = self.card(self.strong)
+        self.assertEqual(len(card.search["ledger_head_hash"]), 64)
+        self.assertGreater(card.search["ledger_entries"], 1)
+
+
 class TestOutput(CardCase):
     def test_the_dict_is_json_and_hashes_its_content(self) -> None:
         a = self.card(self.strong).to_dict()

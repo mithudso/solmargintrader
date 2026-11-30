@@ -135,7 +135,7 @@ Oracle uses its own installed environment: `python -m pip install ./backtester .
 Ecosystem setup and control room use `python -m pip install ./backtester ./oracle ./botmanager ./soltui ./ecosystem`, then `python -m unittest discover -s ecosystem/tests -t . -v` and `ruff check ecosystem oracle scripts/bootstrap_ecosystem.py`. Verify the installed environment and actual loopback UI separately. See `docs/ECOSYSTEM-BOOTSTRAP.md`.
 
 ```bash
-python3 -m unittest discover -s backtester/tests -t .   # 1411 tests
+python3 -m unittest discover -s backtester/tests -t .   # 1427 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1728 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
 cd extension && npm test                                # 1072 tests

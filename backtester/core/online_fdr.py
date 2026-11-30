@@ -34,6 +34,7 @@ kept so the decisions can be audited and replayed.
 
 from __future__ import annotations
 
+import contextlib
 import fcntl
 import json
 import math
@@ -41,11 +42,12 @@ import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Iterator, Sequence
 
 import numpy as np
 
 SCHEMA = "solmargintrader-online-fdr/v1"
+E_CAP = 1e300   # an e-value this large is already beyond any threshold; it also keeps JSON finite
 METHODS = ("e-lond", "lord++")
 
 
@@ -94,6 +96,8 @@ def betting_e_value(excess_returns: Sequence[float] | np.ndarray, lam: float, *,
     * **`lam` must be fixed before the data is seen.** Choosing it from the data voids the
       guarantee. A good value is about `mean / variance` of the excess return you hope to
       find; too large a `lam` can wipe the bet out, too small wastes power.
+    The result is capped at 1e300 so that overwhelming evidence stays a finite number.
+
     * **`loss_bound`** is the largest one-bar loss you accept as possible (for example 0.5
       for a 50% bar). `lam * loss_bound` must be below 1 so no factor is negative, and any
       bar worse than `-loss_bound` raises: a violated bound means the null cannot be
@@ -108,7 +112,8 @@ def betting_e_value(excess_returns: Sequence[float] | np.ndarray, lam: float, *,
         raise FdrError(f"lam * loss_bound must be < 1, got {lam * loss_bound:.3g}")
     if x.min() < -loss_bound:
         raise FdrError(f"a bar lost {-x.min():.4g}, beyond the declared loss_bound {loss_bound}")
-    return float(math.exp(np.sum(np.log1p(lam * x))))
+    log_e = float(np.sum(np.log1p(lam * x)))
+    return min(math.exp(min(log_e, 700.0)), E_CAP)     # exp(700) ~ 1e304: no overflow
 
 
 @dataclass(frozen=True)
@@ -168,35 +173,60 @@ class PromotionGate:
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
         gate = cls(p, {}, clock)
-        fd = os.open(p, os.O_RDWR | os.O_CREAT, 0o600)
-        with os.fdopen(fd, "r+") as handle:
-            fcntl.flock(handle, fcntl.LOCK_EX)
-            try:
-                text = handle.read()
-                if text.strip():
-                    state = json.loads(text)
-                    if state.get("alpha") != alpha or state.get("method") != method:
-                        raise FdrError(
-                            f"{p} was opened with alpha={state.get('alpha')} method={state.get('method')}; "
-                            "do not change the rule of a running sequence"
-                        )
-                else:
-                    state = {"schema": SCHEMA, "alpha": alpha, "method": method,
-                             "created_at": clock(), "tests": []}
-                    gate._write(handle, state)
-                gate._state = state
-                gate._gamma = basel_gamma if method == "e-lond" else lord_gamma
-            finally:
-                fcntl.flock(handle, fcntl.LOCK_UN)
+        with gate._locked(exclusive=True):
+            if p.exists():
+                state = gate._load()
+                if state.get("alpha") != alpha or state.get("method") != method:
+                    raise FdrError(
+                        f"{p} was opened with alpha={state.get('alpha')} method={state.get('method')}; "
+                        "do not change the rule of a running sequence"
+                    )
+            else:
+                state = {"schema": SCHEMA, "alpha": alpha, "method": method,
+                         "created_at": clock(), "tests": []}
+                gate._store(state)
+            gate._state = state
+            gate._gamma = basel_gamma if method == "e-lond" else lord_gamma
         return gate
 
-    @staticmethod
-    def _write(handle: Any, state: dict[str, Any]) -> None:
-        handle.seek(0)
-        handle.truncate()
-        handle.write(json.dumps(state, sort_keys=True, indent=2, allow_nan=False))
-        handle.flush()
-        os.fsync(handle.fileno())
+    # The gate file is replaced atomically (temp file, fsync, rename), so a crash leaves
+    # either the old file or the new one, never an empty file that would look like a fresh
+    # alpha budget. The lock lives on a sidecar file because the rename changes the inode.
+
+    @contextlib.contextmanager
+    def _locked(self, *, exclusive: bool) -> Iterator[None]:
+        lock_path = self.path.with_name(self.path.name + ".lock")
+        fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+            yield
+        finally:
+            os.close(fd)        # closing releases the lock
+
+    def _load(self) -> dict[str, Any]:
+        try:
+            text = self.path.read_text(encoding="utf-8")
+            state = json.loads(text)
+        except (OSError, ValueError) as exc:
+            raise FdrError(f"{self.path} is unreadable or corrupt ({exc}); refusing to start a "
+                           "fresh alpha budget over an existing sequence") from exc
+        if state.get("schema") != SCHEMA or "tests" not in state:
+            raise FdrError(f"{self.path} is not a promotion-gate file")
+        return state
+
+    def _store(self, state: dict[str, Any]) -> None:
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(state, sort_keys=True, indent=2, allow_nan=False))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, self.path)
+        dir_fd = os.open(self.path.parent, os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
 
     # ------------------------------------------------------------------ thresholds
 
@@ -247,38 +277,35 @@ class PromotionGate:
         if self.method == "lord++" and p_value is None:
             raise FdrError("lord++ tests p-values; pass p_value")
 
-        fd = os.open(self.path, os.O_RDWR)
-        with os.fdopen(fd, "r+") as handle:
-            fcntl.flock(handle, fcntl.LOCK_EX)
-            try:
-                self._state = json.loads(handle.read())
-                for rec in self._state["tests"]:
-                    if rec["candidate_id"] == candidate_id:
-                        return Decision(**rec)
-                alpha_t = self.next_threshold()
-                if self.method == "e-lond":
-                    e = float(e_value) if e_value is not None else p_to_e(float(p_value))  # type: ignore[arg-type]
-                    if not (math.isfinite(e) and e >= 0):
-                        raise FdrError("e_value must be finite and >= 0")
-                    stat, kind, promoted = e, "e", e >= 1.0 / alpha_t
-                else:
-                    p = float(p_value)  # type: ignore[arg-type]
-                    if not 0 <= p <= 1:
-                        raise FdrError("p_value must be in [0, 1]")
-                    stat, kind, promoted = p, "p", p <= alpha_t
-                decision = Decision(
-                    t=len(self._state["tests"]) + 1, candidate_id=candidate_id, alpha_t=alpha_t,
-                    statistic=stat, statistic_kind=kind, promoted=bool(promoted),
-                    recorded_at=self._clock(), note=note,
-                )
-                self._state["tests"].append(decision.__dict__.copy())
-                self._write(handle, self._state)
-                return decision
-            finally:
-                fcntl.flock(handle, fcntl.LOCK_UN)
+        with self._locked(exclusive=True):
+            self._state = self._load()
+            for rec in self._state["tests"]:
+                if rec["candidate_id"] == candidate_id:
+                    return Decision(**rec)
+            alpha_t = self.next_threshold()
+            if self.method == "e-lond":
+                e = float(e_value) if e_value is not None else p_to_e(float(p_value))  # type: ignore[arg-type]
+                if math.isnan(e) or e < 0:
+                    raise FdrError("e_value must be >= 0 and not NaN")
+                e = min(e, E_CAP)
+                stat, kind, promoted = e, "e", e >= 1.0 / alpha_t
+            else:
+                p = float(p_value)  # type: ignore[arg-type]
+                if not 0 <= p <= 1:
+                    raise FdrError("p_value must be in [0, 1]")
+                stat, kind, promoted = p, "p", p <= alpha_t
+            decision = Decision(
+                t=len(self._state["tests"]) + 1, candidate_id=candidate_id, alpha_t=alpha_t,
+                statistic=stat, statistic_kind=kind, promoted=bool(promoted),
+                recorded_at=self._clock(), note=note,
+            )
+            self._state["tests"].append(decision.__dict__.copy())
+            self._store(self._state)
+            return decision
 
     def refresh(self) -> None:
-        self._state = json.loads(self.path.read_text(encoding="utf-8"))
+        with self._locked(exclusive=False):
+            self._state = self._load()
 
     def decisions(self) -> list[Decision]:
         self.refresh()

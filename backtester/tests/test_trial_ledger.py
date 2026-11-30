@@ -217,6 +217,42 @@ class TestIntegrity(LedgerCase):
             TrialLedger.open(self.path, "study-a")
 
 
+class TestReviewRegressions(LedgerCase):
+    def test_dropping_the_newest_entries_is_caught_against_the_recorded_head(self) -> None:
+        for i in range(4):
+            self.rec({"i": i}, i)
+        head, entries = self.ledger.head_hash, self.ledger.n_entries
+        lines = self.path.read_text().splitlines()
+        self.path.write_text("\n".join(lines[:-2]) + "\n")
+        self.assertEqual(self.ledger.verify(), [])                 # the file alone cannot tell
+        problems = self.ledger.verify(expected_head=head, expected_entries=entries)
+        self.assertEqual(len(problems), 2)
+
+    def test_a_crash_mid_append_can_be_repaired_explicitly_and_is_logged(self) -> None:
+        self.rec({"i": 0}, 1)
+        good = self.path.read_bytes()
+        with self.path.open("ab") as f:
+            f.write(b'{"seq": 3, "pr')
+        with self.assertRaises(LedgerError):
+            TrialLedger.open(self.path, "study-a")
+        self.assertEqual(TrialLedger.repair_truncated(self.path), len(b'{"seq": 3, "pr'))
+        self.assertEqual(self.path.read_bytes(), good)
+        self.assertTrue(self.path.with_name(self.path.name + ".repair.log").exists())
+        self.assertEqual(TrialLedger.open(self.path, "study-a").raw_trials, 1)
+
+    def test_repair_leaves_a_clean_ledger_alone(self) -> None:
+        self.rec({"i": 0}, 1)
+        before = self.path.read_bytes()
+        self.assertEqual(TrialLedger.repair_truncated(self.path), 0)
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_summary_carries_the_head_to_store(self) -> None:
+        self.rec({"i": 0}, 1)
+        s = self.ledger.summary()
+        self.assertEqual(s["head_hash"], self.ledger.head_hash)
+        self.assertEqual(s["n_entries"], 2)
+
+
 class TestSummary(LedgerCase):
     def test_summary_reports_the_counts_and_evidence_split(self) -> None:
         self.rec({"i": 0}, 1)

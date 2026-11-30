@@ -156,6 +156,14 @@ class TestReliability(unittest.TestCase):
             reliability_table([0.1, 0.2] * 10, [0, 1] * 10, strategy="odd")
 
 
+class TestReviewRegressions(unittest.TestCase):
+    def test_a_constant_forecast_is_not_reported_as_perfectly_calibrated(self) -> None:
+        table = reliability_table(np.full(50, 0.5), np.ones(50, dtype=int))
+        self.assertEqual(len(table["rows"]), 1)
+        self.assertAlmostEqual(table["ece"], 0.5)
+        self.assertEqual(table["rows"][0]["n"], 50)
+
+
 class TestDirectionalSkill(unittest.TestCase):
     def test_calls_with_real_information_beat_the_majority_baseline(self) -> None:
         rng = np.random.default_rng(11)
