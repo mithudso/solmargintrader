@@ -1082,14 +1082,14 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Pure checks before an entry request and the tracker that sends it once and finds the position it opened",
-      "lines": 169
+      "lines": 170
     },
     {
       "path": "extension/src/1000x/scalp.js",
       "component": "extension",
       "kind": "javascript",
       "summary": "The 1s scalp window: feed to bars to read-outs, chart with cone, weighted grid, slope ladder, the Experiments tab and the guard panel",
-      "lines": 2518
+      "lines": 2529
     },
     {
       "path": "extension/src/bg/jupiter-scalp-window.js",
@@ -1117,7 +1117,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Levels in basis points, entry validation, confirm-then-send tracker, new-position matching, order-form reads and presses, slope accuracy score",
-      "lines": 393
+      "lines": 394
     },
     {
       "path": "extension/test/perps-bridge.test.js",
@@ -1145,7 +1145,7 @@
       "component": "extension",
       "kind": "other",
       "summary": "Chrome for Testing gate: trusted-click arming, alert mode presses nothing, close mode presses the row's Close once",
-      "lines": 1111
+      "lines": 1112
     },
     {
       "path": "extension/tools/market-recorder.mjs",
