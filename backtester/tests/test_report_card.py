@@ -172,7 +172,7 @@ class TestReviewRegressions(CardCase):
         empty = TrialLedger.open(Path(self.tmp.name) / "e.jsonl", "study")
         card = self.card(self.strong, ledger=empty)
         self.assertIn("dsr_unavailable", card.multiplicity)
-        self.assertIn("counted trials", card.multiplicity["dsr_unavailable"])
+        self.assertIn("scored trials", card.multiplicity["dsr_unavailable"])
 
     def test_the_card_records_the_ledger_head_to_store(self) -> None:
         card = self.card(self.strong)

@@ -588,7 +588,7 @@
       "component": "backtester",
       "kind": "python",
       "summary": "Append-only, hash-chained ledger of every configuration tried; supplies the Deflated Sharpe's N and trial variance",
-      "lines": 577
+      "lines": 628
     },
     {
       "path": "backtester/core/holdout.py",
@@ -1977,7 +1977,7 @@
       "component": "repo",
       "kind": "yaml",
       "summary": "Extension, backtester, soltui, mongo, liquidity, executor and doc/index drift jobs",
-      "lines": 533
+      "lines": 536
     },
     {
       "path": "CONTRIBUTING.md",

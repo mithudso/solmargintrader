@@ -1,7 +1,7 @@
 # Statistical gates
 
-Version: 1.0.1
-Delta: independent review fixes (ledger head hash and repair, atomic gate file, capped e-values, LLM training-overlap rule); first version, 1.0.0: Trial ledger, sealed holdout, data firewall, random-entry null, report card, Sharpe-difference tests, calibration and an online-FDR promotion gate.
+Version: 1.0.2
+Delta: the strategy lab counts its trials in this ledger (`research/lab/global_ledger.py`), and the ledger gains unscored trials; 1.0.1: independent review fixes (ledger head hash and repair, atomic gate file, capped e-values, LLM training-overlap rule); first version, 1.0.0: Trial ledger, sealed holdout, data firewall, random-entry null, report card, Sharpe-difference tests, calibration and an online-FDR promotion gate.
 
 Educational research tooling, not financial advice. Everything here is offline, reads local files
 and places no order. `backtester/` stays simulation-only.
@@ -104,6 +104,24 @@ From the shell: `python -m backtester.statscli ledger summary study.jsonl`, `...
 - **The FDR gate defaults to a method valid under dependence.** e-LOND controls the false discovery rate
   for arbitrary dependence between e-values; LORD++ needs independent p-values and refuses to run
   unless you say you accept that. Neither says the edge persists after promotion.
+
+## One counter: the strategy lab
+
+`research/lab/` keeps its own per-study protocol log (contract hash, admissions, validation looks, the
+holdout receipt). It does **not** own the trial count. Every scored lab trial is mirrored into the core
+ledger, one file per asset and interval (`research/json/lab/global/<asset>-<interval>.jsonl`), and the
+lab's Deflated Sharpe reads its N and the pooled trial-Sharpe variance back from it. Studies run before the
+bridge existed are backfilled; on the four committed studies the pooled variance and N reproduce the
+lab's earlier figures exactly (60 trials each), so no committed verdict changes.
+
+- A trial is (spec, data window, stress cost): the same spec on the same bars counts once across studies.
+- A candidate that was admitted but could not be scored is `unscored` (`record_unscored`): it adds to N and
+  stays out of the Sharpe pool.
+- An open study's admissions are `pending` until it closes, so N never dips while a study runs.
+- The repository's other sweeps (6,048 ZEC configurations, 1,707 templates) are not in it yet. Add each with
+  `record_sweep` once its Sharpe mean and variance are read from its result files.
+- The lab's holdout is a receipt in its log, written before the evaluation, and a crash consumes it, the same
+  rule as `SealedHoldout`. The lab does not seal the data itself; keep that in mind before handing the CSV to an agent.
 
 ## What these do not do
 

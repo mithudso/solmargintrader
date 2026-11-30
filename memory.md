@@ -1,5 +1,12 @@
 # Work continuation
 
+## 2026-11-30 reconcile the strategy lab with the core trial ledger (branch agent-rec1)
+
+Request (`prompts.md`, "reconcile the strategy lab's ledger with the core trial ledger"). Files: `research/lab/global_ledger.py` (new), `research/lab/ledger.py` (`global_trial_count` now reads the core ledger), `research/lab/protocol.py` (`_search_stats` mirrors the study's trials and reads N and pooled variance from the core ledger), `backtester/core/trial_ledger.py` (`record_unscored`, `trial_identity`), `research/json/lab/global/*.jsonl` (four backfilled ledgers), `research/tests/test_lab_global_ledger.py`, docs.
+- One counter: the lab keeps its per-study protocol log (contract, admissions, looks, holdout receipt) and no longer owns N. On the four committed studies N (60 each) and the trial-Sharpe variance reproduce the lab's earlier numbers exactly, so no committed verdict changes.
+- Not done: the repository's other sweeps (6,048 ZEC configurations, 1,707 templates, 936 paper strategies) are not in the ledger; each needs its Sharpe mean and variance read from its result file first (SKaaS task "Research method 1"). The lab's holdout is a receipt, not sealed data; `SealedHoldout` is not used by the lab.
+- Verification: `research.tests.test_lab` and `research.tests.test_lab_global_ledger` (wired into CI), backtester suite 1430 tests.
+
 ## 2026-11-30 HYPE per-bar scoring script
 
 Request (`prompts.md` v398). Files: `research/scripts/hype_study/forward_per_bar.py`, `research/tests/test_hype_forward_per_bar.py` (32 tests, CI step added), addendum in `research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md`, pointer in `hype_walk_forward_2026-11-27.md`, compendium 1.4.2.

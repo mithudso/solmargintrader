@@ -1,5 +1,13 @@
 # Prompt history
 
+## 2026-11-30 reconcile the strategy lab's ledger with the core trial ledger
+
+Request, as the owner wrote it (answering "reconcile `research/lab/` ledger with `backtester/core/trial_ledger.py`; default pick is making `trial_ledger.py` the single counting source"):
+
+```text
+reconcile
+```
+
 ## 2026-11-30 write the HYPE per-bar scoring script
 
 Request, as the owner wrote it:
