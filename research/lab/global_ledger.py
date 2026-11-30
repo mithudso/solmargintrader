@@ -19,9 +19,9 @@ over every trial that counts, which is the pair of numbers `deflated_sharpe` nee
   so studies run before this existed (`research/json/lab/*`) count too. It is idempotent.
   An open study's admitted candidates count as `pending` until it closes, so N never dips.
 
-What this does not do: it does not count the repository's other sweeps (the 6,048 ZEC
-configurations, the 1,707 templates). Those enter with `TrialLedger.record_sweep` once
-their Sharpe mean and variance are read from their result files; none is invented here.
+The historical importer records the expanded ZEC spot 1m baseline in this ledger.
+The GUM weekly and Jupiter scalp trade Sharpes use dedicated core ledgers because
+their observation units differ from bar returns.
 """
 from __future__ import annotations
 

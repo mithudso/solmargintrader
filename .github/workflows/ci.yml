@@ -225,7 +225,7 @@ jobs:
         run: python3 -W error::ResourceWarning -m unittest research.tests.test_zec_ensembles research.tests.test_voltarget_cadence_cpcv -v
 
       - name: Strategy lab protocol (ledger, sealed holdout, forward repaint guard)
-        run: python3 -W error::ResourceWarning -m unittest research.tests.test_lab research.tests.test_lab_global_ledger -v
+        run: python3 -W error::ResourceWarning -m unittest research.tests.test_lab research.tests.test_lab_global_ledger research.tests.test_lab_historical_sweeps -v
 
       - name: HYPE forward trial per-bar scoring (null, statistics, read-only store)
         run: python3 -W error::ResourceWarning -m unittest research.tests.test_hype_forward_per_bar -v

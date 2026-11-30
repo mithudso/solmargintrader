@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T17:26:03+00:00",
+  "generatedAt": "2026-11-30T23:54:09+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,12 +161,16 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4304,
+      "matchingFiles": 4310,
       "shown": 30,
       "files": [
         {
+          "path": "research/json/lab/global/BTC-ZEC-JUPITER-1000X-1s-per-trade.jsonl",
+          "hits": 938
+        },
+        {
           "path": "memory.md",
-          "hits": 559
+          "hits": 565
         },
         {
           "path": "llms-executable.txt",
@@ -178,7 +182,7 @@
         },
         {
           "path": "research/RESEARCH-COMPENDIUM.md",
-          "hits": 339
+          "hits": 341
         },
         {
           "path": "llms-filemap.txt",
@@ -199,6 +203,10 @@
         {
           "path": "research/json/results/coinbase50_20261111_summary.json",
           "hits": 183
+        },
+        {
+          "path": "research/json/lab/global/ZEC-1m.jsonl",
+          "hits": 173
         },
         {
           "path": "research/papers/coin-intelligence/doge-dogecoin.md",
@@ -275,14 +283,6 @@
         {
           "path": "research/papers/REVERSAL-SHAPES.md",
           "hits": 42
-        },
-        {
-          "path": "backtester/core/universe.py",
-          "hits": 40
-        },
-        {
-          "path": "research/papers/results/hype_suite_20261127.md",
-          "hits": 39
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3847,
+      "matchingFiles": 3848,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2014,
+      "matchingFiles": 2015,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1694,
+      "matchingFiles": 1696,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1650,
+      "matchingFiles": 1651,
       "shown": 30,
       "files": [
         {
@@ -990,9 +990,13 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1515,
+      "matchingFiles": 1519,
       "shown": 30,
       "files": [
+        {
+          "path": "research/json/lab/global/BTC-ZEC-JUPITER-1000X-1s-per-trade.jsonl",
+          "hits": 1875
+        },
         {
           "path": "llms-executable.txt",
           "hits": 937
@@ -1003,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 735
+          "hits": 736
         },
         {
           "path": "docs/FILES.md",
@@ -1108,10 +1112,6 @@
         {
           "path": "skills/trading-and-investing/SKILL.md",
           "hits": 109
-        },
-        {
-          "path": "soltui/JUPITER_ORDER_WIDGET_IMPLEMENTATION_GUIDE.md",
-          "hits": 105
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1352,
+      "matchingFiles": 1353,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 894,
+      "matchingFiles": 897,
       "shown": 30,
       "files": [
         {
@@ -1451,6 +1451,10 @@
           "hits": 92
         },
         {
+          "path": "research/json/lab/global/ZEC-1m.jsonl",
+          "hits": 85
+        },
+        {
           "path": ".cdo/reviews-2026-11-12/research-scripts.json",
           "hits": 81
         },
@@ -1460,7 +1464,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 68
+          "hits": 69
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
@@ -1513,10 +1517,6 @@
         {
           "path": "research/json/tradingview-script-profiles/shard-c.jsonl",
           "hits": 41
-        },
-        {
-          "path": "research/json/hype-structure-20261127/backtests/all-1h-perp1x-short/report.md",
-          "hits": 40
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 760,
+      "matchingFiles": 765,
       "shown": 30,
       "files": [
         {
@@ -1573,12 +1573,16 @@
           "hits": 132
         },
         {
+          "path": "research/json/lab/global/ZEC-1m.jsonl",
+          "hits": 85
+        },
+        {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
           "hits": 77
         },
         {
           "path": "memory.md",
-          "hits": 67
+          "hits": 68
         },
         {
           "path": "docs/FILES.md",
@@ -1647,10 +1651,6 @@
         {
           "path": "research/json/native-pairs-week-20261117/markets/ZEC-USD/summary.json",
           "hits": 36
-        },
-        {
-          "path": "research/scripts/perturb.py",
-          "hits": 36
         }
       ],
       "source": "backtester/core/strategies/__init__.py FAMILY"
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 704,
+      "matchingFiles": 705,
       "shown": 30,
       "files": [
         {
@@ -1687,7 +1687,7 @@
         },
         {
           "path": "research/RESEARCH-COMPENDIUM.md",
-          "hits": 102
+          "hits": 103
         },
         {
           "path": "llms-filemap.txt",
@@ -2077,7 +2077,7 @@
         "k_test",
         "path_sharpes"
       ],
-      "matchingFiles": 341,
+      "matchingFiles": 342,
       "shown": 30,
       "files": [
         {
@@ -2349,7 +2349,7 @@
         "anti-informative",
         "multiple-testing"
       ],
-      "matchingFiles": 266,
+      "matchingFiles": 267,
       "shown": 30,
       "files": [
         {

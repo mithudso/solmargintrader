@@ -1,7 +1,7 @@
 # Statistical gates
 
-Version: 1.0.2
-Delta: the strategy lab counts its trials in this ledger (`research/lab/global_ledger.py`), and the ledger gains unscored trials; 1.0.1: independent review fixes (ledger head hash and repair, atomic gate file, capped e-values, LLM training-overlap rule); first version, 1.0.0: Trial ledger, sealed holdout, data firewall, random-entry null, report card, Sharpe-difference tests, calibration and an online-FDR promotion gate.
+Version: 1.0.3
+Delta: record the three historical sweeps and their observation units. Earlier, 1.0.2: the strategy lab counts its trials in this ledger (`research/lab/global_ledger.py`), and the ledger gains unscored trials; 1.0.1: independent review fixes (ledger head hash and repair, atomic gate file, capped e-values, LLM training-overlap rule); first version, 1.0.0: Trial ledger, sealed holdout, data firewall, random-entry null, report card, Sharpe-difference tests, calibration and an online-FDR promotion gate.
 
 Educational research tooling, not financial advice. Everything here is offline, reads local files
 and places no order. `backtester/` stays simulation-only.
@@ -118,8 +118,9 @@ lab's earlier figures exactly (60 trials each), so no committed verdict changes.
 - A candidate that was admitted but could not be scored is `unscored` (`record_unscored`): it adds to N and
   stays out of the Sharpe pool.
 - An open study's admissions are `pending` until it closes, so N never dips while a study runs.
-- The repository's other sweeps (6,048 ZEC configurations, 1,707 templates) are not in it yet. Add each with
-  `record_sweep` once its Sharpe mean and variance are read from its result files.
+- The [historical import](../research/papers/results/historical_trial_ledger_20261130.md) records
+  8,691 configurations. The spot template baseline enters the ZEC 1m pool and includes 84
+  unscored flat accounts. Weekly GUM Sharpes and per-trade scalp Sharpes keep their own pools.
 - The lab's holdout is a receipt in its log, written before the evaluation, and a crash consumes it, the same
   rule as `SealedHoldout`. The lab does not seal the data itself; keep that in mind before handing the CSV to an agent.
 

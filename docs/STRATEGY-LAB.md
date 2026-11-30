@@ -1,6 +1,6 @@
 # Strategy lab: generator, backtester, forward tester, and the plan to a profitable rule
 
-Version 1.0.0, 2026-11-30. Educational research tool and plan, not financial advice.
+Version 1.0.1, 2026-11-30. Delta from 1.0.0 records the three historical sweep imports. Educational research tool and plan, not financial advice.
 Simulation and paper trading only; leverage can lose more than the stake. Live orders
 need the owner's go-ahead under the live-action conditions in [CLAUDE.md](../CLAUDE.md).
 
@@ -102,9 +102,11 @@ written null result. It is never re-tuned on the same data
    default against recorded fills. Until then the lab runs **spot, long-only**, and its
    stress cost (25 bps per fill; use `--stress-bps 60` for Coinbase simple trades) stands in for what is unmeasured.
 3. **One global trial ledger** (agent): every lab study already counts toward the global N
-   for its asset and interval. Import earlier searches (6,048 ZEC configurations, the 1,707
-   templates, the 936 scalp paper strategies) as ledger entries so that the deflated Sharpe sees them too
-   (SKaaS task "Research method 1").
+   for its asset and interval. The [historical import](../research/papers/results/historical_trial_ledger_20261130.md)
+   records 6,048 ZEC GUM configurations, 1,707 spot templates and 936 scalp strategies in the
+   core ledger format. The spot baseline enters the ZEC 1m pool. The two other sweeps carry
+   weekly or trade-level Sharpes, each with its own ledger. Method 1 still tracks the wider census
+   and comparable evidence for the remaining leads.
 
 ### Step 1. Generate: breadth before depth (2026-12-14 to 2027-01-11)
 

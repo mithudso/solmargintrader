@@ -1,5 +1,16 @@
 # Prompt history
 
+## 2026-11-30 resume the strategy-lab ledger handoff
+
+Version: 399
+Delta: v398 to v399. Record the continuation of PR 445 and its historical sweep ledger work.
+
+```text
+REsume where this session left off:
+```
+
+The verbatim request with the pasted session transcript is in the private local continuation record for session `01a22ed7-90d7-76b3-aaec-3a614d57573d`. The last checkpoint is merged PR 445. Resume the outstanding historical sweep census and inputs for Method 1/W2.
+
 ## 2026-11-30 reconcile the strategy lab's ledger with the core trial ledger
 
 Request, as the owner wrote it (answering "reconcile `research/lab/` ledger with `backtester/core/trial_ledger.py`; default pick is making `trial_ledger.py` the single counting source"):
