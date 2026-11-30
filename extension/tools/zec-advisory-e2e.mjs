@@ -209,6 +209,10 @@ async function verify() {
     const before = (await message('zecAdvisories')).result.bridge;
     assert.deepEqual(before, { enabled: false, connected: false, issue: null });
     const gridState = () => evaluate('chrome.storage.local.get(["config", "runtime", "secrets", "lastTick"])');
+    // A fresh install writes `runtime` and then `config` (handleInstalled in the
+    // service worker). Snapshot only once `config` exists, or that later install
+    // write reads as a grid change made by this test and fails the comparison below.
+    assert.ok(await browser.waitFor(() => evaluate('chrome.storage.local.get("config").then(items => !!items.config)')));
     const gridBefore = await gridState();
 
     await evaluate('document.getElementById("zecAdvisor").open = true');
