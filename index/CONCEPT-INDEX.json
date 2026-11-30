@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T03:45:34+00:00",
+  "generatedAt": "2026-11-30T04:27:12+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -166,7 +166,7 @@
       "files": [
         {
           "path": "memory.md",
-          "hits": 522
+          "hits": 524
         },
         {
           "path": "llms-executable.txt",
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3825,
+      "matchingFiles": 3826,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 700
+          "hits": 716
         },
         {
           "path": "docs/design/oracle-ui-2399/report.json",
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 311
+          "hits": 318
         },
         {
           "path": "FILES.md",
@@ -1043,7 +1043,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 239
+          "hits": 241
         },
         {
           "path": "llms-infra.txt",
@@ -1066,6 +1066,10 @@
           "hits": 141
         },
         {
+          "path": "docs/JUPITER-1000X-SCALP.md",
+          "hits": 132
+        },
+        {
           "path": ".cdo/reviews-2026-11-13/cdo-forecast-app-delta.json",
           "hits": 130
         },
@@ -1086,8 +1090,8 @@
           "hits": 124
         },
         {
-          "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 123
+          "path": "extension/README.md",
+          "hits": 117
         },
         {
           "path": "extension/tools/1000x-e2e.mjs",
@@ -1100,10 +1104,6 @@
         {
           "path": "llms-sitemap.txt",
           "hits": 114
-        },
-        {
-          "path": "extension/README.md",
-          "hits": 113
         },
         {
           "path": "skills/trading-and-investing/SKILL.md",

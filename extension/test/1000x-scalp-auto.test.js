@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, PAYOUT_DEFAULT, strongSignal, reversalAgainst, optionErrors, paperTimingErrors, payoutErrors, liquidationBps, paperNet, TAKE_SLOPES, TAKE_SLOPE_DEFAULT_S } from '../src/1000x/scalp-auto.js';
+import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, PAYOUT_DEFAULT, strongSignal, reversalAgainst, optionErrors, paperTimingErrors, payoutErrors, liquidationBps, perpsLiquidationBps, paperNet, TAKE_SLOPES, TAKE_SLOPE_DEFAULT_S } from '../src/1000x/scalp-auto.js';
 import { weightedCall, ExperimentBook, CALL_HORIZON } from '../src/1000x/scalp-experiments.js';
 import { ScoreBook, cone, HORIZON_S } from '../src/1000x/scalp-model.js';
 import { ExitGuard } from '../src/1000x/exit-guard.js';
@@ -260,6 +260,14 @@ test('the lower the leverage, the further away the liquidation, and terms that c
   near(liquidationBps({ ...PERPS_SOL, leverage: 250 }), 6);
   near(liquidationBps(PERPS_SOL), 166);
   near(liquidationBps({ model: 'perps', leverage: 25, feeBps: 3.5, bufferBps: 175 }), 218);
+  // Beta liquidation (https://docs.jup.ag/user-docs/trade/perps/beta-markets#liquidation): the collateral, already less the
+  // open's 3.5 bp taker fee, must cover the maintenance margin, the close's taker fee and the 0.75% liquidation fee. The
+  // window's live estimate showed 100 bp on ZEC at 50x and 200 bp on HYPE at 25x before 0.48.0, the margin alone.
+  near(perpsLiquidationBps(50, 3.5, 100 + 75), 18, 'ZEC at 50x');
+  near(perpsLiquidationBps(25, 3.5, 200 + 75), 118, 'HYPE at 25x');
+  near(perpsLiquidationBps(12.5, 3.5, 175), 618, 'a leverage the page shows need not be whole');
+  assert.equal(perpsLiquidationBps(0.5, 3.5, 175), null);
+  assert.equal(perpsLiquidationBps(50, Number.NaN, 175), null);
   assert.deepEqual(payoutErrors(PAYOUT_DEFAULT), []);
   assert.deepEqual(payoutErrors(PERPS_SOL), []);
   for (const leverage of [0, -1, 1001, 2.5, NaN, '50']) assert.match(payoutErrors({ model: '1000x', leverage }).join(' '), /whole number from 1 to 1,000/, String(leverage));

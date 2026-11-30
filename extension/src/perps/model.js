@@ -1,8 +1,13 @@
-/** Isolated paper positions. All prices are USD and all percentages are price distances. */
+/**
+ * Isolated paper positions. All prices are USD and all percentages are price distances.
+ * impactStep is the trade size that costs one more basis point of linear price impact, rounded up so any trade pays at
+ * least 1 bp: about $375,000 on SOL, $750,000 on ETH and $1.5M on BTC (https://docs.jup.ag/user-docs/trade/perps/fees,
+ * November 2026; ETH and BTC were $1.5M and $2.4M here before extension 0.48.0).
+ */
 export const MARKETS = Object.freeze({
   SOL: { venue: 'JLP', max: 250, feed: 6, mint: 'So11111111111111111111111111111111111111112', impactStep: 375000 },
-  ETH: { venue: 'JLP', max: 250, feed: 2, mint: '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs', impactStep: 1500000 },
-  BTC: { venue: 'JLP', max: 250, feed: 1, mint: '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh', impactStep: 2400000 },
+  ETH: { venue: 'JLP', max: 250, feed: 2, mint: '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs', impactStep: 750000 },
+  BTC: { venue: 'JLP', max: 250, feed: 1, mint: '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh', impactStep: 1500000 },
   ZEC: { venue: 'GUM', max: 50 },
   HYPE: { venue: 'GUM', max: 25 },
 });

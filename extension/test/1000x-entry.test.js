@@ -48,6 +48,7 @@ test('an entry is checked before anything is sent', () => {
     [{ form: form({ mode: 'Blitz' }) }, /Only Classic/], [{ form: form({ busy: true }) }, /busy/],
     [{ takeProfitBps: -1 }, /positive distance/], [{ form: form({ leverage: null }) }, /leverage could not be read/], [{ stopLossBps: 9.8 }, /beyond the bust distance \(9\.8 bp\)/],
     [{ stopLossBps: 12 }, /liquidated first/], [{ bustBps: null }, /leverage could not be read/],
+    [{ bustBps: 0 }, /too close for any stop loss/],
   ]) {
     const result = validateEntry(plan(over));
     assert.equal(result.ok, false, JSON.stringify(over));
