@@ -1,5 +1,14 @@
 # Work continuation
 
+## 2026-11-30 statistical gates (branch agent-a1e8b931, draft PR 443)
+
+Request (`prompts.md`, "statistical gates from the trading-strategy-analysis family"). Files: `backtester/core/{trial_ledger,holdout,leakage,random_entry,report_card,sharpe_tests,calibration,online_fdr,resample}.py`, `backtester/statscli.py`, `research/scripts/oracle_calibration.py`, `docs/STATISTICAL-GATES.md`, nine new backtester test modules plus `research/tests/test_oracle_calibration.py` (wired into `.github/workflows/ci.yml`).
+- Built: ledger (hash-chained, repeats do not count, sweeps count whole, pooled trial variance), spend-once sealed holdout, firewall and replay check, random-entry null, six-line report card with a frozen pass rule, Memmel and Ledoit-Wolf tests, calibration and directional skill, e-LOND and LORD++ gate. 193 new backtester tests; backtester suite 1427.
+- Not established: no strategy was run through these gates yet, and the oracle archive was not found at `~/.local/share/solmargintrader/oracle/history.sqlite3` on this box, so no oracle result exists. The oracle's strategies issue no probability, so only directional skill is scored.
+- Review: an independent numerics review found nine defects (eight proven by runs); all fixed with regression tests (PR 443). Master's `research/lab/` strategy lab has its own ledger; reconcile it with `backtester/core/trial_ledger.py` before either is relied on for a Deflated Sharpe N.
+- Remaining: wire the first real study (META-FORWARD, HYPE RSI after 2026-12-11) through ledger, card and gate; SKaaS task d76e47fb in project solmargintrader.
+- Env: use `/Users/mitch/.venvs/soltui/bin/python` for backtester tests (system python has no numpy); `scripts/check_docs.py` cannot import four soltui test modules locally, so counts were derived from discovery.
+
 ## 2026-11-30 HYPE per-bar scoring pre-registration
 
 Request (`prompts.md` v397). New file: `research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md` (1.0.0); addendum in `hype_walk_forward_2026-11-27.md`; compendium 1.4.1.

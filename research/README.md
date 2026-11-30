@@ -1,6 +1,7 @@
 # Research
 
 - [Research compendium](RESEARCH-COMPENDIUM.md) summarizes every strategy, study, finding and paper in the repository by category, with conclusions, open questions and next steps. Start there.
+- [Statistical gates](../docs/STATISTICAL-GATES.md) documents the trial ledger, sealed holdout, report card, Sharpe-difference tests, calibration and the online-FDR gate that the plan's standard protocol calls for.
 - [Outside research topics](OUTSIDE-RESEARCH-TOPICS.md) turns the compendium's open questions into twelve self-contained briefs for an outside research agent.
 - [Strategy lab](../docs/STRATEGY-LAB.md) (`python -m research.lab`) generates candidates by random search, keeps a trial ledger, runs CPCV discovery, one-bit validation and a once-only holdout against cash, buy-and-hold and a random-entry null, and paper-forwards frozen rules. The same page holds the step-by-step plan from study to a live pilot.
 - [Research plan](RESEARCH-PLAN.json) (JSON) orders that work into nine workstreams and four phases, with pre-registered pass rules, stop rules and the tracked tasks.

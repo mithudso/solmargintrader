@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-11-30T15:00:28+00:00",
+  "generatedAt": "2026-11-30T15:14:42+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "a3be0e0",
+  "commit": "1580611",
   "counts": {
-    "files": 8251,
-    "bytes": 303839863,
+    "files": 8273,
+    "bytes": 304063682,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1470,
-      "test": 631,
-      "code-python": 577,
+      "doc": 1471,
+      "test": 641,
+      "code-python": 588,
       "result": 411,
       "config": 278,
       "code-js": 212,
@@ -22,11 +22,11 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4842,
-      "backtester": 1664,
+      "research": 4844,
+      "backtester": 1683,
       "extension": 292,
       "soltui": 217,
-      "docs": 174,
+      "docs": 175,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7601
+    "withSummary": 7623
   },
   "files": [
     {
@@ -3301,7 +3301,7 @@
       "summarySource": "opening-prose",
       "bytes": 7669,
       "lines": 131,
-      "sha1": "bfae7573c83c67fa45a8194ceafc99cda81deaf8",
+      "sha1": "3f083ecb1a17ef503b6b20dcde2d7b98b561815b",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -3335,9 +3335,9 @@
       "title": "Read-only by default; nothing here needs write access to the repo.",
       "summary": "",
       "summarySource": "none",
-      "bytes": 25062,
+      "bytes": 25101,
       "lines": 534,
-      "sha1": "1c133f7a92943fb6a879503adca8540ad0ff5601",
+      "sha1": "b8c8731b7aec892b9d7fbe9058fb249144de45ec",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -4255,7 +4255,7 @@
       "summarySource": "opening-prose",
       "bytes": 21636,
       "lines": 273,
-      "sha1": "86189b4afd4ec649d62ab130752f88ecdfbce05a",
+      "sha1": "3587cafe729591b2c6391a934ccd723d545cb6b0",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -4525,7 +4525,7 @@
       "summarySource": "opening-prose",
       "bytes": 5028,
       "lines": 77,
-      "sha1": "3573a394911a4e59f67102f376eeb28ce2f26212",
+      "sha1": "3453a6e118c4f045f2d0d7ce239bae6f804b6b54",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -4669,7 +4669,7 @@
       "summarySource": "opening-prose",
       "bytes": 18487,
       "lines": 283,
-      "sha1": "ff631da8d53f743801ab8abbdd91743aa7fb0d0e",
+      "sha1": "cdcd08a6cee85cbc6925a11ef99e86485a0f3977",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -5111,6 +5111,47 @@
       "imports": [
         "__future__",
         "collections"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "backtester/core/calibration.py",
+      "path": "backtester/core/calibration.py",
+      "dir": "backtester/core",
+      "name": "calibration.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "calibration",
+      "summary": "Forecast calibration and skill against the base rate. The research plan names Brier and reliability checks as gates for the oracle's up, down and flat calls, and no result has been reported. This module supplies the scoring; the oracle adapter lives in `research/scripts/oracle_calibration.py`, because the backtester does not import the oracle.",
+      "summarySource": "docstring",
+      "bytes": 12682,
+      "lines": 295,
+      "sha1": "e3973a4922cbfccd3e85832cb654a006c7a9b00e",
+      "symbols": [
+        "class CalibrationError",
+        "_validate()",
+        "_brier_rows()",
+        "_rps_rows()",
+        "_log_rows()",
+        "_ROWS",
+        "brier_score()",
+        "ranked_probability_score()",
+        "log_score()",
+        "climatology()",
+        "class SkillResult",
+        "skill_score()",
+        "reliability_table()",
+        "class DirectionalSkill",
+        "directional_skill()"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "math",
+        "numpy",
+        "resample",
+        "typing"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -5803,6 +5844,45 @@
       "frontmatter": {}
     },
     {
+      "id": "backtester/core/holdout.py",
+      "path": "backtester/core/holdout.py",
+      "dir": "backtester/core",
+      "name": "holdout.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "holdout",
+      "summary": "Chronological splits and a sealed, spend-once holdout. A holdout that is looked at twice is a validation set. Reusing it for selection is the documented way research agents overfit: with k adaptively chosen queries the bias grows like sqrt(k/n), and a Sharpe-2.94 survivor fell to 0.26 on its single holdout use. This module makes the second look impossible rather than discouraged.",
+      "summarySource": "docstring",
+      "bytes": 10981,
+      "lines": 260,
+      "sha1": "8b323364aeada71ce70982e2e865050082526f96",
+      "symbols": [
+        "SCHEMA",
+        "class HoldoutError",
+        "class HoldoutSpent",
+        "chronological_splits()",
+        "_now()",
+        "_fsync_dir()",
+        "_atomic_write()",
+        "_array_sha256()",
+        "class SealedHoldout",
+        "class LadderFeedback"
+      ],
+      "imports": [
+        "__future__",
+        "datetime",
+        "hashlib",
+        "json",
+        "math",
+        "numpy",
+        "os",
+        "pathlib",
+        "typing"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "backtester/core/indicators.py",
       "path": "backtester/core/indicators.py",
       "dir": "backtester/core",
@@ -5897,6 +5977,46 @@
         "sqlite3",
         "time",
         "urllib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "backtester/core/leakage.py",
+      "path": "backtester/core/leakage.py",
+      "dir": "backtester/core",
+      "name": "leakage.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "leakage",
+      "summary": "Data firewall and lookahead checks for anything an LLM or a new signal touches. CLAUDE.md already requires \"a test that would catch a one-bar leak\" for every change to signal generation or fill timing. This module is that test, plus the controls the LLM-backtest literature shows matter: * `slice_as_of` / `PointInTimeView`: a hard firewall.",
+      "summarySource": "docstring",
+      "bytes": 11659,
+      "lines": 263,
+      "sha1": "b5c2a0a504523de5b76163ba8b371147883b5f37",
+      "symbols": [
+        "class LookaheadError",
+        "slice_as_of()",
+        "class PointInTimeView",
+        "join_events_to_bars()",
+        "assert_available_before()",
+        "class LeakReport",
+        "_perturbations()",
+        "replay_check()",
+        "_utc_now_ts()",
+        "class ForwardOnlyStore",
+        "model_cutoff_status()"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "fcntl",
+        "json",
+        "numpy",
+        "os",
+        "pathlib",
+        "typing"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -5997,6 +6117,48 @@
       "frontmatter": {}
     },
     {
+      "id": "backtester/core/online_fdr.py",
+      "path": "backtester/core/online_fdr.py",
+      "dir": "backtester/core",
+      "name": "online_fdr.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "online_fdr",
+      "summary": "Online false-discovery control for promoting strategies one at a time. The repository runs many frozen forward tests that report on different dates (META-FORWARD, the HYPE RSI trial, the ZEC ensembles, the Volty accounts). Promoting any of them when its own p-value dips below 0.05 is repeated unadjusted testing: in a published audit it crossed the line in 94.5% of 3,000 pure-noise paths.",
+      "summarySource": "docstring",
+      "bytes": 14390,
+      "lines": 327,
+      "sha1": "c9cff35b1c76344494e26baa1ece415c98595e2f",
+      "symbols": [
+        "SCHEMA",
+        "E_CAP",
+        "METHODS",
+        "class FdrError",
+        "lord_gamma()",
+        "basel_gamma()",
+        "p_to_e()",
+        "betting_e_value()",
+        "class Decision",
+        "_now()",
+        "class PromotionGate"
+      ],
+      "imports": [
+        "__future__",
+        "contextlib",
+        "dataclasses",
+        "datetime",
+        "fcntl",
+        "json",
+        "math",
+        "numpy",
+        "os",
+        "pathlib",
+        "typing"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "backtester/core/pairs.py",
       "path": "backtester/core/pairs.py",
       "dir": "backtester/core",
@@ -6084,6 +6246,34 @@
       "frontmatter": {}
     },
     {
+      "id": "backtester/core/random_entry.py",
+      "path": "backtester/core/random_entry.py",
+      "dir": "backtester/core",
+      "name": "random_entry.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "random_entry",
+      "summary": "Random-entry null: does the rule's timing beat the same trades placed at random? A strategy that is mostly out of the market looks good in a falling market, and one that is mostly long looks good in a rising one. The repository's research plan names a random-entry control for exactly this.",
+      "summarySource": "docstring",
+      "bytes": 6215,
+      "lines": 147,
+      "sha1": "e716ec631c2057eb5ef29efb1be7cad952364a60",
+      "symbols": [
+        "class Trade",
+        "class RandomEntryResult",
+        "extract_trades()",
+        "_random_starts()",
+        "random_entry_null()"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "numpy"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "backtester/core/report.py",
       "path": "backtester/core/report.py",
       "dir": "backtester/core",
@@ -6124,6 +6314,77 @@
         "tempfile",
         "types",
         "typing"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "backtester/core/report_card.py",
+      "path": "backtester/core/report_card.py",
+      "dir": "backtester/core",
+      "name": "report_card.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "report_card",
+      "summary": "The per-strategy report card: six reporting lines, and an honest verdict. A published audit of 91 LLM-trading papers proposed a six-line reporting minimum, and the repository's research plan sets a standard test protocol. This module makes both a single object that cannot be filled in half-way and called a pass: 1. the dated test window and the number of assets; 2.",
+      "summarySource": "docstring",
+      "bytes": 20341,
+      "lines": 416,
+      "sha1": "3adea906ca0264afc6d9328779001e4a29466bbd",
+      "symbols": [
+        "SCHEMA",
+        "class ReportCardError",
+        "class PassRule",
+        "breakeven_cost_bps()",
+        "_max_drawdown()",
+        "_mean_lower_bound()",
+        "_now()",
+        "class ReportCard",
+        "_fmt()",
+        "_pct()",
+        "build_report_card()"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "deflated_sharpe",
+        "hashlib",
+        "json",
+        "leakage",
+        "math",
+        "numpy",
+        "pathlib",
+        "random_entry",
+        "sharpe_tests",
+        "trial_ledger",
+        "typing"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "backtester/core/resample.py",
+      "path": "backtester/core/resample.py",
+      "dir": "backtester/core",
+      "name": "resample.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "resample",
+      "summary": "Block resampling shared by the statistical gates. Returns, hit flags and forecast losses are serially dependent, so an i.i.d. bootstrap understates uncertainty and makes a lucky run look significant. Every interval and p-value in `sharpe_tests`, `calibration` and `random_entry` resamples in blocks.",
+      "summarySource": "docstring",
+      "bytes": 2503,
+      "lines": 63,
+      "sha1": "d5fbd47e3bafd31ab1d1906372cb198c1ad1ce09",
+      "symbols": [
+        "default_block_length()",
+        "circular_block_indices()",
+        "stationary_bootstrap_indices()"
+      ],
+      "imports": [
+        "__future__",
+        "math",
+        "numpy"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -6265,6 +6526,46 @@
         "os",
         "pathlib",
         "sqlite3"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "backtester/core/sharpe_tests.py",
+      "path": "backtester/core/sharpe_tests.py",
+      "dir": "backtester/core",
+      "name": "sharpe_tests.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "sharpe_tests",
+      "summary": "Is the strategy's Sharpe ratio really different from buy-and-hold's? The repository's central comparison is a strategy against holding the same asset, and so far it has been read by eye.",
+      "summarySource": "docstring",
+      "bytes": 10806,
+      "lines": 270,
+      "sha1": "ebf2d0a2d502308616e0e6eda4e59270e3da1d24",
+      "symbols": [
+        "_NORMAL",
+        "class SharpeTestError",
+        "_pair()",
+        "sharpe()",
+        "class MemmelResult",
+        "memmel_test()",
+        "_gradient()",
+        "_moment_series()",
+        "_hac_se()",
+        "class LedoitWolfResult",
+        "ledoit_wolf_test()",
+        "class SharpeComparison",
+        "compare_to_hold()"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "math",
+        "numpy",
+        "resample",
+        "statistics",
+        "typing"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -6678,6 +6979,50 @@
         "time",
         "types",
         "urllib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "backtester/core/trial_ledger.py",
+      "path": "backtester/core/trial_ledger.py",
+      "dir": "backtester/core",
+      "name": "trial_ledger.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "trial_ledger",
+      "summary": "Trial ledger: the count of everything tried, so the Deflated Sharpe has a real N. `deflated_sharpe.py` needs `n_trials` and the cross-sectional variance of trial Sharpes. Without a record of what was run, both are guesses, and the guess has always been too small: the repository's own audit found DSR figures that moved with the N a study chose to report (0.564 vs 0.573 for one row).",
+      "summarySource": "docstring",
+      "bytes": 25091,
+      "lines": 578,
+      "sha1": "66b4438fdf416b564a4b456abbe6a592ae654e30",
+      "symbols": [
+        "SCHEMA",
+        "GENESIS",
+        "EVIDENCE_LEVELS",
+        "class LedgerError",
+        "canonical_json()",
+        "sha256_hex()",
+        "config_hash()",
+        "returns_hash()",
+        "sharpe_moments()",
+        "class TrialRecord",
+        "_now()",
+        "class TrialLedger"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "deflated_sharpe",
+        "fcntl",
+        "hashlib",
+        "json",
+        "math",
+        "numpy",
+        "os",
+        "pathlib",
+        "typing"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -8564,6 +8909,40 @@
         "subprocess",
         "sys",
         "venv"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "backtester/statscli.py",
+      "path": "backtester/statscli.py",
+      "dir": "backtester",
+      "name": "statscli.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "statscli",
+      "summary": "Statistical gates from the command line: ledger, Sharpe test, FDR gate, sealed holdout. python -m backtester.statscli ledger summary study.jsonl python -m backtester.statscli ledger verify study.jsonl python -m backtester.statscli compare-hold --strategy net.csv --benchmark hold.csv --periods-per-year 8760 python -m backtester.statscli fdr submit gate.json candidate-1 --p 0.001 python -m backteste",
+      "summarySource": "docstring",
+      "bytes": 6122,
+      "lines": 138,
+      "sha1": "44c87bb88b71fc7b5fd20b0460acd88e9151ded6",
+      "symbols": [
+        "_emit()",
+        "_read_column()",
+        "build_parser()",
+        "main()",
+        "_verify()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "core",
+        "json",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "sys",
+        "typing"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -56456,6 +56835,40 @@
       "frontmatter": {}
     },
     {
+      "id": "backtester/tests/test_calibration.py",
+      "path": "backtester/tests/test_calibration.py",
+      "dir": "backtester/tests",
+      "name": "test_calibration.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_calibration",
+      "summary": "Tests for forecast scoring, reliability tables and skill against the base rate.",
+      "summarySource": "docstring",
+      "bytes": 9717,
+      "lines": 212,
+      "sha1": "fcb50ee7a37b48499fe9dbb11ed8fb5143424983",
+      "symbols": [
+        "simulate()",
+        "class TestScores",
+        "class TestClimatology",
+        "class TestSkill",
+        "class TestReliability",
+        "class TestReviewRegressions",
+        "class TestDirectionalSkill"
+      ],
+      "imports": [
+        "__future__",
+        "backtester",
+        "math",
+        "numpy",
+        "unittest"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "backtester/tests/test_candidate_auxiliary.py",
       "path": "backtester/tests/test_candidate_auxiliary.py",
       "dir": "backtester/tests",
@@ -57410,6 +57823,41 @@
       "frontmatter": {}
     },
     {
+      "id": "backtester/tests/test_holdout.py",
+      "path": "backtester/tests/test_holdout.py",
+      "dir": "backtester/tests",
+      "name": "test_holdout.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_holdout",
+      "summary": "Tests for chronological splits, the spend-once sealed holdout and one-bit feedback.",
+      "summarySource": "docstring",
+      "bytes": 6122,
+      "lines": 153,
+      "sha1": "5188d88d05ae0614f5fcd59554fb703d42b22da6",
+      "symbols": [
+        "DESC",
+        "class TestSplits",
+        "class SealedCase",
+        "class TestSealedHoldout",
+        "class TestLadderFeedback"
+      ],
+      "imports": [
+        "__future__",
+        "backtester",
+        "numpy",
+        "os",
+        "pathlib",
+        "stat",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "backtester/tests/test_index.py",
       "path": "backtester/tests/test_index.py",
       "dir": "backtester/tests",
@@ -57700,6 +58148,44 @@
       "frontmatter": {}
     },
     {
+      "id": "backtester/tests/test_leakage.py",
+      "path": "backtester/tests/test_leakage.py",
+      "dir": "backtester/tests",
+      "name": "test_leakage.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_leakage",
+      "summary": "Tests for the data firewall, event joins, replay check and forward-only store.",
+      "summarySource": "docstring",
+      "bytes": 8265,
+      "lines": 214,
+      "sha1": "8109441b798da53f3ad768143dc41a5d7db9c008",
+      "symbols": [
+        "causal_momentum()",
+        "one_bar_leak()",
+        "centred_filter()",
+        "class TestReplayCheck",
+        "class TestFirewall",
+        "class TestEventJoin",
+        "class TestForwardOnlyStore",
+        "class TestStoreConcurrency",
+        "class TestCutoff"
+      ],
+      "imports": [
+        "__future__",
+        "backtester",
+        "numpy",
+        "pathlib",
+        "tempfile",
+        "threading",
+        "unittest"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "backtester/tests/test_market_request_logging.py",
       "path": "backtester/tests/test_market_request_logging.py",
       "dir": "backtester/tests",
@@ -57778,6 +58264,42 @@
       "imports": [
         "backtester",
         "numpy",
+        "unittest"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "backtester/tests/test_online_fdr.py",
+      "path": "backtester/tests/test_online_fdr.py",
+      "dir": "backtester/tests",
+      "name": "test_online_fdr.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_online_fdr",
+      "summary": "Tests for the online false-discovery gate (e-LOND, LORD++) and its e-value builders.",
+      "summarySource": "docstring",
+      "bytes": 11571,
+      "lines": 265,
+      "sha1": "d3047814a7acfa89caa4886ec9cb84518a9c42a4",
+      "symbols": [
+        "class TestSpendingSequences",
+        "class TestEValues",
+        "class TestReviewRegressions",
+        "class GateCase",
+        "class TestELond",
+        "class TestLord",
+        "class TestPersistence"
+      ],
+      "imports": [
+        "__future__",
+        "backtester",
+        "math",
+        "numpy",
+        "pathlib",
+        "tempfile",
         "unittest"
       ],
       "internalImports": [
@@ -57908,6 +58430,36 @@
       "frontmatter": {}
     },
     {
+      "id": "backtester/tests/test_random_entry.py",
+      "path": "backtester/tests/test_random_entry.py",
+      "dir": "backtester/tests",
+      "name": "test_random_entry.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_random_entry",
+      "summary": "Tests for the random-entry null.",
+      "summarySource": "docstring",
+      "bytes": 4987,
+      "lines": 118,
+      "sha1": "571b41b3275794f0ecf027b23d67102968cff81f",
+      "symbols": [
+        "class TestExtractTrades",
+        "class TestPlacement",
+        "class TestNull"
+      ],
+      "imports": [
+        "__future__",
+        "backtester",
+        "collections",
+        "numpy",
+        "unittest"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "backtester/tests/test_ratio_rotation.py",
       "path": "backtester/tests/test_ratio_rotation.py",
       "dir": "backtester/tests",
@@ -57945,6 +58497,44 @@
       "internalImports": [
         "backtester",
         "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "backtester/tests/test_report_card.py",
+      "path": "backtester/tests/test_report_card.py",
+      "dir": "backtester/tests",
+      "name": "test_report_card.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_report_card",
+      "summary": "Tests for the report card: six lines, a frozen pass rule, and a verdict that cannot cheat.",
+      "summarySource": "docstring",
+      "bytes": 10316,
+      "lines": 225,
+      "sha1": "f85180446c54fe89a459567e19d4ccecf8eefef2",
+      "symbols": [
+        "WINDOW",
+        "COST",
+        "fixed_clock()",
+        "class CardCase",
+        "class TestBreakeven",
+        "class TestVerdict",
+        "class TestSixLines",
+        "class TestReviewRegressions",
+        "class TestOutput"
+      ],
+      "imports": [
+        "__future__",
+        "backtester",
+        "json",
+        "numpy",
+        "pathlib",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "backtester"
       ],
       "frontmatter": {}
     },
@@ -58114,6 +58704,39 @@
       "frontmatter": {}
     },
     {
+      "id": "backtester/tests/test_sharpe_tests.py",
+      "path": "backtester/tests/test_sharpe_tests.py",
+      "dir": "backtester/tests",
+      "name": "test_sharpe_tests.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_sharpe_tests",
+      "summary": "Tests for the Sharpe-difference tests (Memmel z, Ledoit-Wolf block bootstrap).",
+      "summarySource": "docstring",
+      "bytes": 9706,
+      "lines": 223,
+      "sha1": "c926a826a23c509acc664c3efc28743a0ec8ee8d",
+      "symbols": [
+        "correlated_pair()",
+        "class TestMemmel",
+        "class TestLedoitWolf",
+        "class TestReviewRegressions",
+        "class TestCompareToHold",
+        "class TestResample"
+      ],
+      "imports": [
+        "__future__",
+        "backtester",
+        "math",
+        "numpy",
+        "unittest"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "backtester/tests/test_signal_redundancy.py",
       "path": "backtester/tests/test_signal_redundancy.py",
       "dir": "backtester/tests",
@@ -58215,6 +58838,40 @@
       ],
       "internalImports": [
         "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "backtester/tests/test_statscli.py",
+      "path": "backtester/tests/test_statscli.py",
+      "dir": "backtester/tests",
+      "name": "test_statscli.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_statscli",
+      "summary": "Tests for the statistical-gates command line.",
+      "summarySource": "docstring",
+      "bytes": 4457,
+      "lines": 105,
+      "sha1": "3b4f61d542546429889a0ad535f021be15a28303",
+      "symbols": [
+        "WINDOW",
+        "run()",
+        "class TestCli"
+      ],
+      "imports": [
+        "__future__",
+        "backtester",
+        "contextlib",
+        "io",
+        "json",
+        "numpy",
+        "pathlib",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "backtester"
       ],
       "frontmatter": {}
     },
@@ -58536,6 +59193,44 @@
         "pathlib",
         "tempfile",
         "types",
+        "unittest"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "backtester/tests/test_trial_ledger.py",
+      "path": "backtester/tests/test_trial_ledger.py",
+      "dir": "backtester/tests",
+      "name": "test_trial_ledger.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_trial_ledger",
+      "summary": "Tests for the trial ledger: counting, deduplication, pooling and tamper evidence.",
+      "summarySource": "docstring",
+      "bytes": 12422,
+      "lines": 268,
+      "sha1": "9d20e6849fe1e2a325dba6b4e05ce61572609e8c",
+      "symbols": [
+        "WINDOW",
+        "COST",
+        "make_returns()",
+        "class LedgerCase",
+        "class TestRecording",
+        "class TestCounting",
+        "class TestIntegrity",
+        "class TestReviewRegressions",
+        "class TestSummary"
+      ],
+      "imports": [
+        "__future__",
+        "backtester",
+        "json",
+        "numpy",
+        "pathlib",
+        "tempfile",
         "unittest"
       ],
       "internalImports": [
@@ -63208,7 +63903,7 @@
       "summarySource": "opening-prose",
       "bytes": 19238,
       "lines": 300,
-      "sha1": "126ad05cd7efc4486efa1ccb46dfe737d6ee083e",
+      "sha1": "27930091a841931bd8384759955d2c5c56a4a82c",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -63352,7 +64047,7 @@
       "summarySource": "opening-prose",
       "bytes": 15966,
       "lines": 293,
-      "sha1": "d3609d2f6846bf2c01c334a199b0b176351df1d7",
+      "sha1": "fbfa5ff66eb7aa8aea2f342a170a3854b9b023d4",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -64079,6 +64774,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/STATISTICAL-GATES.md",
+      "path": "docs/STATISTICAL-GATES.md",
+      "dir": "docs",
+      "name": "STATISTICAL-GATES.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Statistical gates",
+      "summary": "Version: 1.0.1 Delta: independent review fixes (ledger head hash and repair, atomic gate file, capped e-values, LLM training-overlap rule); first version, 1.0.0: Trial ledger, sealed holdout, data firewall, random-entry null, report card, Sharpe-difference tests, calibration and an online-FDR promotion gate. Educational research tooling, not financial advice.",
+      "summarySource": "opening-prose",
+      "bytes": 8502,
+      "lines": 127,
+      "sha1": "ce257806fe1139e840626be98ff9f01e97b07908",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/STRATEGY-LAB.md",
       "path": "docs/STRATEGY-LAB.md",
       "dir": "docs",
@@ -64108,7 +64821,7 @@
       "summarySource": "opening-prose",
       "bytes": 38225,
       "lines": 400,
-      "sha1": "b0ec50ef823ca3dcc2d0cbee347901dcf95c3ebd",
+      "sha1": "9b7cf478146db6055f23fa5546cbe9fdd2baa7d1",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -64700,9 +65413,9 @@
       "title": "Codebase overview",
       "summary": "A file map for orientation, grouped by directory. Every path here is checked by Eleven components with separate execution boundaries: Read `CLAUDE.md` before changing any of them; it carries the non-negotiables per",
       "summarySource": "opening-prose",
-      "bytes": 46376,
-      "lines": 579,
-      "sha1": "84c5d9f0dbd9c01a8ed14ee0d598af80f7d750f4",
+      "bytes": 47732,
+      "lines": 590,
+      "sha1": "3ca69a7a18247a1cc5a433cd28ddbcdf760ffa95",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -65666,9 +66379,9 @@
       "title": "high_signal_file_index",
       "summary": "Generated JSON object, 4 keys ($comment, repo, components, files).",
       "summarySource": "derived",
-      "bytes": 81350,
-      "lines": 2550,
-      "sha1": "16f07d3eec3956409df1883653b0c8571fa97797",
+      "bytes": 84001,
+      "lines": 2627,
+      "sha1": "8020170f62e72a7b26bedbef6b75376a9f7e5ecf",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -81892,11 +82605,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Request (`prompts.md` v397). New file: `research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md` (1.0.0); addendum in `hype_walk_forward_2026-11-27.md`; compendium 1.4.1. Request (`prompts.md`, 2026-11-30 strategy lab).",
+      "summary": "Request (`prompts.md`, \"statistical gates from the trading-strategy-analysis family\"). Files: `backtester/core/{trial_ledger,holdout,leakage,random_entry,report_card,sharpe_tests,calibration,online_fdr,resample}.py`, `backtester/statscli.py`, `research/scripts/oracle_calibration.py`, `docs/STATISTICAL-GATES.md`, nine new backtester test modules plus `research/tests/test_oracle_calibration.py` (wir",
       "summarySource": "opening-prose",
-      "bytes": 1094066,
-      "lines": 6190,
-      "sha1": "f0738f9125f93e6c6b77169141c83a40c89e95d5",
+      "bytes": 1095874,
+      "lines": 6199,
+      "sha1": "ccbfab1f6ef73122d3cb35c682d1f8df1300a735",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86570,11 +87283,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Request, as the owner wrote it: Yes, draft that pre-registration note now. (Answering the open question whether to draft the per-bar scoring pre-registration for the HYPE RSI forward trial, SKaaS task \"Research method 9\".)",
+      "summary": "Requests, as the owner wrote them: Based on this doc and the docs it references, how would a llm best interact with a trading strategy? HOw can I use agents to maximize my return? What methods of analysis and reporting have I not covered? /Users/mitch/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt",
       "summarySource": "opening-prose",
-      "bytes": 354928,
-      "lines": 5763,
-      "sha1": "54e2addbd92550bb212d441848bb89a3258a7fb1",
+      "bytes": 355713,
+      "lines": 5781,
+      "sha1": "6355f2ba6ee973636e76e3e32b21d270343145a5",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -86716,9 +87429,9 @@
       "title": "Research",
       "summary": "The working paper is [What holds up on HYPE? Strategies, patterns and price levels](papers/HYPE-STRATEGIES-PATTERNS-LEVELS.md), published with two figures at https://oraclebot.io/papers/hype-strategies-patterns-levels.pdf . Rebuild its figures with `python -m research.hype_paper_figures` and its PDF with `python -m website.scripts.build_paper research/json/hype-paper-20261127/paper.json`.",
       "summarySource": "opening-prose",
-      "bytes": 4671,
-      "lines": 31,
-      "sha1": "c16c06395eae086ec6231693d134ef1e95abd6a6",
+      "bytes": 4886,
+      "lines": 32,
+      "sha1": "ffad373ce8c3030a9f63f4e3be0daa03e12e68e9",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -113473,6 +114186,43 @@
         "shlex",
         "sys",
         "urllib"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/scripts/oracle_calibration.py",
+      "path": "research/scripts/oracle_calibration.py",
+      "dir": "research/scripts",
+      "name": "oracle_calibration.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "oracle_calibration",
+      "summary": "Do the oracle's strategy calls beat the base rate? Read-only, per strategy. python -m research.scripts.oracle_calibration --archive ~/.local/share/solmargintrader/oracle/history.sqlite3 The oracle's strategies vote down (-1), flat (0) or up (+1); they carry no probability, so this scores them with `backtester.core.calibration.directional_skill`: the hit rate of the directional calls against always",
+      "summarySource": "docstring",
+      "bytes": 5650,
+      "lines": 120,
+      "sha1": "86a7638122561fc5ba74b916aa7adaf7be0d5941",
+      "symbols": [
+        "QUERY",
+        "collect()",
+        "report()",
+        "to_markdown()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "backtester",
+        "contextlib",
+        "json",
+        "numpy",
+        "pathlib",
+        "sqlite3",
+        "sys",
+        "typing"
       ],
       "internalImports": [
         "backtester"
@@ -237202,6 +237952,40 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_oracle_calibration.py",
+      "path": "research/tests/test_oracle_calibration.py",
+      "dir": "research/tests",
+      "name": "test_oracle_calibration.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_oracle_calibration",
+      "summary": "Tests for the read-only oracle calibration report.",
+      "summarySource": "docstring",
+      "bytes": 4460,
+      "lines": 97,
+      "sha1": "b48dfaeba8fedbfafae405857a1347b22c693454",
+      "symbols": [
+        "SCHEMA",
+        "make_archive()",
+        "class TestOracleCalibration"
+      ],
+      "imports": [
+        "__future__",
+        "contextlib",
+        "io",
+        "numpy",
+        "pathlib",
+        "research",
+        "sqlite3",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_oracle_common_window.py",
       "path": "research/tests/test_oracle_common_window.py",
       "dir": "research/tests",
@@ -253467,5 +254251,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "bef364f121b5686dee70af344a79fb68aeeec555a2e20d02344453a6a37f3b20"
+  "textSha256": "eed12e5989a5dad7e239499a122562e5178061d7208aad377856353ed3885534"
 }
