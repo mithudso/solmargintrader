@@ -65,7 +65,7 @@ canonical package environment described in [development](DEVELOPMENT.md). From t
 repository root, run its offline tests and Ruff gate with:
 
 ```bash
-python3 -m unittest discover -s backtester/tests -t .   # 1234 tests
+python3 -m unittest discover -s backtester/tests -t .   # 1411 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1728 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
 cd extension && npm test                                # 1072 tests
@@ -78,7 +78,7 @@ locally with the command above, or manually dispatch CI with the boolean
 enabled. The full local suite was run during the 2026-11-12 audit. Its source
 binding and skipped tests are recorded in the audit report.
 
-4107 tests total in the four counted suites: backtester, soltui, mongo and extension. Additional component gates are listed below. `liquidity/` additionally has its own pytest suite in its own virtualenv; see `liquidity/README.md`.
+4284 tests total in the four counted suites: backtester, soltui, mongo and extension. Additional component gates are listed below. `liquidity/` additionally has its own pytest suite in its own virtualenv; see `liquidity/README.md`.
 
 Every count on this page is checked by `scripts/check_docs.py`, which counts the suites by
 discovery and fails on a stale figure. That exists because these numbers were wrong for
@@ -179,7 +179,7 @@ From the repository root:
 The oscillating dry run is the meaningful one: it is the only check that closes a round trip and so
 the only one that can detect a zero-spread regression.
 
-## Backtester — 1234 tests
+## Backtester — 1411 tests
 
 Correctness of the simulation is the priority, so the suite concentrates on the things that silently
 inflate a result: **lookahead leaks**, cost application, and metric arithmetic. Any change touching
