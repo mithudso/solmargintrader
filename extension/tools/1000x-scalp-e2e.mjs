@@ -1051,8 +1051,9 @@ try {
     await trustedClick(scalp, `document.querySelector('.chips [data-tp="50"]')`);
     await trustedClick(scalp, `document.querySelector('.chips [data-sl="0.5"]')`);
     await trustedClick(scalp, `document.querySelector('input[name="guard-mode"][value="close"]')`);
-    // Half of the estimated liquidation distance at 25x on ZEC: (10000 / 25 - 100) / 2 = 150 bp.
-    assert(await state(`document.getElementById('guard-sl').value`) === '150.00', 'the stop chip did not use the Perps liquidation estimate');
+    // Half of the estimated liquidation distance at 25x on ZEC: the collateral, less the open's 3.5 bp taker fee, must still
+    // cover the 100 bp maintenance, the close's 3.5 bp and the 75 bp liquidation fee, so (10000 / 25 - 7 - 175) / 2 = 109 bp.
+    assert(await state(`document.getElementById('guard-sl').value`) === '109.00', 'the stop chip did not use the Perps liquidation estimate');
     await trustedClick(scalp, `document.getElementById('entry-long')`);
     try { await until(() => ev(portal, 'window.__perps.submit === 1'), 'one submit press', 15_000); }
     catch (error) { throw new Error(`${error.message}: ${await text(scalp, 'entry-status')} | ${await text(scalp, 'guard-errors')} | ${JSON.stringify(await ev(portal, 'window.__perps'))}`); }
@@ -1068,7 +1069,7 @@ try {
     await sleep(900);
     assert((await ev(portal, 'window.__perps.submit')) === 1, 'a second entry reached the page on an open position');
     assert(/already open on the Jupiter page/.test(await text(scalp, 'guard-errors')) && !(await state(`document.getElementById('entry-short').disabled`)), `the refusal is not explained: ${await text(scalp, 'guard-errors')}`);
-    assert(/TP 100\.51/.test(armed) && /SL 98\.50/.test(armed) && /will press Close/.test(armed), `armed levels: ${armed}`);
+    assert(/TP 100\.51/.test(armed) && /SL 98\.91/.test(armed) && /will press Close/.test(armed), `armed levels: ${armed}`);
     // Through the stop: one Quick close, one Confirm, and the row leaves.
     fixture.state.price = 98.3;
     await until(() => ev(portal, 'window.__perps.quick === 1 && window.__perps.confirm === 1'), 'quick close and its confirmation', 20_000);

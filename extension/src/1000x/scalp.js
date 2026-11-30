@@ -18,7 +18,7 @@ import { SCALP_EXPERIMENTS, VARIANTS, KINDS, HORIZONS, DEFAULT_ASSIGNMENTS, PROM
 import { ExitGuard, parseLevel, parseDistance, resolveLevels, priceLike, positionKey, quoteFresh } from './exit-guard.js';
 import { EntryTracker, validateEntry, usdAmount } from './entry-plan.js';
 import { AutoTrader, MoveTimer, AUTO_LIMITS, MOVE_LIMITS, TIMEFRAMES, PAPER_TIMING, PAPER_TIMING_MAX_S, paperTimingErrors,
-  PAYOUT_DEFAULT, LEVERAGE_MAX, payoutErrors, liquidationBps, TAKE_SLOPE_DEFAULT_S, optionErrors, AUTO_DEFAULTS, DEFAULTS_VERSION, moveToDefaults, tradeablePayoutErrors } from './scalp-auto.js';
+  PAYOUT_DEFAULT, LEVERAGE_MAX, payoutErrors, liquidationBps, perpsLiquidationBps, TAKE_SLOPE_DEFAULT_S, optionErrors, AUTO_DEFAULTS, DEFAULTS_VERSION, moveToDefaults, tradeablePayoutErrors } from './scalp-auto.js';
 import { tradeRecord, toCsv, toTsv, cleanRecords, tradeTotals } from './scalp-trades.js';
 import { CROWD_ENDPOINT, CROWD_STALE_MS, readCrowd, crowdLean, CrowdHistory } from './crowd.js';
 import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
@@ -42,8 +42,9 @@ const PERPS = PARAMS.get('venue') === 'perps';
 // watches and closes as it does on 1000x. Every other Perps market stays read-outs only.
 const PERPS_BETA = PERPS && Object.hasOwn(PERPS_MARKETS, SYMBOL) && PERPS_MARKETS[SYMBOL].venue === 'GUM';
 const VIEW_ONLY = PERPS && !PERPS_BETA;
-// First maintenance tier and taker fee, in basis points of position size (docs/JUPITER-PERPS-PAPER.md).
-const PERPS_TERMS = { HYPE: { maintenanceBps: 200, takerBps: 3.5 }, ZEC: { maintenanceBps: 100, takerBps: 3.5 } };
+// First maintenance tier, taker fee and liquidation fee, in basis points of position size (docs/JUPITER-PERPS-PAPER.md,
+// https://docs.jup.ag/user-docs/trade/perps/beta-markets#liquidation).
+const PERPS_TERMS = { HYPE: { maintenanceBps: 200, takerBps: 3.5, liquidationFeeBps: 75 }, ZEC: { maintenanceBps: 100, takerBps: 3.5, liquidationFeeBps: 75 } };
 const PAGE_NAME = PERPS ? 'Perps' : '1000x', EDGE = PERPS_BETA ? 'liquidation' : 'bust';
 // The oracle this window watches is not the venue's own mark price. Further apart than this and a level is not armed.
 const MAX_BASIS_BPS = 25;
@@ -109,8 +110,18 @@ let experimentsSavedMs = Date.now(), experimentsDrawnMs = 0, rankHorizon = HORIZ
 const LOG_KEPT = 200, LOG_SHOWN = 30;
 /** The oracle clock of the last closed bar, which is what the switch rule's locks are kept in. */
 const barClock = () => seconds.bars.at(-1)?.time ?? Math.floor(Date.now() / 1000);
-/** Distance from entry to the bust (1000x) or to the estimated liquidation (Perps), in basis points. */
-const bustBps = leverage => !leverage ? null : PERPS_BETA ? Math.max(0, 1e4 / leverage - PERPS_TERMS[SYMBOL].maintenanceBps) : bustFraction(leverage) * 1e4;
+/**
+ * Distance from entry to the bust (1000x) or to the estimated liquidation (Perps), in basis points. A Beta position is
+ * liquidated when its collateral no longer covers the maintenance margin plus the taker fee and the liquidation fee of a
+ * forced close, and the open's taker fee has already left it: on ZEC at 50x that is 18 bp, not the 100 bp the margin alone
+ * leaves (shown before 0.48.0).
+ */
+const bustBps = leverage => {
+  if (!leverage) return null;
+  if (!PERPS_BETA) return bustFraction(leverage) * 1e4;
+  const t = PERPS_TERMS[SYMBOL], liq = perpsLiquidationBps(leverage, t.takerBps, t.maintenanceBps + t.liquidationFeeBps);
+  return liq === null ? null : Math.max(0, liq);
+};
 /** Estimated result of a move as a percent of collateral: the 1000x payout formula, or a straight leveraged move less both taker fees. */
 function estimateResult({ entry, mark, side, leverage }) {
   if (!PERPS_BETA) return payoutPercent({ entry, mark, side, leverage });
@@ -180,7 +191,7 @@ let attached = false, linked = false, pageState = { ok: false, reason: 'not_star
 // tier plus the 75 bp liquidation fee.
 const PERPS_MARKET = Object.hasOwn(PERPS_MARKETS, SYMBOL) ? PERPS_MARKETS[SYMBOL] : null;
 const payoutDefault = () => PERPS_MARKET?.venue === 'GUM'
-  ? { model: PERPS_BETA ? 'perps' : '1000x', leverage: PERPS_BETA ? PERPS_MARKET.max : PAYOUT_DEFAULT.leverage, feeBps: PERPS_TERMS[SYMBOL]?.takerBps ?? 3.5, bufferBps: (PERPS_TERMS[SYMBOL]?.maintenanceBps ?? 100) + 75 }
+  ? { model: PERPS_BETA ? 'perps' : '1000x', leverage: PERPS_BETA ? PERPS_MARKET.max : PAYOUT_DEFAULT.leverage, feeBps: PERPS_TERMS[SYMBOL]?.takerBps ?? 3.5, bufferBps: (PERPS_TERMS[SYMBOL]?.maintenanceBps ?? 100) + (PERPS_TERMS[SYMBOL]?.liquidationFeeBps ?? 75) }
   : { ...PAYOUT_DEFAULT, leverage: AUTO_DEFAULTS.leverage };
 const DEFAULT_SETTINGS = Object.freeze({ mode: 'alert', unit: 'bp', takeProfit: '', stopLoss: '', autoTakeProfit: '', autoStopLoss: '', muted: false, timeframe: HORIZON_S, paperTiming: { ...PAPER_TIMING }, afterHold: AUTO_DEFAULTS.afterHold,
   cooldownS: AUTO_DEFAULTS.cooldownS, payouts: {}, entryUsd: '5', entrySize: null, resultsWallet: null, bots: [], blitz: { ...BLITZ_DEFAULTS }, fills: [] });

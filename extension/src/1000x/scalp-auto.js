@@ -112,8 +112,10 @@ export const AUTO_LIMITS = Object.freeze({
  * 'perps' is a straight leveraged move less a fee each way (feeBps of the position size), liquidated when the loss
  * leaves only the buffer (bufferBps: the maintenance margin, plus the liquidation fee on the GUM markets) after both fees:
  * 1/leverage - 2 fee - buffer from entry. That reproduces the liquidation distances in docs/JUPITER-PERPS-PAPER.md (6 bp
- * at 250x and 166 bp at 50x on SOL; 218 bp at 25x on ZEC). Borrow, funding and price impact beyond the fee are left
- * out: over a trade of a minute or two the first two are a small fraction of a basis point.
+ * at 250x and 166 bp at 50x on SOL; 18 bp at 50x and 218 bp at 25x on ZEC). Borrow and funding are left out: over a trade
+ * of a minute or two they are a small fraction of a basis point (SOL longs paid 0.0015%/h on 2026-11-29). So is the JLP
+ * additive impact fee, which a trade pays only when the asset's last-minute long/short flow is above its threshold
+ * ($1M on SOL) and the trade adds to it; set the fee higher to model it.
  *
  * Lower leverage puts the liquidation further away (the owner, 2026-11-29); every figure scales with it.
  */
@@ -127,11 +129,21 @@ const sign = side => side === 'long' ? 1 : -1;
 /** The move from entry to a price in the trade's favour, in basis points. */
 const moveBp = (side, entry, price) => sign(side) * (price / entry - 1) * 1e4;
 
+/**
+ * How far the price may go against a Perps position before it is liquidated, in bp of entry, before borrow or funding.
+ * The open fee has already left the collateral, and the position is liquidated when what is left no longer covers the
+ * buffer plus the fee to close it (https://docs.jup.ag/user-docs/trade/perps/liquidation and .../beta-markets#liquidation):
+ * 1/leverage - 2 fee - buffer. Null on unusable terms; leverage need not be whole, because the page's may not be.
+ */
+export function perpsLiquidationBps(leverage, feeBps, bufferBps) {
+  return finite(leverage) && leverage >= 1 && finite(feeBps) && finite(bufferBps) ? 1e4 / leverage - 2 * feeBps - bufferBps : null;
+}
+
 /** How far the price may go against a paper trade before it is liquidated, in bp of entry; null when the terms are unusable. */
 export function liquidationBps(payout) {
   const lev = payout?.leverage;
   if (!Number.isInteger(lev) || lev < 1 || lev > LEVERAGE_MAX) return null;
-  if (payout.model === 'perps') return finite(payout.feeBps) && finite(payout.bufferBps) ? 1e4 / lev - 2 * payout.feeBps - payout.bufferBps : null;
+  if (payout.model === 'perps') return perpsLiquidationBps(lev, payout.feeBps, payout.bufferBps);
   return payout.model === '1000x' ? bustFraction(lev) * 1e4 : null;
 }
 

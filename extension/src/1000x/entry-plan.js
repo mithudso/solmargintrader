@@ -81,7 +81,8 @@ export function validateEntry({ side, fraction, usd = null, takeProfitBps = null
     if (value !== null && !positive(value)) errors.push(`${label} must be a positive distance in basis points.`);
   }
   if (stopLossBps !== null && positive(stopLossBps)) {
-    if (!positive(bustBps)) errors.push('The page’s leverage could not be read, so the stop loss cannot be checked against the bust distance.');
+    if (bustBps === 0) errors.push('At this leverage the estimated liquidation is too close for any stop loss to act first: lower the leverage or clear the stop loss.');
+    else if (!positive(bustBps)) errors.push('The page’s leverage could not be read, so the stop loss cannot be checked against the bust distance.');
     else if (stopLossBps >= bustBps) errors.push(`Stop loss is at or beyond the bust distance (${bustBps.toFixed(1)} bp); the position would be liquidated first.`);
   }
   return { ok: errors.length === 0, errors };
