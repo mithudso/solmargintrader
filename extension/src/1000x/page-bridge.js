@@ -66,6 +66,15 @@
   const sameRow = (row, expect) => row.coin === expect.coin && row.side === expect.side
     && row.leverage === expect.leverage && row.entryText === expect.entryText;
 
+  // The page's own tab over the list, "Positions (N)". With no position open the page shows "Your Degen positions will
+  // appear here" in place of the table (seen 2026-11-30; on 2026-11-27 it still showed an empty table with headers).
+  const POSITIONS_TAB = /^Positions \((\d+)\)$/;
+  function positionsTab(doc) {
+    const found = [...doc.querySelectorAll('button')].filter(button => POSITIONS_TAB.test(clean(button.textContent)));
+    return found.length === 1 ? found[0] : null;
+  }
+  const positionsCount = tab => tab ? Number(POSITIONS_TAB.exec(clean(tab.textContent))[1]) : null;
+
   function findTable(doc) {
     for (const table of doc.querySelectorAll('table')) {
       const heads = [...table.querySelectorAll('thead th')].map(th => clean(th.textContent));
@@ -78,7 +87,12 @@
   /** Rows with their DOM buttons. Callers outside this file only ever see `rows[i].row`. */
   function scan(doc) {
     const found = findTable(doc);
-    if (!found) return { recognized: false, reason: 'positions_table_not_found', entries: [] };
+    if (!found) {
+      // No table: the list is trusted as empty only when the page's own tab counts none. Without that the window would
+      // refuse every entry while nothing is open, which is when an entry is wanted.
+      if (positionsCount(positionsTab(doc)) === 0) return { recognized: true, entries: [], pending: 0, problems: [] };
+      return { recognized: false, reason: 'positions_table_not_found', entries: [] };
+    }
     const entries = [];
     const problems = [];
     let pending = 0;
@@ -124,7 +138,7 @@
     const result = scan(doc);
     if (!result.recognized) {
       // The table only exists on the Positions tab; select it and let the caller ask again.
-      const tab = [...doc.querySelectorAll('button')].find(button => /^Positions \(\d+\)$/.test(clean(button.textContent)));
+      const tab = positionsTab(doc);
       if (!tab) return { clicked: false, reason: result.reason };
       tab.click();
       return { clicked: false, retry: true, reason: 'opened_positions_tab' };
@@ -245,6 +259,9 @@
     try {
       let parts = formParts(doc);
       if (!parts || !parts.input || !parts.long || !parts.short) return { clicked: false, reason: 'order_form_not_found' };
+      // The new position is found in the page's list, which only shows on its Positions tab: show it before the press.
+      const tab = positionsTab(doc);
+      if (tab && tab.getAttribute('aria-selected') === 'false') tab.click();
       if (parts.mode !== 'Classic') return { clicked: false, reason: 'mode_not_classic' };
       if ([parts.long, parts.short].some(button => button.getAttribute('aria-busy') === 'true')) return { clicked: false, reason: 'page_busy' };
       if (parts.balance === null) return { clicked: false, reason: 'balance_unreadable' };

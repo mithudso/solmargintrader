@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T07:05:50+00:00",
+  "generatedAt": "2026-11-30T07:59:45+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -46,11 +46,11 @@
           "hits": 223
         },
         {
-          "path": "docs/FILES.md",
-          "hits": 184
+          "path": "memory.md",
+          "hits": 185
         },
         {
-          "path": "memory.md",
+          "path": "docs/FILES.md",
           "hits": 184
         },
         {
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 317
+          "hits": 320
         },
         {
           "path": "FILES.md",
@@ -1067,7 +1067,7 @@
         },
         {
           "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 132
+          "hits": 130
         },
         {
           "path": ".cdo/reviews-2026-11-13/cdo-forecast-app-delta.json",
@@ -1091,7 +1091,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 120
+          "hits": 121
         },
         {
           "path": "extension/tools/1000x-e2e.mjs",

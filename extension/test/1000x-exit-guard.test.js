@@ -226,7 +226,7 @@ test('only an enabled button that says exactly Close is ready', () => {
 });
 
 /** The smallest DOM the bridge touches: enough to prove which button it presses. */
-function fakeDocument(rows, { headers = ['Position', 'Value / PnL', 'Entry / Mark price', 'Bust price', 'Size', 'Collateral', 'Held', 'Status'], tab = false } = {}) {
+function fakeDocument(rows, { headers = ['Position', 'Value / PnL', 'Entry / Mark price', 'Bust price', 'Size', 'Collateral', 'Held', 'Status'], tab = false, tabLabel = 'Positions (1)' } = {}) {
   const pressed = [];
   const element = (textContent, extra = {}) => ({ textContent, children: [], getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [], ...extra });
   const button = (label, disabled, id) => element(label, { disabled, click() { pressed.push(id); } });
@@ -240,7 +240,7 @@ function fakeDocument(rows, { headers = ['Position', 'Value / PnL', 'Entry / Mar
     return element('', { children: tds, getAttribute: name => name === 'aria-busy' && row.busy ? 'true' : null });
   });
   const table = element('', { querySelectorAll: selector => selector === 'thead th' ? headers.map(text => element(text)) : selector === 'tbody tr' ? trs : [] });
-  const tabButton = button('Positions (1)', false, 'tab');
+  const tabButton = button(tabLabel, false, 'tab');
   const closeAll = button('Close all', false, 'close-all');
   return { pressed, querySelectorAll: selector => selector === 'table' ? (headers ? [table] : []) : selector === 'button' ? [closeAll, ...(tab ? [tabButton] : [])] : [] };
 }
@@ -280,6 +280,14 @@ test('the bridge refuses ambiguity, locks, other modes and unknown pages', () =>
   const hidden = fakeDocument([], { headers: null, tab: true });
   assert.deepEqual(bridge.closePosition(hidden, other, 1), { clicked: false, retry: true, reason: 'opened_positions_tab' });
   assert.deepEqual(hidden.pressed, ['tab'], 'selecting the Positions tab is the only other click');
+  // With none open the page shows "Your Degen positions will appear here" instead of a table (2026-11-30). Its own
+  // "Positions (0)" makes that an empty list, so an entry is not refused for want of a table.
+  const none = fakeDocument([], { headers: null, tab: true, tabLabel: 'Positions (0)' });
+  assert.deepEqual(bridge.readPositions(none), { recognized: true, positions: [], pending: 0, unreadable: 0, problems: [] });
+  assert.deepEqual(bridge.closePosition(none, other, 1), { clicked: false, reason: 'position_not_listed' });
+  assert.deepEqual(none.pressed, []);
+  // Without the tab's count, a missing table is still refused.
+  assert.equal(bridge.readPositions(fakeDocument([], { headers: null })).recognized, false);
   for (const bad of [null, {}, { ...expect, leverage: '1000' }, { ...expect, side: 'up' }, { ...expect, entryText: '' }]) {
     assert.deepEqual(bridge.closePosition(fakeDocument([row()]), bad, 1), { clicked: false, reason: 'invalid_request' });
   }

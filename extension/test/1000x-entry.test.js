@@ -212,7 +212,7 @@ test('amounts are read exactly and three quarters is rounded down', () => {
 
 /** A stand-in for the page's order form: quick-size buttons fill the input a moment later, as the page does. */
 function fakeForm({ mode = 'Classic', max = '16', balance = max, leverage = '1,000×', sideDisabled = false, busy = false, error = '', acceptTyped = true,
-  stateFollows = true, visible = true, quickWorks = true, start = '', presetWorks = true } = {}) {
+  stateFollows = true, visible = true, quickWorks = true, start = '', presetWorks = true, positionsSelected = null } = {}) {
   const pressed = [], pending = [];
   const shown = { leverage };
   const element = (textContent, attrs = {}, extra = {}) => ({ textContent, disabled: false, getAttribute: name => attrs[name] ?? null, ...extra });
@@ -231,7 +231,9 @@ function fakeForm({ mode = 'Classic', max = '16', balance = max, leverage = '1,0
     querySelector: selector => selector === '#degen-amount' ? input : selector === '#degen-amount-error' ? (error ? { textContent: error } : null)
       : selector === '#degen-amount-hint' ? { textContent: page.state ? `≈ $${page.state}` : '' } : null,
     querySelectorAll: selector => selector === 'button' ? buttons : [] };
-  const doc = { querySelectorAll: selector => selector === 'form' ? [formNode] : [],
+  // The page's "Positions (0)" tab, outside the form; null leaves it out.
+  const tab = element('Positions (0)', { 'aria-selected': positionsSelected }, { click() { pressed.push('positions-tab'); } });
+  const doc = { querySelectorAll: selector => selector === 'form' ? [formNode] : selector === 'button' && positionsSelected !== null ? [tab] : [],
     querySelector: selector => selector.startsWith('nav') ? { textContent: ` ${page.mode} ` } : null };
   // Each wait lets the page "render" what the last click queued.
   const wait = async () => { for (const run of pending.splice(0)) run(); };
@@ -255,6 +257,17 @@ test('an exact dollar amount: from $5, at most two decimals, only in a dollar pa
   assert.match(dollar('5', '3 SOL').errors.join(' '), /needs a dollar pay token.*it shows SOL/, 'never 5 SOL');
   assert.match(dollar('5', null).errors.join(' '), /needs a dollar pay token/);
   assert.deepEqual(validateEntry(plan({ fraction: 0.3 })).ok, false, 'a share must still be one of the four');
+});
+
+test('a press shows the page\'s Positions tab first when another tab is showing, so the new position can be found', async () => {
+  let clock = 50_000;
+  const hidden = fakeForm({ positionsSelected: 'false' });
+  assert.equal((await bridge.openPosition(hidden.doc, { side: 'long', usd: '5' }, { now: () => clock, wait: hidden.wait })).clicked, true);
+  assert.deepEqual(hidden.pressed, ['positions-tab', 'typed:5', 'side:long']);
+  clock += 10_000;
+  const shown = fakeForm({ positionsSelected: 'true' });
+  assert.equal((await bridge.openPosition(shown.doc, { side: 'short', usd: '5' }, { now: () => clock, wait: shown.wait })).clicked, true);
+  assert.deepEqual(shown.pressed, ['typed:5', 'side:short'], 'a tab already showing is not pressed again');
 });
 
 test('an exact dollar amount is typed into the page, which must show it took it, then the side is pressed once', async () => {

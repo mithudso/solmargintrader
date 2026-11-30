@@ -79,6 +79,21 @@ const portalHtml = `<!doctype html><html><head><meta charset="utf-8"><title>1000
 <table><thead><tr><th>Position</th><th>Value / PnL</th><th>Entry / Mark price</th><th>Bust price</th><th>Size</th><th>Collateral</th><th>Held</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
 <script>
 window.__clicks = { close: 0, all: 0, share: 0, long: 0, short: 0, quick: [], amounts: [], leverage: [] };
+// Like the real page (2026-11-30): with no position open there is no table, only "Your Degen positions will appear
+// here", and the tab counts the rows. The row body is kept in a hidden holder meanwhile, so #rows stays addressable.
+{
+  const listTable = document.querySelector('table'), rowsBody = document.getElementById('rows'), tab = document.getElementById('positions-tab');
+  const holder = Object.assign(document.createElement('div'), { hidden: true });
+  const emptyNote = Object.assign(document.createElement('p'), { id: 'no-positions', textContent: 'Your Degen positions will appear here' });
+  const syncList = () => {
+    const count = rowsBody.querySelectorAll('tr').length;
+    tab.textContent = 'Positions (' + count + ')';
+    if (count && !listTable.isConnected) { listTable.append(rowsBody); emptyNote.replaceWith(listTable); holder.remove(); }
+    else if (!count && listTable.isConnected) { listTable.replaceWith(emptyNote); document.body.append(holder); holder.append(rowsBody); }
+  };
+  new MutationObserver(syncList).observe(rowsBody, { childList: true });
+  syncList();
+}
 const pressedLeverage = () => document.querySelector('.lev[aria-pressed="true"]').textContent;
 for (const preset of document.querySelectorAll('.lev')) preset.addEventListener('click', () => {
   window.__clicks.leverage.push(preset.textContent);

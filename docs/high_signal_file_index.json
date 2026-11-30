@@ -1075,7 +1075,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Content script that reads the 1000x positions table and order form, presses one exactly matched row's own Close button, and presses the form's own size and Long or Short buttons",
-      "lines": 353
+      "lines": 370
     },
     {
       "path": "extension/src/1000x/entry-plan.js",
@@ -1110,14 +1110,14 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Guard levels, triggers, lock wait, confirmation and failure states; page-bridge row parsing and close selection",
-      "lines": 343
+      "lines": 351
     },
     {
       "path": "extension/test/1000x-entry.test.js",
       "component": "extension",
       "kind": "javascript",
       "summary": "Levels in basis points, entry validation, confirm-then-send tracker, new-position matching, order-form reads and presses, slope accuracy score",
-      "lines": 394
+      "lines": 407
     },
     {
       "path": "extension/test/perps-bridge.test.js",
@@ -1145,7 +1145,7 @@
       "component": "extension",
       "kind": "other",
       "summary": "Chrome for Testing gate: trusted-click arming, alert mode presses nothing, close mode presses the row's Close once",
-      "lines": 1112
+      "lines": 1127
     },
     {
       "path": "extension/tools/market-recorder.mjs",
@@ -1306,7 +1306,7 @@
       "component": "repo",
       "kind": "markdown",
       "summary": "The 1s scalp window: readings, slope ladder, exit guard rails, limits and verification",
-      "lines": 876
+      "lines": 879
     },
     {
       "path": "extension/src/core/commands.js",
