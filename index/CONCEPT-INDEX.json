@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T23:43:26+00:00",
+  "generatedAt": "2026-11-30T00:09:10+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1680,
+      "matchingFiles": 1681,
       "shown": 30,
       "files": [
         {
@@ -798,7 +798,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 83
+          "hits": 82
         },
         {
           "path": "soltui/tests/test_bots.py",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1483,
+      "matchingFiles": 1484,
       "shown": 30,
       "files": [
         {
@@ -1027,7 +1027,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 308
+          "hits": 309
         },
         {
           "path": "FILES.md",

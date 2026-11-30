@@ -1,7 +1,7 @@
 # Short only on the 1000x scalp: does the ZEC short-only pattern hold?
 
-Version: 1.0.0
-Delta: new paper.
+Version: 1.1.0
+Delta: the scalp window runs it (Short only or long only?, through SolTUI), `tools/scalp-sides.mjs`, and a reproduce command that does not depend on the PATH's python3 having numpy.
 Date: 2026-11-29
 
 ## Question
@@ -87,13 +87,26 @@ here ran +136 to +358 bp. Choosing a side on the scalp is therefore a bet on tha
 
 ## Reproduce
 
+From the scalp window: **Short only or long only?** under Paper bots (extension 0.44.0). It runs on this Mac through
+SolTUI (the soltui command `scalp.sides`) and shows the table above in about four minutes.
+
+From a terminal, the same helper:
+
+```sh
+cd /Users/mitch/dev/solmargintrader/extension && node tools/scalp-sides.mjs
+```
+
+It finds a Python with numpy by itself: `--python`, then `$SCALP_SIDES_PYTHON`, then `uv run --with numpy`. Plain
+`python3 -m research.scalp_1s_export_calls` fails where the first `python3` on the PATH has no numpy, as it did for the
+owner on 2026-11-29. The two steps by hand:
+
 ```sh
 cd /Users/mitch/dev/solmargintrader
-python3 -m research.scalp_1s_export_calls --base ~/.local/state/oracle-leverage/dual-quotes \
+uv run --no-project --python 3.13 --with numpy python -m research.scalp_1s_export_calls \
+  --base ~/.local/state/oracle-leverage/dual-quotes \
   --live research/json/scalp-1s-20261127/ticks-live.jsonl.gz \
   --live research/json/scalp-1s-20261127/ticks-live-20261128.jsonl.gz --out /tmp/scalp-calls.jsonl.gz
-cd extension && node tools/scalp-backtest.mjs --calls /tmp/scalp-calls.jsonl.gz \
-  --out ../research/json/scalp-side-split-20261129/summary.json --sides
+cd extension && node tools/scalp-backtest.mjs --calls /tmp/scalp-calls.jsonl.gz --out /tmp/sides.json --sides
 ```
 
 The result is in `research/json/scalp-side-split-20261129/summary.json.gz` (gzipped). For each strategy and

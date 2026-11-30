@@ -1774,6 +1774,68 @@ function botTitle(bot) {
   return `${bot.name}. ${settingsText}${backtest}${bot.error ? ` ${bot.error}` : ''}`;
 }
 
+/*
+ * Short only or long only? The window cannot run the backtest itself: it asks the soltui native host to run
+ * extension/tools/scalp-sides.mjs (the soltui command scalp.sides) through the registry's soltuiCall, and shows the
+ * report. About four minutes; one run at a time.
+ */
+let sidesRunning = false;
+const SIDES_SET_LABEL = { base_first_60pct: 'Base, first 60%', base_after_60pct: 'Base, last 40%', 'ticks-live.jsonl.gz': 'Live 1', 'ticks-live-20261128.jsonl.gz': 'Live 2' };
+const sidesPct = v => (Number.isFinite(v) ? `${v >= 0 ? '+' : ''}${v.toFixed(1)}%` : '—');
+const sidesSign = v => (Number.isFinite(v) ? (v > 0 ? 'up' : v < 0 ? 'down' : '') : '');
+function setSidesNote(text, state = '') {
+  const note = $('sides-note');
+  note.dataset.state = state;
+  if (note.textContent !== text) note.textContent = text;
+}
+/** The soltui envelope inside the service worker's reply, or a failure in the same shape. */
+function sidesEnvelope(reply) {
+  if (reply?.result && typeof reply.result === 'object' && 'ok' in reply.result) return reply.result;
+  return { ok: false, error: { message: reply?.error?.message ?? reply?.error ?? 'no reply from the extension' } };
+}
+function drawSides(envelope, tookMs) {
+  const table = $('sides-table'), body = table.tBodies[0];
+  if (!envelope.ok) {
+    const why = envelope.error?.message ?? 'failed';
+    const host = /not connected|native host|Specified native messaging host|disconnected|not found/i.test(why) ? ' SolTUI\'s native host is not reachable from Chrome: check `soltui call scalp.sides` in a terminal.' : '';
+    setSidesNote(`Could not run the side backtest: ${why}.${host}`, 'error');
+    return;
+  }
+  const report = envelope.result ?? {}, sets = Array.isArray(report.sets) ? report.sets : [];
+  const verdict = report.verdict === 'short' ? 'short-only did better on every recording'
+    : report.verdict === 'long' ? 'long-only did better on every recording' : 'neither side did better on every recording';
+  setSidesNote(`${report.strategies ?? '?'} strategies, ${Math.round(tookMs / 1000)} s: ${verdict}${report.anyShortOnlyPositive ? '' : '; no short-only strategy was positive with 95% confidence'}. Each recording's drift is the side it favours.`);
+  body.replaceChildren(...sets.map(s => {
+    const row = document.createElement('tr');
+    const cells = [
+      [SIDES_SET_LABEL[s.set] ?? s.set, ''],
+      [Number.isFinite(s.driftBp) ? `${s.driftBp >= 0 ? '+' : ''}${s.driftBp.toFixed(0)} bp` : '—', sidesSign(s.driftBp)],
+      [`${s.shortBeatsLong} of ${s.compared}`, ''],
+      [sidesPct(s.medianShortOnly), sidesSign(s.medianShortOnly)],
+      [sidesPct(s.medianLongOnly), sidesSign(s.medianLongOnly)],
+      [`${sidesPct(s.bestShortOnly?.meanNetPct)} · ${s.positiveShortOnly} sure`, sidesSign(s.bestShortOnly?.meanNetPct)],
+    ];
+    for (const [text, sign] of cells) { const cell = document.createElement('td'); cell.textContent = text; if (sign) cell.dataset.sign = sign; row.append(cell); }
+    row.title = s.bestShortOnly ? `Best short-only: ${s.bestShortOnly.strategy}, ${sidesPct(s.bestShortOnly.meanNetPct)} ± ${s.bestShortOnly.seNetPct?.toFixed(1)} over ${s.bestShortOnly.trades} trades. Best long-only: ${s.bestLongOnly?.strategy ?? '—'}, ${sidesPct(s.bestLongOnly?.meanNetPct)}.` : '';
+    return row;
+  }));
+  table.hidden = sets.length === 0;
+}
+async function runSides(event) {
+  if (!event.isTrusted || sidesRunning) return;
+  sidesRunning = true;
+  $('sides-run').disabled = true;
+  const started = Date.now();
+  setSidesNote('Running on this Mac through SolTUI: the export, then 936 strategies three ways. About 4 minutes…');
+  let reply;
+  try { reply = await chrome.runtime.sendMessage({ type: 'soltuiCall', command: 'scalp.sides', params: {} }); }
+  catch (error) { reply = { ok: false, error: String(error?.message ?? error) }; }
+  sidesRunning = false;
+  $('sides-run').disabled = false;
+  note('sides-run', { ok: sidesEnvelope(reply).ok, tookS: Math.round((Date.now() - started) / 1000) });
+  drawSides(sidesEnvelope(reply), Date.now() - started);
+}
+
 function drawBots() {
   const list = bots.list(Date.now());
   const key = JSON.stringify(list.map(bot => [bot.id, bot.running, bot.tally.trades, bot.error])) + botsNote;
@@ -2304,6 +2366,7 @@ $('fill-delay-use').addEventListener('click', () => {
 $('blitz-start').addEventListener('click', startBlitz);
 $('blitz-stop').addEventListener('click', () => { blitz.stop('you stopped it'); blitzNote = ''; blitzKey = ''; drawBlitz(); });
 for (const el of document.querySelectorAll('#paper-blitz select, #paper-blitz input')) el.addEventListener('change', () => { blitzNote = ''; saveSettings(); blitzKey = ''; drawBlitz(); });
+$('sides-run').addEventListener('click', event => { void runSides(event); });
 $('bots-start').addEventListener('click', () => { const results = bots.startAll({ call: view?.call ?? null, nowMs: Date.now() }); const failed = results.filter(r => !r.ok); botsNote = failed.length ? `${failed.length} did not start: ${failed[0].errors.join(' ')}` : ''; botsKey = ''; drawBots(); });
 $('bots-stop').addEventListener('click', () => { bots.stopAll(Date.now(), 'you stopped it'); botsKey = ''; drawBots(); });
 $('bots-add').addEventListener('click', addBotFromAuto);

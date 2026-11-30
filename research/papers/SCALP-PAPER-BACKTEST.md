@@ -41,7 +41,7 @@ Reproduce:
 
 ```sh
 cd /Users/mitch/dev/solmargintrader
-python3 -m research.scalp_1s_export_calls --base ~/.local/state/oracle-leverage/dual-quotes \
+uv run --no-project --python 3.13 --with numpy python -m research.scalp_1s_export_calls --base ~/.local/state/oracle-leverage/dual-quotes \
   --live research/json/scalp-1s-20261127/ticks-live.jsonl.gz \
   --live research/json/scalp-1s-20261127/ticks-live-20261128.jsonl.gz --out /tmp/scalp-calls.jsonl.gz
 cd extension && node tools/scalp-backtest.mjs --calls /tmp/scalp-calls.jsonl.gz --out ../research/json/scalp-1s-backtest-20261129/summary.json

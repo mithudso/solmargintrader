@@ -72,7 +72,7 @@
     },
     {
       "path": "extension/package.json",
-      "sha256": "0d2fff2a7bab0b13d493bccce0fc2e79ad3471a92a64125b58d7952e46c3e1e8"
+      "sha256": "93806c7ca9814c467a994a8ac0fad5e9dc1be45b033485ac76a65f127f907d3c"
     },
     {
       "path": "extension/src/core/commands.js",
@@ -124,7 +124,7 @@
     },
     {
       "path": "soltui/commands.py",
-      "sha256": "33a57ed857d0143e6c471d8b5af27697a6d31d873572b26309c9c21c285bb5ce"
+      "sha256": "0b8e7bdccc95c72d1690cf4c6da284fe598c6f28f1d75a0460549f875a4674b5"
     },
     {
       "path": "soltui/make_icon.py",

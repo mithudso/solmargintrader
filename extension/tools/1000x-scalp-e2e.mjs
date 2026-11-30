@@ -482,6 +482,9 @@ try {
     await until(() => state(`/pair at 1000×: learning how busy this coin gets/.test(document.getElementById('blitz-status').textContent)`), 'pair warming up');
     await trustedClick(scalp, `document.getElementById('blitz-stop')`);
     await trustedClick(scalp, `document.querySelector('input[name="blitz-what"][value="call"]')`);
+    // Short only or long only? runs through SolTUI; this browser has no native host, so the window says so plainly.
+    await trustedClick(scalp, `document.getElementById('sides-run')`);
+    await until(() => state(`document.getElementById('sides-note').dataset.state === 'error' && /Could not run the side backtest/.test(document.getElementById('sides-note').textContent) && !document.getElementById('sides-run').disabled && document.getElementById('sides-table').hidden`), 'the side backtest reports an unreachable SolTUI', 20_000);
     // Paper bots: the backtest suite is listed, starts and stops as one, and a bot is added from the Auto settings.
     await until(() => state(`document.querySelectorAll('#bots-table tbody tr').length === 6 && /^A · enter strong · reversal/.test(document.querySelector('#bots-table tbody tr td').textContent)`), 'the bot suite is listed');
     assert(await state(`/none of the 936 strategies won the backtest/.test(document.querySelector('#bots-table tbody tr td').title)`), 'each suite bot says it is unproven');

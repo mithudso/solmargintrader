@@ -262,6 +262,23 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
           </tr></thead>
           <tbody></tbody>
         </table></div>
+        <div id="sides">
+          <div class="actions">
+            <button id="sides-run" type="button" title="Backtest every paper strategy (936) short-only, long-only and both ways on the recordings, and say which side did better. It runs on this Mac through SolTUI (the soltui command scalp.sides, extension/tools/scalp-sides.mjs) and takes about 4 minutes; nothing is pressed on the Jupiter page and no setting changes. Short-only refuses every long entry, swings included, and keeps every closing rule. Results stay in ~/.local/state/solmargintrader/scalp-sides. See research/papers/SHORT-ONLY-SCALP.md.">Short only or long only?</button>
+          </div>
+          <p id="sides-note" class="muted" role="status">Backtest the paper strategies short-only and long-only on the recordings (about 4 minutes, on this Mac through SolTUI).</p>
+          <div class="table-wrap"><table id="sides-table" hidden>
+            <thead><tr>
+              <th scope="col" title="The recording: the base recording's two parts and the two live recordings.">Recording</th>
+              <th scope="col" title="How far the price moved over the recording, in basis points, summed over its coins. A one-sided account mostly bets on this.">Drift</th>
+              <th scope="col" title="Strategies (with at least 20 trades each way) that did better short-only than long-only, of those compared.">Short better</th>
+              <th scope="col" title="Median of the strategies' mean net result per trade, short-only, % of collateral after fees and the payout rules.">Short-only</th>
+              <th scope="col" title="The same, long-only.">Long-only</th>
+              <th scope="col" title="The best short-only strategy's mean net % per trade, and how many short-only strategies were positive with 95% confidence.">Best short</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </div>
       </details>
       <details id="auto-trades"><summary title="Every finished Auto trade on this coin, paper and live, kept in this browser between windows (the last 1,000). Download CSV for a spreadsheet or a script: it has every time, price and term each result was worked out from. Copy puts the same as tab-separated text on the clipboard.">Trades table</summary>
         <div class="actions">
