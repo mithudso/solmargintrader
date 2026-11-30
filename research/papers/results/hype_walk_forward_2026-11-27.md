@@ -153,3 +153,4 @@ The frozen rule made 31 round trips in the 168 days of Hyperliquid hourly test b
 - Walk-forward: `python research/scripts/hype_study/walk_forward.py --out DIR` (public Binance and Hyperliquid data only). A compact summary of the run behind these tables is in `research/json/hype-walk-forward-20261127/walk_forward_summary.json`.
 - 31-day study scripts: `research/scripts/hype_study/`.
 - Live trial module: `ecosystem/hype_forward.py` with `python -m ecosystem.hype_forward --home DIR status` (read-only).
+- Per-bar scoring of the finished trial (run once at the read-out, opens the store read-only): `python research/scripts/hype_study/forward_per_bar.py --home DIR --out REPORT.json`, as registered in [hype_forward_per_bar_scoring_2026-11-30.md](hype_forward_per_bar_scoring_2026-11-30.md).
