@@ -52,7 +52,8 @@ def run_sides(error: type[Exception]) -> dict[str, Any]:
     if not (repo / HELPER).is_file():
         raise error("failed", f"{repo / HELPER} is missing")
     try:
-        result = subprocess.run(sides_command(repo, node), capture_output=True, text=True, cwd=str(repo), timeout=TIMEOUT_S)
+        result = subprocess.run(sides_command(repo, node), capture_output=True, text=True, cwd=str(repo), timeout=TIMEOUT_S,
+                                check=False)
     except subprocess.TimeoutExpired:
         raise error("timeout", f"the short-only backtest did not finish in {TIMEOUT_S // 60} min") from None
     if result.returncode != 0:

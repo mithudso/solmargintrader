@@ -11,7 +11,6 @@ from unittest import mock
 
 from soltui import commands, scalp_sides
 
-
 REPORT = {"strategies": 936, "verdict": "long", "anyShortOnlyPositive": False,
           "sets": [{"set": "base_first_60pct", "compared": 936, "shortBeatsLong": 246}]}
 
@@ -52,10 +51,10 @@ class ScalpSidesTest(unittest.TestCase):
 
     def test_failures_are_plain_errors(self):
         cases = [
-            (dict(return_value=done(stderr="Traceback\nModuleNotFoundError: No module named 'numpy'\n", code=1)), "failed", "numpy"),
-            (dict(side_effect=subprocess.TimeoutExpired(cmd="node", timeout=1)), "timeout", "did not finish"),
-            (dict(return_value=done("not json\n")), "failed", "no report"),
-            (dict(return_value=done(json.dumps({"verdict": "x"}) + "\n")), "failed", "no sets"),
+            ({"return_value": done(stderr="Traceback\nModuleNotFoundError: No module named 'numpy'\n", code=1)}, "failed", "numpy"),
+            ({"side_effect": subprocess.TimeoutExpired(cmd="node", timeout=1)}, "timeout", "did not finish"),
+            ({"return_value": done("not json\n")}, "failed", "no report"),
+            ({"return_value": done(json.dumps({"verdict": "x"}) + "\n")}, "failed", "no sets"),
         ]
         for patch, code, words in cases:
             with self.subTest(code=code, words=words), \

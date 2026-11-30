@@ -3600,6 +3600,6 @@ def research_protocol(ctx: Context, p: dict[str, Any]) -> Any:
 # -- the scalp window's short-only test ------------------------------------------------------------
 # scalp.sides lives in a stdlib-only module so the deployed native-host wrapper can register it from the checkout
 # without reinstalling soltui; registering here makes every install carry it too.
-from . import scalp_sides as _scalp_sides  # noqa: E402
+from . import scalp_sides as _scalp_sides
 
 _scalp_sides.register(sys.modules[__name__])
