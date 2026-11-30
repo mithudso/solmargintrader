@@ -1,5 +1,13 @@
 # Work continuation
 
+## 2026-11-30 strategy lab: generator, backtester, forward tester and plan
+
+Request (`prompts.md`, 2026-11-30 strategy lab). Files: `research/lab/` (space, ledger, evaluate, protocol, forward, CLI), `research/tests/test_lab.py` (10 tests, CI step added), `docs/STRATEGY-LAB.md` (tool and the four-step plan), studies in `research/json/lab/`, pre-registered forward test in `research/json/lab-forward/zec-1d-adx-trend-prereg`.
+- Design: random-search generator over 14 registered strategies plus regime gates; append-only ledger with contract hash, duplicate refusal and a global trial count per asset and interval; CPCV discovery at base and stress cost; shortlist of three by stress lower-tail block Sharpe; one-bit validation; holdout opened once by receipt; the RESEARCH-PLAN pass rule plus random-entry null, PSR, paired MDE and James-Stein shrinkage; verdicts promoted, no promotion, undecidable.
+- Results: SOL 1h, SOL 1d, BTC 1d, HYPE 1h all no promotion; no holdout opened. An independent review found a one-bar shift in per-trade returns (entry fee dropped) plus nine smaller gate leaks; all fixed with regression tests, and the studies were rerun on the fixed code (the buggy runs had promoted an SOL crossover to an undecidable holdout reading). Forward: ZEC daily adx_trend(14, 25) pre-registered from the compendium's weak leads, frozen 2026-11-30 00:00 UTC at 60 bps stress.
+- Traps: the engine refuses gapped bars, so loads use the longest gap-free stretch (studies) or the latest (forward); the first CPCV block never warms up, so PBO uses shared blocks; a failed first run still writes a contract and counts toward the global trial number.
+- Next: drift-free selection (excess over buy-and-hold or exposure-matched twin), volatility-sizing family, perps once W1 costs exist, weekly ticks of the forward test (fetch ZEC 1d to `data/lab-forward/ZEC_1d.csv`, then tick and report).
+
 ## 2026-11-30 compendium method critique and tracked tasks
 
 Request (`prompts.md` v396). Files: `research/RESEARCH-COMPENDIUM.md` 1.3.0 (new section "Method critique and tracked tasks", bottom line stated as a power-limited null, next step 10), `prompts.md`, `memory.md`.

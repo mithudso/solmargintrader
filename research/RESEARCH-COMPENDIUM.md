@@ -1,7 +1,7 @@
 # Research compendium: every strategy, study, finding and paper in this repository
 
-Version 1.3.0. As of 2026-11-30, source revision `1aad234` (master after PR 439).
-Delta: 1.2.0 to 1.3.0; adds the section "Method critique and tracked tasks" (twelve findings
+Version 1.4.0. As of 2026-11-30, source revision `0c39595` (master after PR 440), plus the strategy lab.
+Delta: 1.3.0 to 1.4.0; adds the strategy lab's first four studies (none promoted; no holdout opened) and its pre-registered ZEC daily `adx_trend` paper-forward test. Earlier: 1.2.0 to 1.3.0; adds the section "Method critique and tracked tasks" (twelve findings
 from a review against the trading-strategy-analysis family, eleven SKaaS tasks) and states
 that the bottom line is a power-limited null. Earlier: 1.1.0 to 1.2.0; the GARCH cadence defect is fixed, both vol-target rules have a
 cadence-correct hourly CPCV, the ensemble wrapper's double correction of `voltarget` is fixed
@@ -156,6 +156,7 @@ None of these has an economic result recorded in the repository as of 2026-11-29
 | Ten frozen ZEC spot ensembles (paper) | 2026-11-11 | Yes | No reading scheduled | [ZEC-ENSEMBLES-FORWARD](../docs/ZEC-ENSEMBLES-FORWARD.md) |
 | Six Volty ZEC paper accounts; funding gate of four UTC weeks and 40 exits for any new funded pilot | 2026-11 | Yes | When the gate is met | [VOLTY-FORWARD-SERVICE](../docs/VOLTY-FORWARD-SERVICE.md), [JUPITER-ZEC-VOLTY](../docs/JUPITER-ZEC-VOLTY.md) |
 | Scalp paper-bot suite A to F and Paper Blitz on live 1000x ticks | 2026-11-29 | Defaults set | After a few hundred paper trades each | [SCALP-PAPER-BACKTEST](../research/papers/SCALP-PAPER-BACKTEST.md) |
+| Strategy lab, pre-registered lead: ZEC daily `adx_trend(14, 25)` against cash, buy-and-hold and random entry, 60 bps stress (paper) | 2026-11-30 00:00 UTC | Yes | At 30 exits; progress checks only | [STRATEGY-LAB](../docs/STRATEGY-LAB.md) |
 | Market recorder (oracle, Coinbase, 1000x crowd and Perps streams) | 2026-11-28 | Not a test | Weeks of data needed before rerunning the scalp, Blitz, lag and big-move studies | [MARKET-RECORDER](../docs/MARKET-RECORDER.md) |
 
 ## Weak threads still worth a frozen test
