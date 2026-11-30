@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T05:58:36+00:00",
+  "generatedAt": "2026-11-30T06:39:05+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,12 +161,12 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4292,
+      "matchingFiles": 4294,
       "shown": 30,
       "files": [
         {
           "path": "memory.md",
-          "hits": 544
+          "hits": 552
         },
         {
           "path": "llms-executable.txt",
@@ -178,7 +178,7 @@
         },
         {
           "path": "research/RESEARCH-COMPENDIUM.md",
-          "hits": 335
+          "hits": 336
         },
         {
           "path": "llms-filemap.txt",
@@ -281,8 +281,8 @@
           "hits": 40
         },
         {
-          "path": "research/strategy_experiment/candidate/core/universe.py",
-          "hits": 38
+          "path": "research/papers/results/hype_suite_20261127.md",
+          "hits": 39
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3830,
+      "matchingFiles": 3832,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 1990,
+      "matchingFiles": 1995,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1686,
+      "matchingFiles": 1687,
       "shown": 30,
       "files": [
         {
@@ -802,7 +802,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 87
+          "hits": 88
         },
         {
           "path": "soltui/tests/test_bots.py",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1632,
+      "matchingFiles": 1634,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1490,
+      "matchingFiles": 1495,
       "shown": 30,
       "files": [
         {
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1323,
+      "matchingFiles": 1329,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 870,
+      "matchingFiles": 869,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 746,
+      "matchingFiles": 745,
       "shown": 30,
       "files": [
         {
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 684,
+      "matchingFiles": 686,
       "shown": 30,
       "files": [
         {
@@ -2348,7 +2348,7 @@
         "obv",
         "volume-flow"
       ],
-      "matchingFiles": 255,
+      "matchingFiles": 257,
       "shown": 30,
       "files": [
         {
@@ -2623,7 +2623,7 @@
         "anti-informative",
         "multiple-testing"
       ],
-      "matchingFiles": 239,
+      "matchingFiles": 241,
       "shown": 30,
       "files": [
         {
@@ -2759,7 +2759,7 @@
         "garch",
         "risk-overlay"
       ],
-      "matchingFiles": 124,
+      "matchingFiles": 129,
       "shown": 30,
       "files": [
         {
@@ -2776,7 +2776,7 @@
         },
         {
           "path": "research/RESEARCH-COMPENDIUM.md",
-          "hits": 43
+          "hits": 45
         },
         {
           "path": "research/results/minute_sweep_x1_common.txt",
@@ -2788,7 +2788,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 25
+          "hits": 30
         },
         {
           "path": "backtester/strategy_cards/garch_vol_forecast.md",
@@ -2801,6 +2801,10 @@
         {
           "path": "research/strategy_experiment/original/strategy_cards/garch_vol_forecast.md",
           "hits": 21
+        },
+        {
+          "path": "research/papers/results/voltarget_rerun_20261130.md",
+          "hits": 19
         },
         {
           "path": "research/scripts/sweep.py",
@@ -2877,10 +2881,6 @@
         {
           "path": "docs/FILES.md",
           "hits": 10
-        },
-        {
-          "path": "research/json/hype-structure-20261127/backtests/all-1d-perp1x-short/run_manifest.json",
-          "hits": 9
         }
       ],
       "source": "backtester/core/strategies/__init__.py FAMILY"
