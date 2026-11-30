@@ -1,5 +1,13 @@
 # Work continuation
 
+## 2026-11-30 statistical gates (branch agent-a1e8b931, draft PR 443)
+
+Request (`prompts.md`, "statistical gates from the trading-strategy-analysis family"). Files: `backtester/core/{trial_ledger,holdout,leakage,random_entry,report_card,sharpe_tests,calibration,online_fdr,resample}.py`, `backtester/statscli.py`, `research/scripts/oracle_calibration.py`, `docs/STATISTICAL-GATES.md`, nine new backtester test modules plus `research/tests/test_oracle_calibration.py` (wired into `.github/workflows/ci.yml`).
+- Built: ledger (hash-chained, repeats do not count, sweeps count whole, pooled trial variance), spend-once sealed holdout, firewall and replay check, random-entry null, six-line report card with a frozen pass rule, Memmel and Ledoit-Wolf tests, calibration and directional skill, e-LOND and LORD++ gate. 177 new backtester tests; backtester suite 1411.
+- Not established: no strategy was run through these gates yet, and the oracle archive was not found at `~/.local/share/solmargintrader/oracle/history.sqlite3` on this box, so no oracle result exists. The oracle's strategies issue no probability, so only directional skill is scored.
+- Remaining: independent numerics review (agent) pending when this was written; wire the first real study (META-FORWARD, HYPE RSI after 2026-12-11) through ledger, card and gate; SKaaS task d76e47fb in project solmargintrader.
+- Env: use `/Users/mitch/.venvs/soltui/bin/python` for backtester tests (system python has no numpy); `scripts/check_docs.py` cannot import four soltui test modules locally, so counts were derived from discovery (1411).
+
 ## 2026-11-30 compendium method critique and tracked tasks
 
 Request (`prompts.md` v396). Files: `research/RESEARCH-COMPENDIUM.md` 1.3.0 (new section "Method critique and tracked tasks", bottom line stated as a power-limited null, next step 10), `prompts.md`, `memory.md`.
