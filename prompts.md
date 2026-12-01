@@ -1,5 +1,14 @@
 # Prompt history
 
+## Crypto trading source census and strategy validation engine
+
+Version: 402
+Delta: v401 to v402. Record the source-by-source strategy research and validation-engine request.
+
+```text
+For every crypto trading skill, concept pack, spoke, or hub have an agent read all of the documention for that portion, and come up with at least 3-5 practical, measureable, ideas to implement as part of a broader trading strategy with back and forward tests, fee, pricing, and timing verifications, and the math to implement it. Once each section is completed, compileall of them into a central location and write a plan for how to integrate and test  the strategies. Then draft a complete end to end plan to test and validate which ideas are successful and which don't pan out. While the agents are doing their part, create an entire, complete, verified and self-correcting agent engine by which to test the strategies.
+```
+
 ## 2026-11-30 rerun profitability with corrected backtest fees
 
 ```text
