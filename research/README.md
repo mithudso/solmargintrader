@@ -12,7 +12,7 @@
 
 ## Crypto strategy validation
 
-Use the [execution replay and paper validation guide](https://github.com/mithudso/solmargintrader/blob/master/docs/CRYPTO-STRATEGY-VALIDATION.md) to check a frozen strategy against observed spot quotes, fees and timing before a statistical review.
+Use the [execution replay and paper validation guide](https://github.com/mithudso/solmargintrader/blob/master/docs/CRYPTO-STRATEGY-VALIDATION.md) to check a frozen strategy against observed spot quotes, fees and timing before a statistical review. The [first observed spot cohort](https://github.com/mithudso/solmargintrader/blob/master/docs/OBSERVED-SPOT-COHORT.md) supplies the Coinbase and Bitstamp intake.
 
 ## One-second bars on Jupiter 1000x
 
