@@ -1,5 +1,14 @@
 # Work continuation
 
+## Crypto strategy validation
+
+Version: 799
+Delta: v798 to v799. Record the strategy-validation engine and source-review work.
+
+- Implemented a simulation-only spot quote and timing gate alongside the existing strategy lab. Contracts pin the operating window, strategy, runtime, fee evidence and execution stress. The journal verifies its ordered events and can recover the paper inbox cursor after a restart.
+- Integration and validation protocol: `docs/CRYPTO-STRATEGY-VALIDATION.md`. The private source catalog is held separately from this public repository.
+- Verification includes hand-reconciled spot economics, future-bar invariance, fault recovery, and the command-line workflow. Actual venue inputs, forward results, and adapters for other execution styles are separate evidence gates.
+
 ## 2026-11-30 paired profitability replay at corrected Jupiter borrow
 
 - Request saved in the versioned prompt record. Ran both fee schedules at fixed data and model for 34 HYPE rules on two intervals, 25 SOL strategies at four perp tiers, 144 rotation settings, all 48 affected contiguous strategy experiment cells and the 36 valid cells in the initial gapped evaluation, plus the spot ladder and its eight reset blocks. Closed-form economics rerun as well.
