@@ -1,5 +1,14 @@
 # Work continuation
 
+## First observed spot validation cohort
+
+Version: 800
+Delta: v799 to v800. Continue into the first observed spot cohort.
+
+- Added a read-only Coinbase Advanced BTC-USD and Bitstamp BTC/USD market-data collector. It binds the spot fee read, market rules, quote/reference clocks and exact source envelopes to a bounded paired engineering cohort.
+- The private setup preserves a native 90-day hourly archive with chronological partitions, live market preflight, paper contracts and the prior catalog. Verified the two-venue historical quote sample route. No continuous historical book or historical fee series was established. The profitability hypothesis requires a separate adequate, pre-registered observed window.
+- Verification includes provider readback, exact fee conversion, copied source hashes, two-arm recovery, timing comparability and final sampling cadence. The operating guide describes how to continue testing.
+
 ## Crypto strategy validation
 
 Version: 799

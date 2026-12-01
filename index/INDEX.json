@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-01T01:59:46+00:00",
+  "generatedAt": "2026-12-01T03:03:35+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "141ff71",
+  "commit": "82a94cc",
   "counts": {
-    "files": 8313,
-    "bytes": 305894216,
+    "files": 8319,
+    "bytes": 305942014,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1472,
-      "test": 646,
-      "code-python": 600,
+      "doc": 1473,
+      "test": 647,
+      "code-python": 604,
       "result": 433,
       "config": 278,
       "code-js": 212,
@@ -22,11 +22,11 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4883,
+      "research": 4888,
       "backtester": 1683,
       "extension": 292,
       "soltui": 217,
-      "docs": 176,
+      "docs": 177,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7655
+    "withSummary": 7661
   },
   "files": [
     {
@@ -3335,9 +3335,9 @@
       "title": "Read-only by default; nothing here needs write access to the repo.",
       "summary": "",
       "summarySource": "none",
-      "bytes": 25429,
+      "bytes": 25461,
       "lines": 537,
-      "sha1": "8a344ee3cbc93510be12164e8c76c7e3fd4b9df6",
+      "sha1": "78e2ae66bb9a757533e90afd545ffec8b342aa3d",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -64524,6 +64524,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/OBSERVED-SPOT-COHORT.md",
+      "path": "docs/OBSERVED-SPOT-COHORT.md",
+      "dir": "docs",
+      "name": "OBSERVED-SPOT-COHORT.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "First observed spot cohort",
+      "summary": "Version 1.0.0. The pilot compares two BTC-USD spot rules on common Coinbase Advanced Trade captures, with Bitstamp BTC/USD as a separately timestamped reasonableness check. The private workspace retains public provider bodies, the fee-rate projection, receive times, hashes, contracts, paired batches and journal receipts.",
+      "summarySource": "opening-prose",
+      "bytes": 7456,
+      "lines": 45,
+      "sha1": "b50e51f161c77d913657f67c0e821a586baf4341",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/OPERATIONS.md",
       "path": "docs/OPERATIONS.md",
       "dir": "docs",
@@ -82625,11 +82643,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 799 Delta: v798 to v799. Record the strategy-validation engine and source-review work. Version: 798",
+      "summary": "Version: 800 Delta: v799 to v800. Continue into the first observed spot cohort. Version: 799",
       "summarySource": "opening-prose",
-      "bytes": 1104536,
-      "lines": 6248,
-      "sha1": "e23a3d94efd8f7dd1282667f290b8f41d28eb5e7",
+      "bytes": 1105462,
+      "lines": 6257,
+      "sha1": "cc4988563413024ef916b72631c5a39c816abb92",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87303,11 +87321,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 402 Delta: v401 to v402. Record the source-by-source strategy research and validation-engine request. For every crypto trading skill, concept pack, spoke, or hub have an agent read all of the documention for that portion, and come up with at least 3-5 practical, measureable, ideas to implement as part of a broader trading strategy with back and forward tests, fee, pricing, and timing veri",
+      "summary": "Version: 403 Delta: v402 to v403. Record the observed spot test setup request. Continue. Research what is necessary and create the structure to do the test as planned.",
       "summarySource": "opening-prose",
-      "bytes": 358915,
-      "lines": 5835,
-      "sha1": "a557a819e2190634b1dd12a96d8b98dd290665bc",
+      "bytes": 359139,
+      "lines": 5844,
+      "sha1": "ff2e42f161e8cbfccb1e6e30cd4616711e9be484",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87449,9 +87467,9 @@
       "title": "Research",
       "summary": "Use the [execution replay and paper validation guide](https://github.com/mithudso/solmargintrader/blob/master/docs/CRYPTO-STRATEGY-VALIDATION.md) to check a frozen strategy against observed spot quotes, fees and timing before a statistical review.",
       "summarySource": "opening-prose",
-      "bytes": 5166,
+      "bytes": 5328,
       "lines": 36,
-      "sha1": "c4321ce259b4aba0621c6757f447a5b6793fd2fb",
+      "sha1": "ff06f667f7cd852f8fd4292fff0d1c19739c3596",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -118586,6 +118604,160 @@
         "typing"
       ],
       "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/spot_cohort/__init__.py",
+      "path": "research/spot_cohort/__init__.py",
+      "dir": "research/spot_cohort",
+      "name": "__init__.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "__init__",
+      "summary": "Read-only market evidence and paired spot research intake.",
+      "summarySource": "docstring",
+      "bytes": 65,
+      "lines": 2,
+      "sha1": "a5732315f112858710e79726b68dca458376cb24",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/spot_cohort/__main__.py",
+      "path": "research/spot_cohort/__main__.py",
+      "dir": "research/spot_cohort",
+      "name": "__main__.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "__main__",
+      "summary": "Prepare and feed a read-only Coinbase Advanced engineering pilot.",
+      "summarySource": "docstring",
+      "bytes": 5608,
+      "lines": 122,
+      "sha1": "1536c1818e6c38205da993e7425b92714d03746d",
+      "symbols": [
+        "main()",
+        "_run()",
+        "_probe()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "json",
+        "pathlib",
+        "pilot",
+        "research",
+        "sqlite3",
+        "subprocess",
+        "sys",
+        "time"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/spot_cohort/feeds.py",
+      "path": "research/spot_cohort/feeds.py",
+      "dir": "research/spot_cohort",
+      "name": "feeds.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "feeds",
+      "summary": "Read-only BTC-USD captures with native source and receipt clocks.",
+      "summarySource": "docstring",
+      "bytes": 7869,
+      "lines": 183,
+      "sha1": "bc7149ee3ddf1562b32275418935743e86a2567d",
+      "symbols": [
+        "VENUE",
+        "MARKET",
+        "COINBASE",
+        "PRODUCT",
+        "BOOK",
+        "REFERENCE",
+        "TIME",
+        "FEE",
+        "HOUR",
+        "BYTE_LIMIT",
+        "class Capture",
+        "encode()",
+        "write_once()",
+        "store()",
+        "get()",
+        "fee_read()",
+        "fee_bps()",
+        "rules()",
+        "timestamp()",
+        "clock_bound()",
+        "candle_capture()"
+      ],
+      "imports": [
+        "__future__",
+        "base64",
+        "dataclasses",
+        "datetime",
+        "os",
+        "pathlib",
+        "research",
+        "subprocess",
+        "tempfile",
+        "typing",
+        "urllib"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/spot_cohort/pilot.py",
+      "path": "research/spot_cohort/pilot.py",
+      "dir": "research/spot_cohort",
+      "name": "pilot.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "pilot",
+      "summary": "Freeze and feed the paired BTC-USD spot cohort.",
+      "summarySource": "docstring",
+      "bytes": 16003,
+      "lines": 286,
+      "sha1": "9fff6168f22f3d864b6c5a0adddc2ba7a0714116",
+      "symbols": [
+        "CLOCK_MS",
+        "DELAY_MS",
+        "SIGNAL_MS",
+        "QUOTE_MS",
+        "ARMS",
+        "PAIR_SKEW_MS",
+        "_runtime()",
+        "_book()",
+        "_reference()",
+        "sample()",
+        "contract()",
+        "prepare()",
+        "_targets()",
+        "_timing()",
+        "_commit()",
+        "tick()",
+        "history()"
+      ],
+      "imports": [
+        "__future__",
+        "collections",
+        "csv",
+        "decimal",
+        "fcntl",
+        "io",
+        "pathlib",
+        "research"
+      ],
+      "internalImports": [
+        "research"
+      ],
       "frontmatter": {}
     },
     {
@@ -239576,6 +239748,42 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_spot_cohort.py",
+      "path": "research/tests/test_spot_cohort.py",
+      "dir": "research/tests",
+      "name": "test_spot_cohort.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_spot_cohort",
+      "summary": "Observed spot collector contract, privacy and pair recovery tests.",
+      "summarySource": "docstring",
+      "bytes": 9453,
+      "lines": 202,
+      "sha1": "c44302609ecce5247de7274ac70e4c97a0655a74",
+      "symbols": [
+        "START",
+        "END",
+        "RULES",
+        "capture()",
+        "class SpotCohortTests"
+      ],
+      "imports": [
+        "__future__",
+        "base64",
+        "datetime",
+        "json",
+        "pathlib",
+        "research",
+        "tempfile",
+        "unittest",
+        "urllib"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_strategy_config_sweep.py",
       "path": "research/tests/test_strategy_config_sweep.py",
       "dir": "research/tests",
@@ -255620,5 +255828,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "c4faa2f1c0ddab1320fd416a0b98a1fee409ad9ed6437894fb396aaaf73cf2ae"
+  "textSha256": "d71da004d016fcdc12168e0680cf9910d8d9d2cc222adab60bf1da2ca0ecf169"
 }

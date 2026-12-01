@@ -1,5 +1,14 @@
 # Prompt history
 
+## First observed spot validation cohort
+
+Version: 403
+Delta: v402 to v403. Record the observed spot test setup request.
+
+```text
+Continue. Research what is necessary and create the structure to do the test as planned.
+```
+
 ## Crypto trading source census and strategy validation engine
 
 Version: 402
