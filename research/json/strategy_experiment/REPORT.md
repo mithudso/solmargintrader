@@ -59,6 +59,13 @@ and equity. Undefined values are JSON null. Full values and conventions are in
 Other metric-only methods requiring resampling, additional labels or source data
 remain insufficient evidence. Annualized short-window metrics are descriptive.
 
+## Corrected borrow replay
+
+The fixed-price-cache rerun changes only the three perp tier wrappers' borrow
+schedule. On SOL daily candidate holdout, 2× moves from −74.38% to −36.72%,
+5× from −99.66% to −97.32%, and 20× stays at −100%. The comparison files below
+retain their historical rates and signed candidate comparisons. [Paired rerun](../../papers/results/borrow_fee_rerun_20261130.md)
+
 ## Verification and reproducibility
 
 The baseline backtester suite ran 941 tests with one generated-index failure after

@@ -1,9 +1,15 @@
 # Prompt history
 
+## 2026-11-30 rerun profitability with corrected backtest fees
+
+```text
+Rerun the trading profitability calculations using the corrected fees for the backtests.
+```
+
 ## 2026-11-30 resume the strategy-lab ledger handoff
 
-Version: 400
-Delta: v399 to v400. Record the continuation of PR 445 and its historical sweep ledger work.
+Version: 401
+Delta: v400 to v401. Record the corrected-fee profitability rerun. Earlier: v399 to v400. Record the continuation of PR 445 and its historical sweep ledger work.
 
 ```text
 REsume where this session left off:

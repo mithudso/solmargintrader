@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T00:05:59+00:00",
+  "generatedAt": "2026-12-01T01:15:03+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4316,
+      "matchingFiles": 4317,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3851,
+      "matchingFiles": 3863,
       "shown": 30,
       "files": [
         {
@@ -539,6 +539,10 @@
           "hits": 48
         },
         {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 43
+        },
+        {
           "path": "FILES.md",
           "hits": 42
         },
@@ -552,10 +556,6 @@
         },
         {
           "path": "research/strategy_experiment/original/core/dcasim.py",
-          "hits": 37
-        },
-        {
-          "path": "research/RESEARCH-COMPENDIUM.md",
           "hits": 37
         },
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1696,
+      "matchingFiles": 1699,
       "shown": 30,
       "files": [
         {
@@ -758,7 +758,7 @@
         },
         {
           "path": "research/RESEARCH-COMPENDIUM.md",
-          "hits": 141
+          "hits": 142
         },
         {
           "path": "ecosystem/web/styles.css",
@@ -802,7 +802,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 88
+          "hits": 91
         },
         {
           "path": "soltui/tests/test_bots.py",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1522,
+      "matchingFiles": 1524,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 736
+          "hits": 737
         },
         {
           "path": "docs/FILES.md",
@@ -1038,11 +1038,11 @@
           "hits": 284
         },
         {
-          "path": ".cdo/reviews-2026-11-12/oracle.json",
-          "hits": 271
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 273
         },
         {
-          "path": "research/RESEARCH-COMPENDIUM.md",
+          "path": ".cdo/reviews-2026-11-12/oracle.json",
           "hits": 271
         },
         {
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 963,
+      "matchingFiles": 966,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 898,
+      "matchingFiles": 904,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 766,
+      "matchingFiles": 772,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 646,
+      "matchingFiles": 648,
       "shown": 30,
       "files": [
         {
@@ -2077,7 +2077,7 @@
         "k_test",
         "path_sharpes"
       ],
-      "matchingFiles": 342,
+      "matchingFiles": 343,
       "shown": 30,
       "files": [
         {
@@ -2349,7 +2349,7 @@
         "anti-informative",
         "multiple-testing"
       ],
-      "matchingFiles": 267,
+      "matchingFiles": 266,
       "shown": 30,
       "files": [
         {
@@ -2759,7 +2759,7 @@
         "garch",
         "risk-overlay"
       ],
-      "matchingFiles": 143,
+      "matchingFiles": 144,
       "shown": 30,
       "files": [
         {
@@ -2788,7 +2788,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 29
+          "hits": 30
         },
         {
           "path": "backtester/strategy_cards/garch_vol_forecast.md",

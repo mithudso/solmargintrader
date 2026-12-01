@@ -57,7 +57,7 @@ Daily bars hide order of events inside the bar. Intrabar layers restore it where
 Nothing. Combining a tier with a leverage-hungry signal compounds the same risk.
 
 ## Measured on SOL
-CPCV out-of-sample results per tier are in `research/LEVERAGE-TIERS.md` and `research/results/leverage_tiers_*.csv`.
+The corrected SOL daily CPCV replay had a −36.5% median path return and 15.2% of paths touched 10% equity or below. [Leverage tiers](../../research/papers/LEVERAGE-TIERS.md) and [paired borrow-rate rerun](../../research/papers/results/borrow_fee_rerun_20261130.md).
 
 ## Likelihood of success: very-low
 

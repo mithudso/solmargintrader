@@ -1,9 +1,15 @@
 # Work continuation
 
+## 2026-11-30 paired profitability replay at corrected Jupiter borrow
+
+- Request saved in the versioned prompt record. Ran both fee schedules at fixed data and model for 34 HYPE rules on two intervals, 25 SOL strategies at four perp tiers, 144 rotation settings, all 48 affected contiguous strategy experiment cells and the 36 valid cells in the initial gapped evaluation, plus the spot ladder and its eight reset blocks. Closed-form economics rerun as well.
+- HYPE daily archive parity was exact. Hourly archive parity differs only for GARCH after the cadence fix. Strategy experiment source data hashes and legacy returns match. SOL tier and rotation calendars were reconstructed from the extended caches. Grid P&L was invariant to borrow and a few archival comparisons changed with the reconstructed daily cache.
+- The research paper and paired tables record outcomes and scope. Legacy experiment, grid and tier artifacts remain historical. The two HYPE perp folders now hold corrected KPI summaries and manifests. No forward store or frozen execution source was changed.
+
 ## 2026-11-30 historical cohorts after the PR 445 reconciliation
 
-Version: 797
-Delta: v796 to v797. Record the three archived sweep imports, the ZEC daily scoped DSR, and the prospective W2 policy.
+Version: 798
+Delta: v797 to v798. Record the corrected-borrow profitability replays. Earlier: v796 to v797. Record the three archived sweep imports, the ZEC daily scoped DSR, and the prospective W2 policy.
 
 - Resume prompt and prior session context are recorded in the same turn's prompt-history entry. GitHub PR 445 was already merged as `df5b806c497ef7b592684e4b2c71ecfebd743c4b`.
 - Imported 6,048 ZEC GUM configurations (weekly reset returns), 1,707 Coinbase ZEC 1m spot baseline templates (per-minute marked equity returns, 84 flat and counted without Sharpe), and 936 Jupiter 1000x paper scalp strategies (closed-trade collateral returns). The new offline importer verifies all source hashes before writing and reconciles all 1,707 spot endpoint balances. The weekly and trade files have their own ledgers. The spot file joins the ZEC 1m lab pool.
