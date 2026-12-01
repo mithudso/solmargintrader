@@ -1,7 +1,7 @@
 # Research compendium: every strategy, study, finding and paper in this repository
 
-Version 1.4.2. As of 2026-11-30, source revision `0211a62` (master after PR 443).
-Delta: 1.4.1 to 1.4.2; the per-bar scoring script for the HYPE RSI trial is written and tested (method 9). Earlier: 1.4.0 to 1.4.1; links the pre-registered per-bar scoring of the HYPE RSI forward trial (method 9, HYPE part). Earlier: 1.3.0 to 1.4.0; adds the strategy lab's first four studies (none promoted; no holdout opened) and its pre-registered ZEC daily `adx_trend` paper-forward test. Earlier: 1.2.0 to 1.3.0; adds the section "Method critique and tracked tasks" (twelve findings
+Version 1.4.3. As of 2026-11-30, source baseline `df5b806` (master after PR 445).
+Delta: 1.4.2 to 1.4.3; adds three cohort scoring plans, the lab ADX companion and the terminal-gated HYPE read-out schedule. Earlier: 1.4.1 to 1.4.2; the per-bar scoring script for the HYPE RSI trial is written and tested (method 9). Earlier: 1.4.0 to 1.4.1; links the pre-registered per-bar scoring of the HYPE RSI forward trial (method 9, HYPE part). Earlier: 1.3.0 to 1.4.0; adds the strategy lab's first four studies (none promoted; no holdout opened) and its pre-registered ZEC daily `adx_trend` paper-forward test. Earlier: 1.2.0 to 1.3.0; adds the section "Method critique and tracked tasks" (twelve findings
 from a review against the trading-strategy-analysis family, eleven SKaaS tasks) and states
 that the bottom line is a power-limited null. Earlier: 1.1.0 to 1.2.0; the GARCH cadence defect is fixed, both vol-target rules have a
 cadence-correct hourly CPCV, the ensemble wrapper's double correction of `voltarget` is fixed
@@ -147,16 +147,16 @@ These come up in every category. They are the most durable output of the researc
 
 ## Prospective tests in flight
 
-None of these has an economic result recorded in the repository as of 2026-11-29.
+No new economic result was computed for these cohorts during the November 30 lifecycle check.
 
 | Test | Started | Rule frozen | Next reading | Source |
 |---|---|---|---|---|
-| META-FORWARD: hourly ZEC BB 40/2.5 against cash, passive ZEC, BTC/ETH and scaled ZEC/cash (paper) | 2026-11-11 | Yes | Day 30 (engineering check) about 2026-12-11; day 365 terminal | [META-FORWARD](../docs/META-FORWARD.md) |
-| HYPE hourly RSI(14, 30/55) dip buyer, four accounts against hold and cash (paper) | 2026-11-27 13:00 UTC | Yes | Read after 2026-12-11 12:00 UTC | [HYPE walk-forward](../research/papers/results/hype_walk_forward_2026-11-27.md); per-bar scoring fixed beforehand in [HYPE per-bar pre-registration](../research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md) |
-| Ten frozen ZEC spot ensembles (paper) | 2026-11-11 | Yes | No reading scheduled | [ZEC-ENSEMBLES-FORWARD](../docs/ZEC-ENSEMBLES-FORWARD.md) |
-| Six Volty ZEC paper accounts; funding gate of four UTC weeks and 40 exits for any new funded pilot | 2026-11 | Yes | When the gate is met | [VOLTY-FORWARD-SERVICE](../docs/VOLTY-FORWARD-SERVICE.md), [JUPITER-ZEC-VOLTY](../docs/JUPITER-ZEC-VOLTY.md) |
+| META-FORWARD: hourly ZEC BB 40/2.5 against cash, passive ZEC, BTC/ETH and scaled ZEC/cash (paper) | 2026-11-11 | Yes | Blocked by a revised source candle. December 11 engineering checkpoint only. | [META-FORWARD](../docs/META-FORWARD.md), [per-bar plan](papers/results/meta_forward_per_bar_scoring_2026-11-30.md) |
+| HYPE hourly RSI(14, 30/55) dip buyer, four accounts against hold and cash (paper) | 2026-11-27 13:00 UTC | Yes | Terminal-state check from 2026-12-11 13:00 UTC | [HYPE walk-forward](../research/papers/results/hype_walk_forward_2026-11-27.md); per-bar scoring fixed beforehand in [HYPE per-bar pre-registration](../research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md) |
+| Ten frozen ZEC spot ensembles (paper) | 2026-11-11 | Yes | All ten blocked. Common-prefix review only. | [ZEC-ENSEMBLES-FORWARD](../docs/ZEC-ENSEMBLES-FORWARD.md), [per-bar plan](papers/results/zec_ensembles_per_bar_scoring_2026-11-30.md) |
+| Six Volty v2 Binance reference-paper books | 2026-11 | Yes | Five blocked. Daily exploratory window closes 2027-05-12 if complete. | [VOLTY-FORWARD-SERVICE](../docs/VOLTY-FORWARD-SERVICE.md), [per-bar plan](papers/results/volty_forward_per_bar_scoring_2026-11-30.md) |
 | Scalp paper-bot suite A to F and Paper Blitz on live 1000x ticks | 2026-11-29 | Defaults set | After a few hundred paper trades each | [SCALP-PAPER-BACKTEST](../research/papers/SCALP-PAPER-BACKTEST.md) |
-| Strategy lab, pre-registered lead: ZEC daily `adx_trend(14, 25)` against cash, buy-and-hold and random entry, 60 bps stress (paper) | 2026-11-30 00:00 UTC | Yes | At 30 exits; progress checks only | [STRATEGY-LAB](../docs/STRATEGY-LAB.md) |
+| Strategy lab, pre-registered lead: ZEC daily `adx_trend(14, 25)` against cash, buy-and-hold and random entry, 60 bps stress (paper) | 2026-11-30 00:00 UTC | Yes | Original gate at 30 exits. Daily companion after 2027-12-01 00:00 UTC. | [STRATEGY-LAB](../docs/STRATEGY-LAB.md), [per-bar plan](papers/results/zec_adx_lab_per_bar_scoring_2026-11-30.md) |
 | Market recorder (oracle, Coinbase, 1000x crowd and Perps streams) | 2026-11-28 | Not a test | Weeks of data needed before rerunning the scalp, Blitz, lag and big-move studies | [MARKET-RECORDER](../docs/MARKET-RECORDER.md) |
 
 ## Weak threads still worth a frozen test
@@ -270,11 +270,11 @@ never mistaken for profit.
 | 11 | Reproducibility is partial: evidence outside the repo, memory-only numbers, no live-money ledger, DSR 0.571 vs 0.568, 28 vs 21 paths, 34 vs 43 cards | Method 10: reproducible evidence (`4734a4d3-ee01-4be6-bde6-2385e98d4b53`) | Reproducibility and data lineage |
 | 12 | Agent-written code and papers caused the repository's real losses (slippage double count, Ichimoku leak, annualisation, voltarget double correction) | Method 11: independent verifier and canaries (`47357c31-68ec-4f00-9933-e5fc3032ebc0`) | Look-ahead and memorization bias; multi-agent LLM frameworks |
 
-**Order.** Methods 1, 2 and 3 first; they block method 7. Method 9 must be written before
-the HYPE read-out on 2026-12-11 12:00 UTC: the HYPE part is done
-([pre-registration](../research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md),
-2026-11-30; the scoring script `research/scripts/hype_study/forward_per_bar.py` is written and tested on synthetic stores, and runs once on the finished store); the META-FORWARD, ZEC
-ensemble and Volty accounts still need their own notes. Overlap with [RESEARCH-PLAN.json](RESEARCH-PLAN.json)
+**Order.** Methods 1, 2 and 3 first. They block method 7. For method 9, the HYPE scorer
+is scheduled from 2026-12-11 13:00 UTC and waits for the terminal store. The per-bar
+plans for META-FORWARD, the ZEC ensembles and Volty v2 preserve their own data and
+evidence limits. The lab ADX companion has a separate fixed calendar. The cohort
+table links each plan. Overlap with [RESEARCH-PLAN.json](RESEARCH-PLAN.json)
 is large and should be merged, not duplicated: method 1 is its W2 (full-ledger DSR); method 7's
 vol-timing part is W3; method 8 is W4 (regime dependence); method 5 is W7 (oracle calibration);
 method 10 is part of W0 (evidence hygiene); and its standard protocol already names a
