@@ -193,21 +193,26 @@ that the last 30% of this panel was a regime that happened to suit a long-streng
 rule (one coin ran 10x while the rest fell), which is a statement about the window,
 not about the rule.
 
-## 7. Leverage: a cost curve, not a carry trade
+## 7. Leverage and borrow sensitivity
 
-`--carry`, best config, out-of-sample slice:
+The same 30-bar, top-one long momentum rule on the 563-bar evaluation slice,
+using both schedules on the same reconstructed 1,875-bar input panel:
 
-| Leverage | Monthly | Max DD | Ruined | Naive scaled monthly |
-|---|---|---|---|---|
-| 1x | +12.93% | -61.8% | no | +12.93% |
-| 2x | +2.29% | -94.8% | no | +25.86% |
-| 3x | -12.68% | -99.8% | no | +38.78% |
-| 5x | -100.00% | -100.0% | **yes** | +64.64% |
+| Leverage | Legacy monthly | Corrected monthly | Corrected max DD | Corrected equity exhausted |
+|---|---:|---:|---:|---|
+| 1x | +12.94% | +12.94% | -61.8% | No |
+| 2x | +2.32% | +12.50% | -90.2% | No |
+| 3x | -12.65% | +0.95% | -99.3% | No |
+| 5x | -100.00% | -100.00% | -100.0% | Yes |
 
-The gap between the first and last columns is the cost of the money. 2x leverage
-turns +12.93%/month into +2.29%; 3x turns it negative; 5x is a total loss. This
-matches `LEVERAGE-ECONOMICS.md`: at these borrow rates the financing dominates
-everything.
+The 1× spot-ledger control has no borrow. The 2× result remains below the
+historical unlevered ZEC hold comparison. The 3× run changes sign with a 99.3%
+maximum drawdown. Both fee schedules exhaust equity at 5×. Of 36 neutral
+momentum configurations, 29 had positive evaluation Sharpe under the legacy
+rates and 36 under the corrected scenario. Every neutral and long-only reversion
+configuration still had negative Sharpe. The reconstructed panel is close to the
+archived results at the old rate (for example, +12.94% versus the published
++12.93% per month at 1×). [Paired fee rerun](results/borrow_fee_rerun_20261130.md)
 
 Sharpe is deliberately omitted from that table's reading. When return, turnover
 cost and borrow fee all scale linearly with leverage, mean and standard deviation

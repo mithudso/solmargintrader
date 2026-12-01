@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Cost economics of high-leverage perpetuals, for Jupiter Perps specifically.
 
 Generates every table in research/LEVERAGE-ECONOMICS.md. No network, no data files --
@@ -40,11 +39,14 @@ NOT MODELLED (each one makes the real picture WORSE, never better)
     is the optimistic reading.
 """
 from __future__ import annotations
+
 import argparse
 
 FEE_RT = 0.0012            # 6 bps each way, on notional
 R_LONG = 0.00016           # per hour, SOL custody, at 100% utilisation
-R_SHORT = 0.00003          # per hour, stable custody, at 100% utilisation
+R_SHORT = 0.00003          # historical per-hour stable-custody maximum
+OBSERVED_LONG = 0.152 / 10_000
+OBSERVED_SHORT = 0.0805 / 10_000
 HOLDS = [("1 h", 1), ("4 h", 4), ("1 day", 24), ("3 days", 72), ("1 week", 168), ("1 month", 720)]
 LEVS = [2, 5, 10, 20, 50, 100, 250]
 
@@ -71,6 +73,32 @@ def liquidation_move(lev):
 
 def _fmt_h(h):
     return f"{h/24:.1f} d" if h >= 24 else f"{h:.1f} h"
+
+
+def observed_tables():
+    """Effective fixed-rate scenario introduced in PR 433, with 12 bps round trip."""
+    lines = ["| Hold | Long break-even | Short break-even |",
+             "|---|---:|---:|"]
+    for label, hours in HOLDS:
+        lines.append(
+            f"| {label} | {break_even_move(hours, OBSERVED_LONG, 1)*100:.3f}% | "
+            f"{break_even_move(hours, OBSERVED_SHORT, 1)*100:.3f}% |"
+        )
+    lines += [
+        "",
+        (f"Carry equals the trading fee after {carry_crossover_hours(OBSERVED_LONG, 1):.1f} h long "
+         f"or {carry_crossover_hours(OBSERVED_SHORT, 1):.1f} h short."),
+        "",
+        "| Leverage | Observed long | Observed short | Legacy long stress |",
+        "|---|---:|---:|---:|",
+    ]
+    for lev in LEVS:
+        lines.append(
+            f"| {lev}x | {_fmt_h(hours_to_zero_collateral(lev, OBSERVED_LONG, 1))} | "
+            f"{_fmt_h(hours_to_zero_collateral(lev, OBSERVED_SHORT, 1))} | "
+            f"{_fmt_h(hours_to_zero_collateral(lev, R_LONG))} |"
+        )
+    return "\n".join(lines)
 
 
 def tables(md=False):
@@ -147,6 +175,10 @@ def self_test():
         f"({cost*100:.0f}%)")
     # 5. carry is never a credit
     chk("borrow rate is never negative (both sides always pay)", R_LONG > 0 and R_SHORT > 0)
+    obs_long = carry_crossover_hours(OBSERVED_LONG, 1)
+    obs_short = carry_crossover_hours(OBSERVED_SHORT, 1)
+    chk("corrected carry equals 12 bps after 78.95 h long and 149.07 h short",
+        abs(obs_long - 78.9473684211) < 1e-8 and abs(obs_short - 149.0683229814) < 1e-8)
     print(f"\n   {'ALL PASS' if ok else 'FAILURES PRESENT'}")
     return 0 if ok else 1
 
@@ -154,13 +186,17 @@ def self_test():
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--markdown", action="store_true", help="emit tables as markdown")
+    ap.add_argument("--markdown", action="store_true", help="emit legacy tables as markdown; corrected tables use Markdown by default")
     ap.add_argument("--self-test", action="store_true", help="assert the doc's load-bearing claims")
+    ap.add_argument("--legacy", action="store_true", help="print the original August 2026 stress tables")
     a = ap.parse_args()
     if a.self_test:
         raise SystemExit(self_test())
-    print("LEVERAGE ECONOMICS — Jupiter Perps (params as of 2026-08-05, verify at docs.jup.ag)")
-    print(tables(a.markdown))
+    print("LEVERAGE ECONOMICS — Jupiter SOL Perps")
+    if a.legacy:
+        print(tables(a.markdown))
+    else:
+        print(observed_tables())
     print("\nNot modelled (each makes reality worse, never better): price-impact fee, keeper")
     print("latency, priority fees/Jito tips, failed transactions, the liquidation penalty itself.")
 

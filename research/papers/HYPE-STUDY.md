@@ -1,6 +1,6 @@
 # HYPE: strategies, patterns and price levels
 
-Version: 1.0.1. Data frozen 2026-11-27 08:49–08:53 UTC. HYPE traded near $65.60 on
+Version: 1.0.2. Data frozen 2026-11-27 08:49–08:53 UTC. HYPE traded near $65.60 on
 Binance spot; the last completed Hyperliquid hour closed at $65.40.
 
 This repeats the ZEC candle studies on HYPE and adds a two-year look at price
@@ -155,10 +155,14 @@ rise. At 25 bps the crossover still returned +166.6% and the ribbon +125.7%.
 The crossover's case is risk, not return: it gave up 56% of the gain and took
 42% less of the worst decline.
 
-A 1× perpetual long under the backtester's Jupiter-style borrow fee kept +143.4%
-of the +389.4%, paid $15,084 in borrow fees on $10,000 and was liquidated once
-in the model. That run also set the backtester's short permission, but no
-registered strategy emits a short, so it tests the borrow fee and nothing else.
+The daily 1× perpetual buy-and-hold simulation returned **+343.0%** after applying
+the corrected Jupiter SOL-pool borrow schedule, compared with **+143.4%** under
+the legacy schedule and **+389.4%** in the matching spot-mode simulation. Borrow on
+$10,000 starting capital fell from **$15,083.79 to $2,474.23**. Modeled liquidations
+fell from one to zero. On hourly bars, 1× hold moved from **+23.9% to +51.5%**.
+The inputs are Hyperliquid perpetual candles, and the cost scenario uses Jupiter
+SOL/USDC custody rates. It does not include realized Hyperliquid funding.
+[Paired fee rerun](results/borrow_fee_rerun_20261130.md)
 
 ### 208 days of hourly bars
 

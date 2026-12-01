@@ -557,7 +557,7 @@ the base rate. 13,510 daily hypotheses tested on SOL, 0 qualified as reliable; s
 ## Leverage tiers
 
 Not a ranking of signals: the same 25 singles re-run at 2x, 5x and 20x on SOL daily CPCV. Out-of-sample
-median Sharpe -0.45 / -0.49 / -1.57 and P(ruin) 21% / 74% / 95%. Leverage does not rescue a losing
+median Sharpe −0.028 / −0.125 / −1.251 and P(ruin) 15.2% / 66.3% / 95.1% in the corrected borrow replay. Leverage does not rescue a losing
 signal; see `research/papers/LEVERAGE-TIERS.md`.
 
 ---
