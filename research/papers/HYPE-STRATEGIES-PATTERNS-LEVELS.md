@@ -2,7 +2,7 @@
 
 Over two years of daily HYPE candles, no tested rule beat holding the coin, and trend rules only reduced the worst decline. No short-term pattern tested passed its controls, and past price levels held no more often than arbitrary lines nearby. Rules that won on shorter windows won in one market direction or one week.
 
-Version: 1.0.0
+Version: 1.0.1
 Date: 2026-11-27
 Author: Oraclebot Research
 Status: Working paper. Historical backtests and descriptive statistics; not peer reviewed, not prospectively validated. Nothing was traded.

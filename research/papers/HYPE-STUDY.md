@@ -1,6 +1,6 @@
 # HYPE: strategies, patterns and price levels
 
-Version: 1.0.1. Data frozen 2026-11-27 08:49–08:53 UTC. HYPE traded near $65.60 on
+Version: 1.0.2. Data frozen 2026-11-27 08:49–08:53 UTC. HYPE traded near $65.60 on
 Binance spot; the last completed Hyperliquid hour closed at $65.40.
 
 This repeats the ZEC candle studies on HYPE and adds a two-year look at price
