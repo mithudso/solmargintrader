@@ -1,7 +1,7 @@
 # Research compendium: every strategy, study, finding and paper in this repository
 
-Version 1.4.3. As of 2026-11-30, source baseline `df5b806` (master after PR 445).
-Delta: 1.4.2 to 1.4.3; adds three cohort scoring plans, the lab ADX companion and the terminal-gated HYPE read-out schedule. Earlier: 1.4.1 to 1.4.2; the per-bar scoring script for the HYPE RSI trial is written and tested (method 9). Earlier: 1.4.0 to 1.4.1; links the pre-registered per-bar scoring of the HYPE RSI forward trial (method 9, HYPE part). Earlier: 1.3.0 to 1.4.0; adds the strategy lab's first four studies (none promoted; no holdout opened) and its pre-registered ZEC daily `adx_trend` paper-forward test. Earlier: 1.2.0 to 1.3.0; adds the section "Method critique and tracked tasks" (twelve findings
+Version 1.4.4. As of 2026-11-30, source baseline `dd9fbed` (master after PR 446).
+Delta: 1.4.3 to 1.4.4 records the historical ledger and weak-lead readout. Earlier: 1.4.2 to 1.4.3; adds three cohort scoring plans, the lab ADX companion and the terminal-gated HYPE read-out schedule. Earlier: 1.4.1 to 1.4.2; the per-bar scoring script for the HYPE RSI trial is written and tested (method 9). Earlier: 1.4.0 to 1.4.1; links the pre-registered per-bar scoring of the HYPE RSI forward trial (method 9, HYPE part). Earlier: 1.3.0 to 1.4.0; adds the strategy lab's first four studies (none promoted; no holdout opened) and its pre-registered ZEC daily `adx_trend` paper-forward test. Earlier: 1.2.0 to 1.3.0; adds the section "Method critique and tracked tasks" (twelve findings
 from a review against the trading-strategy-analysis family, eleven SKaaS tasks) and states
 that the bottom line is a power-limited null. Earlier: 1.1.0 to 1.2.0; the GARCH cadence defect is fixed, both vol-target rules have a
 cadence-correct hourly CPCV, the ensemble wrapper's double correction of `voltarget` is fixed
@@ -161,8 +161,11 @@ No new economic result was computed for these cohorts during the November 30 lif
 
 ## Weak threads still worth a frozen test
 
-None of these is established. Each is the strongest remaining lead in its area, with the
-caveat that limits it.
+None of these is established. The [historical ledger readout](papers/results/historical_trial_ledger_20261130.md)
+records 8,691 configurations, adds window-status labels and gives ZEC daily `adx_trend` a
+DSR of 0.386 in the 673-trial ZEC daily archive cell. That result falls below the W2
+threshold for a new frozen test. The other leads lack comparable inputs or measure
+something other than signed strategy returns.
 
 | Lead | Best evidence | Caveat | Source |
 |---|---|---|---|

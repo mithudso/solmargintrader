@@ -1,5 +1,16 @@
 # Work continuation
 
+## 2026-11-30 historical cohorts after the PR 445 reconciliation
+
+Version: 797
+Delta: v796 to v797. Record the three archived sweep imports, the ZEC daily scoped DSR, and the prospective W2 policy.
+
+- Resume prompt and prior session context are recorded in the same turn's prompt-history entry. GitHub PR 445 was already merged as `df5b806c497ef7b592684e4b2c71ecfebd743c4b`.
+- Imported 6,048 ZEC GUM configurations (weekly reset returns), 1,707 Coinbase ZEC 1m spot baseline templates (per-minute marked equity returns, 84 flat and counted without Sharpe), and 936 Jupiter 1000x paper scalp strategies (closed-trade collateral returns). The new offline importer verifies all source hashes before writing and reconciles all 1,707 spot endpoint balances. The weekly and trade files have their own ledgers. The spot file joins the ZEC 1m lab pool.
+- DSR 0.386142 for the `adx_trend(14,25)` archived ZEC daily cell, using raw N=673, scored N=661 and a Gaussian moment approximation on a seen window. The report labels all six weak-lead rows and binds the exact source artifacts. The research plan now records the new-registration cutoff and 5% e-LOND budget. Existing registered cohorts keep their original protocols.
+- The focused 27 tests cover the lab and historical ledgers. The import was also run twice from pinned private inputs and compared for stable ledger heads. No source under the frozen backtester core was changed.
+- Remaining under Method 1/W2 (`c9389883-8d0b-4488-b229-ef805724bd79`): deduplicate the 22,913 sweep rows against other compatible searches, bind the wider cadence-specific populations, and recover missing lead return series and matched search distributions. The SOL trigger studies establish 44,230 hypotheses but retain only selected near misses, so do not provide a per-bar Sharpe population. The size forecast requires a signed policy before DSR is applicable.
+
 ## 2026-11-30 forward read-out and scoring plans
 
 - HYPE: validated installed runtime against all 51 frozen keys and pinned the existing PR 444 scorer at 412e4c52de8540244cfc6d0df90964f5f04061d3. Loaded the user LaunchAgent `com.solmargintrader.hype-readout-20261211` for December 11 at 13:00 UTC (08:00 EST). It waits for terminal state, reads a byte-identical private copy once, records the original verdict and both hashes, and attempts publication through a checked PR. On-time closure or publication is still pending. Local receipts and publication logs go to `/Users/mitch/.local/state/solmargintrader/hype-readout-20261211`.

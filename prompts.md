@@ -1,5 +1,16 @@
 # Prompt history
 
+## 2026-11-30 resume the strategy-lab ledger handoff
+
+Version: 400
+Delta: v399 to v400. Record the continuation of PR 445 and its historical sweep ledger work.
+
+```text
+REsume where this session left off:
+```
+
+The verbatim request with the pasted session transcript is in the private local continuation record for session `01a22ed7-90d7-76b3-aaec-3a614d57573d`. The last checkpoint is merged PR 445. Resume the outstanding historical sweep census and inputs for Method 1/W2.
+
 ## 2026-11-30 resume the forward read-out and scoring plans
 
 Request, as the owner wrote it (followed by the previous turn's transcript for context):
