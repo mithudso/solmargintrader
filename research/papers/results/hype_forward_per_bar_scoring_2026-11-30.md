@@ -81,6 +81,16 @@ Written after the script and before any per-bar statistic was computed on forwar
 
 Also added to the script and not in the note: it stops with no verdict if an account has no snapshots, if the last snapshot is not at the last stored sample bar, or if there are fewer than 2 sample bars; it records the checkout's `HEAD` and whether the script differs from it. The null's identity check (the account's own trades, replayed through the null's engine path, must reproduce its stored return to 1e-9) is a correctness gate and is reported under `checks`.
 
+## Scheduled terminal read-out
+
+The last sample candle opens at 12:00 UTC on December 11 and closes at 13:00 UTC.
+The local read-out starts checking at 13:00 UTC and waits for a terminal state.
+It verifies the installed implementation against the original freeze and scores
+a byte-identical private copy once with the merged scorer. The published
+read-out records both hashes, the original trade-count verdict and the separate
+per-bar label. If the terminal snapshot consistency check fails, the registered
+no-verdict rule takes precedence over the label emitted by the scorer.
+
 ## Related
 
 - Tracked task "Research method 9: re-score the HYPE RSI forward trial per bar so it can conclude" in the SKaaS project `solmargintrader` (`41b19b06-ee05-4b18-97b8-a03c7ce0d6b5`). The META-FORWARD, ZEC ensemble and Volty paper accounts need their own notes on the same template; they are not covered here.

@@ -227,8 +227,8 @@ jobs:
       - name: Strategy lab protocol (ledger, sealed holdout, forward repaint guard)
         run: python3 -W error::ResourceWarning -m unittest research.tests.test_lab research.tests.test_lab_global_ledger research.tests.test_lab_historical_sweeps -v
 
-      - name: HYPE forward trial per-bar scoring (null, statistics, read-only store)
-        run: python3 -W error::ResourceWarning -m unittest research.tests.test_hype_forward_per_bar -v
+      - name: HYPE and ZEC ADX per-bar forward read-outs
+        run: python3 -W error::ResourceWarning -m unittest research.tests.test_hype_forward_per_bar research.tests.test_forward_companion_readouts -v
 
       - name: Exit50 paper research, lifecycle and bounded retention
         run: python3 -W error::ResourceWarning -m unittest oracle_leverage.tests.test_exit50 oracle_leverage.tests.test_exit50_forward research.tests.test_exit50_acquire research.tests.test_exit50_backtest research.tests.test_exit50_diagnostic research.tests.test_exit50_evaluate research.tests.test_exit50_lazy research.tests.test_exit50_orderflow research.tests.test_exit50_report research.tests.test_exit50_run scripts.tests.test_preserve_dual_quotes -v
