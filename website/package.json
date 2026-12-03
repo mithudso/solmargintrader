@@ -16,7 +16,7 @@
     "test:browser": "node test/ui-browser.mjs && node test/agent-browser.mjs && node test/hosted-browser.mjs && node test/backtest-recovery-browser.mjs"
   },
   "devDependencies": {
-    "playwright": "1.65.0",
+    "playwright": "1.65.1",
     "wrangler": "4.160.1"
   }
 }
