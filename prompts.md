@@ -1,9 +1,33 @@
 # Prompt history
 
+## First observed spot validation cohort
+
+Version: 403
+Delta: v402 to v403. Record the observed spot test setup request.
+
+```text
+Continue. Research what is necessary and create the structure to do the test as planned.
+```
+
+## Crypto trading source census and strategy validation engine
+
+Version: 402
+Delta: v401 to v402. Record the source-by-source strategy research and validation-engine request.
+
+```text
+For every crypto trading skill, concept pack, spoke, or hub have an agent read all of the documention for that portion, and come up with at least 3-5 practical, measureable, ideas to implement as part of a broader trading strategy with back and forward tests, fee, pricing, and timing verifications, and the math to implement it. Once each section is completed, compileall of them into a central location and write a plan for how to integrate and test  the strategies. Then draft a complete end to end plan to test and validate which ideas are successful and which don't pan out. While the agents are doing their part, create an entire, complete, verified and self-correcting agent engine by which to test the strategies.
+```
+
+## 2026-11-30 rerun profitability with corrected backtest fees
+
+```text
+Rerun the trading profitability calculations using the corrected fees for the backtests.
+```
+
 ## 2026-11-30 resume the strategy-lab ledger handoff
 
-Version: 400
-Delta: v399 to v400. Record the continuation of PR 445 and its historical sweep ledger work.
+Version: 401
+Delta: v400 to v401. Record the corrected-fee profitability rerun. Earlier: v399 to v400. Record the continuation of PR 445 and its historical sweep ledger work.
 
 ```text
 REsume where this session left off:

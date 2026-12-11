@@ -2,7 +2,7 @@
 
 Over two years of daily HYPE candles, no tested rule beat holding the coin, and trend rules only reduced the worst decline. No short-term pattern tested passed its controls, and past price levels held no more often than arbitrary lines nearby. Rules that won on shorter windows won in one market direction or one week.
 
-Version: 1.0.0
+Version: 1.0.1
 Date: 2026-11-27
 Author: Oraclebot Research
 Status: Working paper. Historical backtests and descriptive statistics; not peer reviewed, not prospectively validated. Nothing was traded.
@@ -162,7 +162,14 @@ This is the paper's clearest example of a ranking that depends on the window. On
 
 ### 4.4 What borrowing costs
 
-A 1× perpetual long, run under the Jupiter-style hourly borrow fee built into the project's backtester (Jupiter is a Solana perpetuals exchange), kept +143.4% of the +389.4%. It paid $15,084 in borrow fees on a $10,000 account and was liquidated once in the model. This is a stress case for a borrow fee of that kind. It is not Hyperliquid's funding, which was not modelled. The run allowed short positions, but no registered strategy emits one at its default settings, so it tests the borrow fee and nothing else.
+The daily 1× perpetual buy-and-hold simulation returned **+343.0%** after applying
+the corrected Jupiter SOL-pool borrow schedule, compared with **+143.4%** under
+the legacy schedule and **+389.4%** in the matching spot-mode simulation. Borrow on
+$10,000 starting capital fell from **$15,083.79 to $2,474.23**. Modeled liquidations
+fell from one to zero. On hourly bars, 1× hold moved from **+23.9% to +51.5%**.
+The inputs are Hyperliquid perpetual candles, and the cost scenario uses Jupiter
+SOL/USDC custody rates. It does not include realized Hyperliquid funding.
+[Paired fee rerun](results/borrow_fee_rerun_20261130.md)
 
 ## 5. Patterns
 

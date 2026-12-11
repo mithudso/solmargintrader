@@ -768,7 +768,7 @@ Distilled from the corpus's pitfall taxonomy, in the order these actually bite:
    structurally disadvantaged regardless of signal quality.
 5. **Cost realism.** Costs on the fill, never netted at the end. Slippage as flat bps
    understates crash conditions. For leveraged SOL, the Jupiter borrow fee dominates: a
-   measured 10× run burned **\$722 of borrow fees against \$211 of trading fees**.
+   historical 10× run under the legacy borrow schedule burned **\$722 of borrow fees against \$211 of trading fees**.
 6. **Sample-size floors.** Both trade count (10 minimum here, and 30+ would be better) and
    window length. Seventeen of twenty-five long-horizon singles failed the floor — that is a
    statement about the data, not the strategies.
@@ -778,7 +778,7 @@ Distilled from the corpus's pitfall taxonomy, in the order these actually bite:
 `lev_low` (2x), `lev_medium` (5x) and `lev_high` (20x) run any registered long/flat strategy as a
 Jupiter-Perps position with borrow carry, fees, maintenance margin and intrabar liquidation. They are
 wrappers, not signals; cards in `backtester/strategy_cards/lev_*.md`. SOL daily CPCV result: P(ruin)
-21% at 2x, 74% at 5x, 95% at 20x. See `research/papers/LEVERAGE-TIERS.md`.
+15.2% at 2×, 66.3% at 5×, and 95.1% at 20× under the corrected borrow scenario. See `research/papers/LEVERAGE-TIERS.md`.
 
 ## Reliable triggers (registered: `trigger_trade`)
 

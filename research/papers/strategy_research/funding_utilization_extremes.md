@@ -40,7 +40,7 @@ lives in **utilization**, the one input that drives the rate.
 This matters beyond signals: `backtester/core/perps.py` already models the borrow fee
 and takes utilization as a *constant input*, and `backtester/README.md` records that
 governance has documented SOL utilization sitting at 100% for sustained periods, which
-more than doubles borrow cost against the 0.5 default. Utilization history would
+can raise borrow materially above the observed-rate scenario. The corrected SOL example uses separate long and short custody utilization, 9.5% and 70%. Utilization history would
 therefore improve **every leveraged backtest in this repo**, not just this signal.
 
 ## What implementing it would take
@@ -74,4 +74,4 @@ Worth noting separately: utilization history would improve **every leveraged bac
 in this repo**, because `core/perps.py` currently takes it as a constant.
 
 ## Data gap
-**No borrow-rate or utilization history is fetched or archived anywhere in this repo.**
+The November 28–30 pool capture supports a dated cost scenario. A continuous, timestamp-aligned utilization series for these historical backtests remains unavailable.

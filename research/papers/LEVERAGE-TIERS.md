@@ -1,54 +1,52 @@
 # Leverage tiers: low, medium, high margin on SOL
 
 Simulation only. Reproduce with `python3 -m research.leverage_tiers --asset SOL --interval 1d`
-(about 6 seconds). Raw rows: `research/results/leverage_tiers_sol_1d_summary.csv`,
+(about 6 seconds). Historical August raw rows: `research/results/leverage_tiers_sol_1d_summary.csv`,
 `research/results/leverage_tiers_sol_1d_per_strategy.csv`, `research/json/results/leverage_tiers_sol_1d.json`.
 
 ## Conclusion
 
-**High leverage is ruinous. Medium leverage is nearly as bad. Low leverage does not rescue a losing signal.**
-Leverage multiplies the existing result and adds carry, so it can only help a signal that already
-works out of sample, and on SOL daily bars almost none do.
-
-At 20x, 99.4% of out-of-sample paths contain at least one liquidation, the median path loses 100% of
-capital, and 95% of paths end at or below 10% of starting equity. At 5x, 74% of paths are ruined.
-At 2x, 21% are.
+The corrected observed-rate replay still loses at every tier by median path
+return. At 20×, 99.4% of paths contain at least one liquidation and the median
+path loses the full account. At 5×, 66.3% of paths reach 10% starting equity or
+less. At 2×, 15.2% do. [Paired borrow-rate rerun](results/borrow_fee_rerun_20261130.md)
 
 ## Setup
 
 - Series: SOL daily, 1,875 bars (2021-06-17 to 2026-08-04), the sweep's medium-horizon parameters for all 25 registered base strategies.
 - Evaluation: CPCV, 8 blocks, 2 test blocks per path, 28 paths per strategy, 514 pooled paths across the 25 strategies (block 0 has no warm-up history and slow strategies lose further blocks, so fewer than 25 x 28). No parameter is fitted, so no purge applies; warm-up comes from the bars before each block (`backtester/core/cpcv.py`).
 - Tiers: low 2x, medium 5x, high 20x (configurable with `--tiers a,b,c`), plus a 1x perp as the unlevered reference on the same cost model.
-- Costs on every run: 6 bps open and 6 bps close fee, 2 bps slippage, hourly borrow fee on notional (1.6 bps/hr long at 50% utilization), maintenance margin 0.2%, fill at next bar open.
+- Costs on every run: 6 bps open and 6 bps close fee, 2 bps slippage, hourly long borrow on notional of 0.152 bps/h in the corrected scenario (legacy replay 0.8 bps/h), maintenance margin 0.2%, fill at next bar open.
 - Liquidation: fill at the liquidation price (or the bar open if the market gapped through it) moved 50 bps against the position, remaining collateral forfeited. The 50 bps is an assumption, not a venue constant.
 - Intrabar: every held bar is checked on the 1m bars (last 30 days) or 1h bars (366 covered days) inside it when a layer covers the bar completely, with borrow fees accrued to the moment of the touch. All other bars use the daily low/high, which is never less severe. Covered days: 26 (1m), 366 (1h), of 1,875. In the 366 days where both feeds exist, the daily low was never more than 5 bps below the lowest hourly low, so the two feeds agree.
 - Ruin: equity at or below 10% of the starting capital at any point on a path. Paths concatenate per-block returns as the repo's CPCV does, so ruin is per two-block path, not one continuous history.
 
 ## Results (out of sample, pooled over strategies and paths)
 
-| Tier | Leverage | Median OOS path Sharpe | Paths with Sharpe > 0 | Liquidations per path | Paths with a liquidation | Median max drawdown | P(ruin) |
-|---|---|---|---|---|---|---|---|
-| 1x perp | 1x | -0.390 | 36.6% | 0.01 | 1.4% | 54.2% | 1.2% |
-| Low | 2x | -0.445 | 35.8% | 0.35 | 22.0% | 81.3% | 21.0% |
-| Medium | 5x | -0.487 | 31.9% | 2.34 | 71.8% | 99.5% | 73.7% |
-| High | 20x | -1.571 | 8.9% | 7.11 | 99.4% | 100.0% | 95.3% |
+| Tier | Legacy median return | Corrected median return | Corrected median Sharpe | Corrected max DD, median | Corrected paths with liquidation | Corrected P(ruin) |
+|---|---:|---:|---:|---:|---:|---:|
+| 1× perp | −28.98% | −12.80% | −0.010 | 47.2% | 0.0% | 0.2% |
+| Low 2× | −62.55% | −36.53% | −0.028 | 73.8% | 14.6% | 15.2% |
+| Medium 5× | −98.47% | −94.82% | −0.125 | 98.7% | 62.1% | 66.3% |
+| High 20× | −100.00% | −100.00% | −1.251 | 100.0% | 99.4% | 95.1% |
 
-Median compounded path return: -27.5% (1x), -62.1% (2x), -98.3% (5x), -100.0% (20x).
+The paired rerun uses the archived calendar and the current engine. The old-rate
+rerun differs from the August output even though fine-bar coverage matches.
+The August artifacts retain their original values. The paired rows above isolate
+the fee change.
 
 ## What survives
 
-Strategy-level medians (per-strategy file) show where the damage concentrates:
+Nine of 25 strategies have positive median Sharpe at 1×, ten at 2×, eight at
+5× and two at 20×. The pooled median return remains negative at all four tiers.
+The previously singled-out `hurst_switch` has median Sharpe 0.69, 0.69 and 0.74
+at 1×, 2× and 5×. At 20× it has a 100% median loss and 80% ruin. Those rankings
+are descriptive and reuse the already studied history.
 
-- Buy and hold: median Sharpe -0.07 at 1x, -0.11 at 2x, -0.88 at 5x, -1.25 at 20x. P(ruin) 18%, 57%, 100%, 100%.
-- Only 4 of 25 strategies have a positive median OOS Sharpe at 1x, 5 at 2x, 3 at 5x, and 0 at 20x.
-- The single standout is `hurst_switch`: median Sharpe 0.64 (1x), 0.65 (2x), 0.73 (5x) with zero liquidations, then 0.00 at 20x with a median 100% loss and 80% ruin. Treat it as one of 25 tries. Stele KNOW-596 puts the PBO of this strategy set at 0.700, so the in-sample-best selection is anti-informative, and this table picks it after seeing the outcomes.
-
-## Why leverage cannot help here
-
-- Break-even move is independent of leverage (Stele DOC-714, `research/papers/LEVERAGE-ECONOMICS.md`). Leverage changes only the barrier distance and the carry drag on collateral.
-- Barrier distance at entry is about 1/L minus 0.8%: roughly 49% at 2x, 19% at 5x, 4.2% at 20x. SOL moves 4% in a normal day.
-- Carry alone is 19 bps of notional per day. At 20x that is 3.8% of collateral per day, so a buy-and-hold position at 20x is liquidated by carry within about 26 days even if price is flat. At 1x, carry alone exhausts collateral in about 1.4 years, which is why even the 1x perp shows liquidations.
-- The base signals lose money out of sample (Stele KNOW-632: every spec strategy looked excellent in sample and lost out of sample on these 1,875 bars). Leverage compounds a negative expectation faster.
+At 0.152 bps per hour, carry is 3.648 bps of notional per day. With price and
+notional held fixed, carry alone exhausts collateral at 20× after about 137 days,
+versus 26 days in the legacy scenario. Actual liquidation remains price-path
+dependent.
 
 ## Limits of this study
 

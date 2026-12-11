@@ -1,0 +1,662 @@
+{
+  "replay_script_sha256": "1b22f62410c90f16c8e46fa7d11da839beeff7bd02912a61017449517d42f32a",
+  "price_cache_sha256": {
+    "BTC_1d.csv": "afd5066e54e1aae003cfea90c7f9de3affe96c66d18f7de36185dbfcf1c08567",
+    "DOGE_1d.csv": "26c8ec22ea8f41d34ee0759acb6a302d8e6e41b6722cf31459935e4dd612690a",
+    "ETH_1d.csv": "35f3344e5067b0f50186c277cb3b37f7898493b298a82ddd129f7d8ad10788f1",
+    "SOL_1d.csv": "072ea0c6261c4f3885cfcd12d06e1e82fb642271490e8e43d903eff454d6d06d",
+    "SOL_1h.csv": "84471bb2871c818224c6db79ff44f793cee4aa23203d6f86328f8d38546c0686",
+    "SOL_1m_last30d.csv": "9dd2a10e9df768deed6ac98eb68f20b4bdf465a180cc00fa755d2c7f1afee81b",
+    "ZEC_1d.csv": "ca8f7eaa3f365921506c03eb67b9027966ad2a270124257a1e80854b0c10e0a1"
+  },
+  "hype_inputs_sha256": {
+    "HYPE_1d.csv": "34e989c41c7c4e7cb5bac827fea1457a17d921b6293d01d8703bd8fac3779b4b",
+    "HYPE_1h.csv": "0ed4ae5d1a0af4cb5e837ff643786ce9e4ddd2063ae61d56e8dd659fcb8d4e50"
+  },
+  "scenarios": {
+    "legacy": {
+      "fee_bps": 6.0,
+      "slippage_bps": 2.0,
+      "perp_base_fee_bps": 6.0,
+      "max_hourly_rate_bps_long": 1.6,
+      "max_hourly_rate_bps_short": 0.3,
+      "utilization": 0.5,
+      "utilization_short": 0.5,
+      "min_hourly_rate_bps": 0.0,
+      "kink_utilization": null,
+      "kink_slope_multiplier": 3.0,
+      "max_lev_constant": 500.0,
+      "liquidation_penalty_bps": 0.0,
+      "liquidation_forfeits_collateral": false
+    },
+    "corrected": {
+      "fee_bps": 6.0,
+      "slippage_bps": 2.0,
+      "perp_base_fee_bps": 6.0,
+      "max_hourly_rate_bps_long": 1.6,
+      "max_hourly_rate_bps_short": 0.115,
+      "utilization": 0.095,
+      "utilization_short": 0.7,
+      "min_hourly_rate_bps": 0.0,
+      "kink_utilization": null,
+      "kink_slope_multiplier": 3.0,
+      "max_lev_constant": 500.0,
+      "liquidation_penalty_bps": 0.0,
+      "liquidation_forfeits_collateral": false
+    }
+  },
+  "tiers": {
+    "inputs": {
+      "SOL_1d.csv": "6134c23a7f78a7751150eff35f7e708c978d106fa5ddb5cc31e18cd8b5039790",
+      "SOL_1h.csv": "b67dd53d799a18c604bf5a3083cdc492aff97d73588bf99aabcadfd884411cf3",
+      "SOL_1m_last30d.csv": "9dd2a10e9df768deed6ac98eb68f20b4bdf465a180cc00fa755d2c7f1afee81b"
+    },
+    "coverage": {
+      "bars": 1875,
+      "layers": [
+        {
+          "interval": "1m",
+          "bars_fully_covered": 26,
+          "daily_low_below_fine_low_by_5bps": 0
+        },
+        {
+          "interval": "1h",
+          "bars_fully_covered": 366,
+          "daily_low_below_fine_low_by_5bps": 0
+        }
+      ]
+    },
+    "summary": {
+      "legacy": [
+        {
+          "tier": "1x",
+          "leverage": 1.0,
+          "strategies": 25,
+          "paths": 514,
+          "oos_median_sharpe": -0.38768806699162545,
+          "pct_paths_positive": 36.18677042801556,
+          "median_path_return_pct": -28.976627611981126,
+          "liquidations_per_path": 0.013618677042801557,
+          "pct_paths_with_liquidation": 1.3618677042801557,
+          "median_max_dd_pct": 54.346172218131784,
+          "worst_max_dd_pct": 96.65952377489437,
+          "p_ruin_pct": 1.1673151750972763
+        },
+        {
+          "tier": "low",
+          "leverage": 2.0,
+          "strategies": 25,
+          "paths": 514,
+          "oos_median_sharpe": -0.4231414420070079,
+          "pct_paths_positive": 35.60311284046693,
+          "median_path_return_pct": -62.549954362045604,
+          "liquidations_per_path": 0.35019455252918286,
+          "pct_paths_with_liquidation": 21.98443579766537,
+          "median_max_dd_pct": 81.62517652122729,
+          "worst_max_dd_pct": 100.0,
+          "p_ruin_pct": 21.40077821011673
+        },
+        {
+          "tier": "medium",
+          "leverage": 5.0,
+          "strategies": 25,
+          "paths": 514,
+          "oos_median_sharpe": -0.5039420522005592,
+          "pct_paths_positive": 30.93385214007782,
+          "median_path_return_pct": -98.47320980820206,
+          "liquidations_per_path": 2.2237354085603114,
+          "pct_paths_with_liquidation": 71.98443579766537,
+          "median_max_dd_pct": 99.59061922305077,
+          "worst_max_dd_pct": 100.0,
+          "p_ruin_pct": 75.09727626459144
+        },
+        {
+          "tier": "high",
+          "leverage": 20.0,
+          "strategies": 25,
+          "paths": 514,
+          "oos_median_sharpe": -1.2529563973297668,
+          "pct_paths_positive": 11.284046692607005,
+          "median_path_return_pct": -100.0,
+          "liquidations_per_path": 5.046692607003891,
+          "pct_paths_with_liquidation": 99.41634241245137,
+          "median_max_dd_pct": 100.0,
+          "worst_max_dd_pct": 100.0,
+          "p_ruin_pct": 95.3307392996109
+        }
+      ],
+      "corrected": [
+        {
+          "tier": "1x",
+          "leverage": 1.0,
+          "strategies": 25,
+          "paths": 514,
+          "oos_median_sharpe": -0.009664569941922054,
+          "pct_paths_positive": 49.0272373540856,
+          "median_path_return_pct": -12.801536465574708,
+          "liquidations_per_path": 0.0,
+          "pct_paths_with_liquidation": 0.0,
+          "median_max_dd_pct": 47.23958933692006,
+          "worst_max_dd_pct": 94.36841200974912,
+          "p_ruin_pct": 0.19455252918287938
+        },
+        {
+          "tier": "low",
+          "leverage": 2.0,
+          "strategies": 25,
+          "paths": 514,
+          "oos_median_sharpe": -0.027636593971224796,
+          "pct_paths_positive": 47.85992217898833,
+          "median_path_return_pct": -36.532553440572954,
+          "liquidations_per_path": 0.1556420233463035,
+          "pct_paths_with_liquidation": 14.591439688715955,
+          "median_max_dd_pct": 73.83626380926654,
+          "worst_max_dd_pct": 100.0,
+          "p_ruin_pct": 15.17509727626459
+        },
+        {
+          "tier": "medium",
+          "leverage": 5.0,
+          "strategies": 25,
+          "paths": 514,
+          "oos_median_sharpe": -0.12529761125631234,
+          "pct_paths_positive": 45.13618677042802,
+          "median_path_return_pct": -94.81640923708797,
+          "liquidations_per_path": 1.8579766536964981,
+          "pct_paths_with_liquidation": 62.06225680933852,
+          "median_max_dd_pct": 98.72221064825388,
+          "worst_max_dd_pct": 100.0,
+          "p_ruin_pct": 66.34241245136187
+        },
+        {
+          "tier": "high",
+          "leverage": 20.0,
+          "strategies": 25,
+          "paths": 514,
+          "oos_median_sharpe": -1.2509408964130126,
+          "pct_paths_positive": 16.536964980544745,
+          "median_path_return_pct": -100.0,
+          "liquidations_per_path": 5.110894941634241,
+          "pct_paths_with_liquidation": 99.41634241245137,
+          "median_max_dd_pct": 100.0,
+          "worst_max_dd_pct": 100.0,
+          "p_ruin_pct": 95.13618677042801
+        }
+      ]
+    }
+  },
+  "rotation": {
+    "legacy": {
+      "carry": [
+        {
+          "leverage": 1.0,
+          "monthly_pct": 12.943647430111515,
+          "sharpe": 1.7727941904624498,
+          "max_drawdown": -0.6178096792899972,
+          "ruined": false,
+          "borrow_cost_frac": 0.0,
+          "naive_scaled_monthly_pct": 12.943647430111515
+        },
+        {
+          "leverage": 2.0,
+          "monthly_pct": 2.319466195889386,
+          "sharpe": 1.1903338030349213,
+          "max_drawdown": -0.9483138388020995,
+          "ruined": false,
+          "borrow_cost_frac": 2.1580800000000058,
+          "naive_scaled_monthly_pct": 25.88729486022303
+        },
+        {
+          "leverage": 3.0,
+          "monthly_pct": -12.64523437993228,
+          "sharpe": 1.1903338030349222,
+          "max_drawdown": -0.9976880714430949,
+          "ruined": false,
+          "borrow_cost_frac": 3.2371199999999933,
+          "naive_scaled_monthly_pct": 38.83094229033455
+        },
+        {
+          "leverage": 5.0,
+          "monthly_pct": -100.0,
+          "sharpe": 1.2601113600759095,
+          "max_drawdown": -1.0,
+          "ruined": true,
+          "borrow_cost_frac": 5.3951999999999485,
+          "naive_scaled_monthly_pct": 64.71823715055757
+        }
+      ],
+      "groups": [
+        {
+          "book": "long_only",
+          "direction": "momentum",
+          "positives": 36,
+          "best": 1.7727941904624498
+        },
+        {
+          "book": "long_only",
+          "direction": "reversion",
+          "positives": 0,
+          "best": -0.06197613132995936
+        },
+        {
+          "book": "neutral",
+          "direction": "momentum",
+          "positives": 29,
+          "best": 1.402434007966699
+        },
+        {
+          "book": "neutral",
+          "direction": "reversion",
+          "positives": 0,
+          "best": -2.099629825728392
+        }
+      ]
+    },
+    "corrected": {
+      "carry": [
+        {
+          "leverage": 1.0,
+          "monthly_pct": 12.943647430111515,
+          "sharpe": 1.7727941904624498,
+          "max_drawdown": -0.6178096792899972,
+          "ruined": false,
+          "borrow_cost_frac": 0.0,
+          "naive_scaled_monthly_pct": 12.943647430111515
+        },
+        {
+          "leverage": 2.0,
+          "monthly_pct": 12.502030787405104,
+          "sharpe": 1.6621273065415856,
+          "max_drawdown": -0.9019070469032416,
+          "ruined": false,
+          "borrow_cost_frac": 0.41003519999999843,
+          "naive_scaled_monthly_pct": 25.88729486022303
+        },
+        {
+          "leverage": 3.0,
+          "monthly_pct": 0.9490994168875444,
+          "sharpe": 1.6621273065415847,
+          "max_drawdown": -0.9929763554727881,
+          "ruined": false,
+          "borrow_cost_frac": 0.6150528000000036,
+          "naive_scaled_monthly_pct": 38.83094229033455
+        },
+        {
+          "leverage": 5.0,
+          "monthly_pct": -100.0,
+          "sharpe": 1.7108586168610351,
+          "max_drawdown": -1.0,
+          "ruined": true,
+          "borrow_cost_frac": 1.0250880000000122,
+          "naive_scaled_monthly_pct": 64.71823715055757
+        }
+      ],
+      "groups": [
+        {
+          "book": "long_only",
+          "direction": "momentum",
+          "positives": 36,
+          "best": 1.7727941904624498
+        },
+        {
+          "book": "long_only",
+          "direction": "reversion",
+          "positives": 0,
+          "best": -0.06197613132995936
+        },
+        {
+          "book": "neutral",
+          "direction": "momentum",
+          "positives": 36,
+          "best": 1.9070970960108906
+        },
+        {
+          "book": "neutral",
+          "direction": "reversion",
+          "positives": 0,
+          "best": -1.4118948462988095
+        }
+      ]
+    }
+  },
+  "strategy_experiment": {
+    "experiment-legacy-tail": {
+      "completed_cells": 48,
+      "failed_cells": 0,
+      "datasets": [
+        {
+          "dataset": "SOL_1d",
+          "sha256": "072ea0c6261c4f3885cfcd12d06e1e82fb642271490e8e43d903eff454d6d06d",
+          "bars": 1971,
+          "start": 1623888000,
+          "end": 1794096000,
+          "raw_bars": 1971,
+          "selected_start_index": 0,
+          "timestamp_gaps": 0,
+          "selection": "full file",
+          "selected_frame_sha256": "072ea0c6261c4f3885cfcd12d06e1e82fb642271490e8e43d903eff454d6d06d",
+          "holdout_start_index": 1379,
+          "holdout_start_ts": 1743033600
+        },
+        {
+          "dataset": "BTC_1d",
+          "sha256": "afd5066e54e1aae003cfea90c7f9de3affe96c66d18f7de36185dbfcf1c08567",
+          "bars": 2138,
+          "start": 1609459200,
+          "end": 1794096000,
+          "raw_bars": 2138,
+          "selected_start_index": 0,
+          "timestamp_gaps": 0,
+          "selection": "full file",
+          "selected_frame_sha256": "afd5066e54e1aae003cfea90c7f9de3affe96c66d18f7de36185dbfcf1c08567",
+          "holdout_start_index": 1496,
+          "holdout_start_ts": 1738713600
+        },
+        {
+          "dataset": "ETH_1d",
+          "sha256": "35f3344e5067b0f50186c277cb3b37f7898493b298a82ddd129f7d8ad10788f1",
+          "bars": 2138,
+          "start": 1609459200,
+          "end": 1794096000,
+          "raw_bars": 2138,
+          "selected_start_index": 0,
+          "timestamp_gaps": 0,
+          "selection": "full file",
+          "selected_frame_sha256": "35f3344e5067b0f50186c277cb3b37f7898493b298a82ddd129f7d8ad10788f1",
+          "holdout_start_index": 1496,
+          "holdout_start_ts": 1738713600
+        },
+        {
+          "dataset": "SOL_1h",
+          "sha256": "84471bb2871c818224c6db79ff44f793cee4aa23203d6f86328f8d38546c0686",
+          "bars": 4410,
+          "start": 1778223600,
+          "end": 1794096000,
+          "raw_bars": 33754,
+          "selected_start_index": 29344,
+          "timestamp_gaps": 3,
+          "selection": "latest contiguous suffix by timestamp only",
+          "selected_frame_sha256": "bbe1575b7b9ccda3a39e19ee277acae4832c43065380e387b4dce31643d77215",
+          "holdout_start_index": 3087,
+          "holdout_start_ts": 1789336800
+        }
+      ]
+    },
+    "experiment-legacy-gapped": {
+      "completed_cells": 36,
+      "failed_cells": 12,
+      "datasets": [
+        {
+          "dataset": "SOL_1d",
+          "sha256": "072ea0c6261c4f3885cfcd12d06e1e82fb642271490e8e43d903eff454d6d06d",
+          "bars": 1971,
+          "start": 1623888000,
+          "end": 1794096000,
+          "raw_bars": 1971,
+          "selected_start_index": 0,
+          "timestamp_gaps": 0,
+          "selection": "full file",
+          "selected_frame_sha256": "072ea0c6261c4f3885cfcd12d06e1e82fb642271490e8e43d903eff454d6d06d",
+          "holdout_start_index": 1379,
+          "holdout_start_ts": 1743033600
+        },
+        {
+          "dataset": "BTC_1d",
+          "sha256": "afd5066e54e1aae003cfea90c7f9de3affe96c66d18f7de36185dbfcf1c08567",
+          "bars": 2138,
+          "start": 1609459200,
+          "end": 1794096000,
+          "raw_bars": 2138,
+          "selected_start_index": 0,
+          "timestamp_gaps": 0,
+          "selection": "full file",
+          "selected_frame_sha256": "afd5066e54e1aae003cfea90c7f9de3affe96c66d18f7de36185dbfcf1c08567",
+          "holdout_start_index": 1496,
+          "holdout_start_ts": 1738713600
+        },
+        {
+          "dataset": "ETH_1d",
+          "sha256": "35f3344e5067b0f50186c277cb3b37f7898493b298a82ddd129f7d8ad10788f1",
+          "bars": 2138,
+          "start": 1609459200,
+          "end": 1794096000,
+          "raw_bars": 2138,
+          "selected_start_index": 0,
+          "timestamp_gaps": 0,
+          "selection": "full file",
+          "selected_frame_sha256": "35f3344e5067b0f50186c277cb3b37f7898493b298a82ddd129f7d8ad10788f1",
+          "holdout_start_index": 1496,
+          "holdout_start_ts": 1738713600
+        },
+        {
+          "dataset": "SOL_1h",
+          "error": "DataValidationError: 3 gap(s) larger than one 1h bar; largest after epoch 1677945600 (21600s vs expected 3600s). Refetch the range or pass --allow-gaps to accept an incomplete series."
+        }
+      ]
+    },
+    "experiment-corrected-tail": {
+      "completed_cells": 48,
+      "failed_cells": 0,
+      "datasets": [
+        {
+          "dataset": "SOL_1d",
+          "sha256": "072ea0c6261c4f3885cfcd12d06e1e82fb642271490e8e43d903eff454d6d06d",
+          "bars": 1971,
+          "start": 1623888000,
+          "end": 1794096000,
+          "raw_bars": 1971,
+          "selected_start_index": 0,
+          "timestamp_gaps": 0,
+          "selection": "full file",
+          "selected_frame_sha256": "072ea0c6261c4f3885cfcd12d06e1e82fb642271490e8e43d903eff454d6d06d",
+          "holdout_start_index": 1379,
+          "holdout_start_ts": 1743033600
+        },
+        {
+          "dataset": "BTC_1d",
+          "sha256": "afd5066e54e1aae003cfea90c7f9de3affe96c66d18f7de36185dbfcf1c08567",
+          "bars": 2138,
+          "start": 1609459200,
+          "end": 1794096000,
+          "raw_bars": 2138,
+          "selected_start_index": 0,
+          "timestamp_gaps": 0,
+          "selection": "full file",
+          "selected_frame_sha256": "afd5066e54e1aae003cfea90c7f9de3affe96c66d18f7de36185dbfcf1c08567",
+          "holdout_start_index": 1496,
+          "holdout_start_ts": 1738713600
+        },
+        {
+          "dataset": "ETH_1d",
+          "sha256": "35f3344e5067b0f50186c277cb3b37f7898493b298a82ddd129f7d8ad10788f1",
+          "bars": 2138,
+          "start": 1609459200,
+          "end": 1794096000,
+          "raw_bars": 2138,
+          "selected_start_index": 0,
+          "timestamp_gaps": 0,
+          "selection": "full file",
+          "selected_frame_sha256": "35f3344e5067b0f50186c277cb3b37f7898493b298a82ddd129f7d8ad10788f1",
+          "holdout_start_index": 1496,
+          "holdout_start_ts": 1738713600
+        },
+        {
+          "dataset": "SOL_1h",
+          "sha256": "84471bb2871c818224c6db79ff44f793cee4aa23203d6f86328f8d38546c0686",
+          "bars": 4410,
+          "start": 1778223600,
+          "end": 1794096000,
+          "raw_bars": 33754,
+          "selected_start_index": 29344,
+          "timestamp_gaps": 3,
+          "selection": "latest contiguous suffix by timestamp only",
+          "selected_frame_sha256": "bbe1575b7b9ccda3a39e19ee277acae4832c43065380e387b4dce31643d77215",
+          "holdout_start_index": 3087,
+          "holdout_start_ts": 1789336800
+        }
+      ]
+    },
+    "experiment-corrected-gapped": {
+      "completed_cells": 36,
+      "failed_cells": 12,
+      "datasets": [
+        {
+          "dataset": "SOL_1d",
+          "sha256": "072ea0c6261c4f3885cfcd12d06e1e82fb642271490e8e43d903eff454d6d06d",
+          "bars": 1971,
+          "start": 1623888000,
+          "end": 1794096000,
+          "raw_bars": 1971,
+          "selected_start_index": 0,
+          "timestamp_gaps": 0,
+          "selection": "full file",
+          "selected_frame_sha256": "072ea0c6261c4f3885cfcd12d06e1e82fb642271490e8e43d903eff454d6d06d",
+          "holdout_start_index": 1379,
+          "holdout_start_ts": 1743033600
+        },
+        {
+          "dataset": "BTC_1d",
+          "sha256": "afd5066e54e1aae003cfea90c7f9de3affe96c66d18f7de36185dbfcf1c08567",
+          "bars": 2138,
+          "start": 1609459200,
+          "end": 1794096000,
+          "raw_bars": 2138,
+          "selected_start_index": 0,
+          "timestamp_gaps": 0,
+          "selection": "full file",
+          "selected_frame_sha256": "afd5066e54e1aae003cfea90c7f9de3affe96c66d18f7de36185dbfcf1c08567",
+          "holdout_start_index": 1496,
+          "holdout_start_ts": 1738713600
+        },
+        {
+          "dataset": "ETH_1d",
+          "sha256": "35f3344e5067b0f50186c277cb3b37f7898493b298a82ddd129f7d8ad10788f1",
+          "bars": 2138,
+          "start": 1609459200,
+          "end": 1794096000,
+          "raw_bars": 2138,
+          "selected_start_index": 0,
+          "timestamp_gaps": 0,
+          "selection": "full file",
+          "selected_frame_sha256": "35f3344e5067b0f50186c277cb3b37f7898493b298a82ddd129f7d8ad10788f1",
+          "holdout_start_index": 1496,
+          "holdout_start_ts": 1738713600
+        },
+        {
+          "dataset": "SOL_1h",
+          "error": "DataValidationError: 3 gap(s) larger than one 1h bar; largest after epoch 1677945600 (21600s vs expected 3600s). Refetch the range or pass --allow-gaps to accept an incomplete series."
+        }
+      ]
+    }
+  },
+  "grid": [
+    {
+      "bar_slice": [
+        0,
+        1875
+      ],
+      "archive_return": 0.32102248177084647,
+      "paired_return": 0.32102248177084647,
+      "archive_hold": 0.8810429363515557,
+      "paired_hold": 0.8762060415361981,
+      "round_trips": 77,
+      "carry_usd": 0.0
+    },
+    {
+      "bar_slice": [
+        0,
+        234
+      ],
+      "archive_return": 0.06670597023809766,
+      "paired_return": 0.06670597023809766,
+      "archive_hold": 1.8970454209880505,
+      "paired_hold": 1.8970454209880505,
+      "round_trips": 16,
+      "carry_usd": 0.0
+    },
+    {
+      "bar_slice": [
+        234,
+        468
+      ],
+      "archive_return": -0.34917867492115806,
+      "paired_return": -0.34917867492115806,
+      "archive_hold": -0.7168411645986714,
+      "paired_hold": -0.7168411645986714,
+      "round_trips": 16,
+      "carry_usd": 0.0
+    },
+    {
+      "bar_slice": [
+        468,
+        703
+      ],
+      "archive_return": -0.08700216240563585,
+      "paired_return": -0.08700216240563585,
+      "archive_hold": -0.39037939323631343,
+      "paired_hold": -0.39037939323631343,
+      "round_trips": 11,
+      "carry_usd": 0.0
+    },
+    {
+      "bar_slice": [
+        703,
+        937
+      ],
+      "archive_return": 0.12090457105655261,
+      "paired_return": 0.12090457105655261,
+      "archive_hold": 4.063227705297536,
+      "paired_hold": 4.063227705297536,
+      "round_trips": 29,
+      "carry_usd": 0.0
+    },
+    {
+      "bar_slice": [
+        937,
+        1171
+      ],
+      "archive_return": 0.08755158593750334,
+      "paired_return": 0.08755158593750334,
+      "archive_hold": 0.35133536147261,
+      "paired_hold": 0.35133536147261,
+      "round_trips": 21,
+      "carry_usd": 0.0
+    },
+    {
+      "bar_slice": [
+        1171,
+        1406
+      ],
+      "archive_return": 0.15502165174313642,
+      "paired_return": 0.15502165174313642,
+      "archive_hold": 0.09903209563593607,
+      "paired_hold": 0.09903209563593607,
+      "round_trips": 38,
+      "carry_usd": 0.0
+    },
+    {
+      "bar_slice": [
+        1406,
+        1640
+      ],
+      "archive_return": 0.08678888557474362,
+      "paired_return": 0.08678888557474362,
+      "archive_hold": -0.12533587842612914,
+      "paired_hold": -0.12533587842612914,
+      "round_trips": 37,
+      "carry_usd": 0.0
+    },
+    {
+      "bar_slice": [
+        1640,
+        1875
+      ],
+      "archive_return": -0.18262069989505192,
+      "paired_return": -0.1833627914452468,
+      "archive_hold": -0.4455888319306257,
+      "paired_hold": -0.44701443921081485,
+      "round_trips": 7,
+      "carry_usd": 0.0
+    }
+  ]
+}
