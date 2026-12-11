@@ -1,0 +1,238 @@
+{
+  "accounts": {
+    "rsi-fill1-fee10": {
+      "alpha_interval95": [
+        -0.00020080464434190726,
+        0.0010089817462164909
+      ],
+      "alpha_over_sample": 0.13577375311493006,
+      "alpha_per_bar": 0.0004040885509372918,
+      "alpha_se": 0.00030861897718326484,
+      "bars": 336,
+      "beta": 0.27902480350147346,
+      "beta_se": 0.1247020859523463,
+      "entries": 3,
+      "excess_bootstrap95": [
+        -0.00041851870477276347,
+        0.001703609635652477
+      ],
+      "excess_bootstrap95_sensitivity": {
+        "6": [
+          -0.0004255950185182531,
+          0.001724985798105427
+        ],
+        "72": [
+          -0.00024588838114916295,
+          0.0015654909042337197
+        ]
+      },
+      "excess_over_hold_mean_per_bar": 0.0006487760930368956,
+      "excess_over_hold_sum": 0.2179887672603969,
+      "holding_bars": [
+        15,
+        14,
+        10
+      ],
+      "log_return_over_sample": 0.10395569851579851,
+      "max_drawdown": 0.10985784919653896,
+      "return_over_cash": 0.1095512990574059,
+      "round_trips": 2,
+      "time_in_market": 0.11607142857142858
+    },
+    "rsi-fill1-fee25": {
+      "alpha_interval95": [
+        -0.00021097524093332837,
+        0.0009736952730717576
+      ],
+      "alpha_over_sample": 0.12813696539925612,
+      "alpha_per_bar": 0.0003813600160692146,
+      "alpha_se": 0.00030221186581762396,
+      "bars": 336,
+      "beta": 0.2777998710775825,
+      "beta_se": 0.12465339200614164,
+      "entries": 3,
+      "excess_bootstrap95": [
+        -0.00043114948898832696,
+        0.0016724029387245008
+      ],
+      "excess_bootstrap95_sensitivity": {
+        "6": [
+          -0.0004397063659573987,
+          0.0016972195564003189
+        ],
+        "72": [
+          -0.0002597507997205024,
+          0.0015324132509742588
+        ]
+      },
+      "excess_over_hold_mean_per_bar": 0.0006264632807976905,
+      "excess_over_hold_sum": 0.210491662348024,
+      "holding_bars": [
+        15,
+        14,
+        10
+      ],
+      "log_return_over_sample": 0.0964585936034256,
+      "max_drawdown": 0.10985784919653896,
+      "return_over_cash": 0.10126398082660515,
+      "round_trips": 2,
+      "time_in_market": 0.11607142857142858
+    },
+    "rsi-fill2-fee10": {
+      "alpha_interval95": [
+        -0.0001631764077726941,
+        0.0008295740501366981
+      ],
+      "alpha_over_sample": 0.11195480391715268,
+      "alpha_per_bar": 0.000333198821182002,
+      "alpha_se": 0.0002532526678340286,
+      "bars": 336,
+      "beta": 0.2589076844662168,
+      "beta_se": 0.12518762286106502,
+      "entries": 3,
+      "excess_bootstrap95": [
+        -0.0004418705006999153,
+        0.0015718962398061163
+      ],
+      "excess_bootstrap95_sensitivity": {
+        "6": [
+          -0.00045824335739207015,
+          0.0016298539602648387
+        ],
+        "72": [
+          -0.0002570577546876139,
+          0.0014192733817704247
+        ]
+      },
+      "excess_over_hold_mean_per_bar": 0.0005847137942872327,
+      "excess_over_hold_sum": 0.1964638348805102,
+      "holding_bars": [
+        15,
+        14,
+        9
+      ],
+      "log_return_over_sample": 0.08243076613591177,
+      "max_drawdown": 0.10985784919653885,
+      "return_over_cash": 0.08592348815721351,
+      "round_trips": 2,
+      "time_in_market": 0.1130952380952381
+    },
+    "rsi-fill2-fee25": {
+      "alpha_interval95": [
+        -0.00017406094103503567,
+        0.0007960354882922881
+      ],
+      "alpha_over_sample": 0.1044917239392184,
+      "alpha_per_bar": 0.0003109872736286262,
+      "alpha_se": 0.0002474735789100316,
+      "bars": 336,
+      "beta": 0.2592060622509518,
+      "beta_se": 0.12528796039925524,
+      "entries": 3,
+      "excess_bootstrap95": [
+        -0.0004596985420462182,
+        0.0015388645514682383
+      ],
+      "excess_bootstrap95_sensitivity": {
+        "6": [
+          -0.0004801317115571336,
+          0.0016045282373597656
+        ],
+        "72": [
+          -0.00027044618658586864,
+          0.0013859481014022433
+        ]
+      },
+      "excess_over_hold_mean_per_bar": 0.0005624009820480279,
+      "excess_over_hold_sum": 0.18896672996813738,
+      "holding_bars": [
+        15,
+        14,
+        9
+      ],
+      "log_return_over_sample": 0.07493366122353898,
+      "max_drawdown": 0.10985784919653885,
+      "return_over_cash": 0.0778126477406369,
+      "round_trips": 2,
+      "time_in_market": 0.1130952380952381
+    }
+  },
+  "checks": {
+    "last_snapshot_matches_status": true,
+    "null_identity_ok": true,
+    "replay_vs_snapshot_max_abs_diff": 0.0,
+    "snapshot_bars_filled_from_replay": {
+      "hold-fee10": 47,
+      "rsi-fill1-fee10": 45,
+      "rsi-fill1-fee25": 45,
+      "rsi-fill2-fee10": 45,
+      "rsi-fill2-fee25": 45
+    }
+  },
+  "deviations": [
+    "per-bar returns for bars without a stored snapshot were taken from the engine replay on the stored candles: [1795784400, 1795788000, 1795892400, 1796670000, 1796673600, 1796677200, 1796691600, 1796695200, 1796698800, 1796713200, 1796716800, 1796720400, 1796724000, 1796727600, 1796731200, 1796734800, 1796738400, 1796742000, 1796745600, 1796749200, 1796752800, 1796756400, 1796760000, 1796763600, 1796767200, 1796770800, 1796774400, 1796788800, 1796799600, 1796803200, 1796806800, 1796810400, 1796814000, 1796817600, 1796821200, 1796824800, 1796828400, 1796832000, 1796835600, 1796839200, 1796842800, 1796846400, 1796850000, 1796853600, 1796857200, 1796860800, 1796864400]"
+  ],
+  "existing_read_out_unchanged": "this label never replaces or raises the trade-count read-out verdict",
+  "label": "Not established, uninformative",
+  "label_reason": "the sample was too thin to call a 3% effect",
+  "note": "research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md",
+  "original_readout": {
+    "hold_return": -0.1077715494801953,
+    "strict_return": 0.0778126477406369,
+    "strict_round_trips": 2,
+    "verdict": "inconclusive"
+  },
+  "paper_only": true,
+  "parameters": {
+    "boot_block": 24,
+    "boot_resamples": 10000,
+    "draws": 20000,
+    "mde_margin": 0.03,
+    "nw_lag": 24,
+    "seed": 20261127
+  },
+  "partial": false,
+  "primary": {
+    "account": "rsi-fill2-fee25",
+    "draws": 20000,
+    "entries": 3,
+    "holding_bars": [
+      15,
+      14,
+      9
+    ],
+    "identity": {
+      "account_log_return": 0.07493366122353899,
+      "ok": true,
+      "schedule_log_return": 0.07493366122353899
+    },
+    "mde": 0.11001857123429379,
+    "null_mean": -0.02569621704024065,
+    "null_median": -0.025663954637965183,
+    "null_q05": -0.13414707343433968,
+    "null_q95": 0.0843546165963286,
+    "null_std": 0.06642784226058944,
+    "observed": 0.07493366122353899,
+    "p_value": 0.06654667266636669,
+    "seed": 20261127
+  },
+  "provenance": {
+    "numpy": "2.5.5",
+    "python": "3.13.12",
+    "script_git_head": null,
+    "script_matches_head": null,
+    "script_sha256": "cda51fc782ac7591d8a07d46902ad05e542c94f9ab4a7a4afa289e48f7826ced",
+    "store_sha256": "841a5c56f788d8ad27749ddf70c8e006e100d27e543ee23eb59025941ab3d3a6",
+    "verified_script_commit": "412e4c52de8540244cfc6d0df90964f5f04061d3"
+  },
+  "schema_version": 1,
+  "trial": {
+    "activation": 1795784400,
+    "last_bar": 1796990400,
+    "late_bars": 45,
+    "max_bars": 336,
+    "reason": "sample_complete",
+    "sample_bars": 336,
+    "status": "completed"
+  }
+}

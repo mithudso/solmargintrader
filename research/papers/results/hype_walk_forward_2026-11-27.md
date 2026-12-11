@@ -2,7 +2,7 @@
 
 A 1-hour RSI dip buyer looked best on HYPE, so it was put through rolling walk-forward tests on three real price histories and then started as a live paper trial. Result: re-optimizing the rule's parameters adds no skill, the frozen rule earns a modest positive return mainly while HYPE falls and lags holding while it rises, and the live trial is too short to settle anything. There is no validated edge.
 
-Report version: 1.0.0. Research only. Not investment advice. No order was placed, no funded account was used and no key was loaded for any result in this paper.
+Report version: 1.0.1. Research only. Not investment advice. No order was placed, no funded account was used and no key was loaded for any result in this paper.
 
 ## The short answer
 
@@ -141,6 +141,8 @@ The 1h RSI dip buyer was frozen and started as a finite paper trial, because a w
 The frozen rule made 31 round trips in the 168 days of Hyperliquid hourly test blocks (0.18 a day) and 9 in the 28 days of Binance test blocks (0.32 a day). A 14-day sample therefore yields about 3 to 5 round trips. The trial will most likely end **inconclusive** by its own rule. It tests that the pipeline runs unattended and gives an early warning if the rule breaks at once. Reaching 8 round trips would take about 4 to 6 weeks at those rates, and 20 about 2 to 3.5 months.
 
 **Addendum, 2026-11-30.** A per-bar read-out that uses every bar and an exposure-matched random-entry null was registered before the trial ends: [hype_forward_per_bar_scoring_2026-11-30.md](hype_forward_per_bar_scoring_2026-11-30.md). It does not change the rule, the accounts, the sample or the read-out rule above, and it cannot raise the verdict. At that date the trial was at 73 of 336 bars with no RSI fills yet.
+
+**Terminal read-out, 2026-12-11.** The strict paper account completed two round trips in 336 bars. The conventional verdict is **inconclusive**. The separate per-bar label is **Not established, uninformative**. See the [short read-out](hype_forward_per_bar_readout_2026-12-11.md) and [scored JSON](hype_forward_per_bar_readout_2026-12-11.json).
 
 ## What would change the conclusion
 
