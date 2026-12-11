@@ -1,5 +1,14 @@
 # Work continuation
 
+Version: 802
+Delta: v801 to v802. Record the completed HYPE RSI paper-forward sample and its publication checks.
+
+## HYPE RSI terminal read-out · 2026-12-11
+
+The saved paper report covers all 336 hourly bars. Both provenance hashes match the single-attempt receipt. The scorer bytes match commit 412e4c52de8540244cfc6d0df90964f5f04061d3. The registered parameters, terminal snapshot, replay agreement and null identity passed review. Two completed round trips give the conventional verdict **inconclusive**. The registered per-bar label is **Not established, uninformative**.
+
+Fresh master already omitted both public 1%/day research reports from its website archive. The HYPE-only archive preserves that baseline. Full export freshness requires including those earlier reports or an upstream refresh. After export and index verification, check the PR, squash merge, compare both published artifacts on remote master and close the publication task. Resume from the publication branch and saved JSON without scoring again.
+
 Version: 801
 Delta: v800 to v801. Record the 1%/day target backtest of the current strategies.
 

@@ -1,5 +1,12 @@
 # Prompt history
 
+## Publish the completed HYPE RSI paper-forward read-out
+
+Version: 404
+Delta: v403 to v404. Record the HYPE publication request. Private input locations are omitted from the public record.
+
+Publish the completed HYPE RSI paper-forward read-out in the public mithudso/solmargintrader repository. The already-scored report is [private directory omitted]/hype_forward_per_bar_readout_2026-12-11.json. The single scoring attempt receipt is [private directory omitted]/scoring-started.json. Do not rerun the scorer, open the live data store, touch any worker, or edit ecosystem/hype_forward.py or backtester/core/. Only this reviewed derived paper result and its script and store hashes are authorized for publication. Do not commit the store, private paths beyond the already documented setup, or logs. Validate the JSON, both hashes against the attempt receipt, the pinned scorer commit 412e4c52de8540244cfc6d0df90964f5f04061d3, trial status, registered parameters, and consistency gates. Use the report's conventional verdict and per-bar label separately, preserving a no-verdict result for partial or invalid data. Include the JSON and a short Markdown read-out under the current research/papers/results structure beside the walk-forward paper. Link them from the existing paper and update the repository's prompt and versioned continuation records. Follow the repo's export/index freshness gates. Use an isolated worktree of fresh origin/master with branch hype-readout-20261211-publish, review the explicit diff, and push, open PR, await passing checks, squash and verify the JSON and Markdown on remote master. Do not alter other open work. If a PR already exists, verify/recover it. Capture the merged PR URL and merge SHA or exact remaining blocker in the session output. After verified merge, close SKaaS project 0e034120-5845-45a3-a812-631e94becbbc task 41b19b06-ee05-4b18-97b8-a03c7ce0d6b5 with the publication receipt.
+
 ## First observed spot validation cohort
 
 Version: 403

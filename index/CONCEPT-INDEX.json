@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T04:29:28+00:00",
+  "generatedAt": "2026-12-11T13:04:12+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3875,
+      "matchingFiles": 3876,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1528,
+      "matchingFiles": 1529,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 739
+          "hits": 738
         },
         {
           "path": "docs/FILES.md",
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1360,
+      "matchingFiles": 1362,
       "shown": 30,
       "files": [
         {
@@ -1464,7 +1464,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 69
+          "hits": 70
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
@@ -1582,7 +1582,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 68
+          "hits": 69
         },
         {
           "path": "docs/FILES.md",

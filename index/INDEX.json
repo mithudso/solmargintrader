@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-11T04:29:28+00:00",
+  "generatedAt": "2026-12-11T13:04:12+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "ce9b9b4",
+  "commit": "da9853b",
   "counts": {
-    "files": 8324,
-    "bytes": 306198391,
+    "files": 8326,
+    "bytes": 306210687,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1473,
       "test": 648,
       "code-python": 605,
-      "result": 436,
+      "result": 438,
       "config": 278,
       "code-js": 212,
       "other": 151,
@@ -22,7 +22,7 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4893,
+      "research": 4895,
       "backtester": 1683,
       "extension": 292,
       "soltui": 217,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7665
+    "withSummary": 7667
   },
   "files": [
     {
@@ -82643,11 +82643,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 801 Delta: v800 to v801. Record the 1%/day target backtest of the current strategies. Target: backtest the current strategies against the project goal of more than 1%/day with fees, slippage, funding, liquidation and out-of-sample windows.",
+      "summary": "Version: 802 Delta: v801 to v802. Record the completed HYPE RSI paper-forward sample and its publication checks. The saved paper report covers all 336 hourly bars. Both provenance hashes match the single-attempt receipt. The scorer bytes match commit 412e4c52de8540244cfc6d0df90964f5f04061d3. The registered parameters, terminal snapshot, replay agreement and null identity passed review.",
       "summarySource": "opening-prose",
-      "bytes": 1106807,
-      "lines": 6267,
-      "sha1": "e34f632323a41ba3ed82e72addb3fbe609922c86",
+      "bytes": 1107831,
+      "lines": 6276,
+      "sha1": "602d8420923dac9b3a4e069000e0946cad98352d",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87321,11 +87321,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 403 Delta: v402 to v403. Record the observed spot test setup request. Continue. Research what is necessary and create the structure to do the test as planned.",
+      "summary": "Version: 404 Delta: v403 to v404. Record the HYPE publication request. Private input locations are omitted from the public record. Publish the completed HYPE RSI paper-forward read-out in the public mithudso/solmargintrader repository. The already-scored report is [private directory omitted]/hype_forward_per_bar_readout_2026-12-11.json.",
       "summarySource": "opening-prose",
-      "bytes": 359523,
-      "lines": 5852,
-      "sha1": "581f2ed494de17d73d6febb080568b3c2d2639d8",
+      "bytes": 361451,
+      "lines": 5859,
+      "sha1": "ecf899490f08a69bc5baf9b178d6aa3fda9ff395",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -98872,6 +98872,42 @@
       "frontmatter": {}
     },
     {
+      "id": "research/papers/results/hype_forward_per_bar_readout_2026-12-11.json",
+      "path": "research/papers/results/hype_forward_per_bar_readout_2026-12-11.json",
+      "dir": "research/papers/results",
+      "name": "hype_forward_per_bar_readout_2026-12-11.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "hype_forward_per_bar_readout_2026-12-11",
+      "summary": "Generated JSON object, 15 keys (accounts, checks, deviations, existing_read_out_unchanged, label, label_reason...).",
+      "summarySource": "derived",
+      "bytes": 7339,
+      "lines": 239,
+      "sha1": "19dcb46458c8220b2a1529c64f307561c832f06a",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/papers/results/hype_forward_per_bar_readout_2026-12-11.md",
+      "path": "research/papers/results/hype_forward_per_bar_readout_2026-12-11.md",
+      "dir": "research/papers/results",
+      "name": "hype_forward_per_bar_readout_2026-12-11.md",
+      "ext": ".md",
+      "kind": "result",
+      "title": "HYPE RSI paper-forward result \u00b7 December 11, 2026",
+      "summary": "The frozen hourly RSI(14) 30/55 rule completed its 336-bar Binance HYPEUSDT paper trial. The strict account used a one-hour-late fill, a 25 bps fee and 2 bps slippage. The strict account spent 38 of 336 hours in the market. Its positive return does not establish a timing edge. Under the registered rule, this sample leaves the strategy neither promoted nor retired. The trial recorded 45 late bars.",
+      "summarySource": "opening-prose",
+      "bytes": 1659,
+      "lines": 15,
+      "sha1": "2e98e5e896467bff305b4c648f1e227c657489b0",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md",
       "path": "research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md",
       "dir": "research/papers/results",
@@ -98935,9 +98971,9 @@
       "title": "HYPE: walk-forward tests, findings and the live forward trial (2026-11-27)",
       "summary": "A 1-hour RSI dip buyer looked best on HYPE, so it was put through rolling walk-forward tests on three real price histories and then started as a live paper trial. Result: re-optimizing the rule's parameters adds no skill, the frozen rule earns a modest positive return mainly while HYPE falls and lags holding while it rises, and the live trial is too short to settle anything.",
       "summarySource": "opening-prose",
-      "bytes": 15410,
-      "lines": 157,
-      "sha1": "aa7e895bdf0ea96b50d5dae56961839c1ff36fba",
+      "bytes": 15756,
+      "lines": 159,
+      "sha1": "87f934aac0fe57abe5f1ca2c80e4d9e81e1b4527",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -255970,5 +256006,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "ab50df86504af35b1ebceab5e3d05ad473595eda84d8ac9476f53e9c8c06b3e3"
+  "textSha256": "531a841ebbf63b9532850d58dabc3fff306f096db62643ad2d4eb37d0402b330"
 }
