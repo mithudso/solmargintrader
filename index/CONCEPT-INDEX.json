@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T03:03:35+00:00",
+  "generatedAt": "2026-12-11T04:29:28+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4317,
+      "matchingFiles": 4321,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 565
+          "hits": 568
         },
         {
           "path": "llms-executable.txt",
@@ -191,6 +191,14 @@
         {
           "path": "research/papers/coin-intelligence/zec-zcash.md",
           "hits": 196
+        },
+        {
+          "path": "research/json/target-1pct-day/results.json",
+          "hits": 191
+        },
+        {
+          "path": "research/json/target-1pct-day/report.md",
+          "hits": 189
         },
         {
           "path": "prompts.md",
@@ -254,7 +262,7 @@
         },
         {
           "path": "docs/SCRIPTS.md",
-          "hits": 51
+          "hits": 52
         },
         {
           "path": "SCRIPTS.md",
@@ -275,14 +283,6 @@
         {
           "path": "research/papers/META-ANALYSIS.md",
           "hits": 44
-        },
-        {
-          "path": "backtester/tests/test_universe.py",
-          "hits": 43
-        },
-        {
-          "path": "research/papers/REVERSAL-SHAPES.md",
-          "hits": 42
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3870,
+      "matchingFiles": 3875,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2022,
+      "matchingFiles": 2024,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1700,
+      "matchingFiles": 1702,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1657,
+      "matchingFiles": 1658,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1525,
+      "matchingFiles": 1528,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 737
+          "hits": 739
         },
         {
           "path": "docs/FILES.md",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 321
+          "hits": 322
         },
         {
           "path": "FILES.md",
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1354,
+      "matchingFiles": 1360,
       "shown": 30,
       "files": [
         {
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 707,
+      "matchingFiles": 708,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 650,
+      "matchingFiles": 651,
       "shown": 30,
       "files": [
         {

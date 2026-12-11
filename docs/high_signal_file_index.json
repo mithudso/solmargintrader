@@ -100,7 +100,7 @@
       "component": "website",
       "kind": "json",
       "summary": "Locked website development dependencies",
-      "lines": 1634
+      "lines": 2159
     },
     {
       "path": "website/wrangler.jsonc",
