@@ -1,5 +1,10 @@
 # Research
 
+- [Research compendium](RESEARCH-COMPENDIUM.md) summarizes every strategy, study, finding and paper in the repository by category, with conclusions, open questions and next steps. Start there.
+- [Statistical gates](../docs/STATISTICAL-GATES.md) documents the trial ledger, sealed holdout, report card, Sharpe-difference tests, calibration and the online-FDR gate that the plan's standard protocol calls for.
+- [Outside research topics](OUTSIDE-RESEARCH-TOPICS.md) turns the compendium's open questions into twelve self-contained briefs for an outside research agent.
+- [Strategy lab](../docs/STRATEGY-LAB.md) (`python -m research.lab`) generates candidates by random search, keeps a trial ledger, runs CPCV discovery, one-bit validation and a once-only holdout against cash, buy-and-hold and a random-entry null, and paper-forwards frozen rules. The same page holds the step-by-step plan from study to a live pilot.
+- [Research plan](RESEARCH-PLAN.json) (JSON) orders that work into nine workstreams and four phases, with pre-registered pass rules, stop rules and the tracked tasks.
 - [Papers and strategy research](papers/) holds write-ups, model comparisons and research-only strategy cards.
 - [Scripts](scripts/) holds research runners. Existing Python module commands such as `python -m research.coin_week` still resolve from the repository root.
 - [JSON evidence](json/) holds configurations, manifests and structured results. The sealed [ETH](json/eth-week-20261117/report.md), [HYPE](json/hype-week-20261127/report.md), [native-pair](json/native-pairs-week-20261117/report.md) and [strategy-comparison](json/strategy_experiment/REPORT.md) bundles keep their reports beside their data.
@@ -9,9 +14,23 @@
 
 Read [Does any current strategy make 1% a day?](papers/results/target_1pct_day_2026-11-27.md). It replays ZEC Volty(10 × 1.5) 5m, the HYPE RSI dip buyer and buy-and-hold from 1x to 25x with fees, slippage, funding and liquidation over 295 days. Nothing reached the target. Rerun with `python3 -m research.scripts.target_1pct_day`; output lands in [`json/target-1pct-day/`](json/target-1pct-day/report.md).
 
+## Crypto strategy validation
+
+Use the [execution replay and paper validation guide](https://github.com/mithudso/solmargintrader/blob/master/docs/CRYPTO-STRATEGY-VALIDATION.md) to check a frozen strategy against observed spot quotes, fees and timing before a statistical review. The [first observed spot cohort](https://github.com/mithudso/solmargintrader/blob/master/docs/OBSERVED-SPOT-COHORT.md) supplies the Coinbase and Bitstamp intake.
+
+## One-second bars on Jupiter 1000x
+
+[One-second bars and the next 30 seconds on Jupiter 1000x](papers/SCALP-1S-STUDY.md) scores sixteen trend readings, a slope ladder and its second derivative against the next 30 seconds on recorded Jupiter oracle ticks, and prices a 30 second call with the product's payout formula. `python -m research.scalp_1s_study` writes [the tables](json/scalp-1s-20261127/summary.json), the extension's model constants and its parity fixture. The Chrome window built on it is described in [the 1s scalp window guide](../docs/JUPITER-1000X-SCALP.md). `python -m research.scalp_1s_questions` and `python -m research.scalp_1s_coins` write the paper's follow-up section ([tables](json/scalp-1s-questions-20261128/summary.json)): combinations of readings, agreement, large moves, Coinbase's book against the oracle, and one coin against another.
+
+## After a big move
+
+[After a big move: is there a correction, and is there a 30 second gap?](papers/LAG-STUDY.md) tests whether big moves are corrected and whether activity follows price with a gap, on 27 days of Binance 1 second candles and the recorder's first two hours. `python -m research.lag_study` (commands `binance`, `tick`, `1000x`, `gum`) writes [the tables](json/lag-study-20261128/).
+
 ## HYPE study
 
-Read [HYPE: strategies, patterns and price levels](papers/HYPE-STUDY.md). It repeats the ZEC candle studies on one week of Binance HYPE/USDT minute bars, runs every registered strategy over two years of daily and 208 days of hourly Hyperliquid candles, and maps swing levels, volume by price and calendar effects. The [weekly report](json/hype-week-20261127/report.md) and the [price-structure report](json/hype-structure-20261127/structure.md) sit beside their data. `python -m research.coin_structure` produces the same structure report for any coin Hyperliquid lists. The [Coinbase HYPE suite](papers/results/hype_suite_20261127.md) is a second run of the same request on Coinbase HYPE-USD; the paper's last section compares the two.
+The working paper is [What holds up on HYPE? Strategies, patterns and price levels](papers/HYPE-STRATEGIES-PATTERNS-LEVELS.md), published with two figures at https://oraclebot.io/papers/hype-strategies-patterns-levels.pdf . Rebuild its figures with `python -m research.hype_paper_figures` and its PDF with `python -m website.scripts.build_paper research/json/hype-paper-20261127/paper.json`.
+
+The study behind it is [HYPE: strategies, patterns and price levels](papers/HYPE-STUDY.md). It repeats the ZEC candle studies on one week of Binance HYPE/USDT minute bars, runs every registered strategy over two years of daily and 208 days of hourly Hyperliquid candles, and maps swing levels, volume by price and calendar effects. The [weekly report](json/hype-week-20261127/report.md) and the [price-structure report](json/hype-structure-20261127/structure.md) sit beside their data. `python -m research.coin_structure` produces the same structure report for any coin Hyperliquid lists. The [Coinbase HYPE suite](papers/results/hype_suite_20261127.md) is a second run of the same request on Coinbase HYPE-USD; the paper's last section compares the two.
 
 ## ZEC GUM 25× five-minute study
 

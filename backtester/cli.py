@@ -120,11 +120,16 @@ def build_parser() -> argparse.ArgumentParser:
     perp.add_argument(
         "--borrow-bps-short",
         type=float,
-        default=0.3,
+        default=0.115,
         help="max hourly borrow rate for shorts, bps",
     )
     perp.add_argument(
-        "--utilization", type=float, default=0.5, help="pool utilization in [0,1]"
+        "--utilization", type=float, default=0.095,
+        help="utilization of the asset's custody, which longs borrow, in [0,1] (SOL, recorder, 2026-11-28..30)",
+    )
+    perp.add_argument(
+        "--utilization-short", type=float, default=0.70,
+        help="utilization of the USDC custody, which shorts borrow, in [0,1] (recorder, 2026-11-28..30)",
     )
     perp.add_argument(
         "--min-borrow-bps",
@@ -225,8 +230,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
-    if not 0.0 <= args.utilization <= 1.0:
-        print("error: --utilization must be in [0, 1]", file=sys.stderr)
+    if not (0.0 <= args.utilization <= 1.0 and 0.0 <= args.utilization_short <= 1.0):
+        print("error: --utilization and --utilization-short must be in [0, 1]", file=sys.stderr)
         return 2
     if args.split is not None and not 0.1 <= args.split <= 0.9:
         print("error: --split must be between 0.1 and 0.9", file=sys.stderr)
@@ -270,6 +275,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_hourly_rate_bps_long=args.borrow_bps_long,
             max_hourly_rate_bps_short=args.borrow_bps_short,
             utilization=args.utilization,
+            utilization_short=args.utilization_short,
             min_hourly_rate_bps=args.min_borrow_bps,
             kink_utilization=args.kink_utilization,
         )

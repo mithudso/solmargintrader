@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Jupiter 1000x · 1s scalp</title>
+  <link rel="stylesheet" href="scalp.css">
+</head>
+<body>
+  <header>
+    <div class="title"><label class="coin" title="The coin this window watches. Choosing another reloads the window on that market: read-outs and scores start again. Long and Short work only when the Jupiter tab shows the same market, and the choice is locked while a take profit, stop loss or entry is live."><span class="sr-only">Coin</span><select id="coin"></select></label><strong id="market">1s scalp</strong><span id="crowd-meter" class="plate" role="meter" aria-label="Oracle price, on the crowd: share of the top ten 1000x positions that are long" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" data-lean="none" data-fresh="false" title="Latest Jupiter Pyth oracle price for this market. Opens and closes fill against this feed, about two seconds after a request.
+
+Behind it, the crowd: the coin's ten open 1000x positions with the highest unrealized PnL (the page's own Top uPnL list, read once a second from Jupiter's public positions list). Green is the share that is long, red short; the dashed line is half. The frame turns green or red when six or more are on one side and the read is under 5 seconds old; grey when the read is older. The counts are on the right."><span id="crowd-long" aria-hidden="true"></span><span id="price">—</span><span id="crowd-tag" aria-hidden="true">–</span></span><span class="sr-only"><span id="crowd-text" role="status">Crowd: waiting for the first read.</span> <span id="crowd-detail"></span></span><section id="call" aria-labelledby="call-title" data-direction="flat" data-tier="warming"><h2 id="call-title" class="sr-only">Next 30 seconds</h2><div class="call-row"><p id="call-main" role="status" aria-live="polite"><span id="call-arrow" aria-hidden="true">·</span> <span id="call-text">Warming up</span></p><div class="call-stats"><p id="call-meta" class="muted"></p><p id="call-score" class="muted" title="Calls made in this window that have settled: each second's call is scored against the price 30 seconds later. Seconds overlap heavily, so this is a rough guide and not a count of independent trades."></p></div></div><div class="call-row"><label id="timeframe-label" class="muted" title="How far ahead the call looks, in seconds. Each reading's say in the call is its hit rate over this many seconds, the session score judges each call this many seconds later, and the big move timer's move, countdown and window all take this length. Every reading has a recorded hit rate at 5, 10, 15, 20, 30 and 60 seconds, so the weights start from those. What was measured for 30 only is how often a strong, lean or mixed call was right and the average path after it: at the other timeframes the call shows no such figure and the chart's likely line stays flat. A 5 or 10 second call is shorter than the page's 15 second hold. Locked while Auto is on."><span>Timeframe</span> <select id="timeframe"><option value="5">5 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select></label><div id="move" data-phase="idle" title="Big move timer. A big move is a move over the timeframe (5 to 60 seconds, chosen on the left) of this many times the usual noise over that time, measured on the ten minutes before it. When one hits, a countdown of one timeframe runs, the time by which trades opened in reaction to it would be closing, then a window of one timeframe shows. The window says WHEN to look, not which way: over 27 days of Binance 1 second candles, after a 30 second move of four times the usual noise the next minute moved 1.3 to 2 times as far as usual, in both directions, and the next 30 seconds went back against the move 49% to 59% of the time. Those figures are for 30 seconds; the other timeframes have not been measured. After each window the timer checks whether price moved more than a typical move of that length and keeps the count here.">
+          <p id="move-text" role="status" aria-live="polite" class="muted">Big move timer: waiting.</p>
+          <label class="muted" title="How many times the usual noise over the timeframe a move must reach to count as big. At 4 on a 30 second timeframe, SOL had 618 such moves in 27 days of Binance data, about one an hour.">Big move at <input id="move-k" type="number" min="2" max="10" step="0.5" value="4"> × usual</label>
+        </div></div><div class="call-reads"><p id="very-strong" data-direction="none" role="status" title="Very strong: a strong call that everything else the window reads agrees with. Five votes: the strong call, the 5 second slope, the 10 second slope, the chart's shape over the timeframe (see Shapes) and the crowd (six or more of the coin's ten best open 1000x positions on the call's side, from a read under 5 seconds old). All five must point the same way; a vote with nothing to read is not agreement. It was not measured before it was built (the crowd has no recording yet): the line counts how each Very strong call turned out one timeframe later in this window, from a trade's entry (the paper open delay after the call) and from the call itself. Judge it by the entry figure: on the recordings most of a call's edge was gone by the time an entry landed."></p><p id="turn" data-direction="none" role="status" title="Turn: a strong call that marks a turn rather than extending a move. On the recordings, counted from an entry 5 seconds late, these kept more of their move than calls that extended one, and Very strong calls kept less (research/papers/SIGNAL-SHADOW.md, By context). A strong call is a Turn when any of these holds: the 30 second slope is against it; the 30 seconds before the last 10 went the other way; the chart was a range over the last 30 seconds; or the chart is a V in its last third over 10, 30 or 60 seconds (a V rebound with price back in the top third of its range for an up call, an inverted V in the bottom third for a down call). A V in its last third that came out of the prior slope the other way was the best of these on the recordings and is marked. The line counts how each Turn turned out one timeframe later in this window, from a trade's entry (the paper open delay after the call) and from the call itself; the entry figure is the one a trade lives on. Auto does not use it."></p></div></section><button id="mute" type="button" aria-pressed="false" title="Mute or unmute this window’s alert tone, its only sound. It plays when a level is reached, when an entry or a close fails or is not confirmed, and every 30 seconds while an armed level is not being protected. Muted, each of those still shows on screen and as a silent notification. The choice is remembered.">Sound on</button><span class="tag" id="version" title="Version of the loaded extension."></span></div>
+    <p id="feed" role="status" aria-live="polite" data-state="connecting" title="State of the public oracle stream. One-second bars are built only from live ticks, so the read-outs need about 80 seconds after opening and after any gap of more than three seconds.">Connecting to Jupiter…</p>
+  </header>
+
+  <main>
+    <div class="readout">
+
+      <div class="tabs" role="tablist" aria-label="View">
+        <button id="tab-live" type="button" role="tab" aria-selected="true" aria-controls="panel-live" title="The chart, the trend grid and the slope ladder.">Live</button>
+        <button id="tab-experiments" type="button" role="tab" aria-selected="false" aria-controls="panel-experiments" tabindex="-1" title="Hundreds of settings of the sixteen readings, tested on live ticks all the time: each one’s hit rate at twelve intervals from 3 seconds to 5 minutes, which setting each tile uses, what has been switched, and the inverse-vote experiment.">Experiments <span id="tab-experiments-count" class="tag"></span></button>
+      </div>
+
+      <div id="panel-live" role="tabpanel" aria-labelledby="tab-live" tabindex="0">
+      <section aria-label="One-second price with the 30 second range">
+        <div id="chart" title="One-second oracle candles for the last 150 seconds. Ahead of the last bar: a thick line marked “likely”, the most likely price over the next 30 seconds (the current price plus the average move that followed calls like the current one in the recording, which is under one basis point and mostly arrives in the first ten seconds); thin solid lines inside which 68% of recorded 30 second moves ended; and dotted lines for 90%, scaled by the last 30 seconds of volatility. With a mixed grid the likely line is flat. Entry, bust, take profit and stop loss are drawn as price lines." aria-label="One-second oracle candles with the expected 30 second range drawn ahead of price"></div>
+        <canvas id="ribbon" width="440" height="26" role="img" title="Top strip: the call made each second for the last 120 seconds (green up, red down, grey mixed; lean calls are fainter). Bottom strip: whether that call was right 30 seconds later (green right, red wrong, dark not yet settled)." aria-label="Calls for the last 120 seconds and how each turned out"></canvas>
+      </section>
+
+      <section aria-labelledby="tiles-title">
+        <h2 id="tiles-title" title="Sixteen trend readings on closed one-second bars. Each votes up (green), down (red) or neutral (grey); dashed tiles are warming up. The call above is their weighted vote: each reading counts by how far its running 30 second hit rate is above 50%, and one at or under 50% does not count unless inverse votes are turned on in the Experiments tab, where it then votes the other way (marked ⇄). The thin bar under a reading is its say in the call, relative to the reading with the most. A ★ marks a reading whose setting the Experiments tab switched in. The six small numbers are the reading's own running hit rate, in percent, over the next 5 s, 10 s, 20 s, 30 s, 1 min and 5 min: green at 52 or more, red at 48 or less. Hover a tile for its definition, record and say, or a number for its count.">Trend grid <span id="tiles-count" class="muted"></span></h2>
+        <div id="tiles" role="list"></div>
+      </section>
+
+      <section aria-labelledby="slopes-title">
+        <h2 id="slopes-title" title="A straight line and a parabola fitted to the closes of each window. Slope is in basis points of price per second; change is the slope's own rate of change in basis points per second squared. Hover a column title or a row for detail.">Slope ladder</h2>
+        <table id="slopes">
+          <thead><tr>
+            <th scope="col" title="Length of the window the line is fitted to: the last 5, 10, 20, 30 or 60 seconds, or 5 minutes. A row needs that many closed one-second bars before it shows a value.">Window</th>
+            <th scope="col" title="Least-squares slope of the closes in this window, in basis points of price per second. Green rising, red falling. The arrow is its sign.">Slope</th>
+            <th scope="col" title="Lowest and highest slope this window has shown in this session (up to the last hour).">Low / high</th>
+            <th scope="col" title="Second derivative: how fast the slope itself is changing, from a parabola fitted to the same window, in basis points per second squared. Green means the slope is increasing, red decreasing. When slope and change share a colour the move is steepening; when they differ it is fading.">Change</th>
+            <th scope="col" title="Lowest and highest change (second derivative) this window has shown in this session.">Low / high</th>
+            <th scope="col" title="How long this window's slope has kept its current sign. A ≥ means the run was already under way when the window opened or the feed last broke, so its true length is at least this.">Held</th>
+            <th scope="col" title="Time before a reversal: the average and the longest completed run of one slope sign in this session, timed from one sign flip to the next. Only runs with both ends observed are counted. Hover a row for the recorded baseline.">Avg / max</th>
+            <th scope="col" title="Running accuracy: of the seconds where this slope pointed up or down, the share where price then moved that way over the following 30 seconds, for calls settled in the last ten minutes. The bar is centred on 50%; n counts overlapping seconds, so read it as a gauge, not a trade record.">Hit</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section aria-labelledby="shapes-title">
+        <h2 id="shapes-title" title="The shape of the chart over the last 5, 10, 15, 20, 30 and 60 seconds of one-second bars: the shape-aware study's detector (research/papers/SHAPE-AWARE-SPOT.md) run on each window. Range: price went back and forth (net move under a quarter of the total). Trend: it went one way. V rebound and inverted V: a fall then a rise, or the mirror, each more than twice the window's one-bar noise. Bowl and cap: a parabola fits the closes well with its turn inside the window. Compression: the highs fall and the lows rise. Each label is what the bars up to now show, never a later turn.">Shapes</h2>
+        <table id="shapes">
+          <thead><tr>
+            <th scope="col" title="Length of the window the shape is read over, in seconds of one-second bars. A row needs one bar more than its window.">Window</th>
+            <th scope="col" title="The shape over this window. Green for shapes that point up (trend up, V rebound, bowl), red for those that point down (trend down, inverted V, cap), grey for range and compression.">Shape</th>
+            <th scope="col" title="Where the last close sits in the window's range, from 0% at its low to 100% at its high.">In range</th>
+            <th scope="col" title="Path efficiency: the net move over the window as a share of all the movement in it. Under 25% is a range.">Efficiency</th>
+            <th scope="col" title="What followed this shape over the same number of seconds on the 33 hour recording of BTC and ZEC: how often price was higher (moves of zero left out), and the average move in basis points. Seconds overlap; at 5 and 10 seconds the labels come from fewer bars than the study's detector uses.">Recorded next</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+      </div>
+
+      <div id="panel-experiments" role="tabpanel" aria-labelledby="tab-experiments" tabindex="0" hidden>
+        <p id="exp-status" class="muted" role="status"></p>
+        <div class="exp-controls">
+          <label title="When a tile changes to another setting of its reading. Highest hit rate: a tile takes the unused setting of its kind with the highest current estimate over the next 30 seconds when that is at least 1 point above the estimate of the setting in use, once both have 40 independent calls’ worth (at least 20 minutes of ticks), and then keeps it for 30 minutes. Only when clearly ahead: the earlier, cautious rule, which also asks for a cautious estimate above the current setting’s live rate and almost never switches. Never: tiles stay as they are. This changes only what the read-outs show; it never touches an order, a take profit or a stop loss.">Switch settings <select id="exp-rule">
+            <option value="best">Highest hit rate</option>
+            <option value="clear">Only when clearly ahead</option>
+            <option value="off">Never</option>
+          </select></label>
+          <label title="What a reading does in the call when its hit rate is under 50%. Sit out: it has no say, as before. Vote the other way: its vote is turned round and counts by how far under 50% it is. Both are scored all the time in the inverse-vote experiment below, whichever is chosen here.">Readings under 50% <select id="exp-inverse">
+            <option value="off">Sit out</option>
+            <option value="on">Vote the other way</option>
+          </select></label>
+          <label title="Which interval the table below is ranked by. Tiles are always chosen on the 30 second interval, the one the call is made for.">Rank by <select id="exp-horizon"></select></label>
+          <label title="Show one kind of reading in the table of all settings, or every kind. The number is how many settings of that kind are tested.">Show <select id="exp-kind"></select></label>
+          <button id="exp-defaults" type="button" title="Put every tile back on its starting setting. What live testing has learned is kept. The tiles then stay on them for the rule’s hold time (30 minutes for “Highest hit rate”); choose “Never” to keep them longer.">Starting settings</button>
+          <button id="exp-forget" type="button" title="Throw away everything live testing has learned for this coin, including the inverse-vote record, and return to the starting settings. Needs a second press. Tiles are switched again once enough new calls have settled.">Forget results</button>
+        </div>
+
+        <section aria-labelledby="exp-slots-title">
+          <h2 id="exp-slots-title" title="The sixteen readings of the Live tab and the setting each one uses now.">In use</h2>
+          <table id="exp-slots">
+            <thead><tr>
+              <th scope="col" title="The kind of reading. A setting only ever replaces another of the same kind.">Reading</th>
+              <th scope="col" title="The setting this tile uses now. A ★ means it was switched in for the starting one.">Setting</th>
+              <th scope="col" title="This tile's share of the call right now: how far its running 30 second hit rate is above 50%, as a share of all tiles' edges. 0% means its hit rate is not above 50%. With “Vote the other way” chosen, a tile under 50% has a say too, by how far under it is, and is marked ⇄ because its vote counts the other way.">Say</th>
+              <th scope="col" title="Live hit rate of this setting over the next 30 seconds, in percent, once enough calls have settled.">Live</th>
+              <th scope="col" title="Hit rate of this setting over the next 30 seconds on the base recording: its starting point before live results.">Recorded</th>
+              <th scope="col" title="The best unused setting of the same kind by current estimate, and whether the chosen rule is about to switch it in.">Best other</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </section>
+
+        <section aria-labelledby="exp-inverse-title">
+          <h2 id="exp-inverse-title" title="What happens if a reading that is wrong more often than right is used the other way round. Each second the window makes the call twice from the same sixteen readings: once with readings under 50% sitting out, once with them voting the other way. Each call is scored against the price 30 seconds later.">Inverse-vote experiment</h2>
+          <table id="exp-inverse-table">
+            <thead><tr>
+              <th scope="col" title="The two ways of treating a reading whose hit rate is under 50%. ● marks the one the call on the Live tab uses now.">Readings under 50%</th>
+              <th scope="col" title="Live hit rate of this aggregate’s strong calls over the next 30 seconds on this coin, in percent, with the calls counted. Recent calls weigh most; seconds overlap, so independent calls are the count divided by 30.">Strong, live</th>
+              <th scope="col" title="Live hit rate of its strong and lean calls together.">Strong + lean, live</th>
+              <th scope="col" title="Hit rate of its strong calls on the later part of the base recording, replayed without looking ahead, with the share of seconds that were strong.">Strong, recorded</th>
+              <th scope="col" title="Hit rate of its strong calls on a separate short live recording, with its error.">Live check</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+          <p id="exp-inverse-note" class="muted"></p>
+        </section>
+
+        <section aria-labelledby="exp-board-title">
+          <h2 id="exp-board-title" title="Every setting under test, best first at the chosen interval by its current estimate: the live hit rate pulled toward the recorded one until enough calls settle. Each number is a hit rate in percent: of the seconds where the setting pointed up or down, the share where price then moved that way over that interval. Filled cells are live results; plain coloured numbers are from the recording until enough live calls settle. Green at 52 or more, red at 48 or less. ● marks a setting a tile uses. A high hit rate over a few seconds comes with a move too small to trade.">All settings</h2>
+          <div class="exp-scroll"><table id="exp-board">
+            <thead><tr><th scope="col" title="The setting: the reading and its window or parameters.">Setting</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </section>
+
+        <details id="exp-log" open><summary title="Settings switched in on this coin, newest first, each with the two estimates it was decided on.">Switches</summary><ol></ol></details>
+      </div>
+    </div>
+
+    <aside id="guard" aria-labelledby="guard-title" data-state="idle">
+      <h2 id="guard-title" title="Your own live trade, by hand: real money, separate from Paper, Paper bots and Auto. Open a position with the page's own order form, and protect a listed position with a take profit and stop loss. The window presses buttons on the Jupiter tab; Jupiter builds each trade and your wallet signs it. Closes fill at the oracle price about two seconds later with no price limit, and not before the 15 second minimum hold. The guard runs only while this window is open. A position you open here keeps its own take profit and stop loss while Auto trades: Auto's trade is watched separately, with the levels in the Auto box.">Manual live trade <span id="guard-badge" class="tag" title="State of the take profit and stop loss watch only. “TP/SL off” means no level is being watched; it does not block Long or Short.">TP/SL off</span></h2>
+      <p id="guard-page" class="muted" role="status">Reading the Jupiter tab…</p>
+      <p id="perps-note" hidden>Read-outs only. On the Jupiter Perps page this window presses nothing.</p>
+
+      <fieldset id="entry-size" title="How much of the funds available for the pay token selected on the Jupiter page to use. A quarter, half and all press the page's own 25%, Half and Max buttons. Three quarters has no page button: the window reads the page's Max and types three quarters of it. Max already leaves what the page reserves for fees. $ types an exact dollar amount, from $5.">
+        <legend>Size</legend>
+        <label><input type="radio" name="entry-size" value="0.25" checked> ¼</label>
+        <label><input type="radio" name="entry-size" value="0.5"> ½</label>
+        <label><input type="radio" name="entry-size" value="0.75"> ¾</label>
+        <label><input type="radio" name="entry-size" value="1"> All</label>
+        <label class="usd" title="An exact amount in dollars, typed into the page's amount field: from $5 (the page's smallest trade) up. Only when the pay token selected on the Jupiter page is a dollar stablecoin (USDC, USDT or JupUSD), and never more than the page shows available; the page's own line under the amount must show it took the figure before Long or Short is pressed. Live auto trades use it too. The figure is remembered, and so is choosing $: a window opened after one left on $ starts on $. A share (a quarter to all) is never remembered: without $ a window starts on a quarter. The Live auto line says what each live trade opens."><input type="radio" name="entry-size" value="usd"> $<input id="entry-usd" type="number" min="5" max="100000" step="0.01" value="5" inputmode="decimal" aria-label="Exact dollar amount"></label>
+      </fieldset>
+
+      <fieldset id="entry-leverage" title="Leverage for a position opened from this window. Page: whatever the Jupiter page's order form currently shows. 500× or 1,000×: the window presses that preset on the page before setting the size. At 500× the bust distance is about 19.8 bp, at 1,000× about 9.8 bp. This choice is never remembered: each window starts on Page.">
+        <legend>Leverage</legend>
+        <label><input type="radio" name="entry-leverage" value="" checked> Page</label>
+        <label><input type="radio" name="entry-leverage" value="500"> 500×</label>
+        <label><input type="radio" name="entry-leverage" value="1000"> 1,000×</label>
+      </fieldset>
+
+      <div class="levels">
+        <label title="Take profit. In bp mode: how far price must move in your favour from the position's entry, in basis points (1 bp = 0.01%). In price mode: the oracle price at which to act. Leave empty for none.">Take profit <span id="guard-tp-unit" class="muted">(bp from entry)</span> <input id="guard-tp" inputmode="decimal" autocomplete="off" aria-describedby="guard-tp-note"></label>
+        <label title="Stop loss. In bp mode: how far price may move against you from the position's entry, in basis points. It must be inside the bust distance (9.8 bp at 1,000×). In price mode: the oracle price at which to act. Leave empty for none.">Stop loss <span id="guard-sl-unit" class="muted">(bp from entry)</span> <input id="guard-sl" inputmode="decimal" autocomplete="off" aria-describedby="guard-sl-note"></label>
+        <p id="guard-tp-note" class="muted"></p>
+        <p id="guard-sl-note" class="muted"></p>
+      </div>
+      <div class="chips" role="group" aria-label="Fill or clear a level">
+        <label class="unit" title="How the two fields are read. bp: distance from the position's entry, which is what a new position needs because its entry is not known until it fills. Price: a plain oracle price, for a position that is already open.">as <select id="guard-unit"><option value="bp">bp from entry</option><option value="price">price</option></select></label>
+        <button type="button" data-tp="5" title="Take profit 5 basis points beyond entry (in price mode: beyond the current price).">+5</button><button type="button" data-tp="10" title="Take profit 10 basis points beyond entry.">+10</button><button type="button" data-tp="20" title="Take profit 20 basis points beyond entry.">+20</button><button type="button" data-tp="50" title="Take profit 50 basis points beyond entry.">+50</button>
+        <button type="button" data-sl="0.25" title="Stop loss a quarter of the way to the bust price.">¼ bust</button><button type="button" data-sl="0.5" title="Stop loss half way to the bust price.">½ bust</button><button type="button" data-sl="0.75" title="Stop loss three quarters of the way to the bust price.">¾ bust</button>
+        <button type="button" data-clear="tp" title="Clear the take profit: the position will have none.">No TP</button><button type="button" data-clear="sl" title="Clear the stop loss: the position will have none.">No SL</button><button type="button" data-clear="both" title="Clear both: open or hold with no take profit and no stop loss.">No TP/SL</button>
+      </div>
+
+      <fieldset title="What the window does when the oracle price reaches a level. Alert only: a notification and a tone, nothing is pressed. Press Close: the window asks the Jupiter tab to press that position's own Close button; your wallet may still ask you to approve.">
+        <legend>At a level</legend>
+        <label><input type="radio" name="guard-mode" value="alert" checked> Alert only</label>
+        <label><input type="radio" name="guard-mode" value="close"> Press Close</label>
+      </fieldset>
+
+      <fieldset title="Long and Short open a real leveraged position with real funds. One press sends the order to the Jupiter page: there is no unlock and no second press.">
+        <legend title="One press opens a real position on the Jupiter tab, at the size and leverage above, with the take profit and stop loss above armed from its real entry. It works while Paper, the paper bots or Auto run; Auto keeps its own trade and levels.">Open a live position now</legend>
+        <div class="sides">
+          <button id="entry-long" type="button" data-side="long" title="Open a long: the window sets the size on the Jupiter page's order form and presses its Long button once, at the leverage the page shows. When the position is listed, the take profit and stop loss above are armed from its real entry. It works while Paper or Live Auto runs: Auto's trade keeps its own levels.">Live long</button>
+          <button id="entry-short" type="button" data-side="short" title="Open a short: the window sets the size on the Jupiter page's order form and presses its Short button once, at the leverage the page shows. When the position is listed, the take profit and stop loss above are armed from its real entry. It works while Paper or Live Auto runs: Auto's trade keeps its own levels.">Live short</button>
+        </div>
+      </fieldset>
+      <p id="entry-status" role="status" aria-live="assertive"></p>
+
+      <fieldset id="auto" data-state="off" title="Auto trading from the call. Paper: when the next strong call appears, a pretend trade is pressed and timed like a real fill (it starts a few seconds later, cannot close inside the hold, and its close lands a few seconds after Close is pressed: see Paper timing), and paid like one: fees, the payout rules and liquidation at the leverage chosen under Paper payout. Nothing is pressed on the Jupiter page. Live: the window opens the trade itself with the size and leverage set above, as if you pressed Long or Short, and closes it by the rules below or at Auto's own take profit and stop loss. A strong call that is already showing when you switch on does not count: auto waits for the next one. One Auto trade at a time. On 1000x a position you open by hand does not stop Auto, and Auto does not touch it: each has its own take profit and stop loss watch. On the Perps page there is no live Auto. Every window starts with Auto off.">
+        <legend>Auto</legend>
+        <label title="Auto does nothing."><input type="radio" name="auto-mode" value="off" checked> Off</label>
+        <label title="Pretend trades from the next strong calls, priced on the oracle at the moments the entry and the close land (see Paper timing) and paid after fees, the payout rules and liquidation at the leverage chosen (see Paper payout). Nothing is pressed on the Jupiter page."><input type="radio" name="auto-mode" value="paper"> Paper</label>
+        <label title="Real trades. On the next strong call the window presses the order form's Long (strong UP) or Short (strong DOWN) once, using the size and leverage above and Auto's levels below. Needs Auto's stop loss or a close rule below, and stops itself after the maximum number of trades or at the first thing it cannot explain."><input type="radio" name="auto-mode" value="live"> Live</label>
+        <span class="rule" role="radiogroup" aria-label="Enter on" title="Which new strong calls open a trade: any strong call, only one that is also a Turn, or only one that is also Very strong (see the lines under the call). The window starts on the least bad strategy of the backtest that 1000x can trade (it offers 500× to 1,000×): any strong call; close on the next strong opposite call, or by Take what you can get on the 5 s slope; after the hold, a new signal only; 60 s cooldown; swing only into a Very strong call; the 1000x payout at 500×. It still lost 0.5% to 5% of the collateral per trade on the recordings: none of the 936 strategies won."><span>Enter on</span> <label><input type="radio" name="auto-entry" value="strong" checked> any strong call</label> <label><input type="radio" name="auto-entry" value="turn"> a Turn</label> <label><input type="radio" name="auto-entry" value="very"> Very strong</label></span>
+        <span class="rule" role="radiogroup" aria-label="Close at the first reversal against me" title="Press the position's own Close at the first sign of a reversal against it: the call turns a lean or strong the other way. This is sooner than waiting for a strong opposite call. Any rule that is On closes the trade the moment it fires, as do a take profit or stop loss: whichever happens first."><span>Close at the first reversal against me</span> <label><input type="radio" name="auto-reversal" value="on"> On</label> <label><input type="radio" name="auto-reversal" value="off" checked> Off</label></span>
+        <span class="rule" role="radiogroup" aria-label="Close at the next strong opposite call" title="Press the position's own Close when the next strong call points the other way. Any rule that is On closes the trade the moment it fires, as do a take profit or stop loss: whichever happens first."><span>Close at the next strong opposite call</span> <label><input type="radio" name="auto-opposite" value="on" checked> On</label> <label><input type="radio" name="auto-opposite" value="off"> Off</label></span>
+        <span class="rule" role="radiogroup" aria-label="Close at the second strong opposite call" title="Press the position's own Close at the second strong call pointing the other way, letting the first one pass. Each time the call turns strong against the trade after the hold counts once, however long it stays so; under 'the call showing' a strong call already against it when the hold ends is the first. With the rule above also On, the first call closes the trade and this one never comes."><span>Close at the second strong opposite call</span> <label><input type="radio" name="auto-second" value="on"> On</label> <label><input type="radio" name="auto-second" value="off" checked> Off</label></span>
+        <span class="rule" role="radiogroup" aria-label="Take what you can get" title="Take what you can get: after the hold, close a trade that is in profit after fees as soon as the chosen slope stops going its way (not rising for a long, not falling for a short; flat counts as stopped). It never closes a losing trade, so another closing rule (or Auto's stop loss) must be On as well. Paper values the trade by its Paper payout; live by the 1000x payout at the leverage the position is listed with. A paper close still lands a few seconds after it is pressed, so the profit at the press is not promised at the close."><span>Take what you can get: in profit and the <select id="auto-take-slope" aria-label="Slope that take what you can get watches"><option value="5" selected>5 s</option><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">60 s</option><option value="300">5 min</option></select> slope stops going my way</span> <label><input type="radio" name="auto-take" value="on" checked> On</label> <label><input type="radio" name="auto-take" value="off"> Off</label></span>
+        <span class="rule" role="radiogroup" aria-label="After the hold, which signals close the trade" title="Nothing inside the 15 second hold counts. This is what counts once it is over. 'The call showing' closes on any bar where the call is against the trade, even if it turned against it inside the hold and stayed there. 'A new signal' closes only on a signal that begins after the hold: the call must turn against the trade on a bar when it was not against it the bar before. Both are here so they can be compared."><span>After the hold, close on</span> <label><input type="radio" name="auto-afterhold" value="showing"> the call showing</label> <label><input type="radio" name="auto-afterhold" value="fresh" checked> a new signal only</label></span>
+        <span class="rule" role="radiogroup" aria-label="Swing" title="Swing: when a trade is closed by a strong call the other way (either opposite rule), open a trade that way as soon as the close has landed, while that call still shows. It skips the cooldown and does not wait for a new call. It counts against Max trades. A close by any other rule, or a call that has faded by then, opens nothing."><span>Swing into the call that closed the trade</span> <label><input type="radio" name="auto-swing" value="on" checked> On</label> <label><input type="radio" name="auto-swing" value="off"> Off</label></span>
+        <span class="rule sub" role="radiogroup" aria-label="Swing only on a Very strong call" title="Applies only with Swing On. The call that closed the trade is always strong; with this On the swing opens only while it is also Very strong (the line under the call: the strong call, both short slopes, the shape and the crowd all agree). Until then the swing waits, as long as the call shows; if the call fades first, nothing opens. On the recordings Very strong calls were sharper in the first seconds but kept less of their move after a 5 second entry (research/papers/SIGNAL-SHADOW.md)."><span>…only when the call is Very strong</span> <label><input type="radio" name="auto-swing-very" value="on" checked> On</label> <label><input type="radio" name="auto-swing-very" value="off"> Off</label></span>
+        <span class="rule sub" role="radiogroup" aria-label="Swing only when the slope points the new way" title="Applies only with Swing On. The swing opens only while the chosen slope points the way of the new trade: falling for a swing short, rising for a swing long (flat does not count). Until then it waits, as long as the call shows. With the Very strong option also On, both must hold on the same second."><span>…only when the <select id="auto-swing-slope-s" aria-label="Slope the swing filter watches"><option value="5" selected>5 s</option><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">60 s</option><option value="300">5 min</option></select> slope points the new way</span> <label><input type="radio" name="auto-swing-slope" value="on"> On</label> <label><input type="radio" name="auto-swing-slope" value="off" checked> Off</label></span>
+        <span class="levels-auto" role="group" aria-label="Auto's take profit and stop loss" title="Auto's own take profit and stop loss, in basis points from each Auto trade's entry, paper or live. When the oracle price reaches one, the window presses that position's Close, whatever the Order box says. They are apart from the Order box's levels, which are for trades you open by hand, so a hand call keeps its own levels while Auto trades. Leave one empty for none. Paper plays them exactly as live: a level crossed inside the hold presses Close as soon as the hold ends, and the close lands after the paper close delay. Remembered between windows; locked while Auto is on."><span>Auto's levels (Paper and live, press Close)</span>
+          <label title="How far price must move in the Auto trade's favour from its entry, in basis points (1 bp = 0.01%). Leave empty for none.">take profit <input id="auto-tp" inputmode="decimal" autocomplete="off" aria-label="Auto's take profit, bp from entry"> bp</label>
+          <label title="How far price may move against the Auto trade from its entry, in basis points. It must be inside the bust distance (9.8 bp at 1,000×, 19.8 bp at 500×). A stop loss alone is a way out, in Paper and live. Leave empty for none.">stop loss <input id="auto-sl" inputmode="decimal" autocomplete="off" aria-label="Auto's stop loss, bp from entry"> bp</label>
+        </span>
+        <label title="The most trades auto opens before it switches itself off: up to 10,000 in Paper, at most 20 in Live, a cap on real money. Locked while Auto is on."><input id="auto-max" type="number" min="1" max="10000" step="1" value="3"> Max trades</label>
+        <span class="rule" role="radiogroup" aria-label="Run forever" title="Paper only: no trade cap. Auto opens trade after trade until you switch it off, or until something it cannot explain stops it. The trades table keeps the last 1,000 per coin. Refused for Live, which stops after at most 20 trades. Locked while Auto is on."><span>Run forever (Paper only)</span> <label><input type="radio" name="auto-forever" value="on"> On</label> <label><input type="radio" name="auto-forever" value="off" checked> Off</label></span>
+        <label title="Seconds after a close before the next entry may be pressed: 0 to 600. Short lets the next strong call in at once; long waits out a flickering call or holds off for a bigger swing. A swing skips it. Remembered between windows; locked while Auto is on."><input id="auto-cooldown" type="number" min="0" max="600" step="1" value="60" aria-label="Cooldown after a close, in seconds"> s cooldown</label>
+        <span class="timing" role="group" aria-label="Paper timing" title="How a Paper trade is timed, so that its result is what a real trade would have got. Every press lags: the position starts this many seconds after the call, at the oracle price of that moment. The 1000x page will not close a position for the hold after it opens, whatever the signal, and nothing inside the hold counts: a closing signal that comes in it is dropped, and the rules are read again on the bars after it. The close then lands a random time in the range after Close is pressed, at the oracle price of that moment. With 5, 15 and 5 to 10, a trade made on a 15 second call takes at least 25 seconds from the call to the close. Live trades are timed by the Jupiter page itself. Locked while Auto is on."><span>Paper timing</span>
+          <label title="Seconds from the call to the moment the paper position starts. Its entry is the oracle price then.">open <input id="paper-open" type="number" min="0" max="60" step="1" value="5" aria-label="Seconds from the call to the open"> s</label>
+          <label title="Seconds after the position starts during which it cannot be closed, whatever the signal. The 1000x page holds every position about 15 seconds.">hold <input id="paper-hold" type="number" min="0" max="60" step="1" value="15" aria-label="Seconds the position cannot be closed"> s</label>
+          <span class="range" title="Seconds from pressing Close to the close landing: each close takes a random time between the shortest and the longest. Its exit is the oracle price when it lands."><label>close <input id="paper-close-min" type="number" min="0" max="60" step="1" value="5" aria-label="Shortest seconds from Close to the close landing"></label><label>– <input id="paper-close-max" type="number" min="0" max="60" step="1" value="10" aria-label="Longest seconds from Close to the close landing"> s</label></span>
+        </span>
+        <p id="paper-timing-text" class="muted" role="status"></p>
+        <p id="fill-delay" class="muted" title="Measured on your own live and hand presses: from the press to the block the position landed in (Jupiter's open time, whole seconds, counted at the middle), and to the first oracle tick at the fill price. A 1000x position fills at the oracle price of the moment its transaction lands, so this is the delay Paper should play. It changes with your wallet's approval, the network and load: the last 50 presses are kept, on every coin."><span id="fill-delay-text" role="status"></span> <button id="fill-delay-use" type="button" hidden title="Set Paper timing's open delay to the median of your measured presses, rounded to a whole second. Paper Blitz uses it too.">Use as the paper open delay</button></p>
+        <span class="payout" role="group" aria-label="Paper payout" title="How a Paper trade is paid, so that its result is what a real one would have made after costs. 1000x payout: the 1000x program's own arithmetic, as Jupiter's profit and fees page gives it, and exact to the micro-dollar on Jupiter's real settlements. A close fee of 0.2 bp of the position size comes out of the collateral on every close (2% of it at 1,000×), a win under 0.2 bp pays nothing, a bigger win pays less than the linear profit (most cut on small moves, never over 90%) and at most 25 times the collateral, less a win fee of 3% (4% to 5% above $5,000 of profit), and the position busts 1/leverage less that fee against it. Perps: the leveraged move less the fee each way; liquidated when the loss leaves only the buffer after both fees. The lower the leverage, the further away the liquidation. A trade is liquidated the moment the oracle price passes that distance at any point while it is open, inside the hold too. Remembered per coin; locked while Auto is on."><span>Paper payout</span>
+          <label title="The 1000x program's payout arithmetic, checked against Jupiter's real settlements (tools/verify-1000x-payout.mjs)."><input type="radio" name="paper-payout" value="1000x" checked> 1000x payout</label>
+          <label title="A Jupiter Perps position: the leveraged move less a fee each way, liquidated at the buffer. Perps allows at most 250× on SOL, ETH and BTC, 50× on ZEC and 25× on HYPE."><input type="radio" name="paper-payout" value="perps"> Perps</label>
+          <label title="Leverage the paper trade is paid at. The 1000x payout takes only what 1000x offers: 500, 600, 700, 800, 900 or 1,000. Perps takes a whole number from 1 up to its cap on the market.">at <input id="paper-leverage" type="number" min="1" max="1000" step="1" value="500" aria-label="Paper leverage"> ×</label>
+          <label title="Perps only. The fee on the position size each way, in bp. SOL, ETH and BTC: the 6 bp base fee plus at least 1 bp linear price impact, so 7; add the additive impact fee if you expect it (paid when the coin's last-minute long/short flow is above its threshold, $1M on SOL, and the trade adds to it). ZEC and HYPE: the 3.5 bp taker fee; they have no base, impact or borrow fee. Borrow and funding are left out: a fraction of a basis point over a minute or two (docs/JUPITER-PERPS-PAPER.md).">fee <input id="paper-fee" type="number" min="0" max="100" step="0.1" value="7" aria-label="Perps fee each way, bp"> bp</label>
+          <label title="Perps only. What is held back before liquidation, in bp of the position size: the 20 bp maintenance margin on SOL, ETH and BTC; on ZEC and HYPE the first maintenance tier (100 or 200 bp) plus the 75 bp liquidation fee.">buffer <input id="paper-buffer" type="number" min="0" max="1000" step="1" value="20" aria-label="Perps liquidation buffer, bp"> bp</label>
+        </span>
+        <p id="paper-payout-text" class="muted" role="status"></p>
+      </fieldset>
+      <p id="auto-exits" class="muted" role="status"></p>
+      <p id="auto-status" role="status" aria-live="assertive">Auto is off.</p>
+      <p id="auto-watch-line"><span id="auto-watch" role="status" data-state="idle"></span> <button id="auto-watch-stop" type="button" hidden title="Stop watching Auto's last trade with Auto's levels. Only once Auto is off; the position stays open on the Jupiter page, and you can then protect it from the Order box.">Stop watching</button></p>
+      <details id="auto-log"><summary title="Auto's entries, exits and skipped calls this session, newest last, with the paper or live result of each trade.">Auto log</summary><ol></ol></details>
+      <details id="paper-blitz" open><summary title="1000x's Blitz mode on paper: the position closes when its timer ends, at the price then, win or lose. It cannot be closed before, and it is liquidated if the price reaches its bust price on the way. 1000x offers 500× to 1,000×. This presses nothing on the Jupiter page. It runs beside Auto and the bots, on the same calls and prices. Its trades go into the trades table as bot Blitz. The study behind it (research/papers/BLITZ-15S.md) found no setting that pays: it is here to forward-test the two closest ideas on live prices.">Paper Blitz <span id="blitz-state" class="muted"></span></summary>
+        <div class="blitz-row">
+          <label title="When the Blitz closes after its fill: 15 s, 30 s, 1 min or 5 min, as the Blitz tab offers. It cannot be closed before.">Timer <select id="blitz-timer"><option value="15" selected>15 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="300">5 min</option></select></label>
+          <label title="Leverage of each Blitz position: 1000x offers 500× to 1,000×. Higher leverage puts the bust price closer: 9.8 bp at 1,000×, 19.8 bp at 500×.">at <select id="blitz-leverage"><option value="500">500×</option><option value="600">600×</option><option value="700">700×</option><option value="800">800×</option><option value="900">900×</option><option value="1000" selected>1,000×</option></select></label>
+        </div>
+        <span class="rule" role="radiogroup" aria-label="Blitz opens" title="On the call: a long or a short when a new call of the chosen kind turns on; the study found these right 59% to 67% of the time 15 s later when filled at once, but on moves too small for the payout. Long and short together: a bet on the size of the move alone, opened when the last minute's volatility reaches the session's busiest tenth or hundredth; it pays only on moves past about 15 bp at 1,000× (26 bp at 500×)."><span>Opens</span> <label><input type="radio" name="blitz-what" value="call" checked> on the call</label> <label><input type="radio" name="blitz-what" value="pair"> long and short together</label></span>
+        <span class="rule sub" role="radiogroup" aria-label="Blitz call" title="Which calls open a Blitz on the call: any strong call, a Turn, or a Very strong call."><span>…on</span> <label><input type="radio" name="blitz-entry" value="strong" checked> any strong call</label> <label><input type="radio" name="blitz-entry" value="turn"> a Turn</label> <label><input type="radio" name="blitz-entry" value="very"> Very strong</label></span>
+        <span class="rule sub" role="radiogroup" aria-label="Blitz busy" title="How busy the minute must be for the pair: the last minute's volatility in the session's busiest tenth, or its busiest hundredth (where the study came closest to even, on ZEC). The window learns the session's range for half an hour before the pair can open, and keeps the last six hours."><span>…when the minute is in the busiest</span> <label><input type="radio" name="blitz-busy" value="90"> tenth</label> <label><input type="radio" name="blitz-busy" value="99" checked> hundredth</label></span>
+        <div class="actions">
+          <button id="blitz-start" type="button" title="Start Paper Blitz. It waits for the next call or busy minute; a call or busy minute already showing does not count. Its fill lands after the Paper timing's open delay, at the price then.">Start</button>
+          <button id="blitz-stop" type="button" title="Stop Paper Blitz. A Blitz under way is dropped uncounted.">Stop</button>
+        </div>
+        <p id="blitz-status" class="muted" role="status"></p>
+        <p id="blitz-tally" class="muted" title="Since the window opened: Blitz trades (a pair counts once), how many came out ahead, the mean and total net per trade (a pair's net is per position, the average of its two legs), and legs liquidated."></p>
+      </details>
+      <details id="paper-bots" open><summary title="Paper strategies running side by side, each on its own paper engine, fed the same calls and prices as Auto. They press nothing on the Jupiter page. Each bot's trades go into the trades table, tagged with its name. The built-in suite comes from the backtest of all 936 paper strategies (research/papers/SCALP-PAPER-BACKTEST.md): none won, so these are the closest candidates and a control, for forward testing. Hover a bot for its settings and its backtest.">Paper bots <span id="bots-count" class="muted"></span></summary>
+        <div class="actions">
+          <button id="bots-start" type="button" title="Start every bot. Each waits for the next strong call, as Auto does, and runs until stopped.">Start all</button>
+          <button id="bots-stop" type="button" title="Stop every bot. A paper trade under way is dropped uncounted, as Paper does.">Stop all</button>
+          <button id="bots-add" type="button" title="Add a bot with the Auto box's current settings: closing rules, after-hold reading, entry, cooldown, swing, paper timing and paper payout. Kept between windows.">Add from Auto settings</button>
+        </div>
+        <p id="bots-note" class="muted" role="status"></p>
+        <div class="table-wrap"><table id="bots-table">
+          <thead><tr>
+            <th scope="col" title="The bot. A to F are the backtest suite; custom bots are added from the Auto settings. Hover for its settings and backtest.">Bot</th>
+            <th scope="col" title="On or off. Press to start or stop this bot.">Run</th>
+            <th scope="col" title="Paper trades closed since the window opened.">Trades</th>
+            <th scope="col" title="Trades that made money after fees and the payout rules.">Ahead</th>
+            <th scope="col" title="Average result per trade, % of the collateral, after fees and the payout rules.">Mean %</th>
+            <th scope="col" title="Sum of the results, as % of one trade's collateral.">Total %</th>
+            <th scope="col" title="The backtest's mean % per trade on the base recording's last 40% and the two live recordings.">Backtest</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <div id="sides">
+          <div class="actions">
+            <button id="sides-run" type="button" title="Backtest every paper strategy (936) short-only, long-only and both ways on the recordings, and say which side did better. It runs on this Mac through SolTUI (the soltui command scalp.sides, extension/tools/scalp-sides.mjs) and takes about 4 minutes; nothing is pressed on the Jupiter page and no setting changes. Short-only refuses every long entry, swings included, and keeps every closing rule. Results stay in ~/.local/state/solmargintrader/scalp-sides. See research/papers/SHORT-ONLY-SCALP.md.">Short only or long only?</button>
+          </div>
+          <p id="sides-note" class="muted" role="status">Backtest the paper strategies short-only and long-only on the recordings (about 4 minutes, on this Mac through SolTUI).</p>
+          <div class="table-wrap"><table id="sides-table" hidden>
+            <thead><tr>
+              <th scope="col" title="The recording: the base recording's two parts and the two live recordings.">Recording</th>
+              <th scope="col" title="How far the price moved over the recording, in basis points, summed over its coins. A one-sided account mostly bets on this.">Drift</th>
+              <th scope="col" title="Strategies (with at least 20 trades each way) that did better short-only than long-only, of those compared.">Short better</th>
+              <th scope="col" title="Median of the strategies' mean net result per trade, short-only, % of collateral after fees and the payout rules.">Short-only</th>
+              <th scope="col" title="The same, long-only.">Long-only</th>
+              <th scope="col" title="The best short-only strategy's mean net % per trade, and how many short-only strategies were positive with 95% confidence.">Best short</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </div>
+      </details>
+      <details id="auto-trades"><summary title="Every finished Auto trade on this coin, paper and live, kept in this browser between windows (the last 1,000). Download CSV for a spreadsheet or a script: it has every time, price and term each result was worked out from. Copy puts the same as tab-separated text on the clipboard.">Trades table</summary>
+        <div class="actions">
+          <button id="trades-csv" type="button" title="Save every trade on this coin as a CSV file: one row per trade, a header of field names, times in UTC.">Download CSV</button>
+          <button id="trades-copy" type="button" title="Copy every trade on this coin as tab-separated text, to paste into a spreadsheet.">Copy</button>
+          <button id="trades-clear" type="button" title="Empty the table for this coin. Undo brings the rows back until this window closes.">Clear</button>
+          <button id="trades-undo" type="button" hidden title="Bring back the rows just cleared.">Undo</button>
+        </div>
+        <p id="trades-totals" class="muted" role="status"></p>
+        <p class="muted"><span id="trades-wallet" title="A live or hand trade's real result (the exit it filled at, the realized PnL after fees and what was paid back) is read from Jupiter's public history of the wallet's closed positions, as the page's own History tab shows it. The wallet and the position's id come from Jupiter's public list of open positions: the one new position matching the one this window just opened. The wallet is kept in this browser only and sent only to Jupiter's own API, which the page itself calls with it. Rows marked ✓ are real; others are estimates from the last price seen."></span> <button id="trades-wallet-forget" type="button" hidden title="Forget the wallet. The next position this window opens teaches it again.">Forget wallet</button></p>
+        <div class="table-wrap"><table id="trades-table">
+          <thead><tr>
+            <th scope="col" title="Trade number on this coin, oldest first. Newest rows are at the top.">#</th>
+            <th scope="col" title="When the strong call came and the entry was pressed, local time.">Call</th>
+            <th scope="col" title="paper, live (opened by Auto) or hand (opened with Long or Short in this window).">Mode</th>
+            <th scope="col" title="Long or short.">Side</th>
+            <th scope="col" title="Oracle price when the position started (live: the listed entry).">Entry</th>
+            <th scope="col" title="Paper: the oracle price when the close landed. Live and hand: the price the close filled at, from Jupiter's history (✓), or the last price seen until that is read.">Exit</th>
+            <th scope="col" title="Price move for the trade, in basis points: positive when price went its way.">Move bp</th>
+            <th scope="col" title="Furthest the price went for the trade while it was open, bp (paper).">Best</th>
+            <th scope="col" title="Furthest the price went against the trade while it was open, bp (paper).">Worst</th>
+            <th scope="col" title="Leverage and payout the paper trade was paid at.">Paid at</th>
+            <th scope="col" title="Result after fees and the payout rules, as a percent of the trade's collateral. Paper: computed. Live and hand: the realized PnL from Jupiter's history (✓) over the margin put up; 'not found' when the history did not show it within three minutes.">Net %</th>
+            <th scope="col" title="What closed it.">Why</th>
+            <th scope="col" title="Seconds from the call to the close.">Took s</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </details>
+
+      <label class="row" title="The listed position the take profit and stop loss apply to. Only positions in this window's market are shown.">Position <select id="guard-position"></select></label>
+      <p id="guard-position-detail" class="muted"></p>
+      <div class="actions">
+        <button id="guard-arm" type="button" title="Start watching the levels above for the selected position. Needs a real click, a fresh price and at least one level.">Arm</button>
+        <button id="guard-disarm" type="button" hidden title="Stop watching. Not possible once a close request is out.">Disarm</button>
+        <button id="guard-show" type="button" title="Bring the Jupiter tab to the front, for example to approve a wallet prompt.">Jupiter tab</button>
+      </div>
+      <p id="guard-errors" role="alert"></p>
+      <p id="guard-status" role="status" aria-live="assertive">TP/SL off.</p>
+      <details id="guard-log"><summary title="What the window asked the Jupiter tab to do in this session, and what came back.">Log</summary><ol></ol></details>
+    </aside>
+  </main>
+
+  <footer><span id="api-attribution"></span>
+    <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView</a>
+  </footer>
+  <script type="module" src="scalp.js"></script>
+</body>
+</html>

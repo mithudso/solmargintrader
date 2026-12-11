@@ -102,10 +102,11 @@ class ZecEnsembleTests(unittest.TestCase):
 
     def test_incremental_members_match_canonical_prefix_recurrences(self):
         data = candles(1000)
-        for name in ("rsi", "obv_trend", "swing_confluence", "garch_voltarget"):
+        # Both vol-target rules annualise from the bar spacing, so the ensemble's own
+        # GARCH recursion (and voltarget's delegation) must equal the canonical rule
+        # with its target unscaled. Scaling one side here is the double correction.
+        for name in ("rsi", "obv_trend", "swing_confluence", "garch_voltarget", "voltarget"):
             member = build(name)
-            if name == "garch_voltarget":
-                member.target_vol *= np.sqrt(365 / 8760)
             expected = np.zeros(1000)
             for i in range(member.warmup_bars(), 1000):
                 expected[i] = member.on_bar(window(data, i))

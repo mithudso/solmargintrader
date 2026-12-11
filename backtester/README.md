@@ -64,8 +64,9 @@ every flag.
 | `--fee-bps` / `--slippage-bps` | Per-fill costs, charged on notional |
 | `--split F` | Walk-forward in-sample fraction, e.g. `0.7` |
 | `--rebalance-threshold F` | Deadband before rebalancing, as a fraction of equity |
-| `--borrow-bps-long/short` | Max hourly borrow rate, bps (`1.6` = 0.016%/hr) |
-| `--utilization U` | Pool utilization in `[0,1]`, drives the borrow rate |
+| `--borrow-bps-long/short` | Max hourly borrow rate at full utilization, bps (`1.6` = 0.016%/hr long, `0.115` short by default) |
+| `--utilization U` | Utilization of the asset's custody, which longs borrow, in `[0,1]` (default `0.095`) |
+| `--utilization-short U` | Utilization of the USDC custody, which shorts borrow, in `[0,1]` (default `0.70`) |
 | `--min-borrow-bps` | Hourly rate floor — models the *proposed* dual-slope minimum |
 | `--seed N` | Effective seed recorded in the manifest; omitted synthetic seed defaults to 42, other sources to 0 |
 
@@ -219,8 +220,17 @@ hourlyBorrowFee  = hourlyBorrowRate * positionSizeUsd     # notional
 * Accrual is an index difference × notional — **additive, not fee-on-fee**.
   What feels like compounding is second-order: fees erode collateral,
   effective leverage rises, and the liquidation price drifts toward spot.
-* Longs borrow volatile custody, shorts borrow stable custody, so the two sides
-  take **separate rates** (`1.6` vs `0.3` bps/hr by default).
+* Longs borrow the asset's custody, shorts the USDC custody, so the two sides
+  take **separate maximum rates and separate utilizations** (`1.6` bps/hr at
+  `0.095` for longs, `0.115` at `0.70` for shorts by default).
+* **The defaults are what Jupiter's SOL pool charged on 2026-11-28 to 30**, read by
+  the market recorder (`perps-pool`): 0.0015%/h for longs and 0.0008%/h for
+  shorts. Before 2026-11-30 the defaults were `0.3` bps/hr for shorts and one 50%
+  utilization for both sides, which charged longs about 5x and shorts about 2x
+  that. Results computed before then carry the higher borrow; rerun them before
+  quoting a perp figure. Utilization moves: Jupiter's curve (`jumpRateState`)
+  rises slowly to a target utilization and steeply above it, so a run that
+  needs a busy market sets `--utilization` higher or `--kink-utilization`.
 
 Rates are configured in **bps per hour** to sidestep the deci-bps ambiguity in
 the venue docs: `1.6 bps/hr == 0.016%/hr == ~140% APR`, the documented SOL

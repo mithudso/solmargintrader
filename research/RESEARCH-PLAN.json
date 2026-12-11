@@ -1,0 +1,264 @@
+{
+  "schema": "solmargintrader-research-plan/v1",
+  "version": "1.0.1",
+  "delta": "Link the Method 1 historical-ledger milestone and fix the prospective W2 cutoff and FDR budget.",
+  "date": "2026-11-30",
+  "status": "proposed",
+  "title": "Research plan: what to study next, in what order, and what counts as an answer",
+  "disclaimer": "Educational research plan, not financial advice. Simulation and paper trading only unless a step says it needs the owner's go-ahead. Leverage can lose more than the stake.",
+  "basis": [
+    {"path": "research/RESEARCH-COMPENDIUM.md", "use": "findings, open questions and ranked next steps this plan turns into work"},
+    {"path": "research/OUTSIDE-RESEARCH-TOPICS.md", "use": "the twelve self-contained briefs for an outside research agent, referenced by number below"},
+    {"path": "research/papers/results/voltarget_rerun_20261130.md", "use": "the most recent correction; its lessons are in the principles"}
+  ],
+  "goal": "Find out whether any rule keeps a positive edge after real costs on data it did not influence, or establish that none of the tested families does, while spending effort first on the questions every later answer depends on: what trading really costs, and how to size.",
+  "starting_point": [
+    "No strategy in the repository is positive after costs on untouched data, at any horizon from one second to one day, on any coin tested.",
+    "Every real-money outcome so far is a loss or a cost; holding beat the active candidates wherever they were compared.",
+    "The size of the next move is forecastable (rank correlation 0.28 to 0.44 for the next 15 s); its direction is not.",
+    "In-sample rank is anti-informative (daily singles PBO 0.700); short-horizon direction edges were market drift.",
+    "Fees, spread and the 2 to 5 s it takes an order to land decided every short-horizon verdict."
+  ],
+  "principles": [
+    "Freeze the rule, the data window, the cost scenario, the controls and the pass rule before looking at a result, and record them in the trial ledger.",
+    "Report buy-and-hold, cash and a random-entry baseline beside every result.",
+    "Count every configuration tried; deflate the best result by the size of the search.",
+    "Price the venue that would be traded, including funding, borrow, spread, impact and the order's landing delay.",
+    "Check causality and bar cadence before reading any number (the voltarget double correction and the one-bar Ichimoku leak both moved results by orders of magnitude).",
+    "Re-analyse rather than refetch when code changes (research/scripts/coin_week_reanalyze.py), and compare old and new row by row (research/scripts/coin_week_compare.py).",
+    "Never upgrade an evidence level: in-sample < walk-forward or out-of-sample < paper-forward < live. A later correction wins.",
+    "Write every reading up, including null results."
+  ],
+  "evidence_levels": [
+    {"level": "in-sample", "meaning": "tuned and scored on the same data; describes, does not predict"},
+    {"level": "out-of-sample", "meaning": "walk-forward, CPCV or a frozen holdout never used for selection"},
+    {"level": "paper-forward", "meaning": "a frozen rule run on data that did not exist when it was frozen, with simulated fills"},
+    {"level": "live", "meaning": "real orders and real fills; needs the owner's go-ahead under CLAUDE.md's live-action conditions"}
+  ],
+  "standard_test_protocol": {
+    "cost_scenarios": [
+      "venue taker fees plus 2 bps slippage per fill (default)",
+      "25 bps per fill (stress)",
+      "60 bps per fill (Coinbase simple-trade stress)",
+      "perps: open/close fee, hourly borrow or funding, impact by size, liquidation fee"
+    ],
+    "controls": ["cash", "buy-and-hold of the same asset", "random entry with the same trade count and holding time", "majority or no-change forecast for classifiers"],
+    "out_of_sample": "CPCV (8 blocks, k=2) for parameter questions; a chronological 60/20/20 split for selection; a paper-forward period for any candidate rule",
+    "statistics": ["probabilistic Sharpe ratio", "deflated Sharpe ratio against the full trial ledger", "PBO by CSCV", "stationary block bootstrap confidence intervals", "per-path first quartile"],
+    "default_pass_rule_proposed": "A candidate passes a stage only if, at the stress cost, its out-of-sample lower 95% bound on mean net return per trade is above zero, it beats buy-and-hold and cash, its deflated Sharpe ratio is at least 0.95, PBO of the search is below 0.5, and it has at least 30 independent exits. Thresholds are proposals; freeze them per study before data.",
+    "trial_ledger": "Every configuration evaluated, with its parameters, data window and outcome, kept in the study's output; the deflated Sharpe ratio uses its size."
+  },
+  "phases": [
+    {
+      "id": "P0",
+      "name": "Read what is running; send the outside briefs",
+      "window": "2026-11-30 to 2026-12-14",
+      "workstreams": ["W0", "W1", "W8"],
+      "exit_criteria": "HYPE RSI and META-FORWARD readings written up; outside agent briefs sent; Hyperliquid funding history fetched; trial-ledger statistics module specified."
+    },
+    {
+      "id": "P1",
+      "name": "Costs and statistics first",
+      "window": "2026-12-14 to 2027-01-11",
+      "workstreams": ["W1", "W2", "W7"],
+      "exit_criteria": "An all-in cost model per venue in the backtester, calibrated against recorder data; PSR, DSR with trial ledger, block bootstrap and random-entry null run on every current candidate."
+    },
+    {
+      "id": "P2",
+      "name": "Sizing and regimes on corrected costs",
+      "window": "2027-01-11 to 2027-02-08",
+      "workstreams": ["W3", "W4"],
+      "exit_criteria": "Vol-sizing overlay tested on rising and falling stretches; one causal regime label chosen or rejected."
+    },
+    {
+      "id": "P3",
+      "name": "Pre-registered forward tests of the weak leads",
+      "window": "2027-02-08 onward",
+      "workstreams": ["W5", "W6"],
+      "exit_criteria": "Each surviving lead has a frozen paper-forward trial with a reading date; leads that fail a gate are closed with a write-up."
+    }
+  ],
+  "workstreams": [
+    {
+      "id": "W0",
+      "priority": 1,
+      "title": "Read the running forward tests and fix evidence hygiene",
+      "question": "Are the frozen paper tests healthy, and what do they say so far?",
+      "why": "None of the META-FORWARD, ZEC ensemble or Volty paper accounts has a recorded reading; the next two readings fall due around 2026-12-11.",
+      "outside_topics": [],
+      "internal_steps": [
+        {"step": "Read the HYPE RSI(14, 30/55) four-account trial after 2026-12-11 12:00 UTC and write it up against hold and cash.", "source": "research/papers/results/hype_walk_forward_2026-11-27.md", "skaas_task": "1ae7b6c9-acf3-43b9-a8e3-328b55ed8748", "due": "2026-12-11T12:00:00Z"},
+        {"step": "META-FORWARD day-30 engineering check of hourly ZEC Bollinger 40/2.5 against its passive controls.", "source": "docs/META-FORWARD.md", "skaas_task": "00e8d73b-dc83-4c84-a51f-f656d00e5fa5", "due": "2026-12-11"},
+        {"step": "First readings of the ten frozen ZEC ensembles and the six Volty paper accounts; confirm the ensemble daemon still runs its frozen environment.", "source": "docs/ZEC-ENSEMBLES-FORWARD.md", "skaas_task": "eec32942-4c14-4cf7-bdee-09d5644da0de"},
+        {"step": "Bring the META-ANALYSIS evidence files into the repository after a privacy sweep, or name a reproducible path.", "source": "research/papers/META-ANALYSIS.md", "skaas_task": "1531cceb-13db-4308-b223-bcff6ddcbf3a"},
+        {"step": "Write one real-money ledger (date, venue, amount in and out, fees, funding, outcome) for the Aero LP, the Coinbase canary, the Volty pilot and any executor swap.", "source": "research/RESEARCH-COMPENDIUM.md"}
+      ],
+      "deliverables": ["one dated write-up per reading under research/papers/results/", "a real-money ledger document"],
+      "pass_rule": "Not a pass/fail study: each reading states the evidence level, the sample size and whether the trial can say anything yet.",
+      "effort": "S",
+      "depends_on": []
+    },
+    {
+      "id": "W1",
+      "priority": 2,
+      "title": "What trading really costs",
+      "question": "What is the all-in cost of a round trip, long and short, on each venue we would trade, and how often does a passive order actually fill without being picked off?",
+      "why": "Costs decided every short-horizon verdict, and every scenario that assumes maker fees is unsupported because fills, queue position and adverse selection were never measured.",
+      "outside_topics": [1, 2, 3, 9],
+      "internal_steps": [
+        {"step": "Calibrate an all-in perps cost model (open/close fee, hourly borrow by side, funding, impact by size, liquidation fee) against recorder data already captured since 2026-11-28: perps-pool borrow and utilization, perps-funding, gum-book 25 levels and gum-trades.", "source": "docs/MARKET-RECORDER.md"},
+        {"step": "Fetch Hyperliquid funding history (public endpoint) for SOL, ZEC, HYPE, ETH and BTC; the recorder does not capture it.", "source": "research/papers/HYPE-STUDY.md"},
+        {"step": "Reconcile the backtester's borrow default (about 5x the observed SOL long rate) with the observed rates, as a separate conservative and observed scenario, and rerun the leverage tiers under both.", "source": "backtester/core/perps.py"},
+        {"step": "Design a $10-scale passive-order fill and markout test from the outside agent's protocol (topic 1). Running it places real orders and needs the owner's go-ahead under the live-action conditions in CLAUDE.md.", "source": "research/OUTSIDE-RESEARCH-TOPICS.md", "requires_owner_approval": true}
+      ],
+      "data_needed": ["recorder streams perps-pool, perps-funding, gum-book, gum-trades, coinbase-depth", "Hyperliquid funding history", "outside agent cost and data-source tables"],
+      "deliverables": ["a venue cost model in the backtester with tests", "a paper: all-in costs by venue, holding time and size", "a pre-registered fill-test protocol"],
+      "pass_rule": "Model agreement: modelled borrow and funding within 10% of recorded values over the recorded window, and impact estimates checked against gum-book depth. A miss is reported, not tuned away.",
+      "effort": "M",
+      "depends_on": []
+    },
+    {
+      "id": "W2",
+      "priority": 3,
+      "title": "Overfitting statistics with a full trial ledger",
+      "tracker_id": "c9389883-8d0b-4488-b229-ef805724bd79",
+      "historical_ledger_report": "research/papers/results/historical_trial_ledger_20261130.md",
+      "new_registration_cutoff_utc": "2026-12-14T00:00:00Z",
+      "online_fdr": {"method": "e-lond", "alpha": 0.05, "sequence": "basel", "scope": "new W2 promotion registrations"},
+      "question": "Which current candidates survive the probabilistic and deflated Sharpe ratio, block bootstrap and a random-entry null when every trial is counted?",
+      "why": "The audit left PSR, DSR with the full ledger, PBO, block bootstrap and random-entry nulls unrun for most candidates; the same row's DSR was 0.564 or 0.573 depending on which search was counted.",
+      "outside_topics": [12],
+      "internal_steps": [
+        {"step": "Specify and implement a trial-ledger module: every evaluated configuration with parameters, window and outcome; effective-trial estimate for correlated configurations.", "source": "backtester/core/deflated_sharpe.py"},
+        {"step": "Add stationary block bootstrap intervals and a random-entry null with matched trade count and holding time.", "source": "research/json/strategy_experiment/audit_integrity.md"},
+        {"step": "Run the full panel on every candidate named in the compendium's weak leads and on the CPCV leaders.", "source": "research/scripts/dso_audit.py"}
+      ],
+      "deliverables": ["a statistics module with known-answer tests", "a candidate scorecard with every statistic and the ledger size behind it"],
+      "pass_rule": "Tooling: known-answer tests reproduce published examples. Candidates: the standard pass rule.",
+      "effort": "M",
+      "depends_on": []
+    },
+    {
+      "id": "W3",
+      "priority": 4,
+      "title": "Volatility for sizing, not direction",
+      "question": "Does sizing by forecast volatility improve worst-case and risk-adjusted results of a trend or mean-reversion gate after rebalancing costs, in both rising and falling markets?",
+      "why": "Move size is forecastable and direction is not. On one gap-free rising SOL hourly stretch, vol sizing lifted the worst-quartile Sharpe from -0.111 to +0.006 and positive paths from 67% to 76%, at 6.7 times the trades. The wrapper configuration has never been tested.",
+      "outside_topics": [4, 5],
+      "internal_steps": [
+        {"step": "Rerun the cadence-correct hourly CPCV on a gap-free falling stretch.", "source": "research/scripts/voltarget_cadence_cpcv.py", "skaas_task": "d74455be-01f2-47fb-b5fc-4bf4b90ab952"},
+        {"step": "Compare estimators chosen from the outside review (rolling, EWMA, GARCH, HAR-RV, range-based) on next-hour and next-day realised volatility by QLIKE loss.", "source": "research/papers/BLITZ-15S.md"},
+        {"step": "Test vol targeting as a wrapper around the best CPCV gate and around the HYPE RSI dip buyer, with a turnover band from the outside review, under W1 costs.", "source": "backtester/strategy_cards/voltarget.md"}
+      ],
+      "deliverables": ["an estimator comparison table", "a CPCV wrapper study across rising and falling stretches", "updated voltarget and garch_vol_forecast cards"],
+      "pass_rule": "The wrapper must improve the per-path first quartile and the share of positive paths on both stretches at the stress cost, with the turnover cost included; return alone does not count.",
+      "effort": "M",
+      "depends_on": ["W1", "W2"]
+    },
+    {
+      "id": "W4",
+      "priority": 5,
+      "title": "Does a result depend on one market regime?",
+      "question": "Can a causal, real-time regime label separate a frozen rule's winning and losing trades out of sample?",
+      "why": "Most scalp recordings rose, most ZEC windows fell and SOL's history splits at one peak; gating the trade side by trailing 1 h and 1 d slope did not help.",
+      "outside_topics": [6],
+      "internal_steps": [
+        {"step": "Wait for the market recorder to capture a falling market, then split each frozen rule's trades by the chosen causal label.", "source": "docs/MARKET-RECORDER.md"},
+        {"step": "Apply the outside review's two or three methods with exact no-lookahead definitions; reject any label that needs future data.", "source": "research/papers/SHORT-ONLY-REGIMES.md"}
+      ],
+      "deliverables": ["a regime-split paper for the frozen rules", "one label adopted or all rejected"],
+      "pass_rule": "A label is kept only if the difference between regimes is significant after clustering by day and holds in a period not used to choose the label.",
+      "effort": "M",
+      "depends_on": ["W1"]
+    },
+    {
+      "id": "W5",
+      "priority": 6,
+      "title": "Pre-registered forward tests of the weak leads",
+      "question": "Does any weak lead survive a frozen out-of-sample or paper-forward test at realistic cost?",
+      "why": "Each lead is the strongest in its area and each has a caveat that could explain it away.",
+      "outside_topics": [7, 8, 9],
+      "leads": [
+        {"lead": "adx_trend on ZEC daily", "evidence": "CPCV median Sharpe +1.037, 81% of paths positive, DSR about 0.57, 60 trades", "caveat": "one long ZEC trend may explain it; SOL hourly median -3.736", "next": "pre-registered test on other coins and a second timeframe", "source": "backtester/strategy_cards/adx_filtered_trend.md"},
+        {"lead": "HYPE hourly RSI dip buyer", "evidence": "only positive HYPE thread in walk-forward", "caveat": "hindsight-selected; trails holding in rising markets", "next": "W0 reading, then a second frozen window", "source": "research/papers/results/hype_walk_forward_2026-11-27.md"},
+        {"lead": "five-minute htf_trend (strongest 2%, held 1 to 4 h)", "evidence": "positive out of sample", "caveat": "selection and regime; no forward test", "next": "freeze and paper-forward", "source": "research/papers/COMPOUND-FRONTIER.md"},
+        {"lead": "Pivot Reversal and Price Channel (TradingView built-ins)", "evidence": "only two non-negative in every proxy column", "caveat": "28.9-day in-sample oracle proxy; no funding or margin", "next": "out-of-sample replay with W1 costs", "source": "research/papers/TRADINGVIEW-NINE-COMMON-PROXY-2329.md"},
+        {"lead": "zero-fee z-score short on POL and JTO", "evidence": "positive with exchange fees removed", "caveat": "picked from about 300 coins; US venue access unverified", "next": "outside topic 9 first; stop if no legal API venue exists", "source": "research/papers/results/cross_chain_short_zero_fee_reread.md"}
+      ],
+      "internal_steps": [
+        {"step": "For each lead, write the frozen rule, window, cost, controls and pass rule into a pre-registration file before any new data is scored.", "source": "research/RESEARCH-COMPENDIUM.md"},
+        {"step": "Run each through W2 statistics on new data; start a paper-forward trial only for those that pass.", "source": "research/scripts/dso_audit.py"}
+      ],
+      "deliverables": ["one pre-registration file per lead", "one write-up per lead: passed to paper-forward, or closed"],
+      "pass_rule": "The standard pass rule on data the lead never saw; a paper-forward trial then needs its own sample-size target before it is read.",
+      "effort": "L",
+      "depends_on": ["W1", "W2"]
+    },
+    {
+      "id": "W6",
+      "priority": 7,
+      "title": "Order latency for strategies that hold seconds",
+      "question": "How long does an order take to land on Solana through Jupiter, and can the delay fall below the lifetime of the one-second lean?",
+      "why": "One timed press took 1.9 to 2.9 s to land; the 52 to 55% one-second directional lean is gone within that time.",
+      "outside_topics": [10],
+      "internal_steps": [
+        {"step": "Measure submission-to-confirmation latency on read-only simulations and, with the owner's go-ahead, a small number of minimum-size orders, logging each stage.", "source": "research/papers/SIGNAL-SHADOW.md", "requires_owner_approval": true},
+        {"step": "Re-score the scalp and Blitz studies with the measured latency distribution instead of the assumed 5 s.", "source": "research/papers/SCALP-1S-STUDY.md"}
+      ],
+      "deliverables": ["a latency distribution (p50, p90, p99) by method", "re-scored scalp results"],
+      "pass_rule": "Close the sub-10-second line if the achievable p90 latency exceeds the half-life of the measured lean.",
+      "effort": "S",
+      "depends_on": []
+    },
+    {
+      "id": "W7",
+      "priority": 8,
+      "title": "Is the oracle calibrated?",
+      "question": "Are the oracle's up, down and flat probabilities calibrated, and does any source add information beyond the base rate?",
+      "why": "Brier and reliability checks are named as gates but no result is reported.",
+      "outside_topics": [11],
+      "internal_steps": [
+        {"step": "Score archived oracle forecasts with Brier, ranked probability score and reliability diagrams, with the sample size the outside review says is needed for the miscalibration of interest.", "source": "docs/ORACLE-AUTO-TRADING.md"}
+      ],
+      "deliverables": ["a calibration report per source and horizon"],
+      "pass_rule": "A source is useful only if its skill score against the base rate is positive with a bootstrap interval above zero.",
+      "effort": "S",
+      "depends_on": ["W2"]
+    },
+    {
+      "id": "W8",
+      "priority": 9,
+      "title": "Hand the outside briefs to a research agent",
+      "question": "What does sourced external evidence say on the twelve topics?",
+      "why": "Most workstreams need an external answer before internal work can be designed well (costs, estimators, regime methods, statistics).",
+      "outside_topics": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "internal_steps": [
+        {"step": "Send topics in this order: 1, 2, 3, 12, 4, 5, 10, 6, 11, 7, 8, 9. Require the brief's return format (answer, source table, unknowns, confidence).", "source": "research/OUTSIDE-RESEARCH-TOPICS.md"},
+        {"step": "Audit each returned report against its sources before using it (independent sources, exact claims, dates).", "source": "research/OUTSIDE-RESEARCH-TOPICS.md"}
+      ],
+      "deliverables": ["one audited report per topic, stored under research/papers/outside/"],
+      "pass_rule": "A claim enters a plan step only with a dated primary source; vendor claims stay labelled as claims.",
+      "effort": "S",
+      "depends_on": []
+    }
+  ],
+  "not_researched": [
+    {"topic": "predicting direction at second-to-minute horizons", "reason": "the lean is 52 to 55% and is spent within the order's landing delay"},
+    {"topic": "chart patterns", "reason": "tested; no effect beyond placebo levels"},
+    {"topic": "news events", "reason": "tested; samples per coin too small and no reaction beyond the market"},
+    {"topic": "time of day", "reason": "tested; nothing survived"},
+    {"topic": "searching more parameter combinations", "reason": "each extra combination makes the best result look better by chance; in-sample rank was anti-informative"}
+  ],
+  "stop_rules": [
+    "Close a workstream when its pass rule fails on the pre-registered data; write the null result and do not re-tune on the same data.",
+    "Do not move any capital on a result below the paper-forward level; funded bots stay close-only until a frozen rule passes its forward gate against passive controls.",
+    "Pause any study whose cost model is not yet calibrated by W1 if its verdict depends on costs."
+  ],
+  "skaas": {
+    "project": "cc7ef0ae-39b2-40e3-bb76-b28180c6b3c7",
+    "project_name": "Research",
+    "session_note": "53b3bca2-65dc-452f-ae4a-d89ea79eeb01",
+    "decision": "3be5b1e5-ae03-4634-8d3a-418bd4c062f2"
+  },
+  "review": "Revisit this plan after each phase exit, and whenever a correction changes a finding it relies on; bump the version and record the delta."
+}

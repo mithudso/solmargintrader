@@ -29,9 +29,11 @@ own entry.
 
 ### The headline empirical result
 
-Evaluation is **combinatorial purged cross-validation** (8 blocks, k=2, 28 paths per
-configuration), now run over **all 25 registered strategies** — the original 16 plus nine
-implemented from the spec-only cards. Across 1,287 configurations:
+Evaluation is **combinatorial purged cross-validation** (8 blocks, k=2, up to 28 paths per
+configuration; warm-up leaves most with 21), now run over **all 25 registered strategies** — the
+original 16 plus nine implemented from the spec-only cards. Across 1,121 configurations (75
+singles, 846 pairs and 200 triples after the combination redundancy gate; the 2026-08-04 run
+before that gate counted 1,287):
 
 - **PBO is 0.343 / 0.700 / 0.700** (short / medium / long). Calibrated against constructed
   controls in the test suite, **pure noise gives 0.500 and a genuinely ordered signal set gives
@@ -583,7 +585,10 @@ untested wrapper configuration is the most obvious gap in this sweep.
 **Implementation.** `core/strategies/signals.py::VolTargetTrend`.
 **Measured.** Medium: IS +15.7% → **OOS −31.1%**, 73 OOS trades. Short: OOS −0.519, numerically
 near-identical to `sma_regime_168` — because when `sigma < target_vol` the cap binds at 1.0 and
-it degenerates into the plain regime filter.
+it degenerates into the plain regime filter. On hourly bars the cap bound almost always because
+the rule then annualised volatility with 365 periods a year on every interval, a defect since
+fixed for this rule (see `backtester/strategy_cards/voltarget.md`). The short-horizon figure
+describes the old code.
 
 ---
 
@@ -763,7 +768,7 @@ Distilled from the corpus's pitfall taxonomy, in the order these actually bite:
    structurally disadvantaged regardless of signal quality.
 5. **Cost realism.** Costs on the fill, never netted at the end. Slippage as flat bps
    understates crash conditions. For leveraged SOL, the Jupiter borrow fee dominates: a
-   measured 10× run burned **\$722 of borrow fees against \$211 of trading fees**.
+   historical 10× run under the legacy borrow schedule burned **\$722 of borrow fees against \$211 of trading fees**.
 6. **Sample-size floors.** Both trade count (10 minimum here, and 30+ would be better) and
    window length. Seventeen of twenty-five long-horizon singles failed the floor — that is a
    statement about the data, not the strategies.
@@ -773,7 +778,7 @@ Distilled from the corpus's pitfall taxonomy, in the order these actually bite:
 `lev_low` (2x), `lev_medium` (5x) and `lev_high` (20x) run any registered long/flat strategy as a
 Jupiter-Perps position with borrow carry, fees, maintenance margin and intrabar liquidation. They are
 wrappers, not signals; cards in `backtester/strategy_cards/lev_*.md`. SOL daily CPCV result: P(ruin)
-21% at 2x, 74% at 5x, 95% at 20x. See `research/papers/LEVERAGE-TIERS.md`.
+15.2% at 2×, 66.3% at 5×, and 95.1% at 20× under the corrected borrow scenario. See `research/papers/LEVERAGE-TIERS.md`.
 
 ## Reliable triggers (registered: `trigger_trade`)
 
@@ -791,8 +796,8 @@ python3 -m backtester.core.fetch --asset SOL --interval 1d --start 2021-01-01
 python3 -m backtester.core.fetch --asset SOL --interval 1h --start 2025-08-01 --allow-gaps
 python3 research/scripts/sweep.py
 python3 research/scripts/cpcv_sweep.py                           # CPCV + PBO (List 1, primary)
-python3 research/scripts/verify_numbers.py                       # 495 figures checked against results
-python3 -m unittest discover -s backtester/tests -t .    # 409 known-answer tests
+python3 research/scripts/verify_numbers.py                       # every figure here and in RANKED_LISTS.md (1,084 on 2026-11-30)
+python3 -m unittest discover -s backtester/tests -t .    # backtester known-answer tests
 ```
 
 > Educational and research use only. **NOT investment advice.** Nothing in this document is

@@ -1,5 +1,494 @@
 # Prompt history
 
+## First observed spot validation cohort
+
+Version: 403
+Delta: v402 to v403. Record the observed spot test setup request.
+
+```text
+Continue. Research what is necessary and create the structure to do the test as planned.
+```
+
+## Crypto trading source census and strategy validation engine
+
+Version: 402
+Delta: v401 to v402. Record the source-by-source strategy research and validation-engine request.
+
+```text
+For every crypto trading skill, concept pack, spoke, or hub have an agent read all of the documention for that portion, and come up with at least 3-5 practical, measureable, ideas to implement as part of a broader trading strategy with back and forward tests, fee, pricing, and timing verifications, and the math to implement it. Once each section is completed, compileall of them into a central location and write a plan for how to integrate and test  the strategies. Then draft a complete end to end plan to test and validate which ideas are successful and which don't pan out. While the agents are doing their part, create an entire, complete, verified and self-correcting agent engine by which to test the strategies.
+```
+
+## 2026-11-30 rerun profitability with corrected backtest fees
+
+```text
+Rerun the trading profitability calculations using the corrected fees for the backtests.
+```
+
+## 2026-11-30 resume the strategy-lab ledger handoff
+
+Version: 401
+Delta: v400 to v401. Record the corrected-fee profitability rerun. Earlier: v399 to v400. Record the continuation of PR 445 and its historical sweep ledger work.
+
+```text
+REsume where this session left off:
+```
+
+The verbatim request with the pasted session transcript is in the private local continuation record for session `01a22ed7-90d7-76b3-aaec-3a614d57573d`. The last checkpoint is merged PR 445. Resume the outstanding historical sweep census and inputs for Method 1/W2.
+
+## 2026-11-30 resume the forward read-out and scoring plans
+
+Request, as the owner wrote it (followed by the previous turn's transcript for context):
+
+```text
+Continue where this session left off. Assume yes to the final questions. Python here has no pandas, so import of `backtester.core.strategies` fails without it; `ecosystem/hype_forward.py` and `backtester/core/` are hash-frozen, so never edit them while the trial runs.
+  - Review pass (manual `/cdo`-style, single reviewer, no fan-out or ledger receipt): five Medium findings (input guards, unhandled output-write error, provenance, hot-journal docstring caveat, missing tests) fixed; ruff clean.
+  - Remaining: run at the read-out and publish the report with the script and store hashes; notes for META-FORWARD, the ZEC ensembles, the Volty accounts and the lab's ZEC `adx_trend` forward test.
+```
+
+## 2026-11-30 reconcile the strategy lab's ledger with the core trial ledger
+
+Request, as the owner wrote it (answering "reconcile `research/lab/` ledger with `backtester/core/trial_ledger.py`; default pick is making `trial_ledger.py` the single counting source"):
+
+```text
+reconcile
+```
+
+## 2026-11-30 write the HYPE per-bar scoring script
+
+Request, as the owner wrote it:
+
+```text
+Yes write that next.
+```
+
+(Answering the open question whether to write `research/scripts/hype_study/forward_per_bar.py`, the scoring script the pre-registration note describes.)
+
+## 2026-11-30 statistical gates from the trading-strategy-analysis family
+
+Requests, as the owner wrote them:
+
+```text
+Based on this doc and the docs it references, how would a llm best interact with a trading strategy? HOw can I use agents to maximize my return? What methods of analysis and reporting have I not covered?
+```
+
+```text
+/Users/mitch/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt
+```
+
+```text
+Implement all of those in recommended order.
+```
+
+(The recommended order was: trial ledger and sealed holdout with a data firewall; a report card with the six reporting fields; a Sharpe-difference test against hold; oracle calibration; an online-FDR gate over the forward cohorts. Also the random-entry null the research plan names.)
+
+## 2026-11-30 pre-registration note for the HYPE per-bar scoring
+
+Request, as the owner wrote it:
+
+```text
+Yes, draft that pre-registration note now.
+```
+
+(Answering the open question whether to draft the per-bar scoring pre-registration for the HYPE RSI forward trial, SKaaS task "Research method 9".)
+
+## 2026-11-30 strategy lab: generator, backtester, forward tester and plan
+
+Request, as the owner wrote it:
+
+```text
+Using the optimizer you just wrote, the /Users/mitch/dev/solmargintrader/research/RESEARCH-COMPENDIUM.md, and /Users/mitch/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt and its linked docs, create an ideal trading strategy generator and forward and backtester. And devise an actionable plan to create, test, and implement a profitable trading strategy.
+
+## 2026-11-30 critique of the compendium's methods and tracked task list
+
+Requests, as the owner wrote them:
+
+```text
+Using this doc as a reference: /Users/mitch/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt  Critique the methods and strategies so far: /Users/mitch/dev/solmargintrader/research/RESEARCH-COMPENDIUM.md
+```
+
+```text
+Yes, turn this into a tracked task list in skaas, and add it to the compendium.
+```
+
+## 2026-11-30 research plan as JSON
+
+Request, as the owner wrote it:
+
+```text
+Write a research plan for the research topics you mentioned and output it as a json file
+```
+
+## 2026-11-30 trading strategy full-suite: hub split and the last four topics
+
+User requests, verbatim:
+
+> Yes to the other questions
+
+That answered two open questions: split the strategy-analysis spokes into their own hub (yes), and research the four queued topics (yes). The paraphrase is mine; the quoted line above is the owner's.
+
+
+## 2026-11-30 trading strategy full-suite: second round, cost-aware flow and the research command
+
+User requests, verbatim:
+
+> Yes, run a second research round to reach saturation.
+
+> Make the recommended changes to the process flow, and update the skills to match it. Also add recommendations on which models and effort levels to use for each stage.
+
+> keep going and also create an alias for me to launch the pipeline using the command "research" such that I can say "research frontier trading strategy concepts" on the command line and it'll go do a full-suite lookup and research that.
+
+> Yes it should default to skaas apply, and yes write the existing records into skaas now.
+
+> Skip the 5080 right now it's already overloaded.
+
+
+Version: 399
+Delta: v398 to v399. Record the forward read-out continuation. Earlier: v397 to v398. Record the owner's go-ahead to write the HYPE per-bar scoring script. Earlier: v396 to v397. Record the owner's go-ahead to draft the pre-registration note for the HYPE per-bar scoring. Earlier: v395 to v396. Record the owner's request to critique the compendium's methods against the trading-strategy-analysis family, and the follow-up to track it as a SKaaS task list and add it to the compendium. Earlier: v394 to v395. Record the owner's request for a research plan of the research topics as a JSON file. Earlier: v392 to v393. Record the owner's screenshot of the scalp window refusing Live long and Live short because the positions table was not visible. Earlier: v390 to v391. Record the side agent's note, passed on by the owner, that saved SolTUI settings keep the old borrow fee. Earlier: v389 to v390. Record the owner's approval to rerun the HYPE suites affected by the voltarget double correction. Earlier: v388 to v389. Record the owner's approval to change the backtest borrow rate to the observed one and to note the backtest figures for correction in another session. Earlier: v387 to v388. Record the owner's approval of the GARCH cadence fix and the e2e race fix, and the request to turn the research topic list into pith topics for an outside research agent. Earlier: v386 to v387. Record the owner's approval to fix the documentation disagreements the research compendium found, and the question which concepts the compendium says are worth researching. Earlier: v385 to v386. Record the owner's report that the Jupiter Perps fees are misrepresented, with the fee page to read. Earlier: v384 to v385. Record the owner's request to move the call's lines beside the crowd meter and remove the empty space. Earlier: Earlier delta, v383 to v384. Record the owner's request for a copy-to-Auto button per paper bot and a manual live position button. Earlier: Earlier delta, v382 to v383. Record the owner's request to compile every strategy, study, finding and paper in the repository into one summarized file by category, with findings, conclusions, open questions and next steps. Earlier: Earlier delta, v381 to v382. Record the owner's request to test on the recorder's oracle too, and that Bot B's settings could not be seen. Earlier: Earlier delta, v380 to v381. Record the owner's request to backtest short only in down markets, and long only in up markets, by causal 1 h and 1 d slopes. Earlier: Earlier delta, v379 to v380. Record the owner's failed run of the documented side-split command (no numpy) and the request for a helper script the scalp window can launch. Earlier: Earlier delta, v378 to v379. Record the owner's question whether the earlier short-only result holds on the 1000x scalp. Earlier: Earlier delta, v377 to v378. Record a side agent's note, passed on by the owner, that an update's reload closes the scalp window and drops a live stop loss, and the owner's question whether the 5080 is recording. Earlier: Earlier delta, v376 to v377. Record a side agent's note, passed on by the owner, that the replay of Auto's stop ignored the 15 s hold and the close delay. Earlier: Earlier delta, v375 to v376. Record the owner's answer that paper should act exactly like live (Paper plays Auto's take profit and stop loss, extension 0.42.0), and the question whether spot trading on Coinbase One without margin pays back its fee on $1,000.
+
+Earlier delta, v374 to v375. Record the owner's hypothesis: big moves set off a same-direction move 20 to 30 s later, the slope now reflects the trend traders saw 30 s ago, and the cycle is big move, overcompensation, reversal. Earlier: Earlier delta, v373 to v374. Record the owner's report of a CORS error on the public positions read in the scalp window. Earlier: Earlier delta, v372 to v373. Record the owner's request for a manual live call with its own take profit and stop loss while paper or auto trades run. Earlier: Earlier delta, v371 to v372. Record the owner's request for a full-suite on trading strategy analysis and optimization, the single-thread correction (Antigravity scouts only), the evidence-quote decision, and the go-ahead on the owed steps. Earlier: Earlier delta, v370 to v371. Record the owner's answers: reload acknowledged, paper open delay to 2 s now, and yes to timing presses made on the Jupiter page. Earlier: Earlier delta, v369 to v370. Record the owner's request to test the 5 s fill delay claim, and that the owner installed leveldb. Earlier: Earlier delta, v368 to v369. Record the owner's questions on a 1,000x/500x hedge, combining slope, shape and BTC, and Perps at 25x to 50x. Earlier: Earlier delta, v367 to v368. Record the owner's request to stop scalp window elements changing size, moving the crowd indicator behind the oracle price in a fixed-width frame. Earlier: Earlier delta, v366 to v367. Record the owner's answers: reload acknowledged, and yes to a Paper Blitz mode. Earlier: Earlier delta, v365 to v366. Record the owner's request to study Blitz (a 15 s timer): what precedes a larger price move, and a strategy with a more reliable move 15 s later. Earlier: Earlier delta, v364 to v365. Record the owner's request to make the least bad strategy options the default. Earlier: Earlier delta, v363 to v364. Record the owner's report that the fees are calculated wrong, with DefiLlama's jupiter-yolo adapter and Jupiter's profit and fees page. Earlier: Earlier delta, v362 to v363. Record the owner's request for more paper trades and run forever, a backtest of every paper strategy, and a multi-strategy paper engine with a suite of bots. Earlier: Earlier delta, v361 to v362. Record the three side-agent notes the owner passed on: Very strong and Turn scored from the call only, new windows starting on a quarter instead of $5, and the trades table not scoring live trades. Earlier: Earlier delta, v360 to v361. Record the owner's requests for swing filters (Very strong, slope), the Turn read-out, and an exact dollar amount for live trades. Earlier: Earlier delta, v359 to v360. Record the owner's request to rerun the signal shadow by Very strong, the slope before the call and the chart shape (a V in its last third), and the plan to try follow-the-crowd strategies once the crowd recording has grown. Earlier: Earlier delta, v358 to v359. Record the owner's request for Crowd watch on the Top uPnL board, a Crowd meter, a Very strong indicator and chart shapes on the scalp timeframes. Earlier: Earlier delta, v357 to v358. Record the owner's follow-ups: a "take what you can get" exit (in profit, slope no longer going the trade's way), and that none of the requested options had shipped. Earlier: Earlier delta, v356 to v357. Record the owner's request for paper fees, leverage 1 to 1000, a chosen cooldown, an exportable trades table, a second-opposite-signal exit and the signal shadow. Earlier: Earlier delta, v355 to v356. Record the owner's report of the extension error `[smt] background operation failed manager-poll`. Earlier: Earlier delta, v354 to v355. Record the owner's answer: set up both readings of a closing signal after the hold, to test both. Earlier: Earlier delta, v353 to v354. Record the owner's request that nothing inside the 15 second hold counts: a closing signal that comes in it is ignored and the normal rules apply after it. Earlier: Earlier delta, v352 to v353. Record the owner's request to time Paper auto trades in the scalp window like a real fill: the position lands 5 seconds after the open press, it cannot be closed for 15 seconds whatever the signal, and a close lands 5 to 10 seconds after it is pressed.
+
+Earlier delta, v351 to v352. Record the owner's request for 15 and 20 second timeframes and for On/Off radio closing rules where any rule that fires closes, and the owner's note that Jupiter's volume is notional on positions opened and closed against a single pool.
+
+Earlier delta, v350 to v351. Record the owner's request for auto trading in the scalp window (next strong signal, close at the first reversal, close at the next strong opposite signal, and a big-move timer), and the owner's note on what Jupiter's volume counts.
+
+Earlier delta, v349 to v350. Record the owner's request to analyse the recorded data on the assumption that trades closing now were opened about 30 seconds ago in response to a move: what happens after big moves, whether there is a response gap, and whether a big move is always corrected.
+
+Earlier delta, v348 to v349. Record the owner's follow-ups on the market recorder: the Coinbase volume stand-in, recording the 1000x and Perps order streams tick by tick, and running the recording on the 5080 so the laptop can leave.
+
+## Rerun the HYPE suites hit by the voltarget bug · 2026-11-30
+
+Request, as the owner wrote it (answering "Should I rerun the HYPE suites that used the broken `voltarget` (the HYPE-31d selection and the 27 November HYPE week) and correct their reports? Default: yes, HYPE-31d first."):
+
+```text
+Yes.
+```
+
+## GARCH cadence fix, e2e race fix, research topics for an outside agent · 2026-11-30
+
+Request, as the owner wrote it (answering three numbered questions: 1. fix the GARCH rule's hourly volatility bug in its own PR; 2. fix the ZEC e2e timing problem in its own PR; 3. which research topic first):
+
+```text
+1. yes. 2. yes. 3. Turn the topic list you wrote above into specific pith topics that I can hand to an outside research agent as a list.
+```
+
+## Fix the documentation disagreements the compendium found · 2026-11-30
+
+Requests, as the owner wrote them:
+
+```text
+Yes fix the doc disagreements.
+```
+
+```text
+Based on the Research Compendium, what concepts are worth researching?
+```
+
+## Research compendium: every strategy, study and paper in one file · 2026-11-29
+
+Request, as the owner wrote it:
+
+```text
+compile all of the strategies, research, findings, and papers already written in this repo into a comprehensive and summarized file sorted by category, with summary findings, conclusions, open questions, and potential next steps.
+```
+
+## Full-suite: trading strategy analysis and optimization · 2026-11-29
+
+Requests, in order, as the owner wrote them:
+
+```text
+Do a full-suite skill on trading strategy analysis and optimization. I had previously specific to use antigravity calls on this, the nuc, and the 5080 for the scout and initial seeding stages, do that, but only do one thread. The last time you did a fan out of agents at my request and it crashed my computer.
+```
+
+```text
+Can you make it so that the findings of the scouts are streamed back to this mac such that this mac can start working right away while the scouts gather more data? Or would it make sense for this mac to also start the scouting and let the scouts add additional context as it works?
+```
+
+```text
+I meant only use the AGY scouts one thread at a time, the rest of your research should be multi-threaded as usual.
+```
+
+```text
+Yes, add a quote but change the rejecting agent to not reject based on not having one. That's throwing away a ton of data and work.
+```
+
+```text
+Yes to all 3 questions
+```
+
+## Scalp window: run forever, backtest the paper strategies, a suite of paper bots · 2026-11-29
+
+```text
+Increase the maximum number of paper trades, and add a "run forever" option. 
+Also can can you back test all of the different paper trade strategies against the current data and see if there are any clear losers? 
+Also create an engine that can run more than one paper strategy independently at the same time and create a suite of paper bots for all the winning strategies of the backtest.
+```
+
+## Side-agent notes passed on: entry-clock scores, $5 default, real live results · 2026-11-29
+
+The owner passed on three side-agent notes in turn; each was acted on (0.32.0, 0.33.0, 0.34.0). Summaries, as given:
+
+```text
+Heads up · The live "right X of Y" scores for Very strong and Turn count from the second of the call, not from when a trade actually starts. [...] So these scores can look good while trades on the same signal lose. Judge them by the Paper trades table, or ask the main agent to start the score 5 s after the call.
+```
+
+```text
+Heads up · In each new scalp window the $ box already shows 5, but the size still starts on ¼ of your balance, and Live Auto uses that size. [...] In each new window, click the $ option (or retype the figure) before you press Long/Short or turn on Live.
+```
+
+```text
+Heads up · The trades table won't tell you what your $5 live trades really made. It logs only Auto trades, and live rows show just an estimated price move. [...] You could also ask the main agent to log hand-opened trades, and to add the real result to live rows if the page shows it.
+```
+
+## Scalp window: swing filters, Turn, exact dollar amount · 2026-11-29
+
+```text
+Add two sub-options to the "Swing into the call that closed the trade" to only swing into the trade if that signal was Strong or Very Strong, and/or the slope is favorable.
+```
+
+```text
+yes add the Turn read-out
+```
+
+```text
+Also add the option to specify exactly how much money to spend on a live trade. I would like to try a lot of these live trades and options against reality at the lowest possible entry point which is $5 and I don't have that option in the current UI.
+```
+
+## Signal shadow by slope, shape and Very strong; crowd strategies later · 2026-11-29
+
+```text
+Rerun the signal shadow analysis, but also looking at Very Strong signals and also with graph shape and slope awareness. For instance, if there's a strong or very strong signal and the previous slope preceeding it is in its favor, does the shadow last longer than if the slope is against it? If the shape is a V and it's in the last 3rd of the shape, does that change how a strong buy or sell signal would perform? What about both? 
+Also as we record the crowd signals it will be interesting anlysis, my guess is it will lag any major price movements but doing when we have more data we will try on a few "follow the crowd" strategies.
+```
+
+```text
+1. That's great please do, 2. Yes that's perfect thank you.
+```
+
+## Scalp window: Crowd watch, Crowd meter, Very strong, chart shapes · 2026-11-29
+
+```text
+Add a "Crowd watch" check that looks at the Top uPnL board and find the top 10 for the current coin and 1) record every tik how many of them are Longs/Shorts, 500x or 1000x, and store this information with the other metrics. 
+2) Create a "Crowd" meter showing the ratio of top trades long/short.
+3) Create a "Very strong" aggregate indicator
+4) Add the same "graph shape" analysis we did for the shape aware forecasting, only apply it to the new 5, 10, 15, 20, 30, 60 second timeframes in the scalper.
+```
+
+## Scalp window: paper fees, leverage, cooldown, trades table, second opposite signal, signal shadow · 2026-11-29
+
+```text
+Incorporate the fees into the trades. Also, let me choose the leverage from 0 to 1000 since I can do the perps page as well, and the liquidation price gets more favorable the lower your leverage. Also let me choose the cooldown time. A swing bid may be the right choice at times. Also give the paper trades a proper exportable table for analysis. Also add a closing signal option of "2nd opposite signal."
+
+Also instead of only looking at the 30s mark after a strong signal - after a strong signal how long after the signal is it more likely for it to go that direction? We can call that the signal shadow. How long and how strong is the signal shadow after 1 strong signal, 2? 3? 4?
+```
+
+```text
+Add another failsafe conditional exit: If the position is profitable, and the slope isn't positive (for longs) or negative (for shorts), then close. This will be a "take what you can get" conditional.
+```
+
+```text
+None of the new options are in the 29.1 build, which is the same build number it was brefore. This isn't a new build. I asked for a "take what you can get" conditional, the ability to set the margin, an exit signal of 2nd signal against, an analysis of the the strong signal shadow. None of those have been produced.
+```
+
+## Scalp window: Paper trades timed like a real fill · 2026-11-28
+
+```text
+In order to properly simulate the paper trades in the scalper Have it not start the position until 5 seconds after clicking the open button. There's always a severe lag. And then when it closes it also needs to wait between 5-10 seconds before the close lands. And there's a 15 second period that cannot be traded in. So no matter the signal, inside of that 15 seconds you cannot close the position. So a lowball estimate is the 15s trade window actually takes 25-30s to complete which is why I asked for 30s ahead.
+```
+
+## Scalp window: 15 and 20 second timeframes, radio closing rules · 2026-11-28
+
+```text
+Also add 15 and 20 second timeframes. Make the closing rules radio buttons and if any of them are triggered then it closes.  
+
+Jupiter's trading documentation defines leaderboard volume as the notional volume on positions opened and closed. This experimental, casino-like product simulates trades with up to 1,000x leverage on major cryptocurrencies using a single-pool model that pays out profits from a liquidity pool.
+```
+
+## Scalp window: auto trade, reversal close and a big-move timer · 2026-11-28
+
+```text
+Add to the scalper an auto-trade function that waits for the next strong buy/sell signal and initiates the trade. Have on option to close at first sign of a reversal not in my favor. Also when a big move hits start a timer and indicate that it's going to move at that time. Also have an option to close at the next strong opposing signal.
+```
+
+Sent while the work was running:
+
+```text
+According to Jupiter's documentation, leaderboard volume is calculated as the notional volume on positions opened and closed. This volume tracks the leveraged trading exposure of the platform's experimental YOLO trading product, rather than measuring the user deposits or committed capital.
+```
+
+## After a big move: correction and a 30 second gap · 2026-11-28
+
+```text
+Do an analysis of the data, that's 30s delayed. What I mean by that is the trades the trades that are closing right now were iniated 30s ago by another user, most probably in respose to some movement that happened 30s ago. So a few things to look into: 1) what happens after big price movements, 2) Does the data make more sense if we assume that there is a necesary gap in response to an event. Does a big price movement always result in a correction? If so how big?
+```
+
+## Market recorder: volume stand-in, the order stream, the 5080 · 2026-11-28
+
+> I was trying to see if we could use Coinbase's volume a standin for Jupiter's.
+
+> Yes, I told you to record everything for the coins on Jupiter for COinbase and Jupiter. SO do that. Is it running now?
+
+> I thought you were recording every trade in order to simulate an actual order stream like on the 1000x page. If you're just doing 1 min polling that data is downloadable anywhere.
+
+> Why don't you just record the output stream that exists when at the 1000x site?
+
+> Yes.
+
+Context: reply to the offer to check whether the Jupiter Perps page streams the seven Perps-only coins at tick level.
+
+> Yes. But make the 5080 do the streaming I want to take this laptop somewhere.
+
+## Market recorder to the NAS, and which store suits it · 2026-11-28
+
+> Write a script to record all data in a streaming fashion for the coins listed in Jup.ags perps with margin, and the 1000x list  and save it to /Volumes/dasdata/CoinTradingData per coin. Or would it be better to stream it to a timeseries mongodb database? Or is there another database that would be better suited?
+
+Sent while that work was running, in reply to a side agent's note that a 24-hour recording cannot rank the coins (about ±2 points per coin; a week or more is needed):
+
+> This is why I want a continuous recording going to my NAS, it'll be a lot of data, but hopefully it'll be worth it.
+
+A side agent's note, forwarded without added text, said the recorder saved only Jupiter data and left out the Coinbase order book, "the one signal that showed a real lead in today's tests", and suggested adding a Coinbase stream before the recorder became the permanent service. Read as: add it.
+
+In reply to a side agent's note that the recorder runs on this Mac, so recording stops when the Mac sleeps or restarts and missed stretches are never filled in:
+
+> This mac does stay awake, and this is just being used for training backtests, which so if some data is skippped for a reboot then oh well.
+
+Then:
+
+> Or setup a parallel listener on the 5080 and have it keep its data for an hour or two till it rotates it off, so it can be used to fill in gaps and validate
+
+Read as: the recorder stays on this Mac and gaps from a restart are acceptable; a second, short-lived copy on the 5080 machine that fills gaps and checks the first is wanted as a follow-up.
+
+Version: 347
+Delta: v346 to v347. Record three follow-up questions about the scalp read-out and the request for combinations, strong-call counts, large-move pointers, volume and order book, and a per-coin recording.
+
+## Scalp read-out: inverse votes, strong calls, combinations, large moves, book, per coin · 2026-11-28
+
+> How does the voting the other way test out in the backtest?
+
+> Are the strong buy/sells more likely to be correct?
+
+> From the backtests and currently running experiments, can you identify any combination of the indicators that when tested together are right more often? Do higher humber of strong calls lead to more hits than singletons? Is there any indication before a large move that would indicate a direction? Is volume or the order book available from the feed you read from? Can you record from the different coins and find out if one of them has a higher success rate than the others using the sclaper methodology?
+
+The first two were answered from the study's existing tables. The third started a 24 hour five-market recording and a new analysis module.
+
+Version: 346
+Delta: v345 to v346. Record the owner's fourth report that Long and Short are greyed out in the scalp window, and the instruction to remove the unlock and confirm stages.
+
+## Scalp window: Long and Short greyed out, remove the unlock and confirm stages · 2026-11-28
+
+> For the 4th time, why is the Long/Short buttons greyed out and unuseable? Completely remove your bullshit armed confirm multistage denial setup.
+
+With a screenshot of the Order panel on SOL at 1,000×, Classic: Unlock ticked, Confirm unticked, the line under the buttons reading "Ready: press Long or Short once to open ½ of the available funds", and both buttons greyed out.
+
+Read as: find what still disables the buttons when the window itself says they are ready, and take the Unlock and Confirm stages out altogether, so that one press sends.
+
+Version: 345
+Delta: v344 to v345. Record the owner's mid-task choice of a calmer switch rule.
+
+## Scalp experiments: the less cumbersome switch rule · 2026-11-28
+
+Sent while the work above was running, in reply to a side agent's note that the always-switch rule replayed with about 6,000 switches and no gain, ending "Say so now if you want a minimum number of calls before a switch.":
+
+> Yes, switch it to the less cumbersome, but still effective rule.
+
+Read as: keep taking the setting with the higher hit rate, but only after a minimum number of calls and without constant switching.
+
+Version: 344
+Delta: v343 to v344. Record the owner's request to always switch a scalp tile to the setting with the higher hit rate, widen the experiment grid, and test inverse votes.
+
+## Scalp experiments: always take the higher hit rate, many more settings, inverse votes · 2026-11-28
+
+> For the scalper chrome plugin, if an experiment's hit rate is higher than the one currently used, change to the experiment's settings, have this done all the time. Also for the indicators that have the most settings to change, have way more of those going. Have 100, or 1000 if needed to get and test them all. If it becomes too much of a burden to process I have 3 other entire machines that can do the processing. But things like MACD should ahve at least 3 dozen different experiments testing different combinations of the long and short averages. Also run an experiment of what happens if an indicator that usually guesses wrong is used as an inverse indicator and we use those votes away from their guess.
+
+Version: 343
+Delta: v342 to v343. Record the owner's report that the manager-poll error still shows on the extension's Errors page.
+
+## manager-poll error on the extension's Errors page · 2026-11-28
+
+> This error is in the extensions window for the plugin:
+
+followed by the pasted entry `[smt] background operation failed manager-poll` (context `src/bg/service-worker.js`, stack trace line 330) and the file's listing.
+
+Version: 342
+Delta: v341 to v342. Record the owner's choices for the temporary folder and the ZEC/HYPE build, the pasted manager-poll error, and the request for a mute button.
+
+## Temporary folder, ZEC/HYPE with a programmatic TP/SL, manager-poll error, mute button · 2026-11-28
+
+> Yes remove the temporary work folder, also yes, build it for ZEC/HYPE, but for those do a programatic TP/SL instead of using theirs.
+
+The owner then pasted the extension error `[smt] background operation failed manager-poll` (context `src/bg/service-worker.js`, stack trace line 330, with the file's listing) followed by two lines `Uncaught (in promise) Error: Extension context invalidated.`
+
+> If any of the tabs make noise, add a mute button.
+
+Version: 341
+Delta: v340 to v341. Record the owner's question about arming and entries, and the request to analyse consecutive strong signals and betting against an indicator with a sub-50% hit rate.
+
+## 1s scalp window: arming, consecutive strong signals, fading a losing indicator · 2026-11-28
+
+> It says that it's disarmed and I can't arm it or make the scalper initiate a trade, how do I disarm it and tell it to make the trade? Also look at the data so far as it's been accumulated so far, and identify how often two consecutive strong buy/sell signals were correct 30s later, and also how often two consecutive strong buy/sell signals were followed by a reversal.
+> Also model what would happen if when an indicator goes into the negative hit rate, what happens if you start betting against that indicator?
+
+Version: 340
+Delta: v339 to v340. Record the owner's decision that the Perps page uses Jupiter's own TP/SL.
+
+## Perps page: use Jupiter's own TP/SL · 2026-11-28
+
+Asked whether, on the Perps page, the window should press Jupiter's own "Add TP / SL" rather than run its own guard, the owner answered:
+
+> Yes, it should set Jupiter's own TP/SL for the perps page.
+
+Version: 339
+Delta: v338 to v339. Record the request for a hit-rate-weighted aggregate and an Experiments tab in the 1s scalp window.
+
+## 1s scalp window: weighted aggregate and an Experiments tab · 2026-11-28
+
+> Weight the aggregate prediction scores based on the hit rate of each indicator used. Also, since we have effectivley unlimited computing power for this type of analysis, have an experiments tab where you test out a wide range of settings and time frames for each indicator in an ongoing way. Don't be locked into just the time scales I chose either. try different ones. If one is clearly the winner then update the main window with those settings dynamically.
+
+Version: 338
+Delta: v337 to v338. Add the request for a most likely price line on the projection. Earlier: Record the extension error report, the main-checkout sync approval and the follow-up asks for leverage choice, per-indicator hit rates, a coin dropdown and the Perps page.
+
+## 1s scalp window follow-ups and main checkout sync · 2026-11-28
+
+> Error in the extension page:
+
+(The owner pasted the extension's error page for `src/bg/service-worker.js`, stack line 434, ending in `[smt] background operation failed manager-poll`. The pasted file listing is not repeated here.)
+
+> Do I not need to do a handoff if using the skaas memory service?  Also Yes keep my changes, fast forawrd, commit the changes resolve conflict, merge and sync.
+
+> Also add the option to do 500 or 1000x leverage, and also do this same view and function in the perps page https://jup.ag/perps/long/USDC-HYPE in case I want to do the 25x or 50x margin.
+
+> Also for each of the indicators have it also display a running hit rate for each. at each of the different time intervals.
+
+> Also add the option to change which coin is being watched with a drop down of the coin name at the very top.
+
+> Also for the right facing parabolic projection in the graph, project a most likely price line.
+
+The owner also forwarded a side agent's note that the take profit and stop loss boxes default to distances in basis points, so a typed price would be misread.
+
+Version: 336
+Delta: v335 to v336. Record the request for long and short entry buttons, size presets, hover descriptions and a slope accuracy gauge in the 1s scalp window.
+
+## Jupiter 1000x 1s scalp window: entry buttons, size presets, hover help
+
+> Add a button to start a long or a short position, and have settings that automatically choose 1/4, 1/2, 3/4, or all of the funds available for the selected coin, and have it start with the tp/sl settings as listed in the order form. Also move the order form to be to the right of the graph. Also for each indicator and column title have a mouse scrollover give a detailed description of what it is, hide the expository info text in the window itself. Also add "No tp/sl" buttons. Also in the slowpe ladder have a running accuracy gauge for how well it's predicted trends.
+
+Version: 335
+Delta: v334 to v335. Record the follow-up request for slope and acceleration extremes and reversal timing in the 1s scalp view.
+
+## Jupiter 1000x: 1s scalp view with take profit and stop loss
+
+> For the chrome plugin on the https://jup.ag/1000x site, Create a view that does 1s window analysis, and create a compact, single page view, separate from the ones already created that I can open and have it interact with the webpage such that I can set a take profit and stop loss since the site doesn't have that. Make the indicators show a graph like the one near the bottom of the popout window witha  grid of indicators all of which color coordinate to tell if it's about to go up or down. Look at all the swing and trend trading strategies and devise the most effective 1s window trend/swing trade visual to indicate its activity in the next 30s.
+
+> Add slope analysis for incrementally large ranges starting with 5s, 10s, 20, 30, 60, and 5 min. And then add 2nd derivative slope analysis for each of those to see if the slow is increasing or decreasing.
+
+> Also in the streaming analysis show the maximum and minimum slopes and acceleration history for that timeframe. And also derive from the data the maximum and average time before a reversal, which would be the time periods between slopes that go from positive to negative.
+
+Version: 332
+Delta: v331 to v332. Record the request for an oraclebot.io paper on the HYPE findings.
+
+## HYPE working paper for oraclebot.io
+
+> Write a paper for the oraclebot site, with all of your findings.
+
 Version: 331
 Delta: v330 to v331. Record the HYPE analysis request: repeat the ZEC analysis suite for HYPE.
 
@@ -5167,3 +5656,196 @@ Yes start it
 ```
 
 Context: reply to the project session's recommendation to backtest the current solmargintrader strategy against the project goal of more than 1%/day, with fees, slippage, funding/borrow, liquidation and an out-of-sample period, and to report max drawdown and risk metrics honestly.
+
+## HYPE paper for the oraclebot website — 2026-11-27
+
+```text
+Write a paper for the oraclebot website with your findings and walk forward tests.
+```
+
+
+## Scalp window: nothing inside the 15 s counts — 2026-11-28
+
+```text
+If a signal or liquidation has not happened inside the 15s then I don't see why it would trigger a trade at 15s. The normal rules still apply, just nothing in the 15s counts.
+```
+
+Context: reply to the 0.27.0 Paper timing, where a closing signal inside the 15 s hold was queued to press Close when the hold ended. Read as: ignore every closing signal inside the hold; the rules apply as normal after it.
+
+
+## Scalp window: after the hold, both variants — 2026-11-28
+
+```text
+1. Setup both variants and we'll test them both.
+```
+
+Context: answer to the question whether, after the 15 s hold, a call still against the trade should close it one bar later (the call showing) or only a signal that first appears after the hold should count (a new signal only).
+
+
+## Extension error: background operation failed manager-poll — 2026-11-28
+
+```text
+Error in the extension logs:
+
+[smt] background operation failed manager-poll
+Context
+src/bg/service-worker.js
+Stack Trace
+src/bg/service-worker.js:339 (anonymous function)
+(the rest of the paste was the source of src/bg/service-worker.js, lines 1 to 522, as Chrome's Errors page shows it)
+```
+
+## 1000x fees: DefiLlama's adapter and Jupiter's profit and fees page — 2026-11-29
+
+> I found something that may change everything. You're calculating the fees wrong: https://github.com/DefiLlama/dimension-adapters/blob/master/dexs/jupiter-yolo.ts
+
+> https://docs.jup.ag/user-docs/trade/1000x/profit-and-fees
+
+## Scalp window: least bad strategy as the default — 2026-11-29
+
+> Make the least bad strategy options the default.
+
+## 1000x Blitz: what precedes a larger move, and a reliable 15 s move — 2026-11-29
+
+> Look at using the Blitz option. If you said the trend follows the strong signals the most in the seconds after it, Blitz lets you set a timer of 15 seconds. Can you focus your next set of analysis on identifying correlations that precipitate a larger price variation? And also if there is a strategy that more reliably has a known price variation 15s later?
+
+## Paper Blitz mode — 2026-11-29
+
+Asked: 1. reload the extension for 0.37.0; 2. add a Paper Blitz mode (fixed 15 s timer, and the long-and-short pair) to forward-test the ZEC busy-minute idea?
+
+> 1. ok 2. Yes please
+
+## Scalp window: elements that change size; crowd behind the price — 2026-11-29
+
+> In the scalper UI a few elements change size frequently due to different conditions, and I would like them to stop, like the crowd box will wrap lines and move everything underneath it. "/Users/mitch/Library/Group Containers/group.com.apple.screencapture/ScreenRecordings/DD2EF6C7-B21B-4F94-9C4D-B1E97C183C85.mov"
+>
+> Move that crowd indicator to be the background on which the live oracle price is printed and make the framed portion a fixed width.
+
+## Blitz: a hedge at two leverages, combined signals, Perps at 25x to 50x — 2026-11-29
+
+> This Blitz analysis is fascinating. What about hedging the risk by putting a 1000x call on the side that is more likely to win and a 500x  on the other side? Also what about combing slope awareness, shape awareness, and BTC as a few second predictor?  Also what if we do all this on perps at 25-50x instead?
+
+## Fill delay: test the 5 s claim — 2026-11-29
+
+A side agent's note was passed on: Paper Blitz fills after the Paper open delay (5 s by default); the study found the edge gone by then; real orders fill about 2 s after the press; consider 2 s.
+
+> Can we run tests to validate my 5s delay claim? It may be shorter or longer depending on latency, or system load.
+
+> I installed leveldb for you.
+
+## Paper open delay to 2 s; time presses made on the page — 2026-11-29
+
+Asked: 1. reload for 0.39.0; 2. change the paper open delay to 2 s now, or wait for about 10 measured presses?; 3. time presses made directly on the Jupiter page too (the page bridge watching the page's own Long/Short clicks)?
+
+> 1. ok 2. set it to 2s now 3. yes
+
+## Manual live call with TP/SL while paper or auto run — 2026-11-29
+
+> I need the ability to make a manual live call w/ TP/SL while paper or auto trades are going on.
+
+## CORS error on the positions read — 2026-11-29
+
+> Error in the extension tab:
+>
+> Errors
+> Access to fetch at 'https://yolo-api.jup.ag/positions' from origin 'chrome-extension://pnokcppamfghgaimmmghoegjllhonhbh' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+> Context
+> chrome://newtab/
+> Stack Trace
+> src/1000x/scalp.html#market=ZEC:0 (anonymous function)
+
+## Hypothesis: big move, overcompensation, reversal — 2026-11-29
+
+> My hypthesis is that big movements will trigget a same direction movement 20-30s later. And the slope of the current ticks are a result of what traders perceived as the trend 30s ago.
+
+> So periods of Big movement, overcompensation, and reversal.
+
+## Paper acts exactly like live; Coinbase One payback — 2026-11-29
+
+> Yes paper should act exactly like live.
+> Also, if I used Coinbase One's no trading fee, but didn't have access to margin since I don't have $10 million dollars in liquid assets, would trading there be profitable? How long would it take to pay back the Coinbase One's fees assuming I started with $1000?
+
+## Side-agent note passed on: the stop cannot act in the first 15 s — 2026-11-29
+
+> Heads up · The stop loss can't close a trade in the page's first 15 seconds, so the replay's big 1000× improvement is likely too optimistic.
+>
+> **Stop loss can't act in the first 15 seconds**
+> * The Jupiter 1000x page won't close any position for **15 seconds after it opens**. Once Close is pressed, the close still takes another 5–10 seconds to go through.
+> * The replay assumed every stopped trade got out at exactly −4.95 bp. That is how the 1000× trades went from −325% to −37.8% and avoided all 6 liquidations.
+> * At 1000×, liquidation is only **9.8 bp** away. A fast move in those first 15–25 seconds can liquidate the trade before the stop gets a chance to close it.
+> * So the real gain at 1000× is probably smaller than the replay shows. **Judge the stop on the new Paper results, once Paper follows live timing, not on the replay.**
+
+## Side-agent note passed on: a reload drops a live stop loss; is the 5080 recording? — 2026-11-29
+
+> Here is a note offered by a side agent:
+>
+> > Heads up · Each update the main agent ships can reload the extension, and a reload closes the scalp window, so any live stop loss stops being watched.
+> >
+> > **Extension updates can drop your live stop loss**
+> > * Chrome runs the extension from your main project folder. When the main agent merges an update and syncs that folder, the extension can reload. Yours reloaded at 22:59 UTC, just after 0.42.0 landed.
+> > * A reload closes the scalp window. The window is what watches your take profit and stop loss, and what presses Close.
+> > * If a **live** trade is open at that moment, by hand or by Live Auto, the position stays open on Jupiter with **nothing watching its levels**.
+> > * The CORS error you saw suggests the window was open during that reload.
+> > * **Before a merge lands, close live positions or keep the Jupiter tab in view.** Afterwards, reopen the window and check the trade is watched.
+>
+> Isn't the 5080 recording the live data now?
+
+## Does the short-only pattern hold on the scalp? — 2026-11-29
+
+> Before we had tested short only strategies very effectively, does that same pattern hold here?
+
+## The side-split command failed (no numpy); a helper the scalper can launch — 2026-11-29
+
+The owner pasted their terminal run of the documented command (the first `python3` on the PATH has no numpy):
+
+> mitch@m5 solmargintrader % cd /Users/mitch/dev/solmargintrader && python3 -m research.scalp_1s_export_calls --base ~/.local/state/oracle-leverage/dual-quotes --live research/json/scalp-1s-20261127/ticks-live.jsonl.gz --live research/json/scalp-1s-20261127/ticks-live-20261128.jsonl.gz --out /tmp/scalp-calls.jsonl.gz && cd extension && node tools/scalp-backtest.mjs --calls /tmp/scalp-calls.jsonl.gz --out /tmp/sides.json --sides
+> Traceback (most recent call last):
+> ...
+> ModuleNotFoundError: No module named 'numpy'
+
+> Write a helper script that enables the scalper to launch it
+
+## Short only in down markets, long only in up markets, by 1 h and 1 d slopes — 2026-11-30
+
+> You said that when the market was a down market the short only were the clear winners. Can you backtest short only during down markets as measured by the 1hr and 1 day slopes? Making sure to only include the slope to the point of the test start.
+
+> Inversely test long only during up markets.
+
+> Also test it on the recorder's oracle data. But ALso the whole time I've been watching it Bot B in the preconfigured list of bots has been the only one that's been positive the whole time. But I can't expand it to see what the actual settings are for it.
+
+## Copy a bot into Auto; a manual live position button — 2026-11-30
+
+> Add a button by each of the paper bots to copy its settings into Auto. Also Please still create a button to create a manual live position
+
+## Move the call's lines beside the crowd meter — 2026-11-30
+
+> Move this big section of empty space and take the few lines and move them to the right of the crowd meter. [Image #5]
+
+(The screenshot showed the call box under the header: MIXED, its figures line, Timeframe, the big-move timer, Very strong and Turn, with empty reserved space below them.)
+
+## Jupiter Perps fees misrepresented — 2026-11-30
+
+> I think your jupier perp fees are misrepresented: Read this https://docs.jup.ag/user-docs/trade/perps/fees
+
+## Change the backtest borrow rate — 2026-11-30
+
+> Yes, change the backtest rate, and make a note to correct the backtest figures in another session.
+
+(Answer to the question: lower the backtester's borrow default to the rates the recorder measured, 0.0015%/h long and 0.0008%/h short, with separate utilizations for longs and shorts?)
+
+## Saved SolTUI settings keep the old borrow fee — 2026-11-30
+
+The owner passed on a side agent's note:
+
+> Heads up · The main agent also lowered the default borrow fee in SolTUI and the control room, but SolTUI settings you already saved keep the old, higher rates.
+>
+> **Saved SolTUI settings keep the old borrow fee**
+> - **Borrow fee** is the hourly charge Jupiter takes for holding a leveraged position.
+> - You approved lowering it in the backtester. The main agent also lowered it in two other places: **SolTUI** and the **control room's launch form** (from 0.8 and 0.15 to 0.15 and 0.08 bps per hour).
+> - Only the default changes. If your SolTUI Settings already hold a borrow value, SolTUI keeps using **0.8 / 0.15**, and nothing converts them.
+> - So results can differ between tools: the backtester uses the new rate, while SolTUI runs may still use the old one.
+> - **To make them match, open SolTUI Settings and set the borrow fee to 0.15 for longs and 0.08 for shorts.**
+
+## Live long and short refused: positions table not visible — 2026-11-30
+
+(Screenshot only, no text. It showed the Manual live trade box at $5, TP 30, SL 4.95, Press Close, with "Cannot read positions: the positions table is not visible on the Jupiter tab (English layout, wide window)." and under the buttons "A press would not go through: Cannot read the positions list: the positions table is not visible on the Jupiter tab (English layout, wide window). Show the Positions tab on the Jupiter page.")

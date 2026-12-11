@@ -13,6 +13,10 @@
  *   - an unreachable host never reloads, and is logged once until it recovers;
  *   - a busy engine defers the reload to the next minute WITHOUT recording the
  *     new hash, so the change is not forgotten;
+ *   - so does a scalp window watching a live position (live-watch.js): a reload
+ *     closes the window, and the position would stay open with nothing watching
+ *     its take profit and stop loss. A heartbeat read that fails counts as a live
+ *     watch: an update can wait, a stop loss cannot;
  *   - the final check and the reload happen inside the engine's own store lock,
  *     so nothing can start between "idle" and "reloaded", and anything queued
  *     behind the reload stays queued until the worker is gone.
@@ -34,7 +38,24 @@ export const OUTCOME = Object.freeze({
   DEFERRED: 'deferred-busy',
   UNREACHABLE: 'host-unreachable',
   BAD_HASH: 'bad-hash',
+  DEFERRED_LIVE: 'deferred-live-watch',
 });
+
+/** How many live watches a reload would end. Anything but a count, including a failed read, counts as one. */
+async function countLive(liveWatches) {
+  if (!liveWatches) return 0;
+  try {
+    const n = await liveWatches();
+    return Number.isInteger(n) && n >= 0 ? n : 1;
+  } catch {
+    return 1;
+  }
+}
+
+async function mark(markWaiting, info) {
+  if (!markWaiting) return;
+  try { await markWaiting(info); } catch { /* the marker is only for the window's badge; the deferral stands */ }
+}
 
 const HASH = /^[0-9a-f]{64}$/;
 
@@ -48,10 +69,12 @@ const HASH = /^[0-9a-f]{64}$/;
  * @param {function(): Promise} [p.hold]          never settles by default: keeps the lock until the worker dies
  * @param {function(object): Promise} p.logEvent  best-effort event log, never given a secret
  * @param {function(): Promise<object>} [p.describe] extra non-secret fields for the reload event
+ * @param {function(): Promise<number>} [p.liveWatches] scalp windows watching a live position (0 = none)
+ * @param {function(object|null): Promise} [p.markWaiting] records { to, watches } while an update waits for them, null once it no longer does
  * @returns {Promise<string>} one of OUTCOME
  */
 export async function checkForUpdate({
-  deps, state, pending, withLock, reload, logEvent, describe, hold = () => new Promise(() => {}),
+  deps, state, pending, withLock, reload, logEvent, describe, hold = () => new Promise(() => {}), liveWatches, markWaiting,
 }) {
   const saved = (await state.get(BUILD_STATE_KEY, null)) ?? {};
   const envelope = await soltuiBuildHash(deps);
@@ -75,16 +98,26 @@ export async function checkForUpdate({
   }
   if (saved.hash === hash) {
     if (saved.hostDown) await state.set(BUILD_STATE_KEY, { hash, hostDown: false });
+    // Nothing waits any more (the code on disk went back to what is loaded).
+    await mark(markWaiting, null);
     return OUTCOME.UNCHANGED;
   }
 
   // The code on disk changed. Only a quiet engine may be interrupted.
   if (pending() !== 0) return OUTCOME.DEFERRED;
+  // Nor a window watching a live position: the reload would close it and leave the position unwatched.
+  const live = await countLive(liveWatches);
+  if (live > 0) {
+    await mark(markWaiting, { to: hash.slice(0, 12), watches: live });
+    return OUTCOME.DEFERRED_LIVE;
+  }
 
   return withLock(async () => {
     // Inside the lock this operation is the one pending entry. Anything more is
     // work queued beside it, and that work goes first.
     if (pending() > 1) return OUTCOME.DEFERRED;
+    // A window may have started watching a live position since the check above.
+    if ((await countLive(liveWatches)) > 0) return OUTCOME.DEFERRED_LIVE;
     const metadata = describe ? await describe() : {};
     await state.set(BUILD_STATE_KEY, { hash, hostDown: false });
     await logEvent({ type: 'auto-reload', from: saved.hash.slice(0, 12), to: hash.slice(0, 12), ...metadata });

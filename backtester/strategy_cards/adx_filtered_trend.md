@@ -127,7 +127,7 @@ Sharpe haircut and the evidence floor** — `research/dso_audit.py` flagged it, 
 
 | Asset | Median path Sharpe | Q1 | % paths + | Median return | Trades | Clears its own DSR benchmark? |
 | --- | --- | --- | --- | --- | --- | --- |
-| **ZEC** | **+1.037** | **+0.371** | 81% | +50.3% | 60 | **yes — DSR 0.571** |
+| **ZEC** | **+1.037** | **+0.371** | 81% | +50.3% | 60 | **yes — DSR 0.571** (benchmark +0.886) |
 | BTC | +0.575 | +0.130 | 86% | +15.1% | 50 | no (0.321, benchmark +0.987) |
 | ETH | +0.495 | +0.281 | 76% | +15.0% | 52 | no (0.289) |
 | SOL | +0.336 | −0.603 | 71% | +7.0% | 44 | no (0.267) |
@@ -170,7 +170,10 @@ For contrast the same test on SOL flips 1 of 7. So the ZEC figure is not a knife
    produce exactly this table. That ZEC is simultaneously the best performer and the least correlated
    asset is consistent with genuine diversification *and* with a single lucky regime.
 3. **DSR 0.571 is barely above the 0.5 coin-flip line.** It means roughly a 57% probability the true
-   Sharpe exceeds the search's own benchmark. It is the absence of disconfirmation, not a result.
+   Sharpe exceeds the search's own benchmark. The 0.571 deflates against the 75-configuration
+   SOL/DOGE/ZEC daily file; `research/papers/RANKED_LISTS.md` quotes **0.568** for the same row
+   against the 50-configuration DOGE/ZEC file (benchmark +0.905). Neither search makes it more
+   than a whisker over 0.5. It is the absence of disconfirmation, not a result.
 4. **One asset, one history, no live order ever placed.**
 
 **It is not just beta.** On ZEC it beats buy-and-hold on Sharpe (+1.037 vs +0.659), on Q1 (+0.371 vs

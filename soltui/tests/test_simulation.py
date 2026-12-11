@@ -44,6 +44,15 @@ class JupiterSimulation(unittest.TestCase):
             self.assertFalse(migrated.armed)
             path.write_text(json.dumps({"fee_schedule": "jupiter-perps", "fee_bps": 7}))
             self.assertEqual(config.load_settings(path).fee_bps, 7)
+            # The old default borrow (0.8/0.15 bps/h) moves to the observed Jupiter rates once; a chosen rate stays.
+            path.write_text(json.dumps({"fee_schedule": "jupiter-perps", "borrow_long_bps_hour": 0.8, "borrow_short_bps_hour": 0.15}))
+            migrated = config.load_settings(path)
+            self.assertEqual((migrated.borrow_long_bps_hour, migrated.borrow_short_bps_hour), (0.15, 0.08))
+            path.write_text(json.dumps({"fee_schedule": "jupiter-perps", "borrow_long_bps_hour": 1.2, "borrow_short_bps_hour": 0.15}))
+            self.assertEqual(config.load_settings(path).borrow_long_bps_hour, 1.2)
+            path.write_text(json.dumps({"fee_schedule": "jupiter-perps", "borrow_schedule": "jupiter-observed-2026-11",
+                                        "borrow_long_bps_hour": 0.8, "borrow_short_bps_hour": 0.15}))
+            self.assertEqual(config.load_settings(path).borrow_long_bps_hour, 0.8, "a rate saved after the migration is chosen")
         for changes in ({"leverage": float("nan")}, {"leverage": 251}, {"min_confidence": 1.01},
                         {"min_confidence": float("inf")}, {"allow_short": 1}, {"use_leverage": "false"}):
             with self.subTest(changes=changes), self.assertRaises(config.ConfigError):
@@ -131,12 +140,14 @@ class JupiterSimulation(unittest.TestCase):
         notional = 1 / (.2 + .0008)
         expected_fee = notional * .0012
         expected_slip = notional * .0004
-        expected_borrow = notional * .8 / 10000
+        expected_borrow = notional * ex.borrow_long_bps_hour / 10000
         self.assertAlmostEqual(result['net_return'], -expected_fee - expected_slip - expected_borrow)
         self.assertAlmostEqual(result['fees_bps'], expected_fee * 10000)
         self.assertAlmostEqual(result['borrow_bps'], expected_borrow * 10000)
         short = sim.settle(ex, -1, [(100, 100, 100, 100)] * 60)
-        self.assertAlmostEqual(short['borrow_bps'], notional * .15)
+        # A short pays its own hourly rate at full weight, not the long's utilization (2026-11-30).
+        self.assertAlmostEqual(short['borrow_bps'], notional * ex.borrow_short_bps_hour)
+        self.assertEqual((ex.borrow_long_bps_hour, ex.borrow_short_bps_hour), (0.15, 0.08))
         self.assertGreater(short['net_return'], result['net_return'])
 
     def test_down_short_profits_and_intraminute_liquidation_cannot_recover(self):

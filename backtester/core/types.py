@@ -338,8 +338,17 @@ class CostConfig:
     # Jupiter base fee is 0.06% on open and again on close.
     perp_base_fee_bps: float = 6.0
     max_hourly_rate_bps_long: float = 1.6
-    max_hourly_rate_bps_short: float = 0.3
-    utilization: float = 0.5
+    # Shorts borrow from the USDC custody, a much flatter curve. The market recorder's perps-pool read 0.0008%/h
+    # (0.08 bps) at 70% USDC utilization on 2026-11-28..30, which is 0.115 bps/h at full utilization on the flat-linear
+    # model. It was 0.3, which charged shorts about 2.6x what the pool did.
+    max_hourly_rate_bps_short: float = 0.115
+    # Longs borrow the market asset's custody and shorts the USDC custody, each at its own utilization
+    # (https://docs.jup.ag/user-docs/trade/perps/fees#borrow-fee). The defaults are the recorder's medians on
+    # 2026-11-28..30: 9.5% on the SOL custody, which with the 1.6 bps maximum gives the 0.0015%/h the pool showed for
+    # SOL longs, and 70% on USDC. One 50% for both sides (before 2026-11-30) charged SOL longs about 5x the observed rate.
+    utilization: float = 0.095
+    # The USDC custody's utilization, which shorts pay on; None applies `utilization` to shorts too.
+    utilization_short: float | None = 0.70
     # Governance proposed a dual-slope model with a rate floor that is
     # incompatible with the published flat-linear formula. Default 0 keeps
     # the published behaviour; set it to model the proposed floor.
@@ -393,9 +402,9 @@ class CostConfig:
             or self.max_lev_constant <= 0
         ):
             raise ValueError("max_lev_constant must be finite and positive")
-        for name in ("utilization", "kink_utilization"):
+        for name in ("utilization", "utilization_short", "kink_utilization"):
             value = getattr(self, name)
-            if name == "kink_utilization" and value is None:
+            if name in ("utilization_short", "kink_utilization") and value is None:
                 continue
             if (
                 isinstance(value, bool)

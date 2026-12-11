@@ -74,6 +74,26 @@
       });
       return button;
     };
+    // The 1s scalp view is its own window; this button only asks the worker to open it.
+    const scalp = document.createElement('button');
+    scalp.type = 'button';
+    scalp.id = 'smt-1000x-scalp';
+    scalp.textContent = '1s scalp';
+    scalp.title = perps ? 'Open the 1s scalp window for this market: next-30s read-out and the Experiments tab. Read-outs only on the Perps page.'
+      : 'Open the 1s scalp window: next-30s read-out, take profit and stop loss';
+    scalp.addEventListener('click', async event => {
+      if (!event.isTrusted || scalp.disabled) return;
+      scalp.disabled = true;
+      status.textContent = '';
+      try {
+        const response = await chrome.runtime.sendMessage({ type: 'jupiterScalpWindow', action: 'open' });
+        if (!response?.ok) throw new Error(response?.error ?? 'Chrome did not respond');
+      } catch {
+        if (active()) status.textContent = 'Could not open the 1s scalp window. Try again.';
+      } finally {
+        if (active()) { scalp.disabled = false; renderWindow(); }
+      }
+    });
     const popout = windowButton('popout', 'Pop out', 'open');
     const focus = windowButton('focus', 'Focus', 'focus');
     const dock = windowButton('dock', 'Dock', 'dock');
@@ -85,6 +105,7 @@
       mounted.toggleAttribute('data-detached', detached);
       mounted.toggleAttribute('data-window-error', Boolean(status.textContent));
       popout.hidden = !canDetach || detached || !controls.hidden;
+      scalp.hidden = !(canDetach || (perps && Boolean(symbol))) || !controls.hidden;
       focus.hidden = dock.hidden = !detached;
       popout.disabled = focus.disabled = dock.disabled = pending;
       move.hidden = detached || !controls.hidden;
@@ -196,7 +217,7 @@
     });
     bar.addEventListener('pointerup', () => { drag = null; });
     bar.addEventListener('lostpointercapture', () => { drag = null; });
-    bar.append(heading, popout, focus, dock, toggle, close, move, controls);
+    bar.append(heading, scalp, popout, focus, dock, toggle, close, move, controls);
     shadow.append(style, bar, status, body);
     document.documentElement.append(host);
     onWindowClosed = canDetach ? () => {
@@ -245,6 +266,69 @@
   };
   chrome.runtime.onMessage.addListener(({ type } = {}, sender) => {
     if (sender.id === chrome.runtime.id && type === 'jupiter1000xWindowClosed') onWindowClosed?.();
+  });
+  /** The same three requests on a Perps beta market, answered by perps-bridge.js. */
+  function perpsRelay(message, respond, symbol) {
+    const bridge = globalThis.__smtPerpsBridge;
+    const onMarket = () => new RegExp(`^/perps/(?:long|short)/(?:JupUSD|USDC)-${symbol}/?$`).test(location.pathname);
+    const settle = promise => { promise.then(result => respond({ ok: true, ...result }), () => respond({ ok: false, reason: 'page_read_failed' })); return true; };
+    try {
+      if (!bridge) respond({ ok: false, reason: 'page_read_failed' });
+      else if (message.action === 'positions') {
+        let form;
+        try { form = bridge.readOrderForm(document); } catch { form = { recognized: false, reason: 'order_form_not_found' }; }
+        respond({ ok: true, ...bridge.readPositions(document), form: { ...form, market: symbol } });
+      } else if (message.action === 'closePosition') {
+        if (message.expect?.coin !== symbol) respond({ ok: true, clicked: false, reason: 'position_market_mismatch' });
+        else return settle(bridge.closePosition(document, message.expect));
+      } else if (message.action === 'openPosition') {
+        if (message.request?.coin !== symbol) respond({ ok: true, clicked: false, reason: 'market_mismatch' });
+        // The market is checked again just before the press: the page can navigate while the form settles.
+        else return settle(bridge.openPosition(document, message.request, { stillValid: onMarket }));
+      } else respond({ ok: false, reason: 'unknown_action' });
+    } catch {
+      respond({ ok: false, reason: 'page_read_failed' });
+    }
+    return false;
+  }
+
+  // Page bridge for the 1s scalp window. Only this extension's background worker
+  // may use it (a tab, even one of ours, is refused), and only on the 1000x route.
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (sender.id !== chrome.runtime.id || sender.tab || message?.type !== 'jupiter1000xPage') return undefined;
+    // The Perps beta markets have their own bridge with the same contract; every other Perps market is read-outs only.
+    const beta = /^\/perps\/(?:long|short)\/(?:JupUSD|USDC)-(ZEC|HYPE)\/?$/.exec(location.pathname);
+    // A window opened on one venue never drives the other's page, even if its tab has navigated there.
+    if (beta) return message.venue === 'perps' ? perpsRelay(message, respond, beta[1]) : (respond({ ok: false, reason: 'not_on_1000x' }), false);
+    const bridge = globalThis.__smt1000xBridge;
+    let reply;
+    try {
+      if (!bridge || !/^\/1000x\/?$/.test(location.pathname) || message.venue === 'perps') reply = { ok: false, reason: message.venue === 'perps' ? 'not_on_perps' : 'not_on_1000x' };
+      else if (message.action === 'positions') {
+        // The order form opens a position in the page's current market, so report which one that is.
+        // A fault in the order-form read must not cost the guard its positions read.
+        let form;
+        try { form = bridge.readOrderForm(document); } catch { form = { recognized: false, reason: 'order_form_not_found' }; }
+        let presses = [];
+        try { presses = bridge.pagePresses?.() ?? []; } catch { /* the presses are a timing aid; the positions read stands without them */ }
+        reply = { ok: true, ...bridge.readPositions(document), presses, form: { ...form, market: new URL(location.href).searchParams.get('market') } };
+      } else if (message.action === 'closePosition') reply = { ok: true, ...bridge.closePosition(document, message.expect) };
+      else if (message.action === 'openPosition') {
+        const onMarket = () => /^\/1000x\/?$/.test(location.pathname) && new URL(location.href).searchParams.get('market') === message.request?.coin;
+        if (!onMarket()) reply = { ok: true, clicked: false, reason: 'market_mismatch' };
+        else {
+          // The market is checked again just before the press: the page can navigate while the form settles.
+          bridge.openPosition(document, message.request, { stillValid: onMarket }).then(result => respond({ ok: true, ...result }),
+            () => respond({ ok: false, reason: 'page_read_failed' }));
+          return true; // the reply follows once the page's form has settled
+        }
+      }
+      else reply = { ok: false, reason: 'unknown_action' };
+    } catch {
+      reply = { ok: false, reason: 'page_read_failed' };
+    }
+    respond(reply);
+    return false;
   });
   resume();
   window.addEventListener('resize', () => {

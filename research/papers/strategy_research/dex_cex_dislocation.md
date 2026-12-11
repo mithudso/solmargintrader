@@ -125,9 +125,9 @@ implementation would find "signal", and the backtest would look excellent.
 
 ## Funding carry is not available on this venue at all
 
-Worth stating because it is the obvious next idea. **Jupiter has no funding rate.** The
+Worth stating because it is the obvious next idea. **The Jupiter JLP cost model used here charges borrow.** The
 borrow rate is `(hourlyFundingDbps/1000) x utilization`, charged on notional to **both**
-sides and structurally floored at zero — nobody is ever paid to hold. Long spot plus short
+sides and floored at zero. The [corrected SOL-pool scenario](../results/borrow_fee_rerun_20261130.md) uses different effective long and short rates. Long spot plus short
 perp therefore pays borrow on the hedge as pure cost. Carry on this venue is harvestable
 only by *becoming* JLP, which is a long crypto basket with a written short-vol overlay, not
 a delta-neutral trade.

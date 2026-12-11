@@ -1,0 +1,7 @@
+shortOnly: all -5.63% (0+/77- of 77) · both down -5.94% (0+/77- of 77) · both up -5.26% (0+/77- of 77) · mixed -5.66% (0+/77- of 77) · 1h down -5.84% (0+/77- of 77) · 1h up -5.41% (0+/77- of 77) · 1d down -5.77% (0+/77- of 77) · 1d up -5.55% (0+/77- of 77)
+longOnly: all -6.25% (0+/77- of 77) · both down -6.44% (0+/77- of 77) · both up -6.07% (0+/77- of 77) · mixed -6.40% (0+/77- of 77) · 1h down -6.32% (0+/77- of 77) · 1h up -6.21% (0+/77- of 77) · 1d down -6.37% (0+/77- of 77) · 1d up -6.21% (0+/77- of 77)
+shortInDown: all -6.04% (0+/77- of 77) · both down -6.04% (0+/77- of 77) · both up — (0+/0- of 0) · mixed — (0+/0- of 0) · 1h down -6.04% (0+/77- of 77) · 1h up — (0+/0- of 0) · 1d down -6.04% (0+/77- of 77) · 1d up — (0+/0- of 0)
+longInUp: all -6.04% (0+/77- of 77) · both down — (0+/0- of 0) · both up -6.04% (0+/77- of 77) · mixed — (0+/0- of 0) · 1h down — (0+/0- of 0) · 1h up -6.04% (0+/77- of 77) · 1d down — (0+/0- of 0) · 1d up -6.04% (0+/77- of 77)
+short better than long: all 77/77 · both down 74/77 · both up 77/77 · mixed 77/77 · 1h down 77/77 · 1h up 77/77 · 1d down 77/77 · 1d up 77/77
+{"written":"/private/tmp/claude-501/-Users-mitch-dev-solmargintrader/3bdb96d2-0f48-42bf-acae-453ba8e7d6e8/scratchpad/regime/summary.json","strategies":77,"seconds":12009600,"stretches":139}
+exit=0

@@ -53,8 +53,8 @@ drive the whole design, and on the codebase this was written against both are me
    25 single-strategy configurations measured **0.700** at both daily horizons under combinatorial
    purged CV. Above 0.500 the in-sample leaderboard is worse than a coin flip at predicting
    out-of-sample rank, so a promotion gate reading in-sample performance is not merely weak; it is
-   inverted. (The full search was 1,287 configurations once pairs and triples are counted. That is
-   the S2 burden, a separate quantity from the PBO; never quote one as the other.)
+   inverted. (The full search is 1,121 configurations once pairs and triples are counted, 1,287 before
+   the combination redundancy gate. That is the S2 burden, a separate quantity from the PBO; never quote one as the other.)
 2. **The base rate is low.** Under an earlier single-split sweep, of 311 rankable configurations
    **14%** had a positive out-of-sample Sharpe and **9%** made money.
 

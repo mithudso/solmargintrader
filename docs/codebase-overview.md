@@ -152,6 +152,16 @@ root, so an abbreviated one fails the build.
 | `backtester/core/funding.py` | Signed Hyperliquid funding history, optional OKX cross-check |
 | `backtester/core/archive_price.py` | Jupiter spot-price snapshot (this is what `data/JLP_spot.csv` is) |
 | `backtester/core/cpcv.py` | Combinatorial purged cross-validation |
+| `backtester/core/trial_ledger.py` | Append-only, hash-chained ledger of every configuration tried; supplies the Deflated Sharpe's N and trial variance |
+| `backtester/core/holdout.py` | Chronological splits with a purge gap, a spend-once sealed holdout and one-bit search feedback |
+| `backtester/core/leakage.py` | Point-in-time firewall, publication-time event joins, replay check for lookahead, forward-only label store |
+| `backtester/core/random_entry.py` | Random-entry null: the rule's own trades placed at random |
+| `backtester/core/report_card.py` | Six-line report card with a frozen pass rule; refuses to pass while a line is missing |
+| `backtester/core/sharpe_tests.py` | Sharpe-difference tests against hold: Memmel z and Ledoit-Wolf studentised block bootstrap |
+| `backtester/core/calibration.py` | Brier, ranked probability score, reliability, skill against the base rate, directional skill |
+| `backtester/core/online_fdr.py` | Online false-discovery promotion gate (e-LOND, LORD++) with e-value builders |
+| `backtester/core/resample.py` | Circular and stationary block bootstrap indices shared by the gates |
+| `backtester/statscli.py` | Command line for the ledger, Sharpe test, FDR gate and holdout status |
 | `backtester/core/cointegration.py` | Cointegration tests for the pairs work |
 | `backtester/core/pairs.py` | Pairs-trading construction |
 | `backtester/core/universe.py` | Asset universe selection, with the survivorship-bias refusal |
@@ -190,6 +200,7 @@ The danger here is overstating a result, so the honesty machinery is the point.
 | `research/scripts/sweep.py` | Parameter sweeps |
 | `research/scripts/cpcv_sweep.py` | CPCV sweep plus `interpret()`, which exists to kill the "lots of strategies work" misreading |
 | `research/scripts/cross_asset_cpcv.py` | Whether a result on one coin transfers to another |
+| `research/scripts/oracle_calibration.py` | Read-only report of whether each oracle strategy's calls beat the base rate |
 | `research/scripts/turnover_table.py` | One turnover pull shared by all ten coin spokes |
 | `research/scripts/verify_numbers.py` | Re-derives every figure quoted in the research docs; exit 0 means they all check out |
 | `research/scripts/full_suite.py` | One command: fetch fresh candles and funding for the universe, then the registry sweep and the compound 5m sweep on every asset |
@@ -240,6 +251,38 @@ command registry. No npm runtime dependencies by design; one vendored charting l
 | `extension/src/1000x/oracle-store.js` | Separate native IndexedDB atomic partition transitions across windows and reloads |
 | `extension/src/1000x/oracle-controller.js` | Existing-feed coalescing, source/version isolation, stale/obsolete-session refusal and owned teardown |
 | `extension/src/1000x/oracle-view.js` | Rolling10m UP/NON-UP forecasts, candidate/served/baseline metrics and explicit fallback/unknown states |
+| `extension/src/1000x/scalp-indicators.js` | Pure causal readings on 1s oracle bars and the tick-to-second aggregator; a port of the research feature definitions |
+| `extension/src/1000x/scalp-model.js` | Sixteen-tile vote, tiers, 30 second cone, slope ladder history and reversal timing, session score and the BigInt payout port |
+| `extension/src/1000x/perps-bridge.js` | Page bridge for the Perps beta markets (HYPE, ZEC): strict reads of the positions list and order form, one Long or Short press, one Quick close with its confirmation |
+| `extension/src/1000x/scalp-experiments.js` | The Experiments engine: 380 settings read each second and scored at twelve intervals, the hit-rate-weighted call, the two rules that switch a setting into a tile (highest hit rate by default), and the inverse-vote call with its live record |
+| `extension/src/1000x/scalp-experiments-data.js` | Generated: the experiment grid, its intervals, each setting's recorded hit rate and the switch rule's constants |
+| `extension/src/1000x/scalp-model-data.js` | Generated study constants: tiles, thresholds, measured hit rates, cone quantiles and slope baselines |
+| `extension/src/1000x/exit-guard.js` | Pure take-profit / stop-loss state machine: fresh-quote trigger, one close request, bounded lock wait, no retry of an unconfirmed press |
+| `extension/src/1000x/page-bridge.js` | Content script that reads the 1000x positions table and order form, presses one exactly matched row's own Close button, and presses the form's own size and Long or Short buttons |
+| `extension/src/1000x/entry-plan.js` | Pure checks before an entry request and the tracker that sends it once and finds the position it opened |
+| `extension/src/1000x/scalp.js` | The 1s scalp window: feed to bars to read-outs, chart with cone, weighted grid, slope ladder, the Experiments tab and the guard panel |
+| `extension/src/bg/jupiter-scalp-window.js` | One scalp window per Jupiter tab and the only relay from that window to the tab's page bridge |
+| `extension/test/1000x-scalp.test.js` | Python parity of every reading, slope ladder and payout; causality; vote tiers; cone; score book; reversal timing |
+| `extension/test/1000x-exit-guard.test.js` | Guard levels, triggers, lock wait, confirmation and failure states; page-bridge row parsing and close selection |
+| `extension/test/1000x-entry.test.js` | Levels in basis points, entry validation, confirm-then-send tracker, new-position matching, order-form reads and presses, slope accuracy score |
+| `extension/test/perps-bridge.test.js` | The Perps bridge on a stand-in for the page's markup: reads, refusals, one press per request, never a typed amount |
+| `extension/test/1000x-experiments.test.js` | Python parity of every experiment setting; scoring without lookahead; save and restore; the weighted call; the switch rule |
+| `extension/test/jupiter-scalp-window.test.js` | Window ownership across worker eviction, relay refusal for strangers, explicit failures and the registry command's validation |
+| `extension/tools/1000x-scalp-e2e.mjs` | Chrome for Testing gate: trusted-click arming, alert mode presses nothing, close mode presses the row's Close once |
+| `extension/tools/market-recorder.mjs` | Entry script of the market recorder: options, the output-folder check, signals, the hang watchdog |
+| `extension/tools/lib/market-recorder.mjs` | Recorder helpers without I/O: endpoints, catalog and stream parsing, the Coinbase book, file naming, options |
+| `extension/tools/lib/market-recorder-run.mjs` | The recorder: polls, the two streams, hourly files, crash-safe compression, the folder lock, the sweep |
+| `extension/test/market-recorder.test.js` | Parsing, the Coinbase book, rotation, every crash point of compression, reconnect waits, the lock, a missing folder, the backlog limit, the short-lived copy and its safeguards, the watchdog |
+| `extension/tools/market-recorder-fill.mjs` | Entry script of the fill job: options, the optional rsync copy from the second machine, the JSON report |
+| `extension/tools/lib/market-recorder-fill.mjs` | Fills an archive's gaps from a short-lived second recording and compares the two: venue outages, rows taken, checked replacement of an hour file |
+| `extension/test/market-recorder-fill.test.js` | Which stretches are gaps, which rows are taken, no line of an hour file lost, a second run adds nothing, comparison counts, folders the wrong way round refused |
+| `docs/MARKET-RECORDER.md` | The market recorder: what is recorded, the file layout and row fields, running it as a service, failure behaviour, the second recording that fills gaps, why files and not a database |
+| `research/scripts/scalp_1s_features.py` | Causal 1s-bar feature definitions shared by the study and the extension port |
+| `research/scripts/scalp_1s_experiments.py` | Scores the experiment grid at every interval and replays the weighted call and the switch rule on recorded ticks without looking ahead |
+| `research/scripts/scalp_1s_study.py` | Scores every 1s feature against the next 30 seconds on recorded Jupiter oracle ticks and writes the extension's model constants and parity fixture |
+| `research/scripts/scalp_1s_questions.py` | Follow-up counts on the same recordings: combinations of readings, agreement, the seconds before large moves, Coinbase's book against the oracle; learned on the first 60%, read on the last 40% |
+| `research/scripts/scalp_1s_coins.py` | The window's own call scored market by market on recorded oracle ticks, with each market compared against the others pooled |
+| `research/tests/test_scalp_1s_questions.py` | No figure learned before the split moves when later prices change; error bars count clock seconds, not calls; the book is read only as it was received |
 | `extension/test/1000x-oracle-model.test.js` | Analytical gradient/scoring, delayed current-weight learning, flat/unknown labels, prefix invariance and bounded recovery |
 | `extension/test/1000x-oracle-controller.test.js` | Concurrent/reloaded controllers, stored forecast reuse, quote coalescing and obsolete-session fences |
 | `docs/EXTENSION-STREAMING-ORACLE.md` | Streaming learner target, equations, atomic persistence, bounds, research status and verification limits |
@@ -248,6 +291,7 @@ command registry. No npm runtime dependencies by design; one vendored charting l
 | `research/scripts/perps/1000x-reference.py` | Offline independent Python numerical-vector generator for extension analytics |
 | `extension/test/1000x-reversal.test.js` | Bound Python parity, prefix/future invariance, gap/partial resets and unsupported model/position regressions |
 | `docs/JUPITER-1000X-OVERLAY.md` | Public feed contracts, causal indicator/reversal formulas, browser evidence and installation |
+| `docs/JUPITER-1000X-SCALP.md` | The 1s scalp window: readings, slope ladder, exit guard rails, limits and verification |
 | `extension/src/core/commands.js` | The single registry. Every action lives here or the parity test fails |
 | `extension/src/core/risk.js` | Every risk rail, as a gate an order must pass. Rails fail closed |
 | `extension/src/core/grid.js` | Ladder geometry. `backtester/core/gridsim.py` is its port |

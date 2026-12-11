@@ -1,0 +1,7 @@
+shortOnly: all -4.18% (0+/77- of 77) · both down — (0+/0- of 0) · both up -5.49% (0+/55- of 77) · mixed -0.15% (16+/15- of 77) · 1h down -3.19% (0+/74- of 77) · 1h up -5.36% (0+/77- of 77) · 1d down — (0+/0- of 0) · 1d up -1.14% (1+/53- of 77)
+longOnly: all -2.59% (0+/69- of 77) · both down — (0+/0- of 0) · both up +2.18% (0+/1- of 77) · mixed -7.07% (0+/65- of 77) · 1h down -3.83% (0+/77- of 77) · 1h up -1.38% (0+/45- of 77) · 1d down — (0+/0- of 0) · 1d up -1.16% (0+/39- of 77)
+shortInDown: all — (0+/0- of 0) · both down — (0+/0- of 0) · both up — (0+/0- of 0) · mixed — (0+/0- of 0) · 1h down — (0+/0- of 0) · 1h up — (0+/0- of 0) · 1d down — (0+/0- of 0) · 1d up — (0+/0- of 0)
+longInUp: all +2.42% (2+/0- of 77) · both down — (0+/0- of 0) · both up +2.42% (2+/0- of 77) · mixed — (0+/0- of 0) · 1h down — (0+/0- of 0) · 1h up +2.42% (2+/0- of 77) · 1d down — (0+/0- of 0) · 1d up +2.42% (2+/0- of 77)
+short better than long: all 3/77 · both down 0/0 · both up 0/77 · mixed 77/77 · 1h down 68/77 · 1h up 0/77 · 1d down 0/0 · 1d up 47/77
+{"written":"/private/tmp/claude-501/-Users-mitch-dev-solmargintrader/3bdb96d2-0f48-42bf-acae-453ba8e7d6e8/scratchpad/regime/recorder-summary.json","strategies":77,"seconds":602826,"stretches":35}
+exit=0

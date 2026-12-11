@@ -127,6 +127,92 @@ See [design, formulas and verification](../docs/JUPITER-1000X-OVERLAY.md),
 [optimized execution prompt](../docs/JUPITER-1000X-OVERLAY-PROMPT.md), and
 [SDK create/close capabilities and remaining gates](../docs/JUPITER-1000X-SDK.md).
 
+## Jupiter 1000x 1s scalp window, entries, exit guard, Auto, timeframes, paper payout, crowd watch and shapes (0.35.0)
+
+The Indicators overlay on `https://jup.ag/1000x` has a **1s scalp** button. It
+opens a separate window for that market: read-outs on the left, the order form
+to the right of the chart. A dropdown at the top switches the watched coin.
+Every tile, column title and control explains itself on hover, and every reading
+shows its own running hit rate over the next 5 s to 5 min.
+
+It reads the next 30 seconds from one-second oracle bars: sixteen trend readings
+vote, and the window shows the vote, a 1s chart with the expected 30 second range
+drawn ahead of price, a slope ladder (5s to 5m, with each slope's second
+derivative, range, time since its last reversal and a running accuracy gauge)
+and a score of its own calls. The grid needs about 80 seconds of live ticks to
+warm up. In the study a one-sided grid was right about 53% of the time, which
+the 1000x payout does not reward: treat it as a lean.
+
+The call weighs each reading by how far its running 30 second hit rate is above
+50%; a reading at or under 50% has no say. An **Experiments** tab keeps testing
+380 settings of the readings (123 of them MACD pairings of fast, slow and signal
+averages) at twelve intervals from 3 seconds to 5 minutes on the live ticks and
+shows each one's hit rate. A tile takes the setting of its kind with the
+highest hit rate once both have 20 minutes' worth of settled calls and it is a
+point ahead, and then keeps it for 30 minutes; the earlier cautious rule and
+"never" are a choice in the tab. The tab also runs an inverse-vote experiment all the time:
+the call made with readings under 50% voting the other way, scored beside the
+call in use. Results are kept per coin between windows. On the recording,
+weighting gained about one point (54.4% against 53.3% for strong calls, within
+one standard error); taking the highest hit rate gave 55.1% against 54.4%,
+and inverse votes 54.6% on fewer seconds, both inside the error.
+
+The **Perps paper** overlay on a Jupiter Perps market has the same **1s scalp**
+button. On **HYPE and ZEC**, where Jupiter offers no take profit or stop loss,
+the window opens a position with the page's own buttons (HALF or MAX, a leverage
+preset, Long/Buy or Short/Sell) and runs the take profit and stop loss itself:
+in Press Close mode it presses the position's own Quick close and answers the
+page's confirmation. That protection lasts only while the window stays open,
+and neither press has been exercised on the real page. On SOL, ETH and BTC the
+window is read-outs only; those markets have Jupiter's own Add TP / SL.
+
+A **Sound on / Muted** button in the window's header silences its alert tone,
+the only sound any extension page makes. Alerts still show on screen and as
+silent notifications.
+
+It opens a position on request. One press of **Long** or **Short** sends the
+order: there is no unlock and no second press, and the buttons are never greyed
+out (0.24.0). A quarter, half or all
+of the available funds press the page's own 25%, Half and Max buttons; three
+quarters is typed from the page's Max. The window then presses the page's own
+Long or Short button once, at the leverage the page shows or at its 500× or
+1,000× preset if you choose one.
+
+**Auto** (0.25.0; closing rules and timeframes 0.26.0) waits for the next strong call and opens the trade itself, in paper (pretend, nothing pressed) or live (the same press as Long or Short). A paper trade is timed like a real fill (0.27.0): it starts 5 s after the call, cannot close for 15 s after that (nothing inside that hold counts: a signal in it is dropped, not saved up for its end; after it, **After the hold, close on** offers two readings to compare: the call showing, or a new signal only), and its close lands 5 to 10 s after Close is pressed, each at the oracle price then; the figures are editable under **Paper timing**. Since 0.30.0 a paper trade is also paid after fees at a leverage from 1 to 1,000 (**Paper payout**: the 1000x page's own payout, or Perps fees and liquidation) and liquidated the moment the price passes its liquidation distance; two more closing rules (the second strong opposite call, and **take what you can get**: in profit after fees with the chosen slope no longer going its way), a cooldown from 0 to 600 s, **Swing** into the call that closed the trade, and a **Trades table** with CSV and clipboard export. Since 0.31.0 a **Crowd** meter reads the coin's ten best open 1000x positions (the page's Top uPnL list) every second (long or short, 500× or 1000×; kept with each trade and recorded by the market recorder), a **Very strong** line shows when the strong call, both short slopes, the chart's shape and the crowd all agree, a **Shapes** table reads the shape-aware detector over 5 to 60 seconds, and the timeframe offers 5, 10 and 60 seconds too. Since 0.32.0 a swing can be limited to a Very strong closing call and/or the chosen slope pointing the new way, and a **Turn** line marks a strong call that turns rather than extends a move, scored live. Since 0.33.0 an entry (by hand or live Auto) can be an exact dollar amount from $5, typed only into a dollar pay token and pressed only once the page shows it took it; the figure and the choice of $ are remembered. Since 0.34.0 the trades table logs hand trades as well as Auto ones, and fills in each live and hand trade's real result (exit fill, realized PnL after fees) from Jupiter's history, marked ✓. Since 0.41.0 a hand call keeps its own take profit and stop loss while Paper or live Auto runs: live Auto's trade is watched separately, with **Auto's levels** (its own take profit and stop loss in the Auto box, always pressing Close), and on 1000x a hand position no longer holds Auto back. Since 0.47.0 the call and its lines sit in the header to the right of the crowd meter, in three fixed one-line rows. Since 0.48.0 the estimated liquidation on the Perps page's ZEC and HYPE counts the fees as Jupiter does: the collateral, already less the open's 3.5 bp taker fee, must still cover the maintenance margin, the close's taker fee and the 0.75% liquidation fee, so 18 bp from entry on ZEC at 50× and 118 bp on HYPE at 25× (it showed 100 and 200 bp, the margin alone). The stop presets scale to it, and a stop loss inside it is refused with that reason. The Perps paper panel's linear impact step on ETH and BTC is $750,000 and $1.5M a basis point, as Jupiter's fee page gives it (it was $1.5M and $2.4M), and its additive impact field goes to 93 bp. Since 0.49.0 Live long and Live short work while no position is open: Jupiter now shows "Your Degen positions will appear here" in place of an empty positions table, which the window had read as "the positions table is not visible" and refused every entry; the page's own "Positions (0)" now counts as an empty list, and a press first shows the page's Positions tab if another one is showing. Since 0.46.0 each paper bot has **To Auto** (copies its settings into the Auto box), and the Order box is **Manual live trade** with **Live long** and **Live short**. Since 0.45.0 each paper bot opens (▸) to its settings in words, its backtest and its record in this window. Since 0.44.0 **Short only or long only?** (Paper bots box) runs the side backtest through SolTUI's native host (`scalp.sides`, `tools/scalp-sides.mjs`). Since 0.43.0 an update waits to load while a scalp window watches a live position, since loading it closes the window (the version badge says **update waiting**). Since 0.42.0 Paper plays Auto's levels exactly as live: a paper trade closes at Auto's take profit or stop loss on the first fresh quote past it (inside the hold, Close is pressed as the hold ends) and the close lands after the paper close delay. Since 0.39.0 the scalp window times every live and hand press to its fill (`src/1000x/fill-delay.js`) and offers the median as the paper open delay. Since 0.38.0 the scalp window has **Paper Blitz** (`src/1000x/blitz-paper.js`): 1000x's fixed-timer mode on paper, on the call or as a long and a short together in busy minutes. Since 0.37.0 the scalp window starts on the backtest's least bad strategy that 1000x can trade (strong entries, the next strong opposite call and take what you can get, a swing only into a Very strong call, 500× paper payout; it still loses, just least), and the 1000x paper payout takes only the 500× to 1,000× that 1000x offers. Since 0.36.1 the 1000x payout is checked against Jupiter's settlements (exact on 2,825 real positions; `tools/verify-1000x-payout.mjs`) and charges the win fee in brackets. Since 0.36.0 the **Paper bots** box runs up to twelve paper strategies side by side (`src/1000x/paper-bots.js`), six of them the backtest's closest candidates; none won. Since 0.35.0 Paper may run up to 10,000 trades, or for ever; Auto can enter on a Turn or a Very strong call only; and `tools/scalp-backtest.mjs` backtests every paper strategy with the window's own engine (none won; [the paper](../research/papers/SCALP-PAPER-BACKTEST.md)). It can close at the first reversal against the trade, at the next strong opposite call, or both (each is an On/Off radio pair; the first rule to fire closes it, as does a take profit or stop loss in Press Close mode). A **Timeframe** of 15, 20 or 30 seconds sets how far ahead the call looks and the length of the big-move timer. It is off in every new window, needs a real click, a stop loss or a closing rule, one trade at a time, and a trade cap, and it stops at the first thing it cannot explain. A **big-move timer** under the call counts down 30 seconds after a move of four times the usual noise and shows a 30 second window; it says when to look, not which way. See [the scalp guide](../docs/JUPITER-1000X-SCALP.md).
+
+It adds a take profit and a stop loss, as basis points from entry or as prices,
+with **No TP**, **No SL** and **No TP/SL**. A position opened from the window has
+them armed from its real entry once it is listed. Alert only is the default; in
+close mode the window asks the Jupiter tab to press that position's own Close
+button when the oracle price reaches a level.
+
+Jupiter builds every trade and the wallet signs it; the extension never signs
+and never presses "Close all". A stale price, an ambiguous row, the wrong market
+or mode, or an unreadable page is refused and reported. The guard stops when its
+window closes. Neither an open nor a close has been exercised on the real page.
+
+See [the window, its rails and its limits](../docs/JUPITER-1000X-SCALP.md) and
+[the study](../research/papers/SCALP-1S-STUDY.md). Run `npm run e2e:scalp` for
+the real-browser gate.
+
+## Market recorder
+
+`tools/market-recorder.mjs` is a separate, long-running program, not part of the
+loaded extension. It records every Jupiter 1000x and Perps market, with Coinbase's
+order book and trades for the same coins, to one folder per coin as hourly JSON
+lines files:
+
+```bash
+node tools/market-recorder.mjs --out /Volumes/dasdata/CoinTradingData
+```
+
+It reads public data only: no wallet, no key, no order. It refuses to start when
+the output folder is missing, never writes anywhere else, and exits when the disk
+goes away so a supervisor can start it again. `tools/market-recorder-fill.mjs`
+fills gaps in that recording from a second machine's short-lived copy
+(`--keep-hours`) and compares the two. See
+[what it records, its files and its failure behaviour](../docs/MARKET-RECORDER.md).
+
 ## Shared automatic paper trading (0.11.0)
 
 **Start Paper** runs the selected BTC/ZEC 10x or 1000x observed-price model through
@@ -445,8 +531,11 @@ So it can only act on a grid holding nothing with nothing resting. **Measure it 
 it helps:**
 
 ```bash
-node tools/measure-recentre.js --csv ../data/SOL_1d.csv
+node ../research/scripts/perps/measure-recentre.mjs --csv ../data/SOL_1d.csv
 ```
+
+The script moved from `extension/tools/` to `research/scripts/perps/`. With no `--csv` it reads
+`data/SOL_1d.csv` at the repository root, a gitignored fetch cache that a worktree does not have.
 
 On SOL daily (1,875 bars) it fires **exactly once, on the first bar** — because once bids rest they
 stay resting, and if they fill there is a lot. And the honest result is that on this path it made
@@ -601,7 +690,12 @@ curl -s -X POST -H "Authorization: Bearer $SMT_API_TOKEN" -H 'content-type: appl
   (`src/core/autoreload.js`):
   the first observation only stores the hash; an unreachable host never reloads and is logged once until it
   recovers; a reload is **deferred, not forgotten,** while any tick, reconcile, submit or cancel is queued or
-  running, or a dashboard session remains open (the engine lock and native session leases); the final check and the reload happen inside that
+  running, or a dashboard session remains open (the engine lock and native session leases), **or a 1000x scalp window is
+  watching a live position** (0.43.0: a take profit or stop loss on a live position, an entry in flight, or live Auto; the
+  window renews a heartbeat in `chrome.storage.session`, `src/core/live-watch.js`, and a heartbeat read that fails counts
+  as a watch), because a reload closes the window and leaves the position open with nothing watching its levels. The
+  window's version badge then reads **update waiting**, and the wait is one `auto-reload-waiting` event. A manual reload
+  from chrome://extensions or a browser restart is not held back. The final check and the reload happen inside that
   lock, so a tick cannot start between "idle" and "reloaded". Each reload is one `auto-reload` event
   (hash prefixes, `armed`, `killSwitch`; no secret) in the existing event log.
   **A reload is an update, so it disarms**: `handleInstalled` forces `armed: false` on every update and keeps
@@ -762,7 +856,7 @@ Two results matter here:
   it**, and the two must not be quoted together. The simulator moved the ladder
   unconditionally every block. `recentreDecision()` may only move it when nothing is resting
   and no lot is open, because `tick()` cannot cancel, so it fires far less often. Measured on
-  the same daily series with `tools/measure-recentre.js`, it fires **once, on the first bar**,
+  the same daily series with `research/scripts/perps/measure-recentre.mjs`, it fires **once, on the first bar**,
   and then the ladder is frozen again for 1,874 bars.
 
 **Not verified — do these before risking money:**

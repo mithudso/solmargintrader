@@ -20,6 +20,7 @@ import { buildVenue, MODE, leverageFeasibility } from '../venues/index.js';
 import { runCommand, COMMANDS, CommandError } from '../core/commands.js';
 import { withStoreLock, enginePending } from '../core/engine.js';
 import { checkForUpdate } from '../core/autoreload.js';
+import { freshLiveWatches, UPDATE_WAITING_KEY } from '../core/live-watch.js';
 import { isEnvelope } from '../core/soltui.js';
 import { createNativeTransport } from './soltui-transport.js';
 import { createZecAdvisory } from './zec-advisory.js';
@@ -29,6 +30,7 @@ import { makeSigner } from '../wallet/signer.js';
 import { restorePaperVenue } from './paper-venue.js';
 import { createLiveWindows } from './live-windows.js';
 import { createJupiterIndicatorWindows } from './jupiter-indicator-window.js';
+import { createJupiterScalpWindows } from './jupiter-scalp-window.js';
 import { digest } from '../core/bot-manager.js';
 import { OWNER_SOURCE_SCHEMA, OWNER_SOURCE_FILES } from '../core/owner-source.js';
 import { controlRoomTransitions } from '../core/control-room.js';
@@ -40,12 +42,16 @@ const CONTROL_ROOM_ALARM = 'solmargintrader-control-room';
 // Fetch attests packaged resources, not the browser's internal ESM cache. Any
 // subsequent resource change requires an actual extension reload before grants.
 async function resourceSourceHash() {
-  const parts = await Promise.all(OWNER_SOURCE_FILES.map(async path => {
-    const response = await platformFetch(chrome.runtime.getURL(path), { cache: 'no-store' });
-    if (!response.ok) throw new Error('loaded browser source unavailable');
-    return `${path}\0${await response.text()}`;
-  }));
-  return digest(`${OWNER_SOURCE_SCHEMA}\0${parts.join('\0')}`);
+  // A file that is being replaced on disk (an update, a git pull) makes the fetch throw, not just answer not-ok. Both
+  // are the same condition and heal the same way, so both are reported with the one fixed message.
+  try {
+    const parts = await Promise.all(OWNER_SOURCE_FILES.map(async path => {
+      const response = await platformFetch(chrome.runtime.getURL(path), { cache: 'no-store' });
+      if (!response.ok) throw new Error('loaded browser source unavailable');
+      return `${path}\0${await response.text()}`;
+    }));
+    return digest(`${OWNER_SOURCE_SCHEMA}\0${parts.join('\0')}`);
+  } catch { throw new Error('loaded browser source unavailable'); }
 }
 let startupSource;
 let sourceChanged = false;
@@ -89,6 +95,9 @@ const liveWindows = chrome.runtime.onConnect && chrome.windows && chrome.runtime
     getURL: path => chrome.runtime.getURL(path) }) : null;
 const jupiterIndicatorWindows = chrome.storage?.session && chrome.windows?.onRemoved && chrome.tabs?.onUpdated
   ? createJupiterIndicatorWindows({ runtime: chrome.runtime, storage: chrome.storage.session,
+    windows: chrome.windows, tabs: chrome.tabs }) : null;
+const jupiterScalpWindows = chrome.storage?.session && chrome.windows?.onRemoved && chrome.tabs?.onRemoved
+  ? createJupiterScalpWindows({ runtime: chrome.runtime, storage: chrome.storage.session,
     windows: chrome.windows, tabs: chrome.tabs }) : null;
 const browserUiStore = {};
 const zecBrowser = createZecAdvisory({ configStore, runtime: chrome.runtime });
@@ -259,10 +268,28 @@ async function scheduleBuildAlarm() {
  * prefix, the mode and the armed flag.
  */
 export async function runBuildCheck({
-  soltui = nativeTransport, store, reload = () => chrome.runtime.reload(), hold,
+  soltui = nativeTransport, store, reload = () => chrome.runtime.reload(), hold, session = globalThis.chrome?.storage?.session, now = Date.now,
 } = {}) {
   const target = store ?? (await Store.open());
+  const log = async (event) => {
+    try { await target.logEvent(event); } catch (err) {
+      console.warn('[smt] could not log', event.type, String(err?.message ?? err));
+    }
+  };
+  // Scalp windows watching a live position write heartbeats here (src/core/live-watch.js); a reload would close them.
+  const live = session ? {
+    liveWatches: async () => freshLiveWatches(await session.get(null), now()).length,
+    markWaiting: async (info) => {
+      const current = (await session.get(UPDATE_WAITING_KEY))?.[UPDATE_WAITING_KEY] ?? null;
+      if (info === null) { if (current) await session.remove(UPDATE_WAITING_KEY); return; }
+      const t = now(), same = current?.to === info.to;
+      await session.set({ [UPDATE_WAITING_KEY]: { to: info.to, watches: info.watches, sinceMs: same ? current.sinceMs : t, lastMs: t } });
+      // One event per waiting update, not one a minute.
+      if (!same) await log({ type: 'auto-reload-waiting', to: info.to, watches: info.watches });
+    },
+  } : {};
   return checkForUpdate({
+    ...live,
     deps: { soltui },
     state: configStore,
     // A dashboard holds replay/job state and unsaved forms. Reload only after it closes.
@@ -270,11 +297,7 @@ export async function runBuildCheck({
     withLock: (operation) => withStoreLock(target, operation),
     reload,
     ...(hold ? { hold } : {}),
-    logEvent: async (event) => {
-      try { await target.logEvent(event); } catch (err) {
-        console.warn('[smt] could not log', event.type, String(err?.message ?? err));
-      }
-    },
+    logEvent: log,
     describe: async () => {
       const runtime = await configStore.getRuntime();
       return { armed: runtime.armed === true, killSwitch: runtime.killSwitch === true };
@@ -320,11 +343,31 @@ export async function runManagerPoll() {
 
 // Listener registration stays synchronous. Re-create missing alarms after every
 // worker activation, because Chrome does not guarantee alarm persistence.
-async function reportBackgroundFailure(operation) {
+// The only failure texts that may be printed: fixed sentences this extension throws itself. Anything else, a message from
+// Chrome, the network or a venue, could carry a path or a value, so it is reduced to its class name.
+const KNOWN_FAILURES = new Set(['loaded browser source identity unavailable', 'browser identity integrity failed', 'invalid owner control',
+  'owner request binding conflict', 'browser owner receipt capacity exhausted', 'browser native registration unavailable',
+  'invalid native receipt acknowledgment', 'atomic execution permission is unavailable']);
+const failureReason = error => {
+  const message = String(error?.message ?? '');
+  if (KNOWN_FAILURES.has(message)) return message;
+  return ['TypeError', 'RangeError', 'SyntaxError', 'DOMException', 'CommandError'].includes(error?.name) ? error.name : 'Error';
+};
+async function reportBackgroundFailure(operation, error) {
   const allowed = new Set(['alarm-restore', 'manager-poll', 'control-room-monitor']);
   const code = allowed.has(operation) ? operation : 'background-operation';
-  console.error('[smt] background operation failed', code);
-  try { await (await Store.open()).logEvent({ type: 'background-failure', operation: code }); } catch { /* Persistence may be the failing component. */ }
+  // The files on disk changed under the loaded extension. That happens on every update and heals itself: the
+  // worker reloads when the engine is idle. It is a notice, not an error, so it stays off Chrome's Errors page,
+  // and the gated reload is asked for now instead of at the next minute. Only fixed text is printed.
+  if (/browser source changed|loaded browser source unavailable/.test(String(error?.message ?? ''))) {
+    console.info('[smt] the extension files on disk changed since it was loaded; it reloads itself when idle, or reload it at chrome://extensions. Reload open Jupiter tabs afterwards.');
+    try { await (await Store.open()).logEvent({ type: 'source-changed', operation: code }); } catch { /* Persistence may be the failing component. */ }
+    runBuildCheck().catch(() => {});
+    return;
+  }
+  const reason = failureReason(error);
+  console.error('[smt] background operation failed', code, reason);
+  try { await (await Store.open()).logEvent({ type: 'background-failure', operation: code, reason }); } catch { /* Persistence may be the failing component. */ }
 }
 async function restoreAlarms() {
   await Promise.all([
@@ -401,7 +444,7 @@ chrome.runtime.onInstalled.addListener((details) => handleInstalled(details).cat
 chrome.runtime.onStartup.addListener(() => {
   reconnectZec().catch(() => {});
   restoreAlarms().catch(() => reportBackgroundFailure('alarm-restore'));
-  runManagerPoll().catch(() => reportBackgroundFailure('manager-poll'));
+  runManagerPoll().catch(error => reportBackgroundFailure('manager-poll', error));
 });
 
 // A notification opens the dashboard on the Alerts tab.
@@ -414,7 +457,7 @@ chrome.notifications?.onClicked?.addListener((id) => {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === CONTROL_ROOM_ALARM) return runControlRoomMonitor().catch(() => reportBackgroundFailure('control-room-monitor'));
-  if (alarm.name === MANAGER_ALARM) return runManagerPoll().catch(() => reportBackgroundFailure('manager-poll'));
+  if (alarm.name === MANAGER_ALARM) return runManagerPoll().catch(error => reportBackgroundFailure('manager-poll', error));
   if (alarm.name === BUILD_ALARM) {
     reconnectZec().catch(() => {});
     runBuildCheck().catch((err) => console.error('[smt] build check threw', String(err?.message ?? err)));
@@ -475,7 +518,7 @@ export async function handleMessage(msg, { openStore, soltui, sender } = {}) {
   // The PiP gesture crosses the synchronous message→Port relay. Opening the
   // order store first would discard it; UI commands never receive trading deps.
   const deps = COMMANDS[name].zec ? { ...zecDeps, setZecEnabled }
-    : COMMANDS[name].browserUi ? { store: browserUiStore, liveWindows, jupiterIndicatorWindows, sender }
+    : COMMANDS[name].browserUi ? { store: browserUiStore, liveWindows, jupiterIndicatorWindows, jupiterScalpWindows, sender }
       : await chromeDeps({ passphrase, openStore, ...(soltui ? { soltui } : {}) });
 
   try {

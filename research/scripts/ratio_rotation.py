@@ -116,7 +116,7 @@ from backtester.core.deflated_sharpe import (  # noqa: E402
     trial_sharpe_variance,
 )
 from backtester.core.metrics import max_drawdown, sharpe_ratio  # noqa: E402
-from backtester.core.perps import hourly_borrow_rate  # noqa: E402
+from backtester.core.perps import hourly_borrow_rate, side_utilization  # noqa: E402
 from backtester.core.types import (  # noqa: E402
     INTERVAL_SECONDS,
     CostConfig,
@@ -632,9 +632,11 @@ def simulate(
     # manufacture a fake market-neutral edge.
     has_short = bool(np.any(weights < 0.0))
     if accrue_borrow if accrue_borrow is not None else (leverage > 1.0 or has_short):
-        util = borrow_utilization if borrow_utilization is not None else costs.utilization
-        long_borrow_rate = hourly_borrow_rate(costs, Side.LONG, util)
-        short_borrow_rate = hourly_borrow_rate(costs, Side.SHORT, util)
+        # Longs borrow the asset's custody and shorts the USDC custody, each at its own utilization.
+        long_util = borrow_utilization if borrow_utilization is not None else side_utilization(costs, Side.LONG)
+        short_util = borrow_utilization if borrow_utilization is not None else side_utilization(costs, Side.SHORT)
+        long_borrow_rate = hourly_borrow_rate(costs, Side.LONG, long_util)
+        short_borrow_rate = hourly_borrow_rate(costs, Side.SHORT, short_util)
 
     for t in range(T - 1):
         w = weights[t]

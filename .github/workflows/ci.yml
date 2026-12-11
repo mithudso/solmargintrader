@@ -175,6 +175,9 @@ jobs:
       - name: 1000x overlay browser contract (fixture, read only)
         run: E2E_NO_SANDBOX=1 npm run e2e:1000x -- --evidence "$RUNNER_TEMP/1000x-overlay"
 
+      - name: 1000x scalp window and exit guard (fixture page, no wallet)
+        run: E2E_NO_SANDBOX=1 npm run e2e:scalp -- --evidence "$RUNNER_TEMP/1000x-scalp"
+
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.13'
@@ -216,7 +219,16 @@ jobs:
         run: python3 -W error::ResourceWarning -m unittest research.tests.test_reversal_shapes research.tests.test_reversal_second_turn research.tests.test_mtf_reversal oracle_leverage.tests.test_mtf_forward oracle_leverage.tests.test_quotes oracle_leverage.tests.test_console oracle_leverage.tests.test_forward oracle_leverage.tests.test_market oracle_leverage.tests.test_process_adapters -v
 
       - name: Weekly coin study acquisition and temporal isolation
-        run: python3 -W error::ResourceWarning -m unittest research.tests.test_coin_week research.tests.test_coin_week_batch research.tests.test_coin_structure -v
+        run: python3 -W error::ResourceWarning -m unittest research.tests.test_coin_week research.tests.test_coin_week_batch research.tests.test_coin_week_compare research.tests.test_coin_week_reanalyze research.tests.test_coin_structure research.tests.test_scalp_1s research.tests.test_scalp_1s_questions -v
+
+      - name: Vol-target cadence parity across the ensemble wrapper and the hourly rerun
+        run: python3 -W error::ResourceWarning -m unittest research.tests.test_zec_ensembles research.tests.test_voltarget_cadence_cpcv -v
+
+      - name: Strategy lab protocol (ledger, sealed holdout, forward repaint guard)
+        run: python3 -W error::ResourceWarning -m unittest research.tests.test_lab research.tests.test_lab_global_ledger research.tests.test_lab_historical_sweeps research.tests.test_strategy_validation research.tests.test_spot_cohort -v
+
+      - name: HYPE and ZEC ADX per-bar forward read-outs
+        run: python3 -W error::ResourceWarning -m unittest research.tests.test_hype_forward_per_bar research.tests.test_forward_companion_readouts -v
 
       - name: Exit50 paper research, lifecycle and bounded retention
         run: python3 -W error::ResourceWarning -m unittest oracle_leverage.tests.test_exit50 oracle_leverage.tests.test_exit50_forward research.tests.test_exit50_acquire research.tests.test_exit50_backtest research.tests.test_exit50_diagnostic research.tests.test_exit50_evaluate research.tests.test_exit50_lazy research.tests.test_exit50_orderflow research.tests.test_exit50_report research.tests.test_exit50_run scripts.tests.test_preserve_dual_quotes -v
@@ -230,7 +242,7 @@ jobs:
           OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 -m unittest research.tests.test_coinbase50_study -v
 
       - name: Research admission, data integrity and numerical contracts
-        run: python3 -m unittest research.tests.test_audit_artifact_admission research.tests.test_audit_data_integrity research.tests.test_audit_numerical_receipts research.tests.test_backfill_control -v
+        run: python3 -m unittest research.tests.test_audit_artifact_admission research.tests.test_audit_data_integrity research.tests.test_audit_numerical_receipts research.tests.test_backfill_control research.tests.test_oracle_calibration -v
 
   jupiter-sdk:
     name: Jupiter SDK and keeper contract
@@ -500,7 +512,7 @@ jobs:
         working-directory: liquidity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - run: uv sync --extra dev -p 3.13 --locked
       - run: uv run --locked ruff check src tests
       - run: uv run --locked ruff format --check src tests
@@ -517,7 +529,7 @@ jobs:
         working-directory: executor
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - run: uv sync --extra dev -p 3.13 --locked
       - run: uv run --locked ruff check src tests
       - run: uv run --locked ruff format --check src tests

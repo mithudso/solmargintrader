@@ -402,7 +402,12 @@ class ExplicitReportTests(unittest.TestCase):
         }
         one = resolved_policy(config, 60)["members"][0]["params"]
         hour = resolved_policy(config, 3600)["members"][0]["params"]
-        self.assertAlmostEqual(hour["target_vol"] / one["target_vol"], 60**0.5)
+        # voltarget annualises from the bar spacing, so its target is cadence-free.
+        self.assertAlmostEqual(hour["target_vol"], one["target_vol"])
+        garch = {**config, "members": [{"strategy": "garch_voltarget", "params": {}}]}
+        g_one = resolved_policy(garch, 60)["members"][0]["params"]
+        g_hour = resolved_policy(garch, 3600)["members"][0]["params"]
+        self.assertAlmostEqual(g_hour["target_vol"] / g_one["target_vol"], 60**0.5)
         self.assertEqual(config["members"][0]["params"], {})
         self.assertIn("target_vol", policy_details(resolved_policy(config, 60)))
 

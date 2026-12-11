@@ -27,6 +27,16 @@ test('JLP fees reduce initial liquidation buffer on both sides and accrue on siz
   near(settle(large, { reason: 'liquidation', price: 99.94 }, 0).pnl, -25);
 });
 
+test('linear impact rises one basis point per started step: $375,000 on SOL, $750,000 on ETH, $1.5M on BTC', () => {
+  // https://docs.jup.ag/user-docs/trade/perps/fees#linear-price-impact-fee, November 2026 parameters.
+  const notional = { ...risk, sizing: 'notional', amount: 1_000_000, sl: 0, tp: 0 };
+  const pool = { openFeePercent: '0.06', maxPriceImpactFeePercent: '0.94', longBorrowRatePercent: '0.0015' };
+  assert.equal(planPosition(notional, jlpTerms('SOL', pool, 1), 100).linearBps, 3);
+  assert.equal(planPosition(notional, jlpTerms('ETH', pool, 1), 100).linearBps, 2);
+  assert.equal(planPosition(notional, jlpTerms('BTC', pool, 1), 100).linearBps, 1);
+  assert.equal(planPosition({ ...notional, amount: 10_000 }, jlpTerms('ETH', pool, 1), 100).linearBps, 1, 'any trade pays at least 1 bp');
+});
+
 test('sizing basis keeps the intended quantity fixed and does not apply JLP fees to GUM', () => {
   const a = planPosition({ ...risk, sizing: 'notional', amount: 250, leverage: 5 }, sol, 100);
   const b = planPosition({ ...risk, sizing: 'notional', amount: 250, leverage: 50 }, sol, 100);

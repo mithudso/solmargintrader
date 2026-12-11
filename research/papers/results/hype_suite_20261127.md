@@ -46,7 +46,7 @@ These are not comparable weeks, and neither is a full week. Selected policy, fin
 
 | Coin, cadence | 10 bp | 15 bp | 25 bp | 60 bp | Exits at 10 bp |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| HYPE 1m | +1.48% | +0.57% | -0.12% | -0.34% | 9 |
+| HYPE 1m | +1.48% | +0.57% | -1.23% | -0.89% | 9 |
 | HYPE 5m | +3.89% | +3.58% | +2.58% | +2.35% | 3 (40 at 25 bp) |
 | HYPE 10m | +0.97% | +0.70% | +0.12% | -2.65% | 14 |
 | ZEC 1m | +0.54% | +0.08% | -1.13% | -3.22% | 7 |
@@ -57,6 +57,15 @@ The HYPE 5m line is the only series positive at all four cost levels. Its test h
 exits and covers roughly 9 hours, which is too little to distinguish a strategy from noise. The
 other HYPE and ZEC lines turn negative at 25 to 60 bp. Source: `research/hype-suite/HYPE-31d/report.md`
 and `research/hype-suite/ZEC-31d/report.md`, Frozen validation selections tables.
+
+**Corrected 2026-11-30.** The HYPE 1m 25 bp and 60 bp cells first read -0.12% and -0.34%. Both
+were a `voltarget` rule that the ensemble wrapper sized about 1,440 times too small on one-minute
+bars (a double cadence correction, 2026-11-17 to 2026-11-30), so it barely traded and won the
+validation ranking by losing least. Re-analysed on the same frozen inputs with the fix, the
+selections become an ATR-sized trend rule (25 bp: validation -0.07%, test -1.23%) and a grid rule
+(60 bp: validation -0.80%, test -0.89%), both under the slope filter. Only rows with a `voltarget`
+member moved (22,724 of those 58,176, all at 1m, 5m and 10m); the other 433,536 HYPE rows and every other selection, ZEC's
+included, are unchanged. See `research/papers/results/voltarget_rerun_20261130.md`.
 
 ## Long history: strategies (294 days, longest contiguous run)
 

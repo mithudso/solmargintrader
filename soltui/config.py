@@ -55,8 +55,12 @@ class Settings:
     leverage: float = 2.0
     allow_short: bool = False
     min_confidence: float = 0.80
-    borrow_long_bps_hour: float = 0.8
-    borrow_short_bps_hour: float = 0.15
+    # Jupiter's SOL pool on 2026-11-28..30 (recorder perps-pool): 0.0015%/h long, 0.0008%/h short. They were 0.8 and 0.15,
+    # the backtester's old 50%-utilization rates, about 5x and 2x what the pool charged.
+    borrow_long_bps_hour: float = 0.15
+    borrow_short_bps_hour: float = 0.08
+    # Marks the borrow rates as chosen under the 2026-11-30 defaults, so the one-time migration below never touches them.
+    borrow_schedule: str = "jupiter-observed-2026-11"
     fee_bps: float = 6.0
     slippage_bps: float = 2.0
     fill_delay: int = 1
@@ -239,6 +243,13 @@ def load_settings(path: Path | None = None) -> Settings:
     # Migrate the old venue-independent (often Coinbase) fee assumption once.
     if "fee_schedule" not in raw:
         raw["fee_bps"] = 6.0
+    # Lower the old default borrow once (2026-11-30). 0.8 and 0.15 bps/h were the backtester's 50%-utilization rates,
+    # about 5x and 2x what Jupiter's SOL pool charged; settings saved with exactly those values took the default rather
+    # than chose it. Any other rate is the owner's own and stays, and a file saved after this carries borrow_schedule,
+    # so a later deliberate 0.8/0.15 stays too.
+    if ("borrow_schedule" not in raw and raw.get("borrow_long_bps_hour") == 0.8
+            and raw.get("borrow_short_bps_hour") == 0.15):
+        raw["borrow_long_bps_hour"], raw["borrow_short_bps_hour"] = 0.15, 0.08
     known = {f.name for f in fields(Settings)}
     filtered = {k: v for k, v in raw.items() if k in known}
     return validate(Settings(**filtered))

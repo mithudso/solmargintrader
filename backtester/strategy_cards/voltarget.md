@@ -88,29 +88,60 @@ out-of-sample trades: fewer than that and a row is listed, never ranked.
 *Basis: measured-oos. There is no 'high' rating in this scheme — across 311 rankable
 configurations, 14% had a positive out-of-sample Sharpe and 9% made money.*
 
-OOS -31.1% standalone, and at the short horizon it degenerates into `sma_regime`
-whenever the vol cap binds. The rating is **low** rather than very-low only because
+OOS -31.1% standalone, and it degenerates into `sma_regime` whenever the vol cap
+binds. The old hourly runs showed that on nearly every bar, but that was a defect
+(below), not a property of the rule. The rating is **low** rather than very-low only because
 it was measured in the one configuration that wastes it: this belongs as a *wrapper*
 around another signal, which is the most obvious untested gap in the sweep.
 
-### The hourly run exposed a three-way degeneracy
+### The old hourly figures measured a defect
 
-On 8,823 hourly bars at short-horizon scaling, `voltarget`, `garch_voltarget` and
-`sma_regime` produced **numerically identical** results — median path Sharpe −2.282,
-median return −19.9%, 292 trades, all three. That is not a coincidence and it is not a
-bug: at `target_vol` 0.8 on hourly SOL the volatility cap binds on essentially every
-bar, so `min(1, target/sigma)` collapses to 1.0 and both vol-targeted rules degenerate
-into the plain trend gate they share with the regime filter.
+The hourly CPCV run on 8,823 bars gave `voltarget`, `garch_voltarget` and `sma_regime`
+identical rows: median path Sharpe −2.282, median return −19.9%, 292 trades. This card
+used to call that identity "not a bug". It was one. The rule annualised volatility with
+365 periods a year on every interval, so on hourly bars `sigma` read about √24 too low,
+the cap `min(1, target/sigma)` bound on almost every bar, and the rule became the plain
+trend gate it shares with `sma_regime` (findings R1 and R2 in
+[audit_realism](../../research/json/strategy_experiment/audit_realism.md)).
 
-The caveat was written on these cards before it was observed. Seeing three separate
-"strategies" return one identical row is the cleanest demonstration available that a
-sweep's configuration count overstates how many distinct ideas are in it.
+`VolTargetTrend` now infers periods per year from the bar spacing and refuses an
+irregular cadence (`backtester/core/strategies/signals.py`). The −2.282 / −19.9% / 292
+row describes the old code; treat it as archived. With corrected sizing the paired
+experiment's hourly holdout (the last 1,323 of 4,410 contiguous bars) moved from
+−11.50% to −12.24% net and from Sharpe −2.172 to −2.436
+([REPORT](../../research/json/strategy_experiment/REPORT.md)).
+
+**Rerun with the fix (2026-11-30).** The published 8,823-bar window has two 6-hour gaps,
+and a volatility target now refuses an irregular cadence, so the rerun uses the longest
+gap-free hourly stretch in the cache: 23,178 SOL bars, 2023-03-04 to 2025-10-25, at the
+short-horizon presets, CPCV with 8 blocks and k=2
+(`research/scripts/voltarget_cadence_cpcv.py`; output in
+`research/results/voltarget_cadence_cpcv_1h.csv`). Forcing the old 365-period
+annualisation reproduces the defect on this stretch too: all three rules return one row.
+With the fix:
+
+| Rule | Median path Sharpe | Q1 | Paths positive | Median return | Trades |
+| --- | --- | --- | --- | --- | --- |
+| `sma_regime` (and both rules with the old annualisation) | +0.837 | −0.111 | 67% | +25.9% | 780 |
+| `voltarget` | +0.822 | +0.006 | 76% | +22.6% | 5,239 |
+| `garch_voltarget` | +0.790 | −0.077 | 71% | +21.0% | 5,371 |
+
+Read it narrowly. The stretch is SOL's 2023–2025 rise, so any long-only trend gate looks
+good on it, and it cannot be compared with the −2.282 row from a different year. Sizing
+by volatility cut the median return a little and lifted the worst-quartile Sharpe and the
+share of positive paths, at about 6.7 times the trades, because every resize is a fill that
+pays costs. That is the job the rule is meant to do, measured in-sample on one stretch of
+one asset; the rating does not use an hourly number.
 
 ## Caveats and limitations
 - Measured in the one configuration that wastes it. Read the numbers as "vol-targeted
   trend-following on SOL", not as a verdict on vol targeting.
 - The degeneracy into `sma_regime` when the cap binds means the standalone result is
   partly a duplicate of another card.
+- The −2.282 hourly CPCV row predates the cadence fix and measured the annualisation
+  defect, not this rule. The corrected rerun above is one gap-free stretch, in-sample.
+- The rule refuses a history with a gap or an irregular bar spacing (it raises rather than
+  guess a cadence), so it cannot run on the published gapped hourly window.
 
 ## How to run
 ```bash

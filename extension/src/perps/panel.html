@@ -74,7 +74,7 @@
       <summary>Execution assumptions</summary>
       <div class="fields">
         <label>Slippage (bps / side)<input id="slippageBps" type="number" min="0" step="any" value="2"></label>
-        <label id="impact-field">Additive JLP impact (bps)<input id="additiveBps" type="number" min="0" max="44" step="1" value="0"></label>
+        <label id="impact-field">Additive JLP impact (bps)<input id="additiveBps" type="number" min="0" max="93" step="1" value="0" title="Extra price impact a JLP trade pays when the asset's last-minute long/short flow is above its threshold ($1M on SOL, $500,000 on ETH, $750,000 on BTC) and the trade adds to it. Base, linear and additive fees together are capped at 100 bp."></label>
         <label>Network cost (USD / side)<input id="networkUsd" type="number" min="0" step="any" value="0.01"></label>
       </div>
       <p id="fees" class="muted"></p>

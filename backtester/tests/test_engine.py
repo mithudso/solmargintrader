@@ -404,6 +404,30 @@ class TestBorrowFeeSign(unittest.TestCase):
         with self.assertRaises(ValueError):
             perps.hourly_borrow_rate(CostConfig(), Side.LONG, 1.5)
 
+    def test_defaults_reproduce_the_observed_pool_rates(self) -> None:
+        """The defaults give the rates the recorder's perps-pool read on 2026-11-28..30.
+
+        SOL longs paid 0.0015%/h at 9.5% custody utilization and shorts 0.0008%/h at 70% USDC utilization. Longs and
+        shorts borrow different custodies, so each side has its own utilization.
+        """
+        costs = CostConfig()
+        self.assertEqual(perps.side_utilization(costs, Side.LONG), 0.095)
+        self.assertEqual(perps.side_utilization(costs, Side.SHORT), 0.70)
+        long_rate = perps.hourly_borrow_rate(costs, Side.LONG, perps.side_utilization(costs, Side.LONG))
+        short_rate = perps.hourly_borrow_rate(costs, Side.SHORT, perps.side_utilization(costs, Side.SHORT))
+        self.assertAlmostEqual(long_rate * 100, 0.0015, places=4)
+        self.assertAlmostEqual(short_rate * 100, 0.0008, places=4)
+        # Without an explicit utilization the fee uses the side's own.
+        self.assertAlmostEqual(perps.accrue_borrow_fee(costs, Side.SHORT, 10_000.0, 1.0), 10_000.0 * short_rate, places=12)
+        self.assertAlmostEqual(perps.accrue_borrow_fee(costs, Side.LONG, 10_000.0, 1.0), 10_000.0 * long_rate, places=12)
+
+    def test_one_utilization_for_both_sides_when_short_is_unset(self) -> None:
+        """utilization_short=None keeps the old single-utilization model."""
+        costs = CostConfig(utilization=0.5, utilization_short=None)
+        self.assertEqual(perps.side_utilization(costs, Side.SHORT), 0.5)
+        with self.assertRaises(ValueError):
+            CostConfig(utilization_short=1.5)
+
 
 class TestLiquidation(unittest.TestCase):
     """Liquidation price matches the documented worked example, and drifts."""

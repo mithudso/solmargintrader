@@ -89,24 +89,44 @@ vol-targeted trend-following lose on SOL. The direction call was, and both cards
 share the same crude SMA trend gate. Replacing the variance model was the wrong
 repair.
 
-### The hourly run exposed a three-way degeneracy
+### The old hourly results measured a defect, now fixed
 
-On 8,823 hourly bars at short-horizon scaling, `voltarget`, `garch_voltarget` and
-`sma_regime` produced **numerically identical** results — median path Sharpe −2.282,
-median return −19.9%, 292 trades, all three. That is not a coincidence and it is not a
-bug: at `target_vol` 0.8 on hourly SOL the volatility cap binds on essentially every
-bar, so `min(1, target/sigma)` collapses to 1.0 and both vol-targeted rules degenerate
-into the plain trend gate they share with the regime filter.
+The hourly CPCV run on 8,823 bars gave `voltarget`, `garch_voltarget` and `sma_regime`
+identical rows: median path Sharpe −2.282, median return −19.9%, 292 trades. This card
+used to call that identity "not a bug". It was one. `GarchVolTarget` annualised its
+variance with 365 periods a year on every interval
+(the `* 365.0` in `on_bar` of `backtester/core/strategies/advanced.py`, before
+2026-11-30), so on hourly bars `sigma` read about √24 too low, the cap
+`min(1, target/sigma)` bound on almost every bar, and the rule became the plain trend
+gate it shares with `sma_regime` (findings R1 and R2 in
+[audit_realism](../../research/json/strategy_experiment/audit_realism.md)).
 
-The caveat was written on these cards before it was observed. Seeing three separate
-"strategies" return one identical row is the cleanest demonstration available that a
-sweep's configuration count overstates how many distinct ideas are in it.
+**Fixed 2026-11-30.** The rule now annualises with the periods per year implied by the bar
+spacing (`ind.periods_per_year_from_spacing`, shared with `VolTargetTrend`), checked when the
+variance is seeded and on every new bar, and it refuses a gap or an irregular spacing rather
+than guess. The O(1) variance recursion is unchanged, and so are daily results, because 365
+periods is right for daily bars. `backtester/tests/test_audit_strategy_integrity.py` checks
+that hourly sizing is the daily figure divided by √24, that the bar-by-bar recursion matches
+a fresh computation at hourly spacing, and that a gap is refused; all three fail on the old
+code. Earlier, the paired experiment's corrected candidate copy moved the hourly holdout (the
+last 1,323 of 4,410 contiguous bars) from −11.50% to −12.43% net and from Sharpe −2.172 to
+−2.474 ([REPORT](../../research/json/strategy_experiment/REPORT.md)).
+
+A cadence-correct hourly CPCV on the longest gap-free SOL stretch (23,178 bars, 2023-03-04 to
+2025-10-25) gives this rule a median path Sharpe of +0.790, Q1 −0.077, 71% of paths
+positive, +21.0% median return and 5,371 trades, against `sma_regime`'s +0.837, −0.111, 67%,
++25.9% and 780. That stretch is SOL's 2023–2025 rise; the full table and its caveats are on
+[voltarget](voltarget.md).
 
 ## Caveats and limitations
 - A variance forecast is not a return forecast. This changes sizing, never direction.
 - `lam` fixed at the RiskMetrics value, unswept. A fitted GARCH may behave
   differently, and this card does not speak to it.
 - Shares the trend gate with `voltarget.md`, so the two are not independent evidence.
+- Intraday numbers produced before 2026-11-30 measure the annualisation defect, not this
+  rule.
+- It refuses a history with a gap or an irregular bar spacing, so it cannot run on the
+  published gapped hourly window.
 
 ## How to run
 ```bash

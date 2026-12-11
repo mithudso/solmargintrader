@@ -1,7 +1,7 @@
 # Work continuation
 
-Version: 727
-Delta: v726 to v727. Record the 1%/day target backtest of the current strategies.
+Version: 801
+Delta: v800 to v801. Record the 1%/day target backtest of the current strategies.
 
 ## 1%/day target check · 2026-11-27
 
@@ -10,6 +10,896 @@ Done: `research/scripts/target_1pct_day.py` (`python3 -m research.scripts.target
 Result: nothing reaches 1%/day. ZEC Volty(10 x 1.5) 5m: -97% at 1x over 295 days (fees 94% of start), -95% before selection, liquidated at 25x in every window. HYPE RSI 1h: +5.8% at 1x. Best full-period accounts were leveraged ZEC buy-and-hold (+0.59%/day at 3x, 85% drawdown, -66% in the last 30%). Kelly on ZEC's own hindsight drift gives 0.43%/day; 1%/day needs annualised Sharpe about 2.7 at full Kelly.
 Recommendation: do not fund the 25x Volty owner; next leads are lower turnover (1h/4h or maker fills), a daily trend filter at up to 2x, and delta-neutral funding carry. Remaining: observed GUM funding for the 295 days; walk-forward of the leads on the two-year Hyperliquid daily history.
 
+## First observed spot validation cohort
+
+Version: 800
+Delta: v799 to v800. Continue into the first observed spot cohort.
+
+- Added a read-only Coinbase Advanced BTC-USD and Bitstamp BTC/USD market-data collector. It binds the spot fee read, market rules, quote/reference clocks and exact source envelopes to a bounded paired engineering cohort.
+- The private setup preserves a native 90-day hourly archive with chronological partitions, live market preflight, paper contracts and the prior catalog. Verified the two-venue historical quote sample route. No continuous historical book or historical fee series was established. The profitability hypothesis requires a separate adequate, pre-registered observed window.
+- Verification includes provider readback, exact fee conversion, copied source hashes, two-arm recovery, timing comparability and final sampling cadence. The operating guide describes how to continue testing.
+
+## Crypto strategy validation
+
+Version: 799
+Delta: v798 to v799. Record the strategy-validation engine and source-review work.
+
+- Implemented a simulation-only spot quote and timing gate alongside the existing strategy lab. Contracts pin the operating window, strategy, runtime, fee evidence and execution stress. The journal verifies its ordered events and can recover the paper inbox cursor after a restart.
+- Integration and validation protocol: `docs/CRYPTO-STRATEGY-VALIDATION.md`. The private source catalog is held separately from this public repository.
+- Verification includes hand-reconciled spot economics, future-bar invariance, fault recovery, and the command-line workflow. Actual venue inputs, forward results, and adapters for other execution styles are separate evidence gates.
+
+## 2026-11-30 paired profitability replay at corrected Jupiter borrow
+
+- Request saved in the versioned prompt record. Ran both fee schedules at fixed data and model for 34 HYPE rules on two intervals, 25 SOL strategies at four perp tiers, 144 rotation settings, all 48 affected contiguous strategy experiment cells and the 36 valid cells in the initial gapped evaluation, plus the spot ladder and its eight reset blocks. Closed-form economics rerun as well.
+- HYPE daily archive parity was exact. Hourly archive parity differs only for GARCH after the cadence fix. Strategy experiment source data hashes and legacy returns match. SOL tier and rotation calendars were reconstructed from the extended caches. Grid P&L was invariant to borrow and a few archival comparisons changed with the reconstructed daily cache.
+- The research paper and paired tables record outcomes and scope. Legacy experiment, grid and tier artifacts remain historical. The two HYPE perp folders now hold corrected KPI summaries and manifests. No forward store or frozen execution source was changed.
+
+## 2026-11-30 historical cohorts after the PR 445 reconciliation
+
+Version: 798
+Delta: v797 to v798. Record the corrected-borrow profitability replays. Earlier: v796 to v797. Record the three archived sweep imports, the ZEC daily scoped DSR, and the prospective W2 policy.
+
+- Resume prompt and prior session context are recorded in the same turn's prompt-history entry. GitHub PR 445 was already merged as `df5b806c497ef7b592684e4b2c71ecfebd743c4b`.
+- Imported 6,048 ZEC GUM configurations (weekly reset returns), 1,707 Coinbase ZEC 1m spot baseline templates (per-minute marked equity returns, 84 flat and counted without Sharpe), and 936 Jupiter 1000x paper scalp strategies (closed-trade collateral returns). The new offline importer verifies all source hashes before writing and reconciles all 1,707 spot endpoint balances. The weekly and trade files have their own ledgers. The spot file joins the ZEC 1m lab pool.
+- DSR 0.386142 for the `adx_trend(14,25)` archived ZEC daily cell, using raw N=673, scored N=661 and a Gaussian moment approximation on a seen window. The report labels all six weak-lead rows and binds the exact source artifacts. The research plan now records the new-registration cutoff and 5% e-LOND budget. Existing registered cohorts keep their original protocols.
+- The focused 27 tests cover the lab and historical ledgers. The import was also run twice from pinned private inputs and compared for stable ledger heads. No source under the frozen backtester core was changed.
+- Remaining under Method 1/W2 (`c9389883-8d0b-4488-b229-ef805724bd79`): deduplicate the 22,913 sweep rows against other compatible searches, bind the wider cadence-specific populations, and recover missing lead return series and matched search distributions. The SOL trigger studies establish 44,230 hypotheses but retain only selected near misses, so do not provide a per-bar Sharpe population. The size forecast requires a signed policy before DSR is applicable.
+
+## 2026-11-30 forward read-out and scoring plans
+
+- HYPE: validated installed runtime against all 51 frozen keys and pinned the existing PR 444 scorer at 412e4c52de8540244cfc6d0df90964f5f04061d3. Loaded the user LaunchAgent `com.solmargintrader.hype-readout-20261211` for December 11 at 13:00 UTC (08:00 EST). It waits for terminal state, reads a byte-identical private copy once, records the original verdict and both hashes, and attempts publication through a checked PR. On-time closure or publication is still pending. Local receipts and publication logs go to `/Users/mitch/.local/state/solmargintrader/hype-readout-20261211`.
+- META-FORWARD and all ten ZEC ensembles are blocked. Volty v2 has five blocked books and one active daily book. Method 9 now links three cohort-specific per-bar plans with descriptive limits and the lab ADX companion. No prospective outcomes were computed.
+- The lab ADX companion is read-only and uses a fixed 365-day window after the initial freeze. Its first read gates on 2027-12-01 00:00 UTC and requires the source files at commit 7fcb3af4f91383f303f9f5d722275b4e02719c25. The original 30-exit lab verdict continues on its own schedule.
+- Continuation: check the HYPE terminal report and merged PR receipt after the scheduled run. The three cohort notes define scoring plans, and no cohort replay or replacement was started.
+
+## 2026-11-30 reconcile the strategy lab with the core trial ledger (branch agent-rec1)
+
+Request (`prompts.md`, "reconcile the strategy lab's ledger with the core trial ledger"). Files: `research/lab/global_ledger.py` (new), `research/lab/ledger.py` (`global_trial_count` now reads the core ledger), `research/lab/protocol.py` (`_search_stats` mirrors the study's trials and reads N and pooled variance from the core ledger), `backtester/core/trial_ledger.py` (`record_unscored`, `trial_identity`), `research/json/lab/global/*.jsonl` (four backfilled ledgers), `research/tests/test_lab_global_ledger.py`, docs.
+- One counter: the lab keeps its per-study protocol log (contract, admissions, looks, holdout receipt) and no longer owns N. On the four committed studies N (60 each) and the trial-Sharpe variance reproduce the lab's earlier numbers exactly, so no committed verdict changes.
+- Not done: the repository's other sweeps (6,048 ZEC configurations, 1,707 templates, 936 paper strategies) are not in the ledger; each needs its Sharpe mean and variance read from its result file first (SKaaS task "Research method 1"). The lab's holdout is a receipt, not sealed data; `SealedHoldout` is not used by the lab.
+- Verification: `research.tests.test_lab` and `research.tests.test_lab_global_ledger` (wired into CI), backtester suite 1430 tests.
+
+## 2026-11-30 HYPE per-bar scoring script
+
+Request (`prompts.md` v398). Files: `research/scripts/hype_study/forward_per_bar.py`, `research/tests/test_hype_forward_per_bar.py` (32 tests, CI step added), addendum in `research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md`, pointer in `hype_walk_forward_2026-11-27.md`, compendium 1.4.2.
+- Run once on the finished store: `python research/scripts/hype_study/forward_per_bar.py --home /Users/mitch/.local/share/solmargintrader/hype-forward-20261127 --out REPORT.json` (about 30 s at the registered 20,000 draws), after the trial ends (sample complete by 2026-12-11 12:00 UTC, hard expiry 19:00 UTC). Needs numpy and pandas (`uv run --no-project --python 3.13 --with ./backtester --with ./oracle --with pandas python ...`).
+- Not run on the real store: no per-bar statistic has been computed on forward bars. A counts-only check of a copy of the store found two facts (one bar has no snapshot; the hold account's first two snapshots are 0.0 placeholders); the script uses the engine replay for those bars, checks it against every stored snapshot, and lists both under `deviations`. The note's addendum records this.
+- Traps: the trial writes one snapshot per poll, so a catch-up tick leaves bars without snapshots; `_simulate` returns 0.0 for a window under 3 bars; `uv`-less Python here has no pandas, so import of `backtester.core.strategies` fails without it; `ecosystem/hype_forward.py` and `backtester/core/` are hash-frozen, so never edit them while the trial runs.
+- Review pass (manual `/cdo`-style, single reviewer, no fan-out or ledger receipt): five Medium findings (input guards, unhandled output-write error, provenance, hot-journal docstring caveat, missing tests) fixed; ruff clean.
+- Remaining: run at the read-out and publish the report with the script and store hashes; notes for META-FORWARD, the ZEC ensembles, the Volty accounts and the lab's ZEC `adx_trend` forward test.
+
+## 2026-11-30 statistical gates (branch agent-a1e8b931, draft PR 443)
+
+Request (`prompts.md`, "statistical gates from the trading-strategy-analysis family"). Files: `backtester/core/{trial_ledger,holdout,leakage,random_entry,report_card,sharpe_tests,calibration,online_fdr,resample}.py`, `backtester/statscli.py`, `research/scripts/oracle_calibration.py`, `docs/STATISTICAL-GATES.md`, nine new backtester test modules plus `research/tests/test_oracle_calibration.py` (wired into `.github/workflows/ci.yml`).
+- Built: ledger (hash-chained, repeats do not count, sweeps count whole, pooled trial variance), spend-once sealed holdout, firewall and replay check, random-entry null, six-line report card with a frozen pass rule, Memmel and Ledoit-Wolf tests, calibration and directional skill, e-LOND and LORD++ gate. 193 new backtester tests; backtester suite 1427.
+- Not established: no strategy was run through these gates yet, and the oracle archive was not found at `~/.local/share/solmargintrader/oracle/history.sqlite3` on this box, so no oracle result exists. The oracle's strategies issue no probability, so only directional skill is scored.
+- Review: an independent numerics review found nine defects (eight proven by runs); all fixed with regression tests (PR 443). Master's `research/lab/` strategy lab has its own ledger; reconcile it with `backtester/core/trial_ledger.py` before either is relied on for a Deflated Sharpe N.
+- Remaining: wire the first real study (META-FORWARD, HYPE RSI after 2026-12-11) through ledger, card and gate; SKaaS task d76e47fb in project solmargintrader.
+- Env: use `/Users/mitch/.venvs/soltui/bin/python` for backtester tests (system python has no numpy); `scripts/check_docs.py` cannot import four soltui test modules locally, so counts were derived from discovery.
+
+## 2026-11-30 HYPE per-bar scoring pre-registration
+
+Request (`prompts.md` v397). New file: `research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md` (1.0.0); addendum in `hype_walk_forward_2026-11-27.md`; compendium 1.4.1.
+- Trial state when written: running, 73 of 336 bars, 1 late bar, all four RSI accounts 0 fills, hold 1 fill. The trial store is `/Users/mitch/.local/share/solmargintrader/hype-forward-20261127/hype-forward.sqlite3` (read-only open; `snapshots` holds per-bar `total_return` per account). No per-bar statistic was computed on forward bars.
+- Registered: one primary test (strict account `rsi-fill2-fee25`, exposure-matched random-entry null, 20,000 draws, seed 20261127, one-sided p); descriptive secondaries (excess over hold with stationary bootstrap, alpha-beta with Newey-West lag 24); four labels. It cannot raise the existing read-out verdict.
+- Changed from the SKaaS task text: a null retires the thread only if `MDE <= 3%` (informative); otherwise the thread stays open. Set before any result, between the two measured walk-forward rates (about 5.5% and 1.5% per 14 days).
+- Remaining: write and test `research/scripts/hype_study/forward_per_bar.py` before 2026-12-11 12:00 UTC (it must not edit `ecosystem/hype_forward.py` or `backtester/core/`, which are hash-frozen); notes for META-FORWARD, ZEC ensembles and Volty accounts; run once on the finished store.
+
+## 2026-11-30 strategy lab: generator, backtester, forward tester and plan
+
+Request (`prompts.md`, 2026-11-30 strategy lab). Files: `research/lab/` (space, ledger, evaluate, protocol, forward, CLI), `research/tests/test_lab.py` (10 tests, CI step added), `docs/STRATEGY-LAB.md` (tool and the four-step plan), studies in `research/json/lab/`, pre-registered forward test in `research/json/lab-forward/zec-1d-adx-trend-prereg`.
+- Design: random-search generator over 14 registered strategies plus regime gates; append-only ledger with contract hash, duplicate refusal and a global trial count per asset and interval; CPCV discovery at base and stress cost; shortlist of three by stress lower-tail block Sharpe; one-bit validation; holdout opened once by receipt; the RESEARCH-PLAN pass rule plus random-entry null, PSR, paired MDE and James-Stein shrinkage; verdicts promoted, no promotion, undecidable.
+- Results: SOL 1h, SOL 1d, BTC 1d, HYPE 1h all no promotion; no holdout opened. An independent review found a one-bar shift in per-trade returns (entry fee dropped) plus nine smaller gate leaks; all fixed with regression tests, and the studies were rerun on the fixed code (the buggy runs had promoted an SOL crossover to an undecidable holdout reading). Forward: ZEC daily adx_trend(14, 25) pre-registered from the compendium's weak leads, frozen 2026-11-30 00:00 UTC at 60 bps stress.
+- Traps: the engine refuses gapped bars, so loads use the longest gap-free stretch (studies) or the latest (forward); the first CPCV block never warms up, so PBO uses shared blocks; a failed first run still writes a contract and counts toward the global trial number.
+- Next: drift-free selection (excess over buy-and-hold or exposure-matched twin), volatility-sizing family, perps once W1 costs exist, weekly ticks of the forward test (fetch ZEC 1d to `data/lab-forward/ZEC_1d.csv`, then tick and report).
+
+## 2026-11-30 compendium method critique and tracked tasks
+
+Request (`prompts.md` v396). Files: `research/RESEARCH-COMPENDIUM.md` 1.3.0 (new section "Method critique and tracked tasks", bottom line stated as a power-limited null, next step 10), `prompts.md`, `memory.md`.
+- Critique: twelve findings against the trading-strategy-analysis family, read from the family index and pack titles only (member packs not opened; no number re-checked against its source paper). Top three: no power figure for any null; holdouts reused and DSR deflated against per-study N, not the repository total; no exposure-matched baseline.
+- SKaaS: eleven tasks "Research method 1" to "Research method 11" in project `solmargintrader` (`0e034120-5845-45a3-a812-631e94becbbc`), each with a pass rule and a stop rule; links: method 7 depends on methods 1, 2, 3; method 9 depends on method 3; method 7 relates to the follow-the-crowd task. Project revision 21. Ids are in the compendium table.
+- Overlap with `research/RESEARCH-PLAN.json` (W0, W2, W3, W4, W7 and the standard protocol) is stated in the compendium. Not in that plan: planted-edge canary and power (method 2), rank-stability ratings (6), per-bar forward scoring (9), independent verifier (11).
+- Remaining: do the tasks; method 9 must be written before the HYPE read-out after 2026-12-11 12:00 UTC.
+
+## 2026-11-30 research plan as JSON
+
+Request (`prompts.md` v395). File: `research/RESEARCH-PLAN.json` (schema `solmargintrader-research-plan/v1`, 1.0.0, status proposed), linked from `research/README.md` and the compendium's next steps.
+- Nine workstreams by priority: W0 read the running forward tests and fix evidence hygiene; W1 all-in costs (calibrate against recorder streams perps-pool, perps-funding, gum-book, gum-trades; fetch Hyperliquid funding, which the recorder lacks); W2 overfitting statistics with a full trial ledger; W3 volatility for sizing; W4 causal regimes; W5 pre-registered tests of the five weak leads; W6 order latency; W7 oracle calibration; W8 send the twelve outside briefs (order 1, 2, 3, 12, 4, 5, 10, 6, 11, 7, 8, 9).
+- Four phases: P0 2026-11-30 to 12-14, P1 to 2027-01-11, P2 to 02-08, P3 after. Standard protocol: cost scenarios, controls (cash, buy-and-hold, random entry), CPCV and 60/20/20, PSR/DSR/PBO/block bootstrap; proposed default pass rule (lower 95% bound of mean net trade return > 0 at stress cost, beats hold and cash, DSR >= 0.95, PBO < 0.5, >= 30 exits), to be frozen per study.
+- Steps that place real orders (W1 fill test, W6 latency) are marked `requires_owner_approval`.
+- Validated: parses; every cited repo path exists; all twelve outside topics covered; no dangling dependencies. SKaaS task c908e82a in project Research (cc7ef0ae).
+
+## 2026-11-30 trading strategy full-suite: hub split, last four topics, routing correction
+
+- Done: the 13 strategy-analysis guides moved to the new `trading-strategy-analysis` skill hub (skills PR 168), and a 14th guide (VaR and ES backtesting, multi-period convex trading, fractional differentiation, off-policy evaluation) was added to it (PR 171, 4 concepts, $12.47 on the single lane, 68 verified claims; fractional differentiation kept only 4). Totals: 50 concepts, 1,588 quote-bound claims, 331 records in SKaaS `mithudso/research`, rollup 76 entries.
+- Correction: the earlier "routing is weak" note was a probe mistake. The router embeds reference files (kind `spoke`) as well as hubs; a probe filtered to `--kinds skill` only sees hub cards. With all kinds, the right spoke ranked first for six of six queries. Stale registry rows from the move were cleared with `router prune` (545 rows). A hub twin at `~/.global-ai-hub/skills/` shadows the canonical hub in routing and must be synced after every hub change.
+- Not saturated: each blind gap check (16, 14 and 20 proposals) left 3 to 8 thin in-subject topics. The single-file rollup is at 31.7 KB of 32,000, so the next growth needs the family shape.
+- Single lane (11 concepts, $2.75-3.69 each): kept 4 to 28 claims against a median of 24 for 25 deep-lane concepts. Not a controlled comparison.
+
+## 2026-11-30 trading strategy full-suite: rounds 2 to 4 and the cost-aware flow
+
+- Target: reach saturation on "trading strategy analysis and optimization", then make the flow cheaper in Claude tokens.
+- Done: 32 more concepts researched in nine cohorts (46 concepts, 1,520 quote-bound claims, all passed research-gate/v4); ten new hub spokes routed from `trading-and-investing` 1.9.0 (skills PRs 154, 159, 160, 162, 166, 167); family rollup at `~/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt` (71 entries, lint clean); 307 records ingested into SKaaS `mithudso/research`; `research <subject>` command (`~/.local/bin/research`) defaults to ingesting its packs into SKaaS.
+- Measured cost: research $7.52-10.91 per deep concept (19 concepts, $167.94), $2.75-3.69 per single-lane concept (7 concepts); binding mean $1.17; the gate used 15.2M mostly cached tokens. The orchestrator woke on well over a hundred alerts; `round_pipeline.py` now prints stage boundaries only.
+- Not saturated: each blind-gate pass (16, 14 and 20 proposals) still left 3 to 8 thin in-subject topics. Four queued, not researched: VaR and ES backtesting, multi-period convex optimization, fractional differentiation, off-policy evaluation.
+- Known gap: router probe with six natural queries ranked the hub first for 1 and in the top three for 3; the hub card cannot name ten more specific spokes inside 1000 characters. A separate strategy-analysis hub is the likely fix and needs the owner's go.
+- Verification: finalize and gate stages of `round_pipeline.py` ran end to end on four cohorts; unit tests cover only the harvest functions; no real `research` launch has been run.
+
+Version: 796
+Delta: v795 to v796. Record the scheduled HYPE read-out and cohort scoring plans. Earlier: v794 to v795. Record the HYPE per-bar scoring script and its tests. Earlier: v793 to v794. Record the HYPE per-bar scoring pre-registration (compendium 1.4.1). Earlier: v792 to v793. Record the compendium method critique and the eleven SKaaS tasks. Earlier: v791 to v792. Record the research plan JSON. Earlier: v789 to v790. Record extension 0.49.0: entries no longer refused while no position is open. Earlier: v787 to v788. Record the one-time migration of saved SolTUI borrow rates from the old defaults. Earlier: v786 to v787. Record the re-analysis of HYPE-31d, ZEC-31d and the HYPE week after the voltarget fix. Earlier: v785 to v786. Record the backtest borrow defaults moved to the observed Jupiter rates, per side, and the open task to correct older perp figures. Earlier: v784 to v785. Record the GARCH cadence fix, the ensemble wrapper's voltarget double correction, the cadence-correct hourly rerun and the outside research topics. Earlier: v783 to v784. Record the ZEC advisory e2e race fix. Earlier: v782 to v783. Record the documentation disagreements resolved in their source documents, and the GARCH cadence defect confirmed open in the registered code. Earlier: v781 to v782. Record extension 0.48.0: Perps fee and liquidation terms checked against Jupiter's fee, liquidation and Beta-market pages. Earlier: v780 to v781. Record extension 0.47.0: the call moved into the header beside the crowd meter. Earlier: Earlier delta, v779 to v780. Record extension 0.46.0: To Auto per paper bot, and the Order box made plainly the manual live trade. Earlier: Earlier delta, v778 to v779. Record the research compendium: every strategy, study and paper in one file by category. Earlier: Earlier delta, v777 to v778. Record the regime test (short only in down markets, long only in up markets) and the bot settings row (0.45.0). Earlier: Earlier delta, v776 to v777. Record extension 0.44.0: the scalp window launches the side backtest through SolTUI. Earlier: Earlier delta, v775 to v776. Record the short-only test on the 1000x scalp: the pattern does not hold. Earlier: Earlier delta, v774 to v775. Record extension 0.43.0: the auto-reload waits while a scalp window watches a live position. Earlier: Earlier delta, v773 to v774. Correct the replay of Auto's levels for the hold and the close delay (a side agent's note). Earlier: Earlier delta, v772 to v773. Record extension 0.42.0, Paper playing Auto's take profit and stop loss exactly as live, and the Coinbase One spot payback paper. Earlier: Earlier delta, v771 to v772. Record the big-move cycle study: no same-way move 20 to 30 s after a big move, no 30 s slope lag, a one-day follow-through in the first 20 s. Earlier: Earlier delta, v770 to v771. Record the CORS error report on the scalp window's positions read: transient, not a code or permission fault. Earlier: Earlier delta, v769 to v770. Record the hand call with its own take profit and stop loss while Paper or live Auto runs (extension 0.41.0). Earlier: Earlier delta, v768 to v769. Record the full-suite on trading strategy analysis and optimization: 14 concepts, 555 gate-validated claims, 17 packs, family rollup, hub routing (skills repo PR 139). Earlier: Earlier delta, v767 to v768. Record the 2 s paper open default and timing of page presses (extension 0.40.0). Earlier: Earlier delta, v766 to v767. Record the fill delay measurement and instrumentation (extension 0.39.0). Earlier: Earlier delta, v765 to v766. Record the Blitz combinations, hedge and Perps check. Earlier: Earlier delta, v764 to v765. Record the steady scalp layout with the crowd behind the price (extension 0.38.0). Earlier: Earlier delta, v763 to v764. Record Paper Blitz (extension 0.38.0). Earlier: Earlier delta, v762 to v763. Record the Blitz 15 s study. Earlier: Earlier delta, v761 to v762. Record the least bad strategy as the scalp window's defaults (extension 0.37.0). Earlier: Earlier delta, v760 to v761. Record the 1000x payout check against Jupiter's settlements (extension 0.36.1). Earlier: Earlier delta, v759 to v760. Record the paper-bot engine and its backtest suite (extension 0.36.0). Earlier: Earlier delta, v758 to v759. Record Run forever, Enter on, and the backtest of all paper strategies (extension 0.35.0). Earlier: Earlier delta, v757 to v758. Record hand trades and real results in the trades table (extension 0.34.0). Earlier: Earlier delta, v756 to v757. Record the exact dollar amount for entries (extension 0.33.0) and the two-clock Very strong and Turn scores (0.32.0). Earlier: Earlier delta, v755 to v756. Record the swing filters and the Turn read-out (extension 0.32.0). Earlier: Earlier delta, v754 to v755. Record the signal shadow by context (Very strong, slope before the call, shape, V in its last third) and the follow-the-crowd task. Earlier: Earlier delta, v753 to v754. Record that all three recorders now write `1000x-crowd` (the Mac's restarted; the 5080's two units given the fourth file, `src/1000x/crowd.js`, and restarted), and the owner's answers: restart the recorder, and keep swing and a 0 s cooldown available to Live. Earlier: Earlier delta, v752 to v753. Record Crowd watch, the Crowd meter, Very strong, the chart shapes over 5 to 60 seconds and the 5/10/60 s timeframes (extension 0.31.0), and the review fixes to 0.30.0. Earlier: Earlier delta, v751 to v752. Record paper payout, leverage, cooldown, swing, second-opposite and take-what-you-can-get exits, the trades table (extension 0.30.0) and the signal shadow study. Earlier: Earlier delta, v750 to v751. Record the manager-poll error report and its fix (extension 0.29.1). Earlier: Earlier delta, v749 to v750. Record the After-the-hold choice (extension 0.29.0): the call showing or a new signal only, both offered so the owner can test them. Earlier: Earlier delta, v748 to v749. Record that nothing inside the 15 s hold counts (extension 0.28.0): a closing signal in the hold is dropped, not queued for its end; paper and live alike. Earlier:
+
+Earlier delta, v747 to v748. Record Paper timing in the scalp window (extension 0.27.0): a paper auto trade starts 5 s after the call, cannot close for 15 s, and its close lands 5 to 10 s after Close is pressed. Earlier:
+
+Earlier delta, v746 to v747. Record the 15 and 20 second timeframes and the radio closing rules in the scalp window (extension 0.26.0). Earlier:
+
+Earlier delta, v745 to v746. Record Auto trading and the big-move timer in the scalp window (extension 0.25.0), and what Jupiter's volume counts. Earlier:
+
+Earlier delta, v744 to v745. Record the lag study: big moves are not corrected, there is no 30 second gap in exchange activity, Jupiter 1000x volume lags price by about a minute, and the Perps page trades are one bot. Earlier:
+
+Earlier delta, v743 to v744. Record that the recorder now takes the Perps page's own order-book and trade stream, and that the 5080 runs the main recording so the laptop can leave. Earlier:
+
+## Entries refused with no position open (0.49.0) · 2026-11-30
+
+Request (`prompts.md` v393, a screenshot): Live long and Live short said "A press would not go through: ... the positions table is not visible".
+- Cause, seen on the public page in a tab of my own (1382 px wide): with no position open, Jupiter's 1000x page now shows "Your Degen positions will appear here" under its selected "Positions (0)" tab, and no `table`. On 2026-11-27 it still showed an empty table. `page-bridge.js` required the table, so `entryBlock` refused every entry while nothing was open.
+- Fix: `scan` trusts an empty list when there is no table and the page's own tab reads "Positions (0)"; any other missing table is still refused. `openPosition` clicks that tab first when its `aria-selected` is "false", so the new position's row can be found after the press. Tests in `test/1000x-exit-guard.test.js` and `test/1000x-entry.test.js`.
+- The e2e stand-in now renders the real empty state (no table, "Positions (N)" counting rows). With the old bridge 6 of 22 e2e checks failed on it; with the fix 22/22. 1072 extension tests.
+- Not verified: the owner's logged-in page (the browser tools only reach tabs they open). The public page with no wallet showed the same tab and empty state.
+
+## Saved SolTUI borrow moved off the old defaults · 2026-11-30
+
+Request (`prompts.md` v391): a side agent's note that saved SolTUI settings kept 0.8 / 0.15 bps/h after the defaults moved to 0.15 / 0.08.
+- Confirmed: `~/.config/soltui/config.yaml` (the newest settings file, which `load_settings` reads) held 0.8 / 0.15.
+- `soltui/config.py`: new `borrow_schedule` field, `jupiter-observed-2026-11`. On load, a file without it and with exactly 0.8 / 0.15 moves to 0.15 / 0.08, once. Any other saved rate is kept, and so is 0.8 / 0.15 saved after the change, because the saved file then carries the marker. Test in `soltui/tests/test_simulation.py`.
+- The owner's saved file was edited in place: only the two borrow lines changed, plus the marker line. A backup is in this session's scratchpad. The interactive `soltui` (`~/.local/bin/soltui` -> the main checkout) loads 0.15 / 0.08. Older installed SolTUI builds read the same file and ignore the marker.
+- Not changed: the running control room (`oraclebot-local-repair-0.4.14`) fills its launch form from the cost model of its current run, which stays frozen on purpose; a new launch can set 0.15 / 0.08 in the form.
+
+## HYPE-31d, ZEC-31d and HYPE week re-analysed after the voltarget fix · 2026-11-30
+
+Request (`prompts.md` v390). Paper: `research/papers/results/voltarget_rerun_20261130.md`.
+- Affected runs, from the `signals.py` hash each plan recorded: HYPE-31d and ZEC-31d (plan `7badf70`) and the Binance HYPE week (`6c1f726`), all 2026-11-27. The 2026-11-17 ETH and native-pairs weeks recorded pre-PR-235 `signals.py`, so the wrapper scaling was correct for them: not affected. The ZEC forward daemon runs a pre-11-17 venv: not affected.
+- New `research/scripts/coin_week_reanalyze.py`: a finished study refuses analysis once code changes ("source/runtime changed since run plan; use a new output directory"), so the tool verifies the source input ledger, copies the raw inputs byte for byte into a new dir, writes a plan with the source parameters and SOURCE catalogue but current identity, writes `reanalysis.json`, and runs `--phase analyze`. Same interpreters as the originals (solmargin-research 3.15.2 for the 31-day suites, research-py313 3.13.12 for the week; numpy 2.5.5, pandas 3.1.1). Wall time at 5 workers, all three at once: about 1 min (HYPE-31d), 2 min (ZEC-31d) and 5 min (HYPE week). Run twice: after the first pass a /cdo review hardened the tool (19 tests; High findings: nested output path, copy checked against a fresh re-hash instead of the ledger), and the second pass with the final tool gave byte-identical result files; the committed files are from it. Local full runs with npz: `/Users/mitch/.local/share/solmargintrader/research/reanalysis-20261130/v2/`; the sources for the 31-day suites are copies extracted from git at `090d95c` in `.../reanalysis-20261130/originals/`.
+- New `research/scripts/coin_week_compare.py`: matches rows on candidate/mode/interval/fee/split, classes candidates by committee membership, exits 1 if a non-watched row moves. All three: 433,536 non-voltarget rows unchanged; voltarget rows changed HYPE-31d 9,164/8,036/5,524/0, ZEC-31d 9,160/8,736/8,948/40, week 9,360/9,288/8,700/4,488 (1m/5m/10m/1h of 14,544 each).
+- Selections changed (old near-flat voltarget won by losing least): HYPE-31d 1m 25 bp test -0.12% -> -1.23% (ATR-sized + slope filter), 60 bp -0.34% -> -0.89% (grid + slope filter); week 1m 60 bp -0.52% -> -14.79% (MA ribbon + slope filter, 337 exits). Everything else identical, ZEC's 12 included.
+- Committed: `research/hype-suite/{HYPE,ZEC}-31d` replaced by the re-analysed runs (npz excluded as before); `research/json/hype-week-20261127` republished 2.1.0 (offline verify: 79 artifacts, 491,712 rows); `research/papers/results/hype_suite_20261127.md` table corrected with a note; compendium section 4 updated.
+- Lesson: `reanalysis.json` is bound into the run manifest; editing it afterwards fails `--phase verify` with "artifact integrity mismatch: reanalysis.json". Put commentary in the paper, never in a bound artifact.
+
+## Backtest borrow at the observed Jupiter rates · 2026-11-30
+
+Request (`prompts.md` v389). Target: perp backtests charge the borrow Jupiter's pool actually charged, with longs and shorts on their own custodies.
+- `CostConfig` (`backtester/core/types.py`): `utilization` 0.5 -> 0.095 (the SOL custody, longs), new `utilization_short` 0.70 (the USDC custody, shorts; None = old single figure), `max_hourly_rate_bps_short` 0.3 -> 0.115. Long max stays 1.6. Effective: 0.0015%/h long, 0.0008%/h short, the recorder `perps-pool` medians for 2026-11-28..30 (were 0.008%/h and 0.0015%/h). `perps.side_utilization` picks the side's figure; `accrue_borrow_fee`, `ratio_rotation.simulate`, `leverage.tier_costs`, the CLI (`--utilization-short`) and the report line follow it.
+- SolTUI (`soltui/config.py`, `soltui/simulation.py`) and the ecosystem launch form: 0.8/0.15 -> 0.15/0.08 bps/h; SolTUI's explicit rates now set `utilization_short=1.0` too so a short pays its own figure. Settings saved before keep their values.
+- Remaining: the perp figures computed before this change carry the old borrow. SKaaS task 44138cda-35d4-4a9a-8ad7-e5798a05c68e (project Scalper) lists the result folders and papers to rerun and correct: HYPE perp1x-short runs and both HYPE papers, LEVERAGE-ECONOMICS, LEVERAGE-TIERS and the lev_* cards, RATIO-ROTATION, grid_review_20261107, strategy_experiment results, and the summaries that quote them.
+- 1234 backtester tests (new: defaults reproduce the observed rates; None keeps one utilization). `research/tests/test_audit_numerical_receipts` now sets `utilization_short=1` where it meant both sides at full utilization.
+
+## GARCH cadence fix, ensemble double correction, hourly rerun · 2026-11-30
+
+Request (`prompts.md` v388, items 1 and 3).
+- `GarchVolTarget` (`backtester/core/strategies/advanced.py`) now annualises with `indicators.periods_per_year_from_spacing` (new, shared with `VolTargetTrend`): checked at the seed and on each new bar; a gap or irregular spacing raises when sizing. The O(1) EWMA recursion is unchanged (the seed `initial**2/365` is already the per-bar variance); only `sigma` changed from `*365` to `*periods`. Daily output unchanged. 3 new known-answer tests plus the helper test in `backtester/tests/test_audit_strategy_integrity.py`; the GARCH ones fail on the old code. `research/scripts/decide.py` skip-lists the helper (`test_decide` requires it). Backtester 1232 tests.
+- Found while doing it: since `VolTargetTrend`'s fix (PR 235, 2026-11-17) `backtester/core/zec_ensemble.py` `_Member` and `research/scripts/zec_granular.py` / `coin_week_reports.py` still rescaled `voltarget`'s target by cadence, a double correction: target sqrt(24) too small at 1h, about 1,440x at 1m (member nearly flat). Now only `garch_voltarget` is rescaled, because the ensemble's own GARCH path keeps `sqrt(365)`. `research/tests/test_zec_ensembles.py` parity now includes voltarget (old wrapper: 59% of bars differ, max relative 0.796 = 1-1/sqrt(24)); `test_coin_week_batch` updated. CI now runs `test_zec_ensembles` and the new `test_voltarget_cadence_cpcv`.
+- Affected results (not rerun): HYPE-31d (2 of 4 selected 1m ensembles have a voltarget member), `research/json/hype-week-20261127`, possibly `native-pairs-week-20261117`. Flagged in the compendium section 4. Not affected: the running ZEC ensemble forward daemon (`com.solmargintrader.zec-forward.85f5d35fb445`, venv `/Users/mitch/.venvs/zec-ensembles-20261110`, installed before 11-17; its `VolTargetTrend` has no cadence fix, so its voltarget member is sized as frozen). Do not reinstall that venv without this fix, or member 3 changes mid-trial.
+- Rerun: `research/scripts/voltarget_cadence_cpcv.py` (output `research/results/voltarget_cadence_cpcv_1h.{csv,json}`). The published 8,823-bar hourly window has two 6 h gaps and both rules now refuse gaps, so it uses the longest gap-free stretch: 23,178 SOL 1h bars, 2023-03-04 22:00 to 2025-10-25 15:00. Old annualisation forced: all three rules +0.837 median Sharpe, Q1 -0.111, 67%, +25.9%, 780 trades. Fixed: voltarget +0.822, +0.006, 76%, +22.6%, 5,239; garch +0.790, -0.077, 71%, +21.0%, 5,371. In-sample, one rising stretch. The /cdo pass on the script: Medium 5, 6, 2 over 3 iterations, all fixed; exit BLIND-AUDIT-DISSENT (last 2 fixes not re-audited); output byte-identical.
+- `research/OUTSIDE-RESEARCH-TOPICS.md`: twelve self-contained research briefs for an outside agent (item 3), linked from the compendium and `research/README.md`. No Claude Docs page: its rules allow one only when the owner asks for a doc.
+
+## ZEC advisory e2e: snapshot after install finishes · 2026-11-30
+
+Request (`prompts.md` v388, item 2). `extension/tools/zec-advisory-e2e.mjs` compared `chrome.storage.local` `config`/`runtime`/`secrets`/`lastTick` before and after the advisory flow. A fresh install's `handleInstalled` writes `runtime` and then `config`, so the "before" snapshot could land between the two writes; the later `config` write then read as a grid change ("AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal", actual with a `config` key). It failed on PR 425 once and PR 430 twice with no extension source changed. The test now waits for `config` before the snapshot. Local `npm run e2e:zec`: 3 of 3 pass. Test harness only; no extension source changed.
+
+## Documentation disagreements resolved · 2026-11-30
+
+Request (`prompts.md` v387). Each item was traced to its source before editing. Compendium now 1.1.0.
+- Hourly card text: voltarget, garch_vol_forecast and sma_regime no longer call the identical hourly row (-2.282 / -19.9% / 292 trades) "not a bug". The row is sma_regime's own; the two vol-target rules matched it because they annualised volatility with 365 periods on hourly bars (audit R1/R2). `VolTargetTrend` is fixed in `signals.py` (infers periods from bar spacing). **`GarchVolTarget` is not**: `advanced.py` still seeds and scales its variance with 365, so its intraday sizing is wrong. Not fixed here (code change, out of scope); its card says so. Experiment holdout with corrected sizing: voltarget -11.50% to -12.24%, garch -11.50% to -12.43%.
+- Verified figures: `verify_numbers.py` checks 1,084 (RANKED_LISTS 1,054, STRATEGIES 30; exit 0). Both papers now say so; their stale test counts (103, 409) were replaced by a neutral label. It needs pandas: `uv run -q --no-project --python 3.13 --with ./backtester --with pandas python research/scripts/verify_numbers.py`.
+- CPCV census: current CSVs hold 75 singles + 846 pairs + 200 triples = 1,121 after the combination redundancy gate (6c249fd, regenerated 5169cb8); 1,287 was the 2026-08-04 pre-gate run. Paths now 3 / 932 / 186 (28 / 21 / 15). Updated in RANKED_LISTS, STRATEGIES, SCRIPTS (both copies), the concept family (both copies), dso-skill (both copies), sol-solana, CROSS-ASSET-TRANSFER, TOP5.
+- TradingView: coverage v1.2.0 explains that 292/791 was PR #97's step; readiness (764 incomplete, 282 research, 37 guides of the 1,083 created; 1,142 in all) is authoritative. 747 = 742 saved HTML pages + 5 Markdown-only captures (DQFElcPl, KGcaTbQY, Q9OQye4C, WBQdFanB, nH9Youzp). `TRADINGVIEW-SCRIPT-CARDS.md` is rendered and hash-bound by `scripts/render_tradingview_script_cards.py`; do not hand-edit it.
+- adx_trend DSR: 0.568 (RANKED_LISTS) deflates against the 50-config DOGE/ZEC file, 0.571 (card) against the 75-config SOL/DOGE/ZEC file. A rerun gives 0.564 and 0.573 with T measured from the 2,043-bar ZEC history (today's script collapses the duplicate once per asset: 192 trials, not 199).
+- `measure-recentre`: extension README now names `research/scripts/perps/measure-recentre.mjs`.
+- `data/` (the gitignored fetch cache) was missing from the main checkout. It was not deleted: it stayed in the older checkout `/Users/mitch/dev/oraclebot.io/data` (same remote, 95 files, 2.3 GB). Restored 2026-11-30 with `cp -cRp` (APFS clone; the original is untouched). `ZEC_1d.csv` has the August 2,043 bars; SOL, BTC, ETH and DOGE were extended since (SOL_1d 1,971 against 1,875; SOL_1h 33,754 against 8,823), so August SOL results will not reproduce bar for bar. `~/.local/share/solmargintrader/historical-data-1128` is unrelated minute data from 2026-11-09. `measure-recentre` on the 1,971 bars: moves once on bar 1, 93.4% of bars outside against 87.0% without (August: 93.1% / 87.3%).
+- Not edited: generated snapshots (`FILES.md`, `docs/FILES.md`, `llms-*.txt`, `.cdo/`) and the cumulative `.remember/remember.md` handoff.
+
+## Research compendium · 2026-11-30
+
+Request (`prompts.md` v383). File: `research/RESEARCH-COMPENDIUM.md` (1.0.0, as of `9a59814`, including `SHORT-ONLY-REGIMES.md`), linked first from `research/README.md`.
+- Seven sections, each written from a full read of its sources plus a `memory.md` grep for later corrections: strategy library and backtester method; SOL and majors at daily and hourly bars (with META-ANALYSIS, leverage, grid); ZEC; HYPE, ETH and multi-coin; ultra-short (1s scalp, Blitz, lag, regimes, five-minute compound); TradingView; background, oracle, live and archived lines. Each has a document table with verdicts, key findings, conclusions, open questions and next steps marked (source) or (suggested).
+- Front matter: a ten-point bottom line, cross-cutting method lessons, the prospective tests in flight with their next reading dates, the weak threads worth a frozen test, and a ranked list of next steps across the repository.
+- Bottom line: no strategy is positive after costs on data it did not influence, at any horizon or asset; every real-money outcome is a loss or a cost (Aero LP archived, 2 USDC canary -0.0314503 USDC, funded Volty pilot net loss); holding beat the active candidates wherever compared.
+- Drift found while compiling, not fixed here: voltarget, garch_vol_forecast and sma_regime cards keep the superseded hourly "three-way degeneracy" text; STRATEGIES (495) and RANKED_LISTS (254) verified-figure counts differ; CPCV census 1,287 in prose vs 1,121 CSV rows; TradingView catalog counts 747/742 and 791/764 disagree; the extension README names `tools/measure-recentre.js`, now `research/scripts/perps/measure-recentre.mjs`; ZEC adx_trend DSR 0.571 on its card vs 0.568 in RANKED_LISTS.
+- A paper change needs `website.scripts.export_research` rerun after the paper is committed: the export reads tracked files, so `--check` passes before the commit and fails in CI after it.
+- Untracked studies in the main checkout (`research/my-coins-study/`, `new-eth-study/`, `new-hype-study/`) belong to another session and are not summarized.
+
+## Perps fees checked against Jupiter's pages (0.48.0) · 2026-11-30
+
+Request (`prompts.md` v386). Every Perps fee figure in the extension was compared with https://docs.jup.ag/user-docs/trade/perps/fees, .../liquidation and .../beta-markets (read 2026-11-30).
+- Wrong, fixed: the scalp window's live liquidation estimate on the Perps page's ZEC and HYPE (`bustBps` in `scalp.js`) was 1/leverage less the maintenance margin only. Jupiter liquidates a Beta position when its collateral no longer covers maintenance plus the close's taker fee and the 0.75% liquidation fee, and the open's taker fee has already left it: 18 bp on ZEC at 50x (shown 100), 118 bp on HYPE at 25x (shown 200). It now uses `perpsLiquidationBps` from `scalp-auto.js`, the formula the paper payout already used. A stop loss inside it is refused with "too close for any stop loss to act first" instead of the old "leverage could not be read". The stop presets scale to the nearer distance.
+- Wrong, fixed: `src/perps/model.js` linear impact steps ETH $1.5M and BTC $2.4M a bp; Jupiter gives $750,000 and $1.5M (SOL $375,000 was right). Only trades over $750,000 differ. The Perps panel's additive field went from max 44 to 93 bp; the doc's 44 bp impact cap was stale (the pool feed and the docs give 94).
+- Right, kept: JLP 6 bp base each way plus at least 1 bp linear (the 7 bp paper default); 20 bp maintenance (size/500); all remaining collateral taken on liquidation; GUM 3.5 bp taker, 0.5 maker, 75 bp liquidation fee, first tiers 100 and 200 bp; borrow and funding a fraction of a bp over a scalp.
+- Left out on purpose and now said in the tooltip and the `scalp-auto.js` comment: the JLP additive impact fee (only above the last-minute imbalance threshold, $1M on SOL, and only when the trade adds to it).
+- Not changed: the backtester's borrow default (1.6 bps/h max, 0.3 short, utilization 0.5) is about 5x the SOL long rate and 2x the short rate the recorder read on 2026-11-28 to 30 (0.0015%/h, 0.0008%/h), and it uses one utilization for both sides where Jupiter uses the asset's custody for longs and USDC's for shorts. It stays the conservative scenario; lowering it changes every perp backtest and is the owner's call.
+- 1071 extension tests (new: ETH/BTC/SOL linear steps, Beta liquidation distances, the stop message).
+
+## The call beside the crowd meter (0.47.0) · 2026-11-30
+
+Request (`prompts.md` v385). The call section (`#call`: call-main, call-meta, call-score, Timeframe, `#move`, very-strong, turn) moved from the top of `main .readout` into `header .title`, between the crowd meter and Sound. It is a compact grid of three fixed one-line rows: the call with its figures and session score; Timeframe with the big-move timer; Very strong and Turn side by side. Ellipsis on each line. Very strong and Turn already carried "Now: …" in their titles, and move-text now gets its text as a title. The old min-heights (2 lines each, kept so nothing jumped) had left the empty box; fixed one-line heights still keep everything below steady, and the e2e's long-text test still passes. The header wraps on narrow windows.
+- To Auto (0.46.0) overflowed the narrow Run column onto Trades. It now sits in the name cell after ▸.
+- The e2e layout check now aligns the order box with the Live tab and checks that the call sits right of the crowd meter. The e2e screenshots (`--evidence`) were looked at: header and bots table. 22/22; 1070 tests.
+
+## To Auto per bot; Manual live trade (0.46.0) · 2026-11-30
+
+Request (`prompts.md` v384).
+- `copyBotToAuto(id)` in `scalp.js`, behind each bot row's **To Auto**, copies into the Auto box: entry need; the reversal, opposite, second and take rules; take slope; after the hold; cooldown; swing with its very and slope filters and swing slope; paper payout model and leverage (with fee and buffer on Perps); paper timing. It saves and says what it copied. It refuses while Auto runs, because the box is locked. Auto's own TP/SL are left as they are, and the note names them and says the bot has none. Live Auto opens at the Order box's leverage, not the paper payout's. Closing rules are not remembered between windows (existing behaviour); after-hold, cooldown, payout and timing are.
+- Manual live position: the Long and Short buttons already opened a live position with one press, never greyed out, while Paper, bots or Auto run (0.41.0). Nothing said so: the box was "Order" and the buttons "Long" and "Short". Now the heading is **Manual live trade**, the legend **Open a live position now**, the buttons **Live long** and **Live short**, and the ready line reads "Ready: one press of Live long or Live short opens …, a real position on the Jupiter tab." No new gate. If the owner still cannot open one, ask for the exact line under the buttons.
+- Not verified: what the owner's window showed; the browser tools cannot see the extension pop-up. A window opened after an extension update connects only once the Jupiter tab is reloaded, because the old overlay's script is orphaned.
+- The e2e copies Bot B into Auto, checks every control and the saved after-hold and cooldown, then restores the box. 22/22. 1070 extension tests.
+
+## Short only in down markets, long only in up markets; Bot B's settings (0.45.0) · 2026-11-30
+
+Request (`prompts.md` v381 and v382). Paper: `research/papers/SHORT-ONLY-REGIMES.md`. The answer is no: the 1 h and 1 d slopes do not pick the side on the scalp.
+- Correction made to the owner: I had not said short-only won in down markets on the scalp. The short-only win came from the ZEC 5-minute study during a 25.8% fall.
+- `research/scripts/scalp_1s_regime_calls.py` runs Binance 1 s candles (each candle becomes low/high ticks then the close), or `--recorder` oracle ticks, through the window's call engine one day at a time, with base-recording priors. It attaches per-second OLS slopes over the 1 h and 1 d windows ending at that second. The slopes are centred on the first price, so a later price changes no earlier slope, even in its last bit; a test checks this. `--min-cover 0.8` for the recorder. 6 research tests.
+- `extension/tools/scalp-regimes.mjs` runs 77 strategies (the paper bots plus every 13th of the grid) four ways: short-only, long-only, short in down markets (both slopes < 0) and long in up markets (both > 0). The gates go through `runStrategy`'s new `gate`. Trades are filed by the market at their call, with SEs clustered on coin-day. Lib: `regimeOf`, `ClusteredMean`, `regimeReport`.
+- Binance, Nov 1-28, 5 coins, 12.0M s (down 29.7%, up 18.4%, mixed 48.2% of seconds):
+  - 30 s drift -0.035 (down), -0.076 (up), -0.041 (mixed) bp.
+  - Every strategy lost, sure negative, in every cell. Medians: short-only -5.94 in down markets and -5.26 in up; gated short -6.04; long-only -6.44 in down and -6.07 in up; gated long -6.04.
+  - Short-only down vs up -0.47 points (26 sure worse). Gating: -0.19 for short, +0.09 for long, neither significant.
+  - Short beat long in every market (November fell).
+  - Best gated short -1.11% +/- 0.10.
+- Recorder oracle (Mac archive, 11-28 10:37 to 11-30 01:31; 7.5 h per coin with both slopes):
+  - No down market at all. Up markets drifted +0.60 bp per 30 s.
+  - Long gated to up beat ungated by +5.72 points (24 of 77 sure); long beat short in up markets by +8.70 (46 of 77).
+  - Best gated long +29.9% +/- 15.0 (252 trades). That is the session-drift pattern again.
+- Bot B (suite-2: enter strong · close at the second strong opposite call · after the hold a new signal only · cooldown 0 · swing only with the 5 s slope · 1000x payout at 1,000x, liquidated 9.8 bp against): all saved trades -0.64% +/- 6.43 a trade, -122.9% total, 35 of 193 liquidated. By window: ZEC before 22:59 +77.8%; SOL 22:59-23:35 -309.2%; 23:35-00:30 -469.7%; since 00:30 +578.2%. The table shows only the current window. On Binance, B lost 7.37% a trade short-only and 9.24% long-only.
+- 0.45.0: each bot row opens (▸) to its settings in words, its backtest and its record in this window. The e2e opens and closes B. 1070 extension tests.
+
+## The scalp window launches the side backtest (0.44.0) · 2026-11-29
+
+Request (`prompts.md` v380). The documented command failed for the owner because `/usr/local/bin/python3`, first on the PATH, has no numpy (`/opt/homebrew/bin/python3` does). That was my error: I gave a command I had run with another interpreter.
+- `extension/tools/scalp-sides.mjs` (new helper) exports the calls and runs the three-way backtest. It finds a Python with numpy: `--python`, `$SCALP_SIDES_PYTHON`, `uv run --with numpy`, then `/opt/homebrew/bin/python3`. It writes `summary.json.gz` and `report.json` under `~/.local/state/solmargintrader/scalp-sides/<UTC>` plus `latest-report.json`, and `--json` prints the report as one line.
+- `tools/lib/scalp-backtest.mjs` `sideReport(summary)` is a pure report: per set, the counts, medians, 95%-positive counts and best of each side, plus a verdict.
+- `soltui/scalp_sides.py` (stdlib only) defines `scalp.sides` (long-running, not read-only). It runs the helper with node found on the PATH or in Homebrew, passing the host's own Python, which has numpy, and takes the checkout from `SOLTUI_EXTENSION_DIR`. `register()` skips an existing name, so the host cannot crash on a duplicate. `soltui/commands.py` registers it, and the `HEAVY` bridge stub covers it. 5 soltui tests.
+- The scalp window: **Short only or long only?** under Paper bots sends `soltuiCall scalp.sides` and draws a row per recording plus a verdict, or an error note when the host is unreachable. The e2e checks the error path (Chrome for Testing has no host).
+- Deployment: the installed native host is a frozen venv copy (`~/.venvs/application-optimizer-2556-delivery`, soltui 0.4.8, 11 files differing from the repo), started through the wrapper `~/Library/Application Support/soltui/native-host/volty-observe/native_host.py`, which already registers extra commands. Do not reinstall the venv (that would ship unrelated changes into the live host). The wrapper loads `soltui/scalp_sides.py` from the checkout instead.
+- 1068 extension tests, 1728 soltui.
+
+## Short only on the scalp · 2026-11-29
+
+Request (`prompts.md` v379). Paper: `research/papers/SHORT-ONLY-SCALP.md`. The answer is no.
+- The earlier result (`research/papers/results/zec_gum_25x_5m_directions.md`, ZEC GUM 25x five-minute Volty): short-only made +6.92% over 21 days (2026-10-28 to 11-18), long-only -1.99%. ZEC fell 25.8% over that window (Binance hourly opens 1,300.6 to 965.0; the added week fell 6.6%, and short-only Volty still lost 0.25% in it).
+- `extension/tools/lib/scalp-backtest.mjs` `runStrategy(..., { only })` refuses the other side's entries, swings included, through `AutoTrader`'s `block`. `tools/scalp-backtest.mjs --sides` runs each strategy as both sides (split by side), short-only and long-only, and records each set's drift. A test covers it; 1067 extension tests.
+- Results (`research/json/scalp-side-split-20261129/summary.json.gz`), 936 strategies on 4 recordings, all rising (+136 to +358 bp drift): short-only beat long-only in 246, 329, 0 and 4 of 936. Median net per trade short-only -5.2 / -3.5 / -12.2 / -9.1% against long-only -3.3 / -2.8 / +1.9 / -3.8%. No short-only strategy had a 95% lower bound above zero anywhere; the best were -0.9, -0.5, -1.7 and -1.0%.
+- Saved paper trades: ZEC bots 5 h, long -5.7% +/- 5.8 against short -0.9% +/- 6.3 (no real difference). SOL bots 21 min: SOL fell, so longs -21.3% and shorts +1.0%.
+- Why: over 25 to 40 s, a 25.8%-in-21-days trend is worth about 0.05 bp, against a 0.2 bp close fee at 1000x and session swings of hundreds of bp. A side is a bet on the session's direction.
+- Not established: no falling recording to confirm that shorts would lead there.
+
+## Updates wait for a live watch (0.43.0); the 5080 recording · 2026-11-29
+
+Request (`prompts.md` v378). A side agent warned that an update's reload closes the scalp window and drops a live stop loss. Verified: `src/core/autoreload.js` reloads within a minute of new code in the main checkout, deferring only for the grid engine lock and SolTUI. It reloaded at 22:59 UTC (Chrome Beta `last_update_time`) under an open window, which was reopened at 23:01 (scalp log).
+- `src/core/live-watch.js` (new, pure): heartbeat keys `liveWatch:<uuid>` in `chrome.storage.session`, fresh within 20 s, beat every 5 s, plus the `updateWaiting` marker.
+- `autoreload.js`: `liveWatches` and `markWaiting`, and outcome `deferred-live-watch`, checked before and inside the lock. A failed or non-count read counts as a watch (fail closed). An unchanged hash clears the marker.
+- `service-worker.js` `runBuildCheck`: reads the session heartbeats, writes the marker (`sinceMs`, `lastMs`) and logs one `auto-reload-waiting` event per waiting update.
+- `scalp.js`: the heartbeat covers a live watch (any armed hand or Auto guard), an entry in flight, or live Auto, the same test as the close-window prompt. It beats at once on change, otherwise every 5 s, and is removed on pagehide. The version badge reads "update waiting" in amber. Paper does not hold updates back.
+- `owner-source.js` lists the new module.
+- Tests: 1066 extension tests (8 new). The e2e alert-only check asserts the heartbeat while armed and its removal after the alert; 22/22.
+- Replay corrected a second time in the same PR: see the 0.42.0 section below.
+- Before syncing 0.43.0 (its reload still runs the 0.42.0 gate): the ZEC and SOL trade rows hold no live or hand trade, and `resultsWallet` (set on the first live or hand match) was never learned. The live Auto run started on ZEC at 17:58:56 UTC therefore closed no trade, and nothing shows a live position open.
+- The 5080: `market-recorder.service` and `market-recorder-standby.service` are active, and the current-hour ZEC oracle file was written at 23:11:25 UTC, the moment it was checked. The Mac's own recorder (`/Volumes/dasdata`, the USB disk) recorded the same hours; that copy is what the corrected replay used. Recording is market data only; nothing on the 5080 watches a stop.
+
+## Paper plays Auto's levels exactly as live (0.42.0); Coinbase One payback · 2026-11-29
+
+Request (`prompts.md` v376). A side agent noted that Paper Auto, Paper Blitz and the paper bots ignored Auto's take profit (10 bp) and stop loss (4.95 bp); verified in `paperStep`. The owner: "paper should act exactly like live".
+- `src/1000x/scalp-auto.js`: `start({ levels })`; a paper trade resolves Auto's levels from its entry with `exit-guard.js` `resolveLevels` and checks them with `crossed` on every quote and on the clock, inside the hold too. Close is pressed at max(cross, hold end) and lands after the paper close delay; the price coming back does not undo it; a signal close already out wins and no second close is pressed; liquidation can still overtake a pressed stop. A stop alone is a way out in Paper (`optionErrors`), and only a stop the run was given counts. `paperLevelErrors` refuses a stop at or beyond the paper liquidation distance, as `validateEntry` refuses one at the bust. Results carry `takeProfitBps` and `stopLossBps`.
+- `src/1000x/scalp.js`: `autoLevelInput()` (same parse and price-like checks as a live entry), levels passed to `auto.start`, `paperTick` also runs on each quote, the Auto watch line shows the paper trade's levels and which one fired, and the exits line drops "(live only)". `scalp.html` tooltips updated. `scalp-trades.js`: two new columns, `takeProfitBps` and `stopLossBps`.
+- Paper bots and Paper Blitz have no live version and still carry no levels.
+- Corrected again (v775): the 61 trades were the paper bots' (A to F, Custom 1) plus 8 Paper Blitz trades, not Paper Auto's, and a Blitz has no early close. Without Blitz, 53 trades: 1000x (11, bots A and B) went from -190.7% to -23.6% / +67.0% / +26.1% (close landing 5 / 7.5 / 10 s after the press), with 4 / 4 / 5 still liquidated; 500x is unchanged below. The v774 replay, superseded:
+- Replay of the 61 saved paper Auto trades (ZEC, 2026-11-29) with 10/4.95 bp, corrected (v774) after a side agent pointed out that the first replay ignored the 15 s hold and the 5 to 10 s close. On the recorded oracle path, with live timing and liquidation checked on every tick: 1000x went from -325.0% to -218.6% / -140.0% / -205.4% (close landing 5 / 7.5 / 10 s after the press), with 6 to 7 of 19 still liquidated; 500x went from +464.4% to +604.2% / +450.5% / +592.9%, so no reliable change. The first replay, with every exit exactly at the level (-37.8% at 1000x, no liquidations), was wrong. Judge the stop on Paper results from 0.42.0 on. SKaaS note: solmargintrader-paper-auto-no-levels-20261129.
+- Tests: 1058 extension tests (6 new paper-level tests). The e2e gets a check that Paper on Auto's stop alone closes at the stop, pressed no sooner than the hold end, recorded with its levels, and presses nothing on the page.
+- Coinbase One question: `research/papers/COINBASE-ONE-SPOT.md`. The answer is no: the fee waiver leaves the spread of about 0.5% each way, while the best measured edge is under 1 bp, so no plan pays back on $1,000. The owner's Advanced spot tier is Intro (0.50% maker, 0.90% taker), and their futures tier is 0.095% maker and 0.10% taker.
+
+## Big move, overcompensation, reversal · 2026-11-29
+
+Request (`prompts.md` v375). Research only; no extension change. Paper: `research/papers/BIG-MOVE-CYCLE.md`. Code: `research/scripts/big_move_cycle_study.py`, with 33 tests in `research/tests/test_big_move_cycle_study.py`. Run them with `uv run --no-project --python 3.13 --with numpy --with pandas python -m unittest research.tests.test_big_move_cycle_study`; like the Blitz and lag studies they are not in CI. Outputs: `research/json/big-move-cycle-20261129/`.
+- Data: Binance 1 s candles (Nov 1-28, 5 coins), plus the recorder's Pyth oracle ticks and Coinbase trades from 2026-11-28 10:37 to 11-29 20:09 UTC, read from /Volumes/dasdata/CoinTradingData.
+- 20 to 30 s after a big move (a 30 s move of at least 4 sigma), in bp against ordinary times:
+  - Binance: -0.20 (-0.51 to +0.11); +0.06 against linear momentum.
+  - Oracle +0.35, Coinbase -0.42 (no interval: 6 h blocks).
+  - Busy Binance: -1.92 (-3.16 to -0.78), but -0.84 (n.s.) against momentum.
+  - Not the move's way anywhere.
+- Slope now against the trend 30 s ago: r = -0.007 (Binance), +0.003 (oracle), +0.005 (Coinbase). The only memory is between adjacent 10 s windows (+0.11 to +0.14 on the recorder sources, +0.03 on Binance), gone by 20 s.
+- On 2026-11-29 a big move ran on 3 to 4 bp in its first 20 s, on the oracle and Coinbase alike, so it is not oracle lag. The 6 sigma moves then gave back about 5 bp. Neither showed in the first half of those hours or across November; on Binance the 6 sigma moves went slightly further.
+- Trades on Binance lost 5.5% to 12.5% a trade, within 2.5 points of random times. Fading the reversal was worse than random.
+- The code-deep-optimizer ran 4 review rounds (High/Medium findings 4/7, 4/11, 2/7, 1/6), and a fifth round of fixes stopped at its cap of 5 without a fifth review. It fixed:
+  - the slope unit: the exact random-walk variance (the white-noise formula was 9.5x off at 30 s);
+  - busts judged on each second's high and low;
+  - per-coin baselines refitted inside each resample;
+  - the cycle statistic, now the share of O > 0 then R < 0 less the same share at ordinary times;
+  - same-hours runs intersected by second, and 6 h recorder blocks;
+  - print-coverage gates, onset-only events and a yardstick floor;
+  - robust recorder reads; exit 1 when a requested source gives nothing; JSON without NaN;
+  - a 60-walk calibration test, a test of the known weak spot (shared slow drift, about 13% misses), and per-coin pooling of the cycle statistic.
+- The linear-momentum baseline is model-dependent: it over-corrects about 1.7 SE on synthetic momentum, and the onset-fitted variant 3 to 5 SE. Ordinary times is the main baseline.
+- Next if wanted: a paper bot that rides each big move on a 30 s Blitz at 500x, forward-tested on the oracle. Rerun the study once the recorder has about 20 days.
+
+## CORS error on the positions read · 2026-11-29
+
+Report (`prompts.md` v374). Diagnosis only; no code change.
+- `https://yolo-api.jup.ag/positions` sends no Access-Control-Allow-Origin header. Extension pages read it only through the host permission `https://yolo-api.jup.ag/*`, which Chrome then exempts from CORS.
+- Chrome Beta's Secure Preferences show the permission granted and active (withholding_permissions false). curl got 200 with no redirect.
+- Probe: the unpacked 0.41.0 in Chrome for Testing 156 and in 159.0.8154.33 (the owner's Beta build) gave 30 of 30 reads at 200 from `scalp.html#market=ZEC`, no CORS log, and a live crowd read.
+- The CORS wording means the exemption was absent for that request. The likely moment is the extension reload while a scalp window was open; the error's context is chrome://newtab/. Chrome logs it even though `pollCrowd` catches the failure and retries a second later.
+- If it recurs with the window steady, the crowd plate stops updating. Check with `node extension/tools/1000x-cors-probe.mjs` (read-only; real network; exit 1 on any blocked read). Documented in `docs/JUPITER-1000X-SCALP.md` 2.27.1, Verification.
+
+## Hand call with its own TP/SL while Auto runs · 2026-11-29
+
+Request (`prompts.md` v373). Shipped as extension 0.41.0.
+- Cause: one ExitGuard served both hand and live Auto trades. Auto's trade armed it, so a hand call during an Auto trade opened with no levels, the TP/SL fields locked, and Auto refused to enter while any position was listed. Auto also read its levels from the Order box. Paper Auto, Blitz and bots never touched the guard.
+- Fix (`src/1000x/scalp.js`): two watches, `guard` (hand, Order box levels and At a level) and `autoGuard` (live Auto, its own `auto-tp`/`auto-sl` fields, always Press Close, signalOnly). Quotes, position polls, timeouts and the unprotected alarm run on both. `pressClose` is round robin: one request per triggered watch per pass, so one position's 15 s hold never delays the other's stop.
+- `autoBlock` on 1000x waits only for Auto's own last trade (autoKey or a live autoGuard); a hand position no longer blocks it. Perps keeps one position per market (entryBlock), and there is no live Auto on Perps.
+- The Position list marks Auto's trade; Arm refuses it; "Stop watching" ends Auto's watch once Auto is off. The chart draws auto TP/SL.
+- Settings `DEFAULTS_VERSION` 4: `autoTakeProfit`/`autoStopLoss` are copied once from the Order box levels when those were bp and Press Close (the owner's saved window had TP 10, SL 4.95, close, bp). The Order box keeps them.
+- Tests: 1052 extension tests (migration test added). The e2e stand-in page has `window.__multi` (a row per press at `window.__px`, Close removes only its own row). A new check runs live Auto on its own 8 bp levels, presses a hand Short with 5 bp levels, and checks that each level closes only its own position.
+
+## Full-suite: trading strategy analysis and optimization · 2026-11-29
+
+Request (`prompts.md` v372). Not extension code; research, packs and skill routing only. No live order, no config change.
+- Scouts: Antigravity on the NUC and 5080, one call at a time (the owner's rule covers the scouts only; research agents and gates ran parallel). Runs under `~/.global-ai-hub/research/.scouts/`.
+- Research: 14 concepts in 3 runs (parameter optimization and post-selection validation 6 concepts, 224 claims; LLM-era strategy discovery and its biases 5, 241; strategy test environments 3, 90). 555 claims passed research-gate/v4, each tied to an exact source quote. Unquoted material is kept apart in `llms-tentative.txt` beside each concept pack and is not in the verified packs.
+- Evidence repair: the shared runner wrote claims with no quote spans, so the gate rejected all of them. `~/.global-ai-hub/scripts/dr_bind/` binds each claim to exact snapshot quotes (about $48 against about $140 to re-research). Its README has the order and the gotchas.
+- Output: 17 packs in `~/.global-ai-hub/llms-concepts/` and the family rollup `~/.global-ai-hub/llms-concepts/trading-strategy-analysis-and-optimization.family/llms.txt` (29 sitemap entries, 22 facts). Routed from `trading-and-investing` 1.8.9 (mithudso/skills PR 139).
+- Not saturated: one round only, no frontier re-expansion and no blind saturation gate (checkpoint `~/.claude/skill-consolidation/run-state/cfe-trading-strategy-analysis-and-optimization.json`).
+- Verification: registry rebuilt; the three guides rank first for their natural-language queries; hub trigger positives 20/20 by the router proxy (predicted, not the skill-creator harness). Tree audit: hub at 817 of 1000 characters, no misplaced spoke.
+
+## Paper open 2 s; presses on the page timed · 2026-11-29
+
+Request (`prompts.md` v371). Shipped as extension 0.40.0.
+- `PAPER_TIMING.openS` is 2 (was 5). `DEFAULTS_VERSION` is 3, and `moveToDefaults` is now step-wise (from<2: afterHold and 1000x leverage; from<3: paperTiming.openS 5→2), so a choice made after one move is never undone by the next.
+- The backtest is pinned to `BACKTEST_TIMING` (5 s) in `extension/tools/lib/scalp-backtest.mjs` so the 936-strategy results reproduce.
+- Page presses: `page-bridge.js` has a passive capture-phase click listener (trusted clicks on `[data-side]` Long/Short only) with `pagePresses()`; `content.js` adds `presses` to the 1000x positions reply.
+- The window's `onPagePresses` waits for the one new row (`newRowFor` in fill-delay.js), then tracks it as mode `page`: matched, timed to its fill, and a `page` trades row with its real result on close.
+- Tests: `test/1000x-page-press.test.js`, plus a defaults step test. The e2e makes a trusted click on the fixture page's Long and checks that a `page-press` note reaches the window.
+
+## Fill delay: press to landing · 2026-11-29
+
+Request (`prompts.md` v370). Shipped as extension 0.39.0.
+- Public fills: in 1,072 of 1,838 positions during the recorder window, the entryPrice equalled an oracle tick exactly. The block time (openedAt, whole s) minus the tick publish time had a median of 0.0 s (p10 −0.6, p90 +0.2). The fill is the oracle price at landing. The recorder receives ticks about 0.2 s after publish.
+- The one logged press: requested at 04:26:06.964, pressed at 07.070. The fill price was first published at +0.73 s and then held. The wallet history put the open at 04:26:09 (block), so press to land took 1.9 to 2.9 s. The page listed the row at +4.04 s.
+- Instrumentation: `extension/src/1000x/fill-delay.js` (TickTape, measureFill, fillSummary). matchTrades measures on match. `settings.fills` keeps the last 50. A line under Paper timing has "Use N s as the paper open delay". The trades table gets fillBlockS and fillFirstS.
+- Gap: only presses made through the window are timed. Presses made on the Jupiter page directly are not (that would need the page bridge to time the page's own clicks).
+- Tools: Chrome Beta Default holds the extension's storage, id pnokcppamfghgaimmmghoegjllhonhbh. It is readable via brew leveldb's `leveldbutil dump` or a pure reader (cramjam snappy) on a copy. plyvel against brew leveldb fails (RTTI symbol). Never read the `secrets` or `sessionKeyVault` keys.
+
+## Blitz: combined signals, a 1000x/500x hedge, Perps 25x to 50x · 2026-11-29
+
+Request (`prompts.md` v369). Tool: `extension/tools/scalp-blitz-combos.mjs` (six votes: call, slope5, slope10, shape30, BTC 5 s lead ≥2σ, own 1 s jump ≥1σ). Results: `research/json/blitz-15s-20261129/combos-hedge-perps.json`. Paper: `BLITZ-15S.md` 1.1.0, section 4.
+- Best: call + BTC lead. Over 24 h of the recorder at a 0 s fill: hit 60.3%, +1.14 bp, Blitz 1000x −0.02 ± 0.91%. At a 2 s fill: −2.95 ± 0.89%. Adding slopes and shape added nothing.
+- Hedge (favoured side 1000x, other side 500x): −4.3 to −5.4% per pair. The hedge leg is a fade, and fades lose.
+- Perps taker (7 bp round trip on GUM, 14 bp on JLP): about −2.4% at 25x and −4.8% at 50x. With GUM maker fees (1 bp round trip): within 0.2% of even, but resting fills are adversely selected.
+- Next if wanted: a call + BTC lead entry in Paper Blitz. That needs a BTC oracle feed in the window, which is not built.
+
+## Scalp window: steady layout, crowd behind the price · 2026-11-29
+
+Request (`prompts.md` v368). In extension 0.38.0, with Paper Blitz.
+- The crowd box is gone from the read-out. `#crowd-meter` is now a fixed-width `.plate` in the header: a `#crowd-long` fill behind `#price`, with the `#crowd-tag` counts and the lean and stale state on its border. `#crowd-text` and `#crowd-detail` stay as sr-only status (the e2e reads them).
+- `priceText`: fixed decimals by magnitude (2 at ≥1000, 3 at ≥100, 4 at ≥10, 5 at ≥1, else 6).
+- `#very-strong` and `#turn` are clamped to two lines at a fixed height, with the full text in the title. Call-meta, call-score, move-text and the status lines reserve min-heights.
+- The e2e asserts that `#tab-live` does not move and the plate width does not change when those lines change length. With `--evidence` it saves price-on-crowd.png.
+
+## Paper Blitz · 2026-11-29
+
+Request (`prompts.md` v367). Shipped as extension 0.38.0.
+- `extension/src/1000x/blitz-paper.js` (`BlitzPaper`) is a pure engine.
+  - Timers: 15/30/60/300 s. Leverage: `LEVERAGES_1000X`.
+  - Opens 'call' (strong/turn/very onset) or 'pair' (long and short when rv60 reaches the session's 90th or 99th percentile, after a 30 min warm-up, keeping 6 h).
+  - Fills after the Paper timing's open delay; closes at the timer; liquidation on every tick.
+- The window has a Paper Blitz box beside the bots. Its settings persist in `settings.blitz`. Each leg becomes a trades-table row, `bot Blitz <timer> s call|pair`.
+- Tests: `test/1000x-blitz-paper.test.js` (5). The e2e checks the defaults, start and stop, and the pair warming up.
+- Not yet observed: a finished Blitz in the real window on live prices.
+
+## Blitz at 15 seconds: size and direction · 2026-11-29
+
+Request (`prompts.md` v366). Paper: `research/papers/BLITZ-15S.md`. Code: `research/scripts/blitz_15s_study.py` (Binance and oracle readings, rules, straddles) and `extension/tools/scalp-blitz.mjs` (the window's calls). Results: `research/json/blitz-15s-20261129/`.
+- Data: Binance 1 s candles, Nov 1 to 28 (5 coins), kept at `/Volumes/dasdata/CoinTradingData/binance-1s/`; the recorder's Pyth oracle, Nov 28 10:37 to Nov 29 13:51; base and live.
+- Size is predictable: rv60/rv300 rank correlation with |r15| is 0.28 to 0.44 out of sample; the top tenth is 1.8 to 2.4× the mean; moves are largest at 14:24 to 16:48 UTC; a stale price means a smaller move.
+- Direction is weak and fast: following a 1 s or 15 s move, BTC's lead, or the strong call is right 59 to 67% at a 0 s fill, about 55% at 2 s and 50% at 5 s. Mean moves are under 1 bp.
+- Blitz needs 84% at 2 bp, 68% at 5 bp and 61% at 10 bp (the same at any leverage). Every signal lost 0.3 to 6%/trade.
+- Straddle (long and short at once) breaks even at about 15 bp (1000x) or 26 bp (500x). Only ZEC in the busiest hundredth of minutes came close (+3.7 ± 5.3% per pair, Binance close path).
+- Next if wanted: a Paper Blitz mode (fixed timer, and the pair) for forward tests, once the oracle recording has weeks of data.
+
+## Scalp window: least bad strategy as the default · 2026-11-29
+
+Request (`prompts.md` v365). Shipped as extension 0.37.0.
+- Correction made before merge: 1000x offers only 500, 600, 700, 800, 900 and 1,000x (`LEVERAGES_1000X`, from docs.jup.ag/user-docs/trade/1000x). The backtest's 100x rows on the 1000x payout are untradeable.
+- The default is the least bad tradeable strategy: `enter strong · opposite+take5 · fresh · cd60 · swing on-very · 500x` (worst sample −5.02%/trade). It is `AUTO_DEFAULTS` in `extension/src/1000x/scalp-auto.js`, and the window sets its radios from it.
+- `tradeablePayoutErrors` refuses a 1000x paper payout at a leverage 1000x does not offer (Paper will not start, and it is not saved). The engine's `payoutErrors` still accepts any leverage, for tests.
+- The suite was regenerated from tradeable leverages only: C/D/E are 500x opposite+take5 variants; F is turn second+take5 500x.
+- `moveToDefaults` (`defaults: 2`) moves afterHold 'showing' to 'fresh' and a coin's 1000x payout at 1,000 to 500, once. Other choices are kept.
+- `test/1000x-scalp-defaults.test.js` re-derives the least bad tradeable strategy from the backtest summary.
+
+## 1000x payout checked against Jupiter's settlements · 2026-11-29
+
+Request (`prompts.md` v364): the owner said the fees were wrong, citing DefiLlama's `dexs/jupiter-yolo.ts` (2% of winning profit, losses free) and Jupiter's profit and fees page.
+- Finding: our `quotePosition` is right. It is exact to the micro-dollar on all 2,825 positions read from `https://yolo-api.jup.ag/history/<wallet>/positions` for the 32 wallets trading at the time: 1,344 closes and 1,481 liquidations, 2026-11-09 to 11-29. Jupiter's page gives the same rules: 0.2 bp close fee on every close and liquidation, 0.2 bp deadband, 0.9·size·d²/(d+c), cap 25× collateral, 3% win fee.
+- DefiLlama's methodology (no close fee, 2% win fee) matched 0 of 1,285 closes. It counts fee-ledger revenue (AccrueFee kind 04), not trader cost.
+- Gap fixed: the win fee is bracketed: 3% to $5,000 of adjusted profit, 4% to $10,000, 5% above. This is `WIN_FEE_BRACKETS`/`winFee` in `extension/src/1000x/scalp-model.js` and `bracketed_win_fee` in `oracle_leverage/exit50.py`. It only matters above $200 of collateral at the cap, so the backtest is unchanged.
+- Reusable check: `node extension/tools/verify-1000x-payout.mjs` (exit 1 on any mismatch, for when the House rules change). Fixture: `extension/test/fixtures/1000x-real-closes.json` (355 positions, no wallets, ids or times).
+
+## Scalp window: run forever, Enter on, backtest of all paper strategies · 2026-11-29
+
+Request (`prompts.md` v363). Shipped as extension 0.35.0.
+- Paper: Max trades up to 10,000, and **Run forever** (Paper only; Live keeps 20 and refuses it). `AUTO_LIMITS.paperMaxTradesCeiling`, `options.forever`.
+- **Enter on**: any strong call, a Turn, or Very strong (`options.entryNeed`; the window passes `turn` and `veryStrong` in the context).
+- Backtest: `research/scripts/scalp_1s_export_calls.py` exports the replayed calls (not committed; about 6 MB). `extension/tools/scalp-backtest.mjs` and `tools/lib/scalp-backtest.mjs` drive the real AutoTrader in Paper over the recordings. The grid has 936 strategies (entry × rules × after-hold × cooldown × swing × leverage). Results: `research/json/scalp-1s-backtest-20261129/summary.json`; paper: `research/papers/SCALP-PAPER-BACKTEST.md`.
+- Findings: 0 clear winners; 559 clear losers (95% upper bound below 0 on both base halves); 0 positive on all four samples. 3 were above zero on both base halves (enter strong, second opposite, fresh, cd0, swing variants, 1000x), within noise, and lost 15 to 17% per trade live. Every setting averages a loss, from −5 to −13%/trade at 1000x to −1 to −2% at 100x. Take what you can get is worse on the base recording.
+
+Shipped next as 0.36.0: **Paper bots** (`extension/src/1000x/paper-bots.js`). Each bot is its own AutoTrader in Paper, run for ever, fed the window's calls, older batched bars (noteCall), prices and context; at most 12 (6 suite + 6 custom, kept in `settings.bots`). Bot trades go into the trades table with `bot` set. The suite (`scalp-bots-data.js`, generated by `extension/tools/scalp-bots-suite.mjs` from the backtest summary): A control, B best above zero on both base halves, C/D/E least bad by worst sample (Very strong at 100x), F best Turn entry. None won. Verified: `npm test` 1031 pass; `npm run e2e:scalp` exit 0 with the bot checks (suite listed, start/stop all, add/remove a custom bot).
+
+## Scalp window: hand trades and real results in the trades table · 2026-11-29
+
+From a side-agent note the owner passed on: the trades table logged only Auto trades, and live rows had only an estimate. Shipped as extension 0.34.0.
+- `live-results.js`: `openPositions`, `matchOpened`, `closedResult`, `walletOk`, `HISTORY_URL`. Found: `https://yolo-api.jup.ag/history/<wallet>/positions` (public, the page's History tab) gives `exitPrice`, `realizedPnl`, `paid`, `margin` and `closeReason` per closed position. $5 positions exist (margin 5000000).
+- The window snapshots the open position ids at each press. On the listed row it tracks the trade (`liveTrades`) and matches it in the crowd poll's `/positions` read: market, side, leverage, entry to the page's last decimal, opened after the press, the $ margin, and the wallet once known. Exactly one candidate, or nothing. The first match teaches `settings.resultsWallet` (local only; **Forget wallet** clears it).
+- Hand trades (Long or Short in this window) get a `hand` row when they leave the list. Live Auto rows carry the match. `reconcile` reads the history every 4 s for up to 3 minutes and puts `realExit`, `realPnlUsd`, `realNetPct`, `marginUsd`, `paidUsd` and `realCloseReason` on the row (✓), or `reconciled: false`.
+- Not covered: positions opened on the Jupiter page itself.
+
+Verification: extension 1024 tests; the e2e runs the whole loop on the stand-in (a $5 hand entry matched in a stand-in positions list, the wallet learned, the close, the real result +$1.52, +30.4%, ✓, and the totals line). Not run on the real page.
+
+## Scalp window: exact dollar amount for live trades · 2026-11-29
+
+Request (`prompts.md` v361): try live trades and options against reality at the smallest entry, $5. Shipped as extension 0.33.0.
+- Size **$** in the order panel, with `#entry-usd` (min $5, two decimals). Typing a figure chooses $. The figure (`entryUsd`) and the choice of $ (`entrySize`) are remembered, after a side-agent note that a new window would otherwise fall back to ¼ of the balance under Live Auto. A share is never remembered. The Live status line says what each trade opens.
+- Checked at four layers: `entry-plan.js` `validateEntry` (usdAmount; pay token must be USDC, USDT or JupUSD per `balanceOf`; within the balance), the registry `jupiterScalpWindow` (`usd` param, exactly one of fraction or usd), the worker relay (1000x only, format), and `page-bridge.js` `openPosition` (dollar token, balance, typed with the prototype setter, pressed only after the page's own hint line changes to show it took the figure; final amount check before the press).
+- Not on the Perps page: it is never typed into.
+
+Also in 0.32.0 (from a side-agent note): the Very strong and Turn live scores count from a trade's entry (the paper open delay after the call) as well as from the call, entry first.
+
+Live verification: the stand-in page only (e2e). A real $5 entry on jup.ag has not been run by me. The owner will try it.
+
+## Scalp window: swing filters and Turn · 2026-11-29
+
+Request (`prompts.md` v361). Shipped as extension 0.32.0.
+- Swing filters (`scalp-auto.js` `swingNeed`, `swingSlope`, `swingSlopeS`): swing only while the closing call is Very strong, and/or only while the chosen slope points the new way. Until they hold the swing waits while its call shows, and the status line says why. If the call fades first, nothing opens.
+- Turn (`very-strong.js` `turnRead`): a strong call against the 30 s slope, or against the 30 s that ended 10 s ago, or out of a 30 s range, or out of a V in its last third over 10, 30 or 60 s. `best` marks a V in its last third out of the prior slope the other way. Scored live by a second `VeryStrongScore` and kept in the trades table (`turn`, `turnBest`). Auto does not use it.
+
+Next: the exact dollar amount for live trades (owner: $5, the page's smallest) in 0.33.0, a separate PR because it changes the order path.
+
+## Signal shadow by context; follow the crowd later · 2026-11-29
+
+Request (`prompts.md` v360). Done: `research/scripts/scalp_1s_shadow_context.py`, results in `research/json/scalp-1s-shadow-20261129/context.json`, write-up in `research/papers/SIGNAL-SHADOW.md` 1.1.0 ("By context").
+
+Findings (held on 3 or 4 of the 4 samples, counted after the 5 s entry):
+- Very strong (without the crowd, which is not recorded) is sharper from the call but worse 30 s after the entry than strong calls that are not Very strong, on all four (46 to 50% against 51 to 52%). Everything agreeing marks a spent move.
+- A trailing 30 s slope against the call kept more of the shadow than one with it (50 to 55% against 47 to 51%).
+- A V in its last third over 30 s helped from the call on all four samples. A call out of a range beat one inside a trend after the entry on all four.
+- The best combination was the prior slope against plus a V in its last third: average +0.17 to +1.39 bp at 30 s from the entry.
+- Theme: turns keep more of the shadow than extensions. The opposite of the owner's guess.
+
+Open: whether to add a live-scored "Turn" read-out, or change Very strong. That is the owner's decision.
+
+Follow the crowd: SKaaS task 88945205-c43a-4a23-b784-46d4bbaa6544 (project solmargintrader), to run once `1000x-crowd` has days of data. The owner expects the crowd to lag big moves.
+
+## Scalp window: Crowd watch, Very strong, chart shapes · 2026-11-29
+
+Request (`prompts.md` v359). Shipped as extension 0.31.0, after 0.30.0 (PR 400, merge 52fb045) was merged and synced.
+
+Found: the page's Top uPnL list is built from the public `https://yolo-api.jup.ag/positions` (every open 1000x position with market, side, leverage, margin, entry and server-computed unrealized PnL, plus per-market counts and notional; `cache-control: no-store`). Prices are scaled by 1e12 and USDC by 1e6.
+
+Done:
+- `extension/src/1000x/crowd.js`: `readCrowd` (top ten by unrealized PnL per coin, counts long and short, at 1000x, at 500x and other; one unreadable row of the coin refuses the read), `crowdLean` (six of ten, fresh within 5 s, at least 3 positions), `CrowdHistory`. The window polls once a second. The Crowd meter shows the long share and the counts. The crowd at each call goes into the trades table. The market recorder writes a `1000x-crowd` stream (`--crowd-every 1`).
+- `very-strong.js`: Very strong = a strong call plus the 5 s and 10 s slopes, the shape over the timeframe and the crowd lean all the same way. `VeryStrongScore` scores each onset one timeframe later. Not measured before it was built: the crowd has no recording.
+- `scalp-shapes.js`: a port of `shape_study.detect_shapes` for the latest bar, at 5, 10, 15, 20, 30 and 60 s. Parity on 240 recorded points: 239 agree (one float tie at a threshold). `research/scripts/scalp_1s_shapes.py` gives the recorded rates (`research/papers/SCALP-SHAPES.md`): at 5 s, a trend down or cap was followed by up 42%, a trend up or bowl 52 to 53%, a range 47 to 49%; mostly gone by 30 s. `shape_study.detect_shapes` gained `min_window` (default 12, guard only), so the pinned hash in `extension/test/fixtures/1000x-python-parity.json` was updated.
+- Timeframes are now 5, 10, 15, 20, 30 and 60 s.
+- Review fixes to 0.30.0: trades-table writes go through a Web Lock with a re-read each time, so a second window's rows are not overwritten; a failed read writes nothing and the failure is shown; Undo survives later trades; ids go on past cleared rows. `stopAuto` drops an in-flight live entry, so a later run cannot adopt it. Bars closed in a batch are counted for the second-opposite rule (`noteCall`). An overdue paper close says it is waiting for a price.
+
+Verification: extension 1017 tests pass; `npm run e2e:scalp` exit 0 (19 checks, including the crowd meter against a stand-in positions list, the shapes rows and the six timeframes); research shape tests pass; ruff 0.17.4 is clean.
+
+Deployed (2026-11-29, the owner said go ahead): the Mac recorder restarted (`launchctl kickstart`), and the 5080 given the four recorder files (now including `src/1000x/crowd.js`, which `market-recorder-run.mjs` imports) with both units restarted. All three write `<COIN>/1000x-crowd/`. A one-minute test run wrote 52 SOL rows. The owner also confirmed swing and a 0 s cooldown stay available to Live Auto.
+
+Next: Very strong and the crowd lean need live scoring before anything trades on them.
+
+## Scalp window: paper payout, new exits, trades table, signal shadow · 2026-11-29
+
+Request (`prompts.md` v357 and v358). The owner's third message pointed out that nothing had reached the loaded build (still 0.29.1): the work existed only in a worktree. Shipped as extension 0.30.0.
+
+Done:
+- **Paper payout** (`scalp-auto.js` `paperNet`, `liquidationBps`, `payoutErrors`): a paper trade is paid at a leverage from 1 to 1,000, either by the 1000x page's own formula (`quotePosition`: 0.2 bp close fee on the size, nothing paid under 0.2 bp, convex win capped at 25x less 3%) or by Perps (move less a fee each way, liquidated at 1/leverage less both fees and a buffer; JLP 7 bp and 20 bp, GUM 3.5 bp and maintenance plus 75 bp; leverage capped at the market's max). It is liquidated the moment any price while open passes the distance, inside the hold too. Results carry net % of collateral, best and worst excursion, and the terms. "0 to 1000": 1 is the floor (0 is no position). I read "set the margin" in the third message as this leverage setting.
+- **Exits**: second strong opposite call (`closeOnSecondOpposite`, counted per onset after the hold, so a retried close does not count twice); take what you can get (`closeOnTake`, `takeSlopeS` from the slope ladder, default 5 s; profit after fees by the paper payout, or live by the 1000x payout at the listed leverage; never a way out on its own).
+- **Cooldown** 0 to 600 s (default 60, remembered). **Swing**: after a close by a strong opposite call, open that way when the close lands while the call shows. I read "swing bid" as reversing into that call.
+- **Trades table** (`scalp-trades.js`): 40 fields per trade, stored per coin (last 1,000), CSV download, TSV copy, Clear with Undo.
+- **Signal shadow** (`research/scripts/scalp_1s_shadow.py`, `research/papers/SIGNAL-SHADOW.md`): from the call, 58 to 65% at 1 s, 49 to 55% at 30 s, near a coin flip from a minute on; from the 5 s entry, 51 to 54% on the base recording and under 50% after 15 to 30 s live. Streak position 2, 3 or 4 had no consistent effect.
+
+Verification: extension 1004 tests pass (13 new); `npm run e2e:scalp` exit 0 with the new controls checked; research shadow tests 5 pass.
+
+Next: the owner reloads the extension (chrome://extensions, reload) and reopens the scalp window to get 0.30.0. Paper in the Perps view-only window (SOL, ETH, BTC from the Perps page) is still off; use the 1000x window with the Perps payout.
+
+## Extension error `background operation failed manager-poll` · 2026-11-28
+
+Request (`prompts.md` v356): the owner pasted the Errors-page entry from `src/bg/service-worker.js:339`.
+
+What is known: that line prints only a fixed code on purpose, so the log cannot say why the poll failed. The poll calls `loadedSourceHash`, which re-reads every packaged file and compares with the startup hash. A changed file is already a quiet notice (`browser source changed`); a file that cannot be read at that moment (`fetch` throws `TypeError: Failed to fetch` while git replaces files, as in the 0.28.0 and 0.29.0 merges) was not matched and landed here. That is the most likely cause, not a proven one.
+
+Done (extension 0.29.1): `resourceSourceHash` turns any read failure into `loaded browser source unavailable`, which is the quiet self-healing notice; `reportBackgroundFailure` now prints and logs a `reason` (a fixed sentence this extension throws, or the error's class name, never the message). Tests: 2 new (extension 991, total 4015).
+
+Next: if the error returns after 0.29.1 it will now say `Error`, `TypeError` or a fixed sentence, which narrows it. Ask for that line.
+
+## Scalp window: after the hold, both variants · 2026-11-28
+
+Request (`prompts.md` v355): set up both readings of a closing signal after the 15 s hold and test both.
+
+Done (extension 0.29.0, `docs/JUPITER-1000X-SCALP.md` 2.12.0): `AutoTrader` option `afterHold` ('showing' default, 'fresh'). 'fresh' fires a rule only on the bar its condition turns true after being false the bar before; the hold itself keeps watching the call so a call that turned inside the hold and stays there never fires; a retried close resets the memory so the same signal is tried again. Radio group `auto-afterhold` ("After the hold, close on") in the Auto box, saved in `settings.afterHold`, editable while Auto runs. Tests: 5 new (extension 989, total 4013); e2e saves and restores the choice.
+
+Not done: no comparison of the two on data. The owner will test them in Paper; each `close-signal` log row carries `afterHold`, so the variant is on record.
+
+## Scalp window: nothing inside the 15 s hold counts · 2026-11-28
+
+Request (`prompts.md` v354): a signal that did not happen after the 15 s hold must not close the trade at 15 s; the normal rules apply, nothing inside the 15 s counts.
+
+Done (extension 0.28.0, `docs/JUPITER-1000X-SCALP.md` 2.11.0):
+- `scalp-auto.js` `AutoTrader.onCall`: while `nowMs < position.holdUntilMs` it returns null and logs one `hold` row. Nothing is queued: `pressMs` is always the moment of the signal. The old "press Close when the hold ends" path and its status text are gone. Live trades get the same 15 s (`LIVE_HOLD_S`), so a live signal inside the page's own lock is dropped too.
+- Rules are state-based after the hold: a call still against the trade on the first bar after the hold closes it, as a call showing then, not as one that fired earlier. Say so if the owner meant a fresh signal only.
+- A trade on a 15 s call now takes at least 25 s from the call (5 open, 15 hold, 5 to 10 close), and longer when no rule fires right after the hold.
+- Tests: new hold test for live and paper, older close tests moved past the hold; extension 984, total 4008. Lint and types clean.
+
+Not done: the 1000x liquidation inside the hold is the venue's; nothing here models or reacts to it. Take profit and stop loss in Press Close mode still go through the guard, which the page's own lock already refuses inside the hold.
+
+## Scalp window: Paper trades timed like a real fill · 2026-11-28
+
+Request (`prompts.md` v353): a paper trade must not start until 5 s after the open press; its close lands 5 to 10 s after it is pressed; no close inside the 15 s after it opens, whatever the signal. So a 15 s trade takes 25 to 30 s, which is why the owner asked for 30 s ahead.
+
+Done (extension 0.27.0, `docs/JUPITER-1000X-SCALP.md` 2.10.0):
+- `scalp-auto.js`: `PAPER_TIMING` { openS 5, holdS 15, closeMinS 5, closeMaxS 10 }, `paperTimingErrors`, `AutoTrader.paperStep`. A paper open is pressed on the call and lands `openS` later at the oracle price then; a closing rule inside the hold presses Close when the hold ends (as live does while the page shows its hold countdown); the close lands a random `closeMinS`..`closeMaxS` later (injected `random`) at the first fresh price from then. No price when an entry lands stops Auto. `stop()` drops a paper trade under way uncounted (before: switching off scored it at the current price). Results carry `tookMs` (call to close) and `heldMs`; the cooldown counts from the close landing. Live is unchanged: the page times it.
+- `scalp.js`/`.html`/`.css`: **Paper timing** inputs (open, hold, close min to max) in the Auto group, saved in settings, locked while Auto runs, with a read-out line ("at least 25 s from the call to the close"); the status line counts each step down; `paperTick` runs on the 250 ms clock and on quotes, so a landing does not wait for a bar.
+- Tests: `test/1000x-scalp-auto.test.js` 41 (was 31; six mutations each failed a test); extension 983 (was 973). `npm run e2e:scalp` (19 ok) and `-- --full` (21 ok) exit 0 and check the defaults, saving, the refused range and the lock.
+
+Not verified: whether the owner's 5 s and 5 to 10 s figures match the real page (they are the owner's estimate, editable); any edge at these timings (use Paper).
+
+## Scalp window: timeframes 15 / 20 / 30 and radio closing rules · 2026-11-28
+
+Request (`prompts.md` v352): add 15 and 20 second timeframes; make the closing rules radio buttons, and if any of them is triggered it closes.
+
+Done (extension 0.26.0, `docs/JUPITER-1000X-SCALP.md` 2.9.0):
+- Timeframe select (15, 20, 30; remembered): `weightedCall({ horizon })` weighs each reading by its hit rate at that horizon (recorded priors exist at 15 and 20 for every setting); `ScoreBook(retain, horizon)`; `cone({ horizon })`; `MoveTimer.setTimeframe` makes the move, countdown and window that long and starts the count again. The tier figures ("a strong call was right x%", the likely line) were recorded for 30 only, so at 15 and 20 the call says it has no recorded figure. Tile switching and the two 30 s aggregates are unchanged by it. Locked while Auto is on.
+- Closing rules are On/Off radio pairs; any rule that fires closes (the guard's `requestClose` plus take profit and stop loss in Press Close mode). A line under them lists what will close the trade.
+- Fixed a gap in the first Auto: a stop loss counted as a way out even in Alert only mode, where nothing is pressed. It now counts only with Press Close.
+- Jupiter's documentation (owner's note): volume is notional on positions opened and closed, a casino-like product with up to 1,000x leverage against a single pool that pays profits from its liquidity: no order book on Jupiter's side. Added to the lag paper.
+
+Not verified: any trading edge at 15 or 20 seconds (none has been measured; use Paper); Auto on the real Jupiter page.
+
+## Scalp window: Auto, reversal and opposite-call closes, big-move timer · 2026-11-28
+
+Request (`prompts.md` v351): auto-trade on the next strong signal; an option to close at the first sign of a reversal against the trade; an option to close at the next strong opposite signal; a timer that starts on a big move and indicates when it will move.
+
+Done (extension 0.25.0, `docs/JUPITER-1000X-SCALP.md` 2.8.0):
+- `extension/src/1000x/scalp-auto.js` (pure): `AutoTrader` and `MoveTimer`. Auto is Off, Paper or Live; off in every new window, a real click to switch on; waits for the NEXT strong call (one showing at switch-on is ignored); one trade at a time; a minute between trades; trade cap (default 3); needs a stop loss or a closing rule (paper needs a closing rule); stops itself at the first thing it cannot explain; never retries an entry.
+- `exit-guard.js`: `arm({ signalOnly })` watches a position with no levels; `requestClose()` presses the guard's own Close path once for a signal.
+- `scalp.js`: `pressSide` now calls `openSide(side, { byAuto })`; `onOpened` adopts an auto entry; `autoStep` runs once per closed bar; the move timer runs on bars and on the clock (a countdown ends on time).
+- The timer says WHEN, not WHICH WAY: [the lag study](research/papers/LAG-STUDY.md) found no direction after a big move and a next minute 1.3 to 2 times as active. It scores each window (bigger than a typical 30 s or not) and shows the count. It does not feed Auto.
+- Tests: `test/1000x-scalp-auto.test.js` 26 (seven mutations each failed a test); extension 968 (was 942). `npm run e2e:scalp` has a check that Auto starts off and refuses to start without a way out; `-- --full` drives a live open on a rising price and a Close on a falling one against the stand-in page: exactly one Long and one Close pressed, no Close All.
+- `core/owner-source.js` lists every shipped module: it had to name the new file.
+- Jupiter's own definition (owner, 2026-11-28; press coverage repeats it): volume is notional on positions opened AND closed, so each trade counts twice; leveraged exposure, not deposits. Added to the lag paper; not checked against the market `totalVolume` field's code.
+
+Not verified: an Auto open and close on the real Jupiter page (neither a manual nor an automatic one has been exercised there); whether closing at the first reversal beats holding (use Paper); the timer's windows on a weekday.
+
+## Lag study: big moves, correction and a 30 second gap · 2026-11-28
+
+Request (`prompts.md` v350): treat trades closing now as opened about 30 seconds ago in response to a move; look at what follows big moves, whether a response gap fits the data, and whether a big move is always corrected, and by how much.
+
+Result, in [the paper](research/papers/LAG-STUDY.md) and [the outputs](research/json/lag-study-20261128/):
+- Not corrected. 27 days of Binance 1 s candles, five coins, 4 sigma moves over 30 s: 49% to 59% went back over the next 30 s, mean change −1.5 to +0.3 bp on moves of 12 to 41 bp. Deeper pullbacks follow only because the next minute moves 1.3 to 2.0 times as far, both ways.
+- No 30 s gap in exchange volume or taker flow: both follow price at once and fade smoothly. Flow follows price; price does not follow flow.
+- Jupiter 1000x `totalVolume` (15 s samples, 2.15 h, Saturday) lags price moves by 45 to 75 s, peak 60 s; best-of-nine-lags chance 2.6%; at 30 s alone p = 0.17. The counter cannot say opens from closes, so a 30 s reaction plus a 30 s hold would fit.
+- Coinbase volume does not track the 1000x counter at the same moment (−0.02 to +0.09); one minute earlier it does for SOL (+0.20) and little elsewhere.
+- Perps page trades (`gum-trades`): for 11 of 12 coins one account, one size, every 20.0 s, $5 to $8 each, $82,000 in 2 h. Bot heartbeat, not user flow. Correction to the earlier note that the stream carries trades worth studying: it carries them, and they are not users.
+- `coinbase-trades` `side` is the maker's side (signed volume moved against price: SOL −0.28, ZEC −0.22).
+
+Done: `research/scripts/lag_study.py` (four commands: `binance`, `tick`, `1000x`, `gum`), 15 tests in `research/tests/test_lag_study.py`, paper, outputs, a recorder-doc note. The first optimizer pass found and fixed null-field crashes in the loaders, an unsorted-rows assumption in the 1000x series, per-file timestamp units, silent gaps in Binance files, and a hard-coded SOL; every number was unchanged except one header.
+
+Not verified: a weekday 1000x sample (the recorder is collecting it); Binance against the Pyth oracle second by second; what the 1000x counter counts.
+
+Remaining: re-run `1000x` on a weekday archive. Reaching the 5080 from another network needs its Tailscale address (100.68.37.56, with `-o HostKeyAlias=192.168.50.63`); `5080.local` only resolves on its own network.
+
+Earlier delta, v742 to v743. Record the third review of the fill job, its two fixes, and that the recorder and its second copy now run as services. Earlier:
+
+## Recorder: the Perps order stream, and the main recording on the 5080 · 2026-11-28
+
+Request (`prompts.md` v349): see whether Coinbase volume can stand in for Jupiter's; record the order streams tick by tick, not by polling; check whether the Perps page streams the seven Perps-only coins; and make the 5080 do the streaming so the laptop can leave.
+
+What was found:
+- The 1000x page streams prices only: one `wss://yolo-api.jup.ag/pyth/stream` socket per coin, `fixed_rate@200ms`, about two ticks a second. The recorder already took the same feed (SOL, 15:00 UTC hour: 7,195 rows in 3,599 s, longest gap 0.6 s). The catalog lists seven markets, all subscribed; XAU and WTI were closed and repeating Friday's last tick.
+- The Perps page streams `wss://api.gum.ag/app/perps-ws` with no key: `orderbook` (25 levels, 100 ms) and `candle`. The socket also accepts `trades` and `marketStats`. The recorder only polled the top of the book every 2 s.
+- `/Volumes/dasdata` is a USB disk on this Mac (`diskutil`: Protocol USB), not a network share, so the 5080 cannot write to it.
+- Volume stand-in, not settled: against hourly volume of the top SOL/USDC pools on Solana (a proxy that holds about 5 to 9% of Jupiter's own SOL volume), Coinbase's hourly log-volume correlation was 0.68 over 41.7 days, and the dex-to-Coinbase ratio varied from 1.2 to 5.1 (10th to 90th percentile). Jupiter's own SOL volume has no history and is on neither page.
+
+Done:
+- `extension/tools/lib/market-recorder.mjs`, `market-recorder-run.mjs`: two streams per Perps coin, `gum-book` and `gum-trades`, from that socket (`gumSubscription`, `gumRows`). A link may now send several subscribe messages. A repeated book and a repeated trade are written once; a malformed level refuses the whole book; the book is written again after a new connection.
+- `extension/tools/lib/market-recorder-fill.mjs`: the new streams are a fourth venue, judged alone, with a trade identity of transaction id, price, size and side.
+- Tests: three added, extension 942 (was 939). Two mutation checks (no trade de-duplication; book not cleared on a new connection) each made the new tests fail.
+- `docs/MARKET-RECORDER.md`: the streams, their fields, the 5080 main recording, size.
+- 5080: new systemd user unit `market-recorder.service` writes to `/home/mitch/CoinTradingData` (unmarked, deletes nothing); the standby unit was restarted on the same code. Both are enabled, and the 5080 has linger on.
+
+Verified: a 72-second live run of the branch wrote 3,222 book rows (764 bytes each, 25 levels a side) and 46 trades for 12 coins; gzipped that is about 134 MB a day. On the 5080, 30 seconds after the restart the primary showed 935 book rows, 17 trades, no failures, and its clock was within 0.4 s of this Mac's with NTP on.
+
+Not verified: a long run on the 5080; the doc-count gate here (four soltui modules do not import in the local environment, so CI decides); the meaning of a trade's `Bid` or `Ask` side.
+
+Remaining: after the merge, update this Mac's checkout and restart its recorder agent so it takes the new streams. The 5080's archive is not merged into `/Volumes/dasdata` and nothing does that yet. Decide how to settle the volume question, since the direct test needs Jupiter's own SOL volume over time, which neither page gives.
+
+## Fill job: third review, and the services · 2026-11-28
+
+A third independent pass on `extension/tools/market-recorder-fill.mjs` found every earlier fix in place and two Medium items, fixed here:
+- A copy that passed `--pull-timeout` was asked to end and not waited for, so an rsync that ignored the request could go on writing into, and deleting from, the copy while it was read. It now gets two seconds and is then ended before the tool goes on. rsync's exit 24 (files vanished from a recording that is being written) counts as a copy that worked.
+- The tool listed every day folder of the archive on every run. On a network disk that grows by 112 listings a day and would have reached the hang watchdog's minute within a year. It now reads only the days the second recording holds.
+- `--from` and `--into` may not contain `..`.
+
+The same pass killed a fill of 220,584 real rows at ten points; every rerun ended with the same rows as an uninterrupted run.
+
+Services, started 2026-11-28 about 12:50Z:
+- This Mac: launchd agent `~/Library/LaunchAgents/com.solmargintrader.market-recorder.plist` runs the recorder from this checkout into `/Volumes/dasdata/CoinTradingData` (log `~/Library/Logs/solmargintrader/market-recorder.log`).
+- 5080: systemd user unit `market-recorder-standby.service` runs `~/market-recorder/tools/market-recorder.mjs --out ~/CoinTradingStandby --keep-hours 3`. Its three files are copies of this repository's; copy them again after the recorder changes (`docs/MARKET-RECORDER.md` has the command).
+- The fill job's agent `com.solmargintrader.market-recorder-fill` is installed after this change merges; see `docs/MARKET-RECORDER.md` for its command.
+
+The owner asked for the recorders to be kept running until the owner stops them.
+
+Verification: 939 extension tests (the count is unchanged; existing tests were extended); the recorder's and the fill job's files 16 of 16 runs under parallel load.
+
+Earlier delta, v741 to v742. Record the market recorder to the NAS, the short-lived second copy on the 5080 and the fill job that takes rows from it, and what is not yet verified. Earlier:
+
+## Market recorder to the NAS, with a second copy that fills gaps · 2026-11-28
+
+Request (`prompts.md` v348): record all data, streaming, for the coins on Jupiter Perps and the 1000x list, to `/Volumes/dasdata/CoinTradingData` per coin; say whether a database would be better; then keep it running continuously; then add a parallel listener on the 5080 that keeps an hour or two and is used to fill gaps and validate. The recorder stays on this Mac, and the owner accepts gaps from a restart.
+
+Done:
+- `extension/tools/market-recorder.mjs` (`tools/lib/market-recorder.mjs`, `tools/lib/market-recorder-run.mjs`): eight streams per coin as hourly gzipped JSON lines: the Jupiter oracle, the 1000x catalog, the Perps book, funding and pool, and Coinbase's best bid and ask, trades and depth for the coins it lists. Public reads only. It never writes around a missing disk, compresses crash-safely, holds a folder lock, and ends itself if a network disk hangs.
+- `--keep-hours N` (1 to 24): a short-lived copy. The only thing that deletes: compressed hours of its own naming, only in a folder it marked (`_recorder/standby`) while empty. A marked folder does not start without it.
+- `extension/tools/market-recorder-fill.mjs` (`tools/lib/market-recorder-fill.mjs`): copies the second machine's folder with rsync, then adds its rows to the archive only inside a stretch in which the archive recorded nothing from a venue for more than 15 seconds (oracle, Jupiter's polled reads and Coinbase judged apart). A row added carries `h`. It also writes an hourly comparison of the two recordings to `_recorder/compare.jsonl`.
+- `docs/MARKET-RECORDER.md`, including why files and not a database: files are the capture store; Parquet with DuckDB when queries get slow; a MongoDB time series collection as a copy loaded from the files.
+
+Decisions: gaps are defined per venue, not per file, because a stream that writes on change is quiet for minutes on a healthy recorder. Outside a gap the two recordings are compared, never merged, so the archive stays what one listener saw. The second copy keeps three hours, not one or two: the fill job runs every half hour and needs each hour finished plus ten minutes. The 5080 gets the recorder's three files copied to `~/market-recorder/`; its own checkout of this repository is left alone.
+
+Independent review: recorder, five passes (4 High and 11 Medium; 3 High and 4 Medium; 3 High and 5 Medium; 3 Medium; then with the fill tool). Fill tool, two passes: 1 Critical (the copy step ran `rsync --delete` before anything had checked its target), 1 High and 10 Medium; then 8 Medium. All fixed. The last fixes were not reviewed again when this was written.
+
+Verification: 939 extension tests, 64 of them the recorder's and the fill job's, 24 of 24 runs under parallel load; `npm run check:js` clean. The recorder has run against the real venues and the NAS since 2026-11-28T10:5xZ, from the branch's worktree, with no backlog and no failed compression.
+
+Not verified when this was written: the launchd agent, the copy on the 5080, and a real fill run against the NAS. See the pull request and `docs/MARKET-RECORDER.md` for their state.
+
+Earlier delta, v740 to v741. Record the five follow-up questions on the scalp recordings (combinations, agreement, large moves, the order book, coins) and what they measured (study 1.6.0). Earlier:
+
+## Scalp follow-up: combinations, agreement, large moves, the order book, coins · 2026-11-28
+
+Request (`prompts.md` v347): is some combination of readings right more often; do more strong calls mean more hits; does anything point the right way before a large move; does the feed carry volume or an order book; is the call right more often on one coin.
+
+Done: `research/scripts/scalp_1s_questions.py` and `research/scripts/scalp_1s_coins.py`, tables in `research/json/scalp-1s-questions-20261128/`, a new section and five short answers in `research/papers/SCALP-1S-STUDY.md` (1.6.0). No extension change.
+
+Measured (learned on the first 60% of the base recording, read on the last 40%; live recordings whole):
+- Combinations: best triple (120 s breakout with balance of power 2 s and MACD 3/17/5) 56.2% ± 4.1 on 6.4% of seconds; that breakout alone 55.3% ± 3.1; strong call 54.4% ± 2.2 on 20%. A ridge fit of all 380 settings: 59.5% where fitted, 52.7% ± 2.1 afterwards.
+- Agreement: all sixteen readings one way 55.6% ± 2.9, fourteen or fifteen 53.3%, under twelve about 50%. Strong calls in the last 30 s: one 54.9% ± 6.9, six to fifteen 55.3% ± 3.0, sixteen or more 50.2% ± 7.4. BTC and ZEC both strong 57.0% ± 4.6 against 52.9% ± 2.5 alone; not repeated on the second live recording.
+- Large moves (top 5% of 30 s moves): looking back, strong call 61.3% ± 6.3 and 60 s breakout 63.9% ± 6.9, which is selection by the outcome. Looking forward, the most volatile fifth is followed by a large move 17.4% of the time against 1.6% for the calmest, with no direction: strong call 52.6% there, 57.1% in the calmest.
+- Order book: the Jupiter stream has none. Coinbase's top of book in the base capture leads the oracle by about a second: its 2 s change called the oracle's next 3 s 62.0%, 53.6% after the 2 s fill wait, 55.7% with the book one second late. Strong call with the book agreeing 56.9% ± 3.1, disagreeing 52.4% ± 2.9. Not in the window.
+- Coins: base BTC 54.8% ± 1.4, ZEC 52.4% ± 1.8 (in-sample, p 0.55); live HYPE 57.1% ± 8.3, the rest 48.8% to 50.4%. About nine days of ticks per coin are needed to tell two coins two points apart.
+Say so when any of these is described: none is established on untouched data, and the error bars count clock seconds, so they are wider than the earlier tables'.
+
+A 24-hour five-coin tick recording started 2026-11-28T10:18Z under `/Users/mitch/.local/share/solmargintrader/research/scalp-1s-coins-20261128/`; when it ends it runs `research.scalp_1s_coins` from the main checkout and writes `coins.json` beside the ticks. The continuous NAS recording is separate work (`prompts.md`, the market recorder entry).
+
+Independent review of this code, four passes: 1 Critical, 7 High and many Medium (look-ahead in a ranking, cut-offs learned on the scored slice, book and oracle clocks), then 5 Medium, then 3 Medium, then 1 Medium (the error bar before large moves, now weighted by run length), all fixed. The last fix was not reviewed again.
+
+Verification: 71 research scalp tests (`research.tests.test_scalp_1s_questions`, `research.tests.test_scalp_1s`), now in CI; ruff clean on the changed files. The main study's outputs were regenerated and are unchanged.
+
+Not verified: any of it on fills, or on more than two markets for the book.
+
+Earlier delta, v739 to v740. Record that Long and Short in the scalp window are one press with no Unlock or Confirm stage and are never greyed out, and the mistake that had kept them disabled (extension 0.24.0). Earlier:
+
+## Scalp window: Long and Short are one press, never greyed out · 2026-11-28
+
+The owner reported for the fourth time that Long and Short were greyed out and unusable, and told us to remove the unlock and confirm stages completely (`prompts.md` v346). The screenshot showed Unlock ticked and the status line reading "Ready", with both buttons disabled.
+
+Cause: `drawEntry` in `extension/src/1000x/scalp.js` disabled each button whenever the Jupiter page's own Long or Short was disabled, and `validateEntry` in `extension/src/1000x/entry-plan.js` refused the same way. The Jupiter 1000x page keeps those buttons disabled until an amount is in its field. The window sets the amount only as part of the press (`openPosition` in `extension/src/1000x/page-bridge.js`, which then waits for the page's button and checks it). On an empty order form the buttons could therefore never be pressed, and the status line did not say so. The earlier fix that put the reason on screen (0.22.x) listed every other reason and missed this one. The stand-in page of the browser test had its side buttons always enabled, so no test saw it.
+
+Done (0.24.0):
+- The pre-press check of the page's side buttons is gone from the window and from `validateEntry`. The bridge's own check after the amount is set is unchanged.
+- The Unlock and Confirm checkboxes, the two-press state of `EntryTracker` and its limits are removed. `begin` sends on the first press.
+- Long and Short are never disabled. A press that cannot go through (not opened from the Jupiter tab, wrong market, not Classic, form or positions unreadable, no fresh price, a request already out, a close being pressed at that moment, a Perps position already open) reaches nothing on the page and shows the reason.
+- A take profit or stop loss live on another position no longer blocks an entry. The new position opens without levels, and the status line says so beforehand.
+- Kept: a real click only, one request at a time and never repeated, the amount and page checks in the bridge, the stop loss refused at or beyond the bust distance.
+
+Do not put an unlock, confirm or arming stage back in front of Long and Short, and do not grey them out. The owner has asked four times.
+
+Verification: 875 extension tests; `npm run e2e:scalp -- --full` 19 of 19 in Chrome for Testing, with the stand-in page now keeping its side buttons disabled until an amount is set; `npm run check:js` clean.
+
+Not verified: a press on the real Jupiter page with the owner's wallet. That is the owner's to do; nothing here signs or sends by itself.
+
+Earlier delta, v738 to v739. Record the wider scalp experiment grid (380 settings), the highest-hit-rate switch rule as the default, the inverse-vote experiment and what the replay measured (extension 0.23.0). Earlier:
+
+## Scalp experiments: highest hit rate wins, 380 settings, inverse votes · 2026-11-28
+
+Request (`prompts.md` v344): always switch a tile to the experiment with the higher hit rate; many more settings for the readings with the most parameters (at least three dozen MACD pairings); an experiment in which a reading that is usually wrong votes the other way.
+
+Done (0.23.0):
+- Grid: 79 to 380 settings (`research/scripts/scalp_1s_features.py`, exported to `extension/src/1000x/scalp-experiments-data.js`). MACD 123 (41 fast/slow pairs by signal 5, 9, 13), EMA cross 51, Parabolic SAR 48 (start, step, cap separately), Supertrend 40, the one-parameter readings 11 to 20 each. `macd_hist_bps` / `macdHistogramBps` now take fast, slow, signal. Old ids map to new ones (`VARIANT_ALIASES`), and `ExperimentBook.restore` carries a version 2 record over setting by setting, so live counts were not lost.
+- Switch rule: `best` is the default in `findPromotions` / `find_promotions`: a tile takes the unused setting of its kind with the highest blended estimate when it is at least 1 point ahead, once both have 40 independent calls' worth (20 min), and holds it 30 min (`BEST_MIN_EFF`, `BEST_LOCK_S`, `BEST_MARGIN`). The first version had no limits and switched 1,994 times in 26 market-hours; the owner asked mid-task for "the less cumbersome, but still effective rule" (`prompts.md` v345), and these limits cut that to 61 with tiles still on a switched setting 89% of the time. The earlier rule is `clear`; `off` exists. A chosen setting without its bars leaves the tile on the starting setting, or on the first free setting of its kind if another tile reads that one (`readSlots`, `waiting`), so the warm-up stays 78 s and no setting is counted twice.
+- Inverse votes: `weightedCall(tiles, book, { inverse: true })` turns an under-50% tile's vote round, weighted by its distance from 50%. Both aggregates are made every second and scored by `CallTally` (saved per coin). A select in the Experiments tab puts the inverse call in charge; default is sit out.
+- Experiments tab: rule select, inverse select, reading filter, inverse-vote table.
+
+Measured (study 1.5.0, `research/papers/SCALP-1S-STUDY.md`), strong calls right:
+- Base, last 40%: no switching 54.4% ± 2.0 (20% of seconds); highest hit rate (shipped limits) 55.1% ± 1.9 (23%, 61 switches in 26 market-hours); the same with no limits 54.7% ± 1.9 (1,994 switches); cautious rule 54.4% ± 1.9; inverse votes 54.6% ± 2.3 (15%).
+- Live 2026-11-27: 53.8 / 53.0 / 53.8 / 49.7 (no switching / shipped rule / cautious / inverse). Live 2026-11-28: 49.6 / 48.3 / 49.5 / 49.2.
+- Six combinations of the limits were replayed (`switch_rule_limits` in `summary.json`); all within one standard error. The limits were chosen for calm, not score.
+- No setting was reliably wrong over 30 s: 26 of 380 under 50% on the first 60%, lowest 48.9%; betting against them afterwards was right 49.7% ± 0.9.
+Say so when either feature is described: neither improved the call measurably, and neither hurt it measurably.
+
+Cost: about 1 ms per second of ticks for all 380 settings in the window; the study replays in about a minute. The owner's other three machines are not needed.
+
+Environment: the study needs numpy; on this box `/opt/homebrew/bin/python3` has it and `/usr/local/bin/python3` (first on PATH) does not. Ruff is pinned to 0.17.4 (`uvx ruff@0.17.4`). `scripts/check_docs.py` cannot import every soltui test module locally; CI runs it.
+
+Independent review of this code: 0 High, 2 Medium, 6 Low; all fixed, not re-reviewed.
+
+Verification: 874 extension tests; 32 research scalp tests; `npm run e2e:scalp -- --full` 20 of 20; `npm run check:js` clean.
+
+Not verified: the new window in the owner's own Chrome on a live Jupiter stream.
+
+Earlier delta, v737 to v738. Record that the manager-poll entry after an update is now a quiet notice with an immediate gated reload (extension 0.22.1). Earlier:
+
+## manager-poll after an update: a notice, not an error · 2026-11-28
+
+The owner reported the Errors-page entry `[smt] background operation failed manager-poll` a third time (`prompts.md` v343). Its stack line 330 is the old worker's `console.error`, and the text has no hint, so the worker that logged it was the one loaded before the files changed. Checked: the native host answers `ping` and `buildHash` (114 files); nothing else was wrong.
+
+Cause, unchanged: after every update of `/Users/mitch/dev/solmargintrader/extension` the loaded worker's source check fails until the minute-by-minute auto-reload (`extension/src/core/autoreload.js`) reloads it. In that minute the 30 second manager poll fails once or twice, and Chrome keeps the entries until they are cleared.
+
+Done (0.22.1): `reportBackgroundFailure` in `extension/src/bg/service-worker.js` treats "browser source changed" as a notice (`console.info`, event type `source-changed`), not an error, and asks the gated reload to run at once. Any other failure is still `console.error` with its fixed code.
+
+Verification: 869 extension tests.
+
+Earlier delta, v736 to v737. Record the ZEC/HYPE Perps build with a window-run TP/SL (extension 0.22.0), the mute button and the manager-poll cause. Earlier:
+
+## Perps beta markets: entries and a window-run TP/SL; mute button · 2026-11-28
+
+Requests (`prompts.md` v342): build Long, Short and TP/SL for ZEC and HYPE with a programmatic TP/SL; a mute button on any page that makes noise; the manager-poll error again.
+
+Done (0.22.0):
+- `extension/src/1000x/perps-bridge.js`: a page bridge for the Perps beta markets with the 1000x bridge's contract. Entry: side switch, a leverage preset, HALF or MAX, then the form's Long/Buy or Short/Sell once; no amount is ever typed. Close: the matched row's `Quick close <SYMBOL>` once, then Confirm of the "Close Entire Position?" dialog if the page asks. Strict reads; a decimal-comma misread is caught by comparing entry with mark.
+- `extension/src/1000x/content.js` relays to it on `/perps/(long|short)/(JupUSD|USDC)-(ZEC|HYPE)`; the worker lets a Perps window reach its page only for HYPE and ZEC and checks size and leverage per venue; the registry accepts a whole-number leverage and the worker narrows it.
+- `extension/src/1000x/scalp.js`: `PERPS_BETA` mode. Sizes half and all; leverage Page, 10×/25× (HYPE) or 25×/50× (ZEC); liquidation price in place of bust (estimate 1 / leverage less maintenance before a position exists); result estimate is the leveraged move less both 3.5 bp taker fees; levels judged on the oracle price with a 25 bp limit on its distance from the page's mark.
+- Mute: the scalp window's alert tone is the only sound in the extension; a header button mutes it (notifications go silent, alerts stay on screen); remembered.
+- The worker's `manager-poll` console line now names its commonest cause.
+
+Manager-poll cause, confirmed in code: `managerPoll` calls `loadedSourceHash`, which throws "browser source changed; extension reload required" whenever the files on disk differ from what the worker loaded. Every update of `/Users/mitch/dev/solmargintrader/extension` under a loaded extension, and removing a folder Chrome loads from, produces it until the extension is reloaded. "Extension context invalidated" comes from tabs opened before the reload.
+
+New evidence, 2026-11-28: a second live recording (45 min, five markets, `research/json/scalp-1s-20261127/ticks-live-20261128.jsonl.gz`) had strong calls right 49.6% ± 4.8 weighted and 46.9% ± 4.2 unweighted, and two strong calls in a row right 49.9% ± 2.7. It disagrees with the first live recording (53.8%). Pooled live evidence for the strong call is about 52% ± 3: not distinguishable from a coin flip. Say so whenever the call is described.
+
+Not verified: any press on the real Perps page. The position row and the close steps come from the page's code; no position was open. SOL, ETH and BTC on Perps stay read-outs only (Jupiter's own Add TP / SL is not pressed).
+
+Independent review of this code: 0 Critical, 1 High, 7 Medium, 9 Low. The High (a Positions tab label with a count was not recognised) and all seven Mediums are fixed, with five Lows; not re-reviewed. Left: no page-busy read on the Perps form, a refused entry leaves the form's side, leverage and size changed, and the liquidation estimate uses the first maintenance tier only.
+
+Verification: 868 extension tests; `npm run e2e:scalp` 19 of 19 including a ZEC Perps stand-in (one submit, levels armed from the listed entry, one Quick close and one Confirm, nothing typed).
+
+Earlier delta, v735 to v736. Record the entry and arming wording fix (0.21.2), the consecutive-strong and fade studies, and the owner's choice of a window-run TP/SL for ZEC and HYPE. Earlier:
+
+## Scalp window 0.21.2, two studies, and the ZEC/HYPE decision · 2026-11-28
+
+Request (`prompts.md` v341). The owner could not tell how to open a trade: the badge read "Disarmed" and the buttons were off with no visible reason (the reason was hover-only, and hidden entirely while Unlock was unticked).
+
+Done (0.21.2): the line under Long and Short always says why they are off or that they are ready; the badge and status read "TP/SL off" and say that this does not block an entry; Arm's hover says it needs a listed position. `docs/JUPITER-1000X-SCALP.md` has a six-step how-to.
+
+Studies (`research/json/scalp-1s-20261127/summary.json`, keys `consecutive_strong` and `fade_below_half`; `research/papers/SCALP-1S-STUDY.md` v1.3.0):
+- Two strong calls in a row were right 54.7% ± 1.0 at 30 s against 54.5% for the first: no gain from waiting. Reversed 45.3%; a strong call the other way within 60 s 55.6%; price reached the 1000x bust distance against the call inside the 30 s in 12.9% (9.7% live).
+- Betting against a reading whose running hit rate is under 50% won 49.0% ± 0.6 on the base recording and 46% to 47% live. Negative weights in the aggregate did not help. Not adopted.
+
+Data note: the window does not save its per-second calls, so "data so far" is the recorded ticks (base 2026-11-16/17, live 2026-11-27). A further 45 minute recording was started at `~/.local/share/solmargintrader/research/scalp-1s-20261127/ticks-live-20261128.jsonl`; `--extra-live` scores it for these two studies only.
+
+Owner's decisions, 2026-11-28: remove the temporary extension copy (done: `/Users/mitch/dev/worktrees/scalp-extension-0170` is gone, so Chrome must load `/Users/mitch/dev/solmargintrader/extension`); build Long, Short and TP/SL for ZEC and HYPE on the Perps page with a programmatic (window-run) TP/SL, since Jupiter offers none there.
+
+Remaining: the ZEC/HYPE Perps build. Known: order form controls (read live). Not known: a position row and the close flow on a beta market; no position was open.
+
+Verification: 851 extension tests; 25 research tests; `npm run e2e:scalp` 17 of 17.
+
+Earlier delta, v734 to v735. Record that Jupiter's own TP/SL does not exist on HYPE or ZEC, which blocks the owner's chosen design for those markets. Earlier:
+
+## Perps TP/SL: not offered on HYPE or ZEC · 2026-11-28
+
+Owner's decision (`prompts.md` v340): on the Perps page the window should set Jupiter's own TP/SL.
+
+Found before writing any press: Jupiter's own TP/SL exists only on the JLP markets (SOL, ETH, BTC). For the beta markets the page's code (`https://jup.ag/assets/-v2-trade-route-Cqn6-RAV.js`, read 2026-11-28) renders the positions row's TP / SL cell as `-- / --` inside a tooltip button whose text is "Take Profit / Stop Loss is not available for {marketSymbol}", and `https://api.gum.ag/app/perps/markets` lists `orderLimitConfig` for `market`, `limit` and `postOnly` only. The page labels a reduce-only limit order "Limit Close", which can act as a take profit. Nothing native acts as a stop loss on HYPE or ZEC.
+
+Shipped (0.21.1): the Perps note in the window and `docs/JUPITER-1000X-SCALP.md` now state this per market, in place of the earlier line that pointed at Add TP / SL for every Perps market.
+
+Open decision for the owner (HYPE and ZEC cannot use the chosen design): (a) use SOL, ETH or BTC at 25× or 50×, where the window can press Jupiter's own Add TP / SL; (b) on HYPE and ZEC, take profit as the page's Limit Close and stop loss by a window-run guard as on 1000x, which works only while the window is open; (c) a stop run by the repo's local GUM owner outside Chrome (`docs/JUPITER-ZEC-WEBHOOK.md`), a larger build with its own signing boundary. Each needs one real open position to read its row before presses are written.
+
+Verification: 851 extension tests; `npm run e2e:scalp` 17 of 17.
+
+Earlier delta, v733 to v734. Record the Perps read-outs-only view of the 1s scalp window (extension 0.21.0) and what the full Perps function still needs. Earlier:
+
+## 1s scalp window on the Jupiter Perps page: view only · 2026-11-28
+
+Request (`prompts.md` v337): "also do this same view and function in the perps page https://jup.ag/perps/long/USDC-HYPE in case I want to do the 25x or 50x margin."
+
+Done (0.21.0): the Perps paper overlay has the **1s scalp** button; the worker (`extension/src/bg/jupiter-scalp-window.js`, `jupiterPage`) accepts the Perps routes and marks the window `venue=perps`; the window shows every read-out and the Experiments tab for that market and hides the order panel. For a Perps window the worker answers `positions`, `closePosition` and `openPosition` with `view_only` and relays nothing to the page.
+
+Not done, on purpose: Long, Short, Close and a take profit or stop loss on the Perps page. Read on the live HYPE page on 2026-11-28 (read-only, nothing clicked, wallet connected, 0 USDC available, no position open): the order form's controls (side radios labelled Long and Short, "Collateral amount" input, HALF and MAX, leverage slider 1.1 to 25 with "Set leverage to Nx" presets, submit Long/Buy or Short/Sell) and the positions header (Position, Value, Entry / Mark Price, Liq. Price, Size, Collateral, TP / SL). The positions list is not a table element and no row could be read. The page's code (`https://jup.ag/assets/-v2-trade-route-Cqn6-RAV.js`) shows a row Close that opens an editor, a "Close Entire Position?" dialog with a confirm step, and a native Add TP / SL editor (take profit and stop loss, full or partial).
+
+Open decision for the owner: on Perps, whether the window should press the page's own Add TP / SL (recommended: Jupiter then runs the exit with no window open) or run its own guard as on 1000x. Either needs a real open Perps position to read its row before the presses can be written; the owner opens it, the agent reads it.
+
+Verification: 851 extension tests; `npm run e2e:scalp` 17 of 17 including the Perps view.
+
+Earlier delta, v732 to v733. Record the hit-rate-weighted call and the Experiments tab of the 1s scalp window (extension 0.20.0). Earlier:
+
+## 1s scalp window 0.20.0: weighted call and Experiments tab · 2026-11-28
+
+Request (`prompts.md` v339): weight the aggregate by each indicator's hit rate; an Experiments tab that keeps testing a wide range of settings and time frames; update the main window when one is clearly the winner.
+
+Done:
+- **Weighted call.** Each of the sixteen readings counts by how far its running 30 second hit rate is above 50% (`weightedCall` in `extension/src/1000x/scalp-experiments.js`); at or under 50% it has no say. The rate is a decayed count (half-life 7,200 s of ticks) blended with the recorded rate, which counts as 300 calls. Strong at a weighted score of 0.75, lean at 0.375.
+- **Experiments tab.** `ExperimentBook` reads 79 settings (`VARIANTS` in `research/scripts/scalp_1s_features.py`, exported to `extension/src/1000x/scalp-experiments-data.js`) on every closed 1s bar and scores each at twelve intervals, 3 s to 5 min. The tab shows the table, what each tile uses, and the switches made. Results are saved per coin under `jupiter1000xScalpExperiments` in `chrome.storage.local`.
+- **Switching.** `findPromotions`: same kind, unused, 40 independent calls' worth on both sides, Wilson lower bound (z 1.64) above the incumbent's live rate, at least 52%, not ranked below the incumbent on the recording, need of at most 78 bars, ten minute lock. On by default; it changes read-outs only. The Python replay runs the same rule and `rule` in the parity fixture ties the two.
+
+Measured (`research/json/scalp-1s-20261127/summary.json`, `weighted_vote`): causal replay on the last 40% of the base recording gave strong calls 53.3% ± 1.5 unweighted, 54.4% ± 2.0 weighted, 54.4% ± 1.9 with switching (two switches in two days). The 43 minute live check shows no difference (54.3% ± 4.3 against 53.8% ± 4.7). The gain is within one standard error.
+
+Found on the way: hit rate rises as the interval shortens (median setting 53.7% at 3 s, 50.9% at 30 s, 50.3% at 5 min; best breakout 63% at 3 s). The call stays on 30 s because a 3 s move is a fraction of a basis point and a position cannot be closed before 15 s.
+
+Verification: 848 extension tests; 21 research tests (`research.tests.test_scalp_1s`); `npm run e2e:scalp -- --full` 17 of 17. Independent review of the new code: 0 Critical, 0 High, 2 Medium, 13 Low; both Mediums and nine Lows fixed, not re-reviewed.
+Not done: the weighting constants and tier thresholds were set before the replay and not searched; the switch rule is same-kind only; saving and loading the record in the window has no automated test beyond the restore checks.
+Remaining: the same view and function on the Jupiter Perps page (25× and 50×).
+
+Earlier delta, v731 to v732. Record the merge of PR 379, the main checkout sync and the most-likely price line. Earlier: Record the owner's local project files kept on master, the cause of the manager-poll error, and the 0.19.0 scalp window additions; the Perps page view is still to do.
+
+## Main checkout sync and scalp window 0.19.0 · 2026-11-28
+
+Request (`prompts.md` v337). Done in one change:
+- **Owner's local files kept.** `package.json` and `package-lock.json` gain the owner's `@paypal/paypal-server-sdk` dependency; `main.py`, `pyproject.toml` and `uv.lock` carry the owner's project name `solmargintrader` in place of `oraclebot-io`. `npm ci --dry-run` and `uv lock --check` pass. The owner's `requirements.txt` already matched master. A copy of the seven files as they stood is in `~/.local/state/solmargintrader/main-sync-backup-20261127/`. The untracked study folders (`research/my-coins-study`, `research/new-eth-study`, `research/new-hype-study`, about 130 MB), the two `codex-session-*.md` transcripts and `rs_zig_zag_pa_strategy.pine` were left untracked and untouched.
+- **Extension error `[smt] background operation failed manager-poll`.** Cause: the extension was loaded from `/Users/mitch/dev/worktrees/scalp-extension-0170/extension`, which gives it the ID `pckfpnnfggilfcmekgdcnlpmaadchboe`; the native host `com.mitchhudson.soltui` allows only `pnokcppamfghgaimmmghoegjllhonhbh`, the ID of `/Users/mitch/dev/solmargintrader/extension`. An unpacked extension's ID comes from its folder path. Fix: load it from the main checkout again once that is synced; no code change.
+- **Scalp window 0.19.0.** Leverage choice for entries (Page, 500×, 1,000×: the bridge presses the page's own preset and refuses if it does not switch); a coin dropdown at the top (the worker re-binds the window with `setMarket`, then the window reloads on the new market); a running hit rate under every tile at 5 s, 10 s, 20 s, 30 s, 1 min and 5 min (`HorizonScore`); and a refusal when a number typed as a distance in basis points is within 3% of the coin's price (`priceLike`), with the unit shown beside each field.
+Verification: 828 extension tests; `npm run e2e:scalp -- --full` 16 of 16.
+Delivered as PR 379 (merge `981d0bb`); the main checkout `/Users/mitch/dev/solmargintrader` was then fast-forwarded and holds extension 0.19.0, with the owner's seven files byte-identical to before.
+Follow-up 0.19.1: the projection's centre is a labelled most-likely price line, drawn from the measured average path after a call (`measured[tier].path_bps` in the model; strong calls: +0.43 bp at 5 s, +0.58 bp at 30 s).
+Remaining: the same view and function on the Jupiter Perps page (https://jup.ag/perps/long/USDC-HYPE, 25× and 50×). It is a different product with its own page layout, order form, price source and liquidation rules, so it needs its own page read before any button is pressed there. Not started.
+
+Version: 730
+Delta: v729 to v730. Record entry buttons, size presets, bp levels, hover help and the slope accuracy gauge in the 1s scalp window.
+
+## Jupiter 1000x 1s scalp window: entries, size presets, hover help · 2026-11-27
+
+Request (`prompts.md` v336): Long and Short buttons, size presets of a quarter, half, three quarters or all of the available funds, entries that start with the order form's take profit and stop loss, the order form to the right of the chart, hover descriptions for every indicator and column title with the explanatory text hidden, "No TP/SL" buttons, and a running accuracy gauge in the slope ladder.
+Done, extension 0.18.0. The window can now open positions, which 0.17.0 could not: `extension/src/1000x/entry-plan.js` (pure checks and a one-request tracker), new `readOrderForm` and `openPosition` in `extension/src/1000x/page-bridge.js`, an `openPosition` action on the `jupiterScalpWindow` command, `resolveLevels` in `exit-guard.js` (levels as basis points from entry, or as prices), `SlopeScore` in `scalp-model.js`, and a two-column `scalp.html` with the order form beside the chart. Guide: `docs/JUPITER-1000X-SCALP.md` (v2.0.0).
+How an entry works: the window asks the Jupiter tab once; the tab checks market and Classic mode, presses the page's own 25%, Half or Max (three quarters is typed from the page's Max and must show up in the page's derived line), checks the shown amount against that share of the shown balance, and presses the page's own Long or Short button at the page's leverage. When exactly one new row for that market, side and leverage is listed, the levels are armed from its real entry.
+Rails: Long and Short locked in every window (Unlock, Confirm and size are never stored); trusted click; confirming second press at least 0.6 s later by default; one request, never repeated; no entry while a guard is live or the positions list is incomplete; a reply that does not say whether the page pressed leaves the entry out and watched; a position listed up to ten minutes late is still adopted; a level already crossed at listing arms and acts at once.
+Verification: 824 extension tests (12 new), `npm run e2e:scalp -- --full` 14 of 14 in Chrome for Testing against a fixture page. An independent read-only review of the entry path found four High defects (settings restored from storage left entries one click away; a re-entrant press could double an entry; the size was not checked against the balance; a hidden positions table broke new-position matching) and six Medium; all fixed, not re-audited.
+Not verified: an open or a close on the real page. The three-quarter amount has only been typed into a stand-in for the page's input. The selectors come from the public bundle `1000x-Bz57naGJ.js` in the local archive.
+Remaining: the owner's first real use is the first live test. Start with a quarter, alert-only.
+
+Version: 729
+Delta: v728 to v729. Record the Jupiter 1000x 1s scalp window, its exit guard and the 1s study behind it.
+
+## Jupiter 1000x 1s scalp window and exit guard · 2026-11-27
+
+Request (`prompts.md` v333 to v335): a compact separate view on https://jup.ag/1000x with 1s-window analysis, a colour-coded indicator grid and chart for the next 30 seconds, a take profit and stop loss that act on the page, a slope ladder (5s to 5 min) with its second derivative, per-window slope and acceleration extremes, and average and maximum time before a slope reversal.
+Done, extension 0.17.0: `extension/src/1000x/scalp.html`, `scalp.css`, `scalp.js` (the window), `scalp-indicators.js` and `scalp-model.js` (pure readings, vote, cone, slope history, score book, BigInt payout port), `scalp-model-data.js` (generated study constants), `exit-guard.js` (pure guard), `page-bridge.js` (content script: reads the positions table, presses one row's own Close), `extension/src/bg/jupiter-scalp-window.js` (one window per Jupiter tab and the only relay to the bridge), the `jupiterScalpWindow` command, and a **1s scalp** button in the overlay title bar. Guide: `docs/JUPITER-1000X-SCALP.md`.
+Study: `research/papers/SCALP-1S-STUDY.md`, runner `python -m research.scalp_1s_study`, features `research/scripts/scalp_1s_features.py`, outputs `research/json/scalp-1s-20261127/` (summary, model, and the live ticks). Base data is the local `~/.local/state/oracle-leverage/dual-quotes` capture (BTC and ZEC, 33 hours, outside git); the live check is 43 minutes of five markets recorded on 2026-11-27.
+Findings: at 1s only trend persistence shows. A net 12 or more of 16 readings was right 52.5%, 53.1% and 53.6% on the three base slices and 54.3% ± 4.3 on the untouched live sample; a 60 second breakout alone about 55%; fading extremes lost (46% to 47%); the two-bar reversal rule failed. A slope keeps its sign for about one window length (5.9 s for 5s, 287 s for 5 min), as a random walk would. The 1000x payout needs 61% to 84% on moves of 2 to 10 bp, and one call per 30 seconds lost about 5% of collateral per trade. The window says so in its own text.
+Guard rails: alert only by default; arming needs a trusted click; quotes older than two seconds never trigger and show ARMED BUT NOT PROTECTED, with a notification and tone after four seconds repeated every 30; the bridge presses only an enabled button reading exactly "Close" on the one row matching market, side, leverage and entry text; no second press within ten seconds or after an unconfirmed press; a position counts as gone only after three complete reads miss it; the worker will not replace or close a window whose guard is live; every refusal ends in a visible failure. The extension never signs: Jupiter builds the close and the wallet signs it.
+Verification: 812 extension tests (30 new, including Python parity of all sixteen readings, the slope ladder and the payout on recorded bars), 12 research tests, and `npm run e2e:scalp` (Chrome for Testing, fixture page and loopback oracle; 8 checks, 9 with `--full`): alert mode presses nothing, close mode presses the row's Close once after the hold lock clears, never "Close all". The browser gate found two defects before delivery: the worker cannot read a tab's address without the `tabs` permission, and a relayed `{ ok: false }` reply was treated as an extension error. An independent read-only review then found no path to a wrong or repeated press and two High defects in the other direction, both fixed: an armed guard that lost its price or page said so only in the status line, and a single read of the table mid-render could disarm the guard or report a false "Closed".
+Not verified: a close on a real open position. None was opened; the live page showed the expected table headers with no rows. The table layout comes from the public bundle `1000x-Bz57naGJ.js` in the local archive and has no compatibility promise.
+Remaining: the owner's first real use is the first live test of the press, the wallet prompt and the confirmation. The main checkout still loads extension 0.16.7 until it is synced (it has local files that collide with master).
+
+Version: 728
+Delta: v727 to v728. Record the HYPE working paper published to the oraclebot.io journal and the reusable paper builder.
+
+## HYPE working paper for oraclebot.io · 2026-11-27: complete
+
+Request (`prompts.md` v332): write a paper for the oraclebot site with all findings of the HYPE study in `research/papers/HYPE-STUDY.md`.
+Paper: `research/papers/HYPE-STRATEGIES-PATTERNS-LEVELS.md` ("What holds up on HYPE? Strategies, patterns and price levels"), library slug `hype-strategies-patterns-levels-806597d4`. PDF: `website/public/papers/hype-strategies-patterns-levels.pdf` (13 pages, two figures, SHA-256 `e086b8c0c31c47a9edad142c8a7505faa875c2cbb756f491df65308175030318` at build time; Chrome stamps a creation time, so a rebuild differs). Public address after deploy: https://oraclebot.io/papers/hype-strategies-patterns-levels.pdf
+Site wiring: the journal page (`website/public/research/index.md` and `index.html`) now has a "Working papers" section with one paragraph per paper; `website/scripts/build_discovery.py` takes a `PAPERS` tuple (route, catalogue slug, link title, summary) and fails when a PDF in `website/public/papers/` has no row.
+New tools: `python -m website.scripts.build_paper <paper.json>` reads the same Markdown subset as `website/public/app.js` and prints the PDF with headless Chrome (`CHROME` selects the binary); `python -m research.hype_paper_figures [--check]` draws the two SVG figures from the frozen candles and `research/json/hype-paper-20261127/zones.json`. Build file: `research/json/hype-paper-20261127/paper.json`. CI (`.github/workflows/website.yml`) runs `website.scripts.test_build_paper` (40 tests) and the figure check.
+Review: an independent audit recomputed about 400 figures from the stored runs. It found two wrong numbers in the reversal paragraph (66 of 72 intervals contain the baseline, not 70; the range is 39% to 53%, not 55%), both also corrected in `HYPE-STUDY.md` (now 1.0.1), and sixteen wordings that said more than the evidence, all reworded. The daily table gained the dollar-cost-averaging row (+194.5%, second to holding) and the hourly table the ADX trend row. A document pass and a code pass (8 Medium fixes, clean on re-audit) ran before delivery.
+Repair found on the way: `research/json/hype-week-20261127/artifacts.zip` was cited by the study but never committed, because `.gitignore` excludes `*.zip` and PR 371 added the folder without `-f`. It is rebuilt byte-for-byte from the local run (SHA-256 `bee60069b6d72d3a93e1c48ea214d5072306b35eaf326749c0f4823c4d334874`, 79 entries) and force-added, as the ETH archive was.
+A second paper from the forward-test session, `research/papers/results/hype_walk_forward_2026-11-27.md`, publishes through the library only; adding it to the journal page needs a PDF and a `PAPERS` row.
+Remaining: none for this request. The paper's two forward candidates stand as before: the 5-minute ATR-sized rule (not started) and the hourly RSI dip buyer (running, entry below).
+
+Version: 727
+Delta: v726 to v727. Publish the HYPE walk-forward and forward-trial paper for the website; add the walk-forward runner.
+
+## HYPE walk-forward paper for the website · 2026-11-27
+
+Target: a paper for the oraclebot.io research journal with the HYPE findings and the walk-forward tests. Done: `research/papers/results/hype_walk_forward_2026-11-27.md` (the site publishes tracked `research/**/*.md` through `python -m website.scripts.export_research`), the runner `research/scripts/hype_study/walk_forward.py`, and its compact output `research/json/hype-walk-forward-20261127/walk_forward_summary.json`.
+Rolling walk-forward (parameters chosen on the trailing window only, every test block starts in cash, costs on every fill) on Binance HYPEUSDT 1h (4 blocks), Hyperliquid HYPE 1h (24 blocks) and 1d (18 blocks), with all 60 fixed RSI sets scored on the same blocks as a control.
+Result: re-optimizing adds no skill (pick at the 17th to 53rd percentile of fixed sets on hourly data; -11.4% and -4.7% at 25 bps). The frozen RSI 14 30/55 rule scored +11.1% and +18.0% against holding -22.6% and +3.9%, but it was chosen on overlapping history; before the 31-day window it made +10.6% against holding +46.3% (133 days, 25 bps). It is a risk-off dip buyer. No validated edge.
+Checks: a one-set grid reproduces the frozen rule exactly, removing future bars leaves an earlier block unchanged, a rerun matches the committed summary on all nine rows, Ruff 0.17.4 clean. The engine's `trades` counts fills, so round trips are fills divided by two.
+The live forward trial (memory v725 and v726) is expected to end inconclusive by the paper's own read-out rule: it will make about 3 to 5 round trips and the rule needs 8. A longer second cohort (about 6 weeks for 8 round trips) is an owner decision. Another session is writing a separate HYPE-STRATEGIES-PATTERNS-LEVELS paper with a PDF and a `PAPERS` row in `website/scripts/build_discovery.py`; this paper does not touch those files.
+
+Version: 726
+Delta: v725 to v726. The HYPE 1h RSI forward paper test is live (PR 372 merged); record its owner, paths and dates.
 
 ## HYPE forward paper test (1h RSI dip buyer) · 2026-11-27
 

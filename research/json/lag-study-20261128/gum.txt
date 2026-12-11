@@ -1,0 +1,13 @@
+Jupiter Perps page trades: count, notional, clockwork check
+ANT        366 trades  median $    5  total $    3,861  gap median 20.0s p90 20.1s  top account in  97% of trades  one size (0.06) in  95%
+BNB        338 trades  median $    6  total $    1,999  gap median 20.0s p90 20.1s  top account in 100% of trades  one size (0.01) in  99%
+BTC        320 trades  median $    6  total $    2,400  gap median 20.0s p90 39.8s  top account in  99% of trades  one size (0.0001) in  99%
+ETH        345 trades  median $    7  total $    4,556  gap median 20.0s p90 39.9s  top account in  88% of trades  one size (0.004) in  88%
+HYPE       368 trades  median $    6  total $    5,153  gap median 20.0s p90 38.7s  top account in  86% of trades  one size (0.09) in  68%
+JUP        382 trades  median $    5  total $   10,518  gap median 20.0s p90 20.1s  top account in  98% of trades  one size (21.2) in  67%
+NEAR       363 trades  median $    5  total $    2,884  gap median 20.0s p90 20.1s  top account in 100% of trades  one size (1.8) in  85%
+SKHYNIX    338 trades  median $    8  total $    2,813  gap median 20.0s p90 20.1s  top account in 100% of trades  one size (0.01) in 100%
+SNDK       364 trades  median $    5  total $    2,791  gap median 20.0s p90 20.1s  top account in 100% of trades  one size (0.06) in  96%
+SOL        405 trades  median $    6  total $    7,097  gap median 20.0s p90 20.1s  top account in  83% of trades  one size (0.08) in  83%
+SPCX       358 trades  median $    5  total $    2,353  gap median 20.0s p90 20.1s  top account in 100% of trades  one size (0.04) in  99%
+ZEC        541 trades  median $    5  total $   35,799  gap median 18.9s p90 20.1s  top account in  61% of trades  one size (0.007) in  55%

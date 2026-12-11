@@ -101,6 +101,47 @@ class StrategyIntegrityTests(unittest.TestCase):
         self.assertGreater(daily, 0)
         self.assertAlmostEqual(hourly, daily / np.sqrt(24))
 
+    def test_periods_per_year_follow_the_bar_spacing_and_refuse_gaps(self):
+        self.assertEqual(indicators.periods_per_year_from_spacing(np.arange(5) * 86400), 365)
+        self.assertEqual(indicators.periods_per_year_from_spacing(np.arange(5) * 3600), 365 * 24)
+        for bad in (np.array([0]), np.array([0, 3600, 10800]), np.array([3600, 0]), np.zeros(3)):
+            with self.assertRaisesRegex(ValueError, "cadence"):
+                indicators.periods_per_year_from_spacing(bad)
+
+    def test_garch_volatility_target_scales_with_observed_cadence(self):
+        # Audit R1: the GARCH rule annualised with 365 on every interval, so hourly
+        # sizing came out sqrt(24) too large and the cap bound on almost every bar.
+        closes = np.exp(np.linspace(0, 0.5, 160) + 0.02 * np.sin(np.arange(160))) * 100
+        daily = advanced_module.GarchVolTarget(trend_window=5, target_vol=.01).on_bar(window(closes))
+        hourly = advanced_module.GarchVolTarget(trend_window=5, target_vol=.01).on_bar(window(closes, step=3600))
+        self.assertGreater(daily, 0)
+        self.assertLess(daily, 1)
+        self.assertAlmostEqual(hourly, daily / np.sqrt(24))
+
+    def test_garch_recursion_uses_observed_cadence_bar_by_bar(self):
+        closes = np.exp(np.linspace(0, .5, 160) + .02 * np.sin(np.arange(160))) * 100
+        strategy = advanced_module.GarchVolTarget(trend_window=5, target_vol=.01)
+        original = indicators.ewma_vol
+        with patch.object(indicators, "ewma_vol", wraps=original) as recompute:
+            for i in range(6, len(closes)):
+                anchor = indicators.sma(closes[:i + 1], 5)
+                sigma = original(closes[:i + 1], .94, periods_per_year=365 * 24)
+                expected = 0 if closes[i] <= anchor else min(1, .01 / sigma)
+                self.assertAlmostEqual(strategy.on_bar(window(closes, i=i, step=3600)), expected)
+        self.assertLessEqual(recompute.call_count, 1)
+
+    def test_garch_refuses_an_irregular_cadence_fresh_or_after_seeding(self):
+        closes = np.exp(np.linspace(0, .5, 160)) * 100  # always above its average
+        ts = np.arange(160) * 3600
+        ts[100:] += 3600  # one missing hour before bar 100
+        at = lambda i: BarWindow(ts, closes, closes, closes, closes, np.ones(160), i)
+        strategy = advanced_module.GarchVolTarget(trend_window=5, target_vol=.01)
+        self.assertGreater(strategy.on_bar(at(99)), 0)
+        with self.assertRaisesRegex(ValueError, "cadence"):
+            strategy.on_bar(at(100))
+        with self.assertRaisesRegex(ValueError, "cadence"):
+            advanced_module.GarchVolTarget(trend_window=5, target_vol=.01).on_bar(at(159))
+
     def test_every_derived_dca_safety_order_respects_venue_minimum(self):
         with self.assertRaises(ValueError):
             DcaConfig(safety_order_usd=10, min_order_usd=10, volume_scale=0.1, max_safety_orders=3)

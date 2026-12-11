@@ -1,0 +1,29 @@
+{
+  "asset": "SOL",
+  "interval": "1h",
+  "bars": 23178,
+  "first_ts": 1677967200,
+  "last_ts": 1761404400,
+  "first_utc": "2023-03-04T22:00:00+00:00",
+  "last_utc": "2025-10-25T15:00:00+00:00",
+  "ts_close_sha256": "23ce57155b2545248ed990d38da25173162a9886d97aaea043030dd7e1e60c74",
+  "arrays_sha256": "0ae4dd5ce3b2246e3133acda5ae106aaa60ca89f9d3cd0a398cba6ce3091a990",
+  "groups": 8,
+  "k": 2,
+  "costs": "6 bps fee + 2 bps slippage per fill, fill at next open (short-horizon engine config)",
+  "params": {
+    "sma_regime": {
+      "window": 168
+    },
+    "voltarget": {
+      "trend_window": 168,
+      "vol_window": 24,
+      "target_vol": 0.8
+    },
+    "garch_voltarget": {
+      "lam": 0.94,
+      "target_vol": 0.8,
+      "trend_window": 168
+    }
+  }
+}

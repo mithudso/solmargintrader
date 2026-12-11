@@ -60,7 +60,7 @@
     },
     {
       "path": "executor/pyproject.toml",
-      "sha256": "48191cf8b3b77ba6189c011d41cfe76243c93312556fbcc6d90a3da3c2a2fdf1"
+      "sha256": "d57bbf86459189935d241608cec07745cda222179654bb6021778d26bb15cbc8"
     },
     {
       "path": "executor/src/executor/cli.py",
@@ -72,11 +72,11 @@
     },
     {
       "path": "extension/package.json",
-      "sha256": "f087d8ec6c5c75a6bfd6635fe510617c6b4a282c20fed7097795d90c7a381d14"
+      "sha256": "05261f996e0b3235f36ebb520741377b1b541d4323382fae7dc071e43bef602e"
     },
     {
       "path": "extension/src/core/commands.js",
-      "sha256": "ba129fa6105f0d571b24e638db4aa190390eba61ca7f0032fc5a7647f91afc44"
+      "sha256": "37d382e117551e1b4e5fc2fa778430aa28cf1cbd38aabfe217db790929a74aba"
     },
     {
       "path": "liquidity/pyproject.toml",
@@ -104,7 +104,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "4f26d803a45fcba085e9bbabf6bf1e34a7916d705ba2ecb851db2af4cf08ac7d"
+      "sha256": "01fad3383a70292d1b2a9f6f1f4b4f4018eaf7647429320210dc2361e9597a35"
     },
     {
       "path": "scripts/build_operation_inventories.py",
@@ -124,7 +124,7 @@
     },
     {
       "path": "soltui/commands.py",
-      "sha256": "33a57ed857d0143e6c471d8b5af27697a6d31d873572b26309c9c21c285bb5ce"
+      "sha256": "0b8e7bdccc95c72d1690cf4c6da284fe598c6f28f1d75a0460549f875a4674b5"
     },
     {
       "path": "soltui/make_icon.py",
@@ -140,7 +140,7 @@
     },
     {
       "path": "website/package.json",
-      "sha256": "823a956de79e8f1b51c354045e5945a55c98ee2fb8965d488ca12f55f19182cd"
+      "sha256": "c73672879a20058ab5e038c442b76b928714fbe50010768b95a8b6ee3efb0b8f"
     }
   ],
   "tools": [
@@ -192,6 +192,20 @@
       "source": "extension/package.json",
       "symbol": "scripts.e2e:1000x",
       "declared_command": "node tools/1000x-e2e.mjs",
+      "help_command": null,
+      "side_effects": "script-specific; inspect declared command before invoking",
+      "signing": "not inferred from npm metadata",
+      "ambiguity": "no financial retry inferred",
+      "gate_refs": [
+        "extension/package.json"
+      ]
+    },
+    {
+      "id": "extension/package.json:e2e:scalp",
+      "kind": "npm-script",
+      "source": "extension/package.json",
+      "symbol": "scripts.e2e:scalp",
+      "declared_command": "node tools/1000x-scalp-e2e.mjs",
       "help_command": null,
       "side_effects": "script-specific; inspect declared command before invoking",
       "signing": "not inferred from npm metadata",

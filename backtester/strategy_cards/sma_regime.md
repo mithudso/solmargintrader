@@ -90,18 +90,24 @@ reached +1.456. That is a real mechanical story — it vetoes the
 buy-the-dip-in-a-downtrend failure — but it is one number from one hostile split, and
 the partner effect belongs to the pair rather than to this card.
 
-### The hourly run exposed a three-way degeneracy
+### The hourly match with the vol-target rules was a defect
 
-On 8,823 hourly bars at short-horizon scaling, `voltarget`, `garch_voltarget` and
-`sma_regime` produced **numerically identical** results — median path Sharpe −2.282,
-median return −19.9%, 292 trades, all three. That is not a coincidence and it is not a
-bug: at `target_vol` 0.8 on hourly SOL the volatility cap binds on essentially every
-bar, so `min(1, target/sigma)` collapses to 1.0 and both vol-targeted rules degenerate
-into the plain trend gate they share with the regime filter.
+On 8,823 hourly bars this rule's CPCV row is median path Sharpe −2.282, median return
+−19.9%, 292 trades. Those figures are this rule's own: it does no volatility sizing.
+`voltarget` and `garch_voltarget` returned the identical row, and this card used to call
+that "not a bug". It was one: both rules annualised volatility with 365 periods a year
+on hourly bars, so their cap bound on almost every bar and they collapsed into this
+trend gate (findings R1 and R2 in
+[audit_realism](../../research/json/strategy_experiment/audit_realism.md)).
+Both are now cadence-corrected (2026-11-30). On the longest gap-free hourly stretch
+(23,178 bars, 2023-03-04 to 2025-10-25) this rule's CPCV row is median path Sharpe
++0.837, 67% of paths positive, 780 trades; the corrected vol-target rules now differ from
+it (`voltarget` +0.822 at 76% and 5,239 trades). The full table is on
+[voltarget](voltarget.md).
 
-The caveat was written on these cards before it was observed. Seeing three separate
-"strategies" return one identical row is the cleanest demonstration available that a
-sweep's configuration count overstates how many distinct ideas are in it.
+The lesson stands in a sharper form. Three "strategies" returning one identical row says
+the configuration count overstates the distinct ideas in a sweep, and it is also a
+reason to audit the shared code before explaining the match.
 
 ## Caveats and limitations
 - Standalone it lost money out-of-sample. Its case rests almost entirely on what it

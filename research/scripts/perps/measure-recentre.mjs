@@ -2,7 +2,7 @@
 /**
  * How often does the shipped auto-recentre gate actually open?
  *
- *   node research/scripts/perps/measure-recentre.mjs --csv ../data/SOL_1d.csv
+ *   node research/scripts/perps/measure-recentre.mjs --csv data/SOL_1d.csv
  *
  * `recentreDecision()` refuses to move the ladder while anything is resting or
  * any lot is open, because `tick()` cannot cancel. That gate is deliberately

@@ -215,7 +215,8 @@ def member_signals(spec, bars, valid, step):
         # at 1m and apply the exact sqrt(cadence ratio) for custom 10m bars; do not
         # alter the global venue interval registry or relabel 10m as another bar.
         member = _Member(spec, interval="1m")
-        if spec["strategy"] in {"voltarget", "garch_voltarget"}:
+        # Only GARCH: `voltarget` annualises from the 10m spacing it is handed.
+        if spec["strategy"] == "garch_voltarget":
             member.strategy.target_vol *= math.sqrt(step / 60)
             member.strategy.params["target_vol"] = member.strategy.target_vol
         arrays = [bars[k][start:end] for k in ("ts", "open", "high", "low", "close", "volume")]

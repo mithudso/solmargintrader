@@ -1,6 +1,10 @@
-"""Pure official-client arithmetic for paper exit analysis.
+"""Pure 1000x payout arithmetic for paper exit analysis.
 
-This reproduces the saved frontend formula, not on-chain settlement or fills.
+This reproduces the 1000x program's settlement formula
+(https://docs.jup.ag/user-docs/trade/1000x/profit-and-fees): the 0.2 bp deadband,
+the profit adjustment, the 25x cap, the bracketed win fee and the 0.2 bp close
+fee. Its JavaScript port (extension/src/1000x/scalp-model.js) matches Jupiter's
+realized PnL exactly on 1,285 real closes. Fill prices are not modelled.
 All money is integer micro-USD; entry and mark use the same integer price scale.
 """
 
@@ -12,6 +16,21 @@ D = 1_000_000
 A = 50_000
 B = 7_259_685_000
 K = 1_983_979
+# (upper bound of adjusted profit in micro-USD or None, rate in ppm); each rate applies to its part only.
+WIN_FEE_BRACKETS = ((5_000_000_000, 30_000), (10_000_000_000, 40_000), (None, 50_000))
+
+
+def bracketed_win_fee(adjusted: int, brackets=WIN_FEE_BRACKETS) -> int:
+    """The bracketed win fee on an adjusted profit, rounded down."""
+    lower = total = 0
+    for upper, ppm in brackets:
+        top = adjusted if upper is None or adjusted < upper else upper
+        if top > lower:
+            total += (top - lower) * ppm
+        if upper is None or adjusted <= upper:
+            break
+        lower = upper
+    return total // D
 
 
 def quote_position(
@@ -21,7 +40,7 @@ def quote_position(
     mark_price_int: int,
     side: str,
     close_fee_ppm: int = 20,
-    win_fee_ppm: int = 30_000,
+    win_fee_ppm: int | None = None,
     max_win_multiple: int = 25,
 ) -> dict:
     """Estimate payout from the saved frontend's integer arithmetic.
@@ -34,10 +53,14 @@ def quote_position(
         raise ValueError("margin, notional and prices must be positive integers")
     if side not in ("LONG", "SHORT"):
         raise ValueError("side must be LONG or SHORT")
-    if any(type(x) is not int for x in (close_fee_ppm, win_fee_ppm, max_win_multiple)):
+    if any(type(x) is not int for x in (close_fee_ppm, max_win_multiple)) or not (
+        win_fee_ppm is None or type(win_fee_ppm) is int
+    ):
         raise ValueError("fee parameters must be integers")
     if not (
-        0 <= close_fee_ppm <= D and 0 <= win_fee_ppm <= D and max_win_multiple >= 0
+        0 <= close_fee_ppm <= D
+        and (win_fee_ppm is None or 0 <= win_fee_ppm <= D)
+        and max_win_multiple >= 0
     ):
         raise ValueError("invalid fee parameters")
     margin, notional, entry, mark = values
@@ -57,7 +80,12 @@ def quote_position(
             f = B * u + K * d
             gross = notional * 9 * u * u * B // (10 * d * f)
             adjusted = min(gross, margin * max_win_multiple)
-            win_fee = adjusted * win_fee_ppm // D
+            # A flat rate when one is given; otherwise the program's brackets.
+            win_fee = (
+                adjusted * win_fee_ppm // D
+                if win_fee_ppm is not None
+                else bracketed_win_fee(adjusted)
+            )
             win_net = adjusted - win_fee
     payout = available - loss + win_net
     return {

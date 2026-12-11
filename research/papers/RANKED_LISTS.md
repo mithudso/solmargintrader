@@ -32,14 +32,22 @@ rather than made silently. Literature figures are attributed; everything else is
 >
 > - `ZEC adx_trend` — Sharpe +1.037 against a +0.905 benchmark, **DSR 0.568**, 60 trades, Q1 +0.371.
 >   The only row here that survives both tests. DSR 0.568 is barely above the 0.5 coin-flip line, so
->   read it as not-yet-disconfirmed rather than as an edge.
+>   read it as not-yet-disconfirmed rather than as an edge. This figure deflates the row against the
+>   50-configuration DOGE/ZEC file; the `adx_filtered_trend` card's **0.571** deflates the same row
+>   against the 75-configuration SOL/DOGE/ZEC file (benchmark +0.886). Both are correct for their
+>   search. A rerun on 2026-11-30, with T measured from the same 2,043-bar ZEC history, gave 0.564 and
+>   0.573, the same order; the small drop is today's script collapsing the duplicate once per asset
+>   (192 trials, not 199).
 > - `BTC ou_reversion` — DSR 0.775, but on **6 trades with Q1 exactly 0.000**, below any usable floor.
 >
 > `SOL hurst_switch`, ranked first on SOL daily at +0.699, does not reach its own +0.886 benchmark
 > (DSR **0.416**). A high rank in the tables below is a position in a search, not evidence of an edge.
 
-**Under CPCV, over all 25 registered strategies: 75 singles + 1,002 pairs + 210 triples = 1,287
-configurations.** At the short horizon **not one of the 25 singles has a positive median path
+**Under CPCV, over all 25 registered strategies: 75 singles + 846 pairs + 200 triples = 1,121
+configurations** in the current `results/cpcv_results.csv` and `results/cpcv_combos_results.csv`,
+after the combination redundancy gate (2026-08-06, regenerated 2026-08-23). The 2026-08-04 run
+before that gate counted 75 + 1,002 + 210 = 1,287; the gate leaves singles, and so their PBO,
+unchanged. At the short horizon **not one of the 25 singles has a positive median path
 Sharpe**. At the daily horizons singles PBO is **0.700** — well above the 0.500 pure-noise line,
 so in-sample rank is anti-informative.
 
@@ -47,13 +55,14 @@ so in-sample rank is anti-informative.
 
 **Corrected 2026-08-05.** This document previously said all 1,287 configurations ran "each
 across 28 paths". They did not, and the gap is not marginal — computed from
-`results/cpcv_results.csv` and `results/cpcv_combos_results.csv`:
+`results/cpcv_results.csv` and `results/cpcv_combos_results.csv` (recounted 2026-11-30 on the
+current 1,121 rows; the 1,287-row run gave 3, 1,094 and 190):
 
 | Paths | Configurations | Share |
 |---|---|---|
-| 28 (full) | **3** | 0.2% |
-| 21 | 1,094 | 85.0% |
-| 15 | 190 | 14.8% |
+| 28 (full) | **3** | 0.3% |
+| 21 | 932 | 83.1% |
+| 15 | 186 | 16.6% |
 
 **The only three configurations ever evaluated on all 28 paths are `buy_and_hold`, one per
 horizon** — because it is the sole strategy with no warm-up. Every signal-based configuration
@@ -455,6 +464,11 @@ figure is transcribed by hand.
 | 25 | `dual_momentum_24_2` | momentum | **-4.633** | 2.094 | 0% | -39.2% | 728 |
 
 > 0 of 25 evaluable have a positive median. PBO **0.343** over 35 splits of 25 configurations (common blocks [1, 2, 3, 4, 5, 6, 7]).
+>
+> **Rows 15 and 17 predate the 2026-11-30 cadence fix.** `voltarget` and `garch_voltarget` then
+> annualised volatility with 365 periods a year on hourly bars, so their cap always bound and they
+> returned `sma_regime`'s row. Both now refuse a gapped history, so they cannot run on this window;
+> a cadence-correct rerun on a gap-free stretch is on `backtester/strategy_cards/voltarget.md`.
 
 ## Medium horizon (1d bars) — CPCV
 
@@ -543,7 +557,7 @@ the base rate. 13,510 daily hypotheses tested on SOL, 0 qualified as reliable; s
 ## Leverage tiers
 
 Not a ranking of signals: the same 25 singles re-run at 2x, 5x and 20x on SOL daily CPCV. Out-of-sample
-median Sharpe -0.45 / -0.49 / -1.57 and P(ruin) 21% / 74% / 95%. Leverage does not rescue a losing
+median Sharpe −0.028 / −0.125 / −1.251 and P(ruin) 15.2% / 66.3% / 95.1% in the corrected borrow replay. Leverage does not rescue a losing
 signal; see `research/papers/LEVERAGE-TIERS.md`.
 
 ---
@@ -598,6 +612,11 @@ Rows 6–8 are the redundancy finding sitting in plain sight: `voltarget`, `garc
 names, which is why they now share the `sma-gated` family. `atr_sized` shares that gate too and
 lands at −1.665 — its risk-normalised sizing changes the magnitude enough to move it eighteen
 places without changing a single entry or exit decision.
+
+**Corrected 2026-11-30.** The three-way identity was not only a shared gate: `voltarget` and
+`garch_voltarget` annualised volatility with 365 periods a year on hourly bars, so their size
+cap bound on every bar and they could not differ from `sma_regime` (audit R1). With the cadence
+fix they do differ; see `backtester/strategy_cards/voltarget.md`.
 
 ## Medium horizon (1d bars, medium parameters) — 25 configurations evaluated
 
@@ -1063,12 +1082,13 @@ python3 research/scripts/cpcv_sweep.py                  # List 1 (primary): CPCV
 python3 research/scripts/cpcv_sweep.py --groups 8 --k 2  # tune the block/path geometry
 python3 research/scripts/sweep.py                       # List 1b/2/3: the single-split sweep
 python3 research/scripts/verify_numbers.py              # assert every figure here matches the results
-python3 -m unittest discover -s backtester/tests -t .   # 103 tests
+python3 -m unittest discover -s backtester/tests -t .   # backtester known-answer tests
 ```
 
 `verify_numbers.py` extracts every performance figure from this document and from
-`STRATEGIES.md` and asserts each one appears in `results/sweep_results.csv` within rounding
-tolerance. It currently verifies **254 figures** and exits non-zero on any mismatch — so the
+`STRATEGIES.md` and asserts each one matches the run that produced it (sweep, CPCV, perturbation
+or recomputed geometry) within rounding tolerance. It verified **1,084 figures** on 2026-11-30
+(1,054 here, 30 in `STRATEGIES.md`) and exits non-zero on any mismatch — so the
 claim "no number was estimated" is enforced mechanically rather than promised.
 
 Outputs land in `research/results/`: `sweep_results.csv` (one row per configuration),
