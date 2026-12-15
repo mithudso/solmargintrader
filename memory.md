@@ -1,5 +1,11 @@
 # Work continuation
 
+Version: 808
+Delta: v807 to v808. Restored the Playwright pin, passed 326 website tests and regenerated the packaged wiki. CI exposed a recorder timeout race when rsync was still exiting. Confirm child close before consuming the local copy and test with a synthetic process. Remaining gate is the final PR run and merge. Preserve the peer checkout.
+
+Version: 807
+Delta: v806 to v807. PR 463 passed local documentation and index checks, Ruff, 11 research tests and 1,431 backtester tests with one skip. Website CI found pre-existing Playwright lock drift. Restore the declared 1.65.0 pin in the lock, verify website and final checks, then merge. A supplementary 880-day local SOL replay ending 2023-11-13 showed OU +30.89% across five round trips. Its source venue was unverified, so keep it outside the published comparison.
+
 Version: 806
 Delta: v805 to v806. Checked rolling SOL results and trade concentration. Every profitable daily cash entry had a losing 365-day window. OU reversion's two best trades exceeded total profit. Keep the strategies in simulation. Delivery checks include the offline index, documentation counts, unit tests and PR checks.
 

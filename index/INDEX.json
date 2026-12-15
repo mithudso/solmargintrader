@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-15T15:36:11+00:00",
+  "generatedAt": "2026-12-15T15:42:16+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "a01babd",
+  "commit": "6eb3385",
   "counts": {
     "files": 8328,
-    "bytes": 306248272,
+    "bytes": 306249967,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1473,
@@ -77352,9 +77352,9 @@
       "title": "market-recorder-fill.test",
       "summary": "",
       "summarySource": "none",
-      "bytes": 48283,
-      "lines": 634,
-      "sha1": "401d2a3235c5256a3e8dc39a7ff104db2776dc17",
+      "bytes": 49172,
+      "lines": 649,
+      "sha1": "d638ca8133b041652afdf1256508ae7e0a27785f",
       "symbols": [
         "HOUR",
         "LATER",
@@ -78773,9 +78773,9 @@
       "title": "market-recorder-fill",
       "summary": "Fills gaps in the recorder's archive from a second machine's short-lived recording, and writes down how the two compared. Reads and writes files only: it opens no connection to a venue. With --pull it first runs rsync to bring the local copy of the second recording up to date.",
       "summarySource": "docstring",
-      "bytes": 6333,
+      "bytes": 6313,
       "lines": 100,
-      "sha1": "310f3de9ee9575259409daf5a499f6b5980fe21c",
+      "sha1": "fc18767894bdbe1af5b4d1cc1f35d2ad1623fd0a",
       "symbols": [
         "REFUSED",
         "copy"
@@ -82645,11 +82645,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 806 Delta: v805 to v806. Checked rolling SOL results and trade concentration. Every profitable daily cash entry had a losing 365-day window. OU reversion's two best trades exceeded total profit. Keep the strategies in simulation. Delivery checks include the offline index, documentation counts, unit tests and PR checks. Version: 805",
+      "summary": "Version: 808 Delta: v807 to v808. Restored the Playwright pin, passed 326 website tests and regenerated the packaged wiki. CI exposed a recorder timeout race when rsync was still exiting. Confirm child close before consuming the local copy and test with a synthetic process. Remaining gate is the final PR run and merge. Preserve the peer checkout. Version: 807",
       "summarySource": "opening-prose",
-      "bytes": 1108403,
-      "lines": 6284,
-      "sha1": "e897cc02a2cea7dc217c29ec108a446132c995cc",
+      "bytes": 1109229,
+      "lines": 6290,
+      "sha1": "c6047f0a5be52321e346b0bcbb6cbf5cc3bf6d51",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -254315,7 +254315,7 @@
       "summarySource": "derived",
       "bytes": 70084,
       "lines": 2160,
-      "sha1": "8efac925b900508f1f6c45f832d43d39386c9e7e",
+      "sha1": "90ae5e26bfe417bd386322fb7fbe39c3b9554c16",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -256081,5 +256081,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "626ad0e46a8585ebe7a69a01274c19b16d2981299d3f4cf14a4a92df07158d9b"
+  "textSha256": "b55485763d3ad3f3716f247e3dae67c82c89db55d3c665c4e7cbb96ec31e5ab1"
 }

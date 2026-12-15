@@ -579,9 +579,24 @@ test('the copy step runs only into a folder this tool filled, never deletes on a
     assert.ok(Date.now() - started < 5000, 'the run did not wait for the slow copy to finish');
     // A copy that ignores the request to end is ended anyway, before the tool reads the folder it was writing to.
     const pidFile = join(f.root, 'rsync.pid');
-    const stubborn = run(['--from', copy, '--into', f.into, '--pull', 'spare:CoinTradingStandby', '--pull-timeout', '1'], { FAKE_SRC: source, FAKE_STUBBORN: pidFile });
+    // A PID may disappear before our probe even if the tool exited without reaping its child.
+    // Record the exit event inside the tool to make that ordering observable on every platform.
+    const probe = join(f.root, 'observe-exit.cjs');
+    writeFileSync(probe, `
+      const { ChildProcess } = require('node:child_process');
+      const spawn = ChildProcess.prototype.spawn;
+      ChildProcess.prototype.spawn = function (options) {
+        if (options.file === 'rsync') this.once('exit', () => {
+          require('node:fs').writeFileSync(process.env.FAKE_STUBBORN + '.exit', String(this.pid));
+        });
+        return spawn.call(this, options);
+      };
+    `);
+    const stubborn = run(['--from', copy, '--into', f.into, '--pull', 'spare:CoinTradingStandby', '--pull-timeout', '1'], { FAKE_SRC: source, FAKE_STUBBORN: pidFile, NODE_OPTIONS: `--require="${probe}"` });
     assert.equal(stubborn.status, 3, stubborn.stderr);
     const left = Number(readFileSync(pidFile, 'utf8'));
+    assert.equal(existsSync(pidFile + '.exit'), true, 'the tool must reap the copy before finishing');
+    assert.equal(Number(readFileSync(pidFile + '.exit', 'utf8')), left);
     assert.throws(() => process.kill(left, 0), error => error.code === 'ESRCH', 'the copy was still running after the tool ended');
     // Files that vanished from a live recording while it was copied are not a failed copy.
     const vanished = run(['--from', copy, '--into', f.into, '--pull', 'spare:CoinTradingStandby'], { FAKE_SRC: source, FAKE_CODE: '24' });
