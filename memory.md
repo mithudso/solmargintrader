@@ -1,5 +1,15 @@
 # Work continuation
 
+Version: 806
+Delta: v805 to v806. Checked rolling SOL results and trade concentration. Every profitable daily cash entry had a losing 365-day window. OU reversion's two best trades exceeded total profit. Keep the strategies in simulation. Delivery checks include the offline index, documentation counts, unit tests and PR checks.
+
+Version: 805
+Delta: v804 to v805. Batched intrabar coverage checks and added the offline cash comparison.
+Replayed 366 scenarios twice with identical CSV output. Cash beat 2x on 27/31 SOL entries, median -8.82%. ZEC Volty lost 99.99%, HYPE RSI lost 9.12% at 25 bp. See research/papers/results/cash_comparison.md. Eleven research tests passed. Refresh offline indexes and rerun the suite before delivery. No funded changes. Future evidence requires new paper observations.
+
+Version: 804
+Delta: v803 to v804. Start repository optimization followed by a matched offline spot comparison. Pending optimizer, replay, verification and delivery.
+
 Version: 803
 Delta: v802 to v803. Extension 0.50.0 adds six paired forecast and result rows. 10m uses live weights with a neutral prior. The optional 10s and 20s rows follow selection. Trading logic stays unchanged.
 Verified 1,074 extension tests, Chrome fixture, JS lint and types, offline dry run and documentation counts. Finish PR checks and merge. Existing personal Chrome sessions need an extension reload when safe.

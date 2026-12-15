@@ -606,11 +606,17 @@ def run_backtest(
             full = (b_ix - a_ix) == expected
             # IntrabarLayer permits gaps. A matching count alone can hide a
             # shifted last candle that closes after this coarse decision.
-            for i in np.flatnonzero(full):
-                grid = ts[i] + np.arange(expected, dtype="int64") * lay.seconds
-                full[i] = span % lay.seconds == 0 and np.array_equal(
-                    lay.ts[a_ix[i] : b_ix[i]], grid
-                )
+            # Config validation guarantees exact divisibility. Check complete
+            # grids in bounded batches to avoid a NumPy call per coarse bar
+            # and avoid allocating the entire fine history a second time.
+            candidates = np.flatnonzero(full & (layer_of < 0))
+            offsets = np.arange(expected, dtype="int64")
+            seconds = offsets * lay.seconds
+            batch = max(1, 65_536 // expected)
+            for begin in range(0, candidates.size, batch):
+                rows = candidates[begin : begin + batch]
+                actual = lay.ts[a_ix[rows, None] + offsets]
+                full[rows] = np.all(actual == ts[rows, None] + seconds, axis=1)
             layer_of = np.where((layer_of < 0) & full, k, layer_of)
 
     for i in range(start, n):

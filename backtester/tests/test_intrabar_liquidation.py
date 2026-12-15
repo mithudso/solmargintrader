@@ -8,6 +8,7 @@ where a daily bar and its hourly bars disagree.
 from __future__ import annotations
 
 import unittest
+from typing import ClassVar
 
 import numpy as np
 
@@ -21,7 +22,7 @@ T0 = 1_700_000_000 - (1_700_000_000 % DAY)
 class Always:
     """Fully long from the first decision."""
     name = "always"
-    params: dict = {}
+    params: ClassVar[dict] = {}
 
     def warmup_bars(self) -> int:
         return 0
@@ -66,7 +67,7 @@ class TestIntrabarLiquidation(unittest.TestCase):
         d = daily(lows=[99.5, 99.5, 90.0, 99.5, 99.5, 99.5])
         res = run_backtest(Always(), d, cfg())
         self.assertGreaterEqual(res.liquidation_count, 1)
-        self.assertEqual([t for t in res.trades if t.reason == "liquidation"][0].bar_index, 2)
+        self.assertEqual(next(t for t in res.trades if t.reason == "liquidation").bar_index, 2)
 
     def test_hourly_dip_hidden_in_a_daily_bar_is_found(self) -> None:
         d = daily()  # daily low 99.5 never reaches liquidation
@@ -76,7 +77,7 @@ class TestIntrabarLiquidation(unittest.TestCase):
         self.assertEqual(without.liquidation_count, 0)
         with_fine = run_backtest(Always(), d, cfg([IntrabarLayer("1h", h)]))
         self.assertEqual(with_fine.liquidation_count, 1, "hidden liquidation was missed")
-        liq = [t for t in with_fine.trades if t.reason == "liquidation"][0]
+        liq = next(t for t in with_fine.trades if t.reason == "liquidation")
         self.assertEqual(liq.ts, int(d["ts"][2]) + 13 * 3600, "fill must carry the hour of the touch")
 
     def test_daily_low_deeper_than_hourly_is_still_honoured(self) -> None:
@@ -89,10 +90,10 @@ class TestIntrabarLiquidation(unittest.TestCase):
     def test_penalty_fills_below_the_liquidation_price_and_forfeits(self) -> None:
         d = daily(lows=[99.5, 99.5, 90.0, 99.5, 99.5, 99.5])
         res = run_backtest(Always(), d, cfg())
-        liq = [t for t in res.trades if t.reason == "liquidation"][0]
+        liq = next(t for t in res.trades if t.reason == "liquidation")
         no_pen = run_backtest(Always(), d, EngineConfig(
             mode=Mode.PERP, leverage=20.0, interval="1d", costs=CostConfig()))
-        liq0 = [t for t in no_pen.trades if t.reason == "liquidation"][0]
+        liq0 = next(t for t in no_pen.trades if t.reason == "liquidation")
         self.assertAlmostEqual(liq.price, liq0.price * 0.995, places=6)
         self.assertLess(liq.equity_after, liq0.equity_after + 1e-9)
 
@@ -112,6 +113,19 @@ class TestIntrabarLiquidation(unittest.TestCase):
         res = run_backtest(Always(), d, cfg([IntrabarLayer("1h", h)], lev=2.0))
         self.assertGreater(res.bars_unrefined, 0)
         self.assertGreater(res.bars_refined, 0)
+
+    def test_interior_shift_rejects_only_the_affected_day_across_batches(self) -> None:
+        d = daily(n=3000)
+        h = hourly_for(d)
+        baseline = run_backtest(Always(), d, cfg([IntrabarLayer("1h", h)], lev=2.0))
+        # Preserve count, first and last timestamps. A count or endpoint
+        # shortcut would accept these two malformed grids.
+        shifted = h["ts"].copy()
+        shifted[[24 * 2 + 5, 24 * 2998 + 5]] += 1
+        layer = IntrabarLayer("1h", {**h, "ts": shifted})
+        result = run_backtest(Always(), d, cfg([layer], lev=2.0))
+        self.assertEqual(result.bars_refined, baseline.bars_refined - 2)
+        self.assertEqual(result.bars_unrefined, baseline.bars_unrefined + 2)
 
     def test_layer_must_be_finer_than_the_bar(self) -> None:
         d = daily()

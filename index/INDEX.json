@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-15T14:45:35+00:00",
+  "generatedAt": "2026-12-15T15:36:11+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "29987b0",
+  "commit": "a01babd",
   "counts": {
-    "files": 8324,
-    "bytes": 306192203,
+    "files": 8328,
+    "bytes": 306248272,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1473,
-      "test": 648,
-      "code-python": 605,
-      "result": 436,
+      "test": 649,
+      "code-python": 606,
+      "result": 438,
       "config": 278,
       "code-js": 212,
       "other": 151,
@@ -22,7 +22,7 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4893,
+      "research": 4897,
       "backtester": 1683,
       "extension": 292,
       "soltui": 217,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7665
+    "withSummary": 7668
   },
   "files": [
     {
@@ -3301,7 +3301,7 @@
       "summarySource": "opening-prose",
       "bytes": 7669,
       "lines": 131,
-      "sha1": "f6452db6c9cb4496121e6c9146a1613c0c4cd764",
+      "sha1": "25885f7761e597fb053f6b97d876a5bb3d23bde5",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -4255,7 +4255,7 @@
       "summarySource": "opening-prose",
       "bytes": 21636,
       "lines": 273,
-      "sha1": "756af06c12ab20b1c77b911bf5033fcdcec01bac",
+      "sha1": "7bc023d4e8061f9843e932ecb77fea957833596d",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -4525,7 +4525,7 @@
       "summarySource": "opening-prose",
       "bytes": 5028,
       "lines": 77,
-      "sha1": "57994a1bea1212e010aad0266dc410f23febe963",
+      "sha1": "baa68970095698dd69dfc5f28f40a0fd50c1fcb8",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -4669,7 +4669,7 @@
       "summarySource": "opening-prose",
       "bytes": 18487,
       "lines": 283,
-      "sha1": "d1b7bb8b5c8b640feb0b3c246b165f2ce41b2de9",
+      "sha1": "f185eb1bd882bf636bcb4920be66369c4a7eb786",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -5483,9 +5483,9 @@
       "title": "engine",
       "summary": "Event-driven backtest engine. Bar ordering inside the loop is the whole correctness story: 1. execute any fill scheduled for this bar at this bar's OPEN 2. accrue borrow fees through this bar's close (perp only) 3. liquidation check against this bar's low/high (perp only) 4. ask the strategy for a target, given data <= i only 5.",
       "summarySource": "docstring",
-      "bytes": 38912,
-      "lines": 990,
-      "sha1": "346a54746801c31d4256861f30fa205086fe9c12",
+      "bytes": 39344,
+      "lines": 996,
+      "sha1": "2cfffd6f79cfe1c5e47919a4f4d462fa9637a5ab",
       "symbols": [
         "class Strategy",
         "class EngineConfig",
@@ -58086,9 +58086,9 @@
       "title": "test_intrabar_liquidation",
       "summary": "A liquidation hidden inside a coarse bar must not be rescued by its close. The engine checks a held bar's low/high, but a daily range says only THAT a level was visited. These tests pin the finer-bar walk (IntrabarLayer) and the cases where a daily bar and its hourly bars disagree.",
       "summarySource": "docstring",
-      "bytes": 6486,
-      "lines": 149,
-      "sha1": "7758862e30d409708bb269ad37f315a28957f472",
+      "bytes": 7243,
+      "lines": 163,
+      "sha1": "7c31967b278afb210bf684f965ca877b71cf940f",
       "symbols": [
         "DAY",
         "T0",
@@ -58103,6 +58103,7 @@
         "__future__",
         "backtester",
         "numpy",
+        "typing",
         "unittest"
       ],
       "internalImports": [
@@ -63905,7 +63906,7 @@
       "summarySource": "opening-prose",
       "bytes": 19238,
       "lines": 300,
-      "sha1": "f8d5716bb6a3e2650d78ef92e9cb4c387e7c3585",
+      "sha1": "e589f084b28e8fc22977e941caf1d7e107b0c14f",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -64067,7 +64068,7 @@
       "summarySource": "opening-prose",
       "bytes": 15966,
       "lines": 293,
-      "sha1": "395716fa1c056b52dc7dcc33854ffe4a6801ca47",
+      "sha1": "d5071992eb32716e581801fd31da095d66a4a356",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -64859,7 +64860,7 @@
       "summarySource": "opening-prose",
       "bytes": 38225,
       "lines": 400,
-      "sha1": "415319c1a56f001fa426e6593a801425307fa415",
+      "sha1": "1741f185b0347ebf8ff13d5fb83e9e99abe16c0f",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -82644,11 +82645,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 803 Delta: v802 to v803. Extension 0.50.0 adds six paired forecast and result rows. 10m uses live weights with a neutral prior. The optional 10s and 20s rows follow selection. Trading logic stays unchanged. Verified 1,074 extension tests, Chrome fixture, JS lint and types, offline dry run and documentation counts. Finish PR checks and merge.",
+      "summary": "Version: 806 Delta: v805 to v806. Checked rolling SOL results and trade concentration. Every profitable daily cash entry had a losing 365-day window. OU reversion's two best trades exceeded total profit. Keep the strategies in simulation. Delivery checks include the offline index, documentation counts, unit tests and PR checks. Version: 805",
       "summarySource": "opening-prose",
-      "bytes": 1107433,
-      "lines": 6274,
-      "sha1": "9f9444297d6ccdfc20057632dd0e7d42e527f0ae",
+      "bytes": 1108403,
+      "lines": 6284,
+      "sha1": "e897cc02a2cea7dc217c29ec108a446132c995cc",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87322,11 +87323,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 404 Delta: v403 to v404. Add simultaneous forecast horizons. in the scalper UI there is currently a rolling progressive 30s future guess with a bar underneath it that is what those time frames actually were, add 1m, 5m, 10m, 15s and 5 seconds future predictions as well",
+      "summary": "Version: 406 Delta: v405 to v406. Check rolling losses and profit concentration. Is there any reliably profitable tradinjg strategies?",
       "summarySource": "opening-prose",
-      "bytes": 359844,
-      "lines": 5861,
-      "sha1": "4512d13f5c0d4760e2b3cbda4da4f156a246dcf5",
+      "bytes": 360279,
+      "lines": 5879,
+      "sha1": "da27e71e5f51ed13061ec7c7137cc17ffc4f8ebf",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -98801,6 +98802,24 @@
       "frontmatter": {}
     },
     {
+      "id": "research/papers/results/cash_comparison.md",
+      "path": "research/papers/results/cash_comparison.md",
+      "dir": "research/papers/results",
+      "name": "cash_comparison.md",
+      "ext": ".md",
+      "kind": "result",
+      "title": "Removing margin from the existing rules",
+      "summary": "Version 1.0.0 \u2022 2026-12-15 \u2022 Historical simulation Cash reduced the median SOL drawdown from 87.87% to 59.25%. Most rules still lost money. Keep the results in paper testing. The comparisons below use cumulative returns after costs, measured separately for each strategy. They do not describe a combined portfolio.",
+      "summarySource": "opening-prose",
+      "bytes": 5052,
+      "lines": 51,
+      "sha1": "2da310ff82eff10607030c31a2f689789dcd6bd3",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/papers/results/cpcv_combos_tables.md",
       "path": "research/papers/results/cpcv_combos_tables.md",
       "dir": "research/papers/results",
@@ -110008,6 +110027,38 @@
       "frontmatter": {}
     },
     {
+      "id": "research/results/cash_comparison.csv",
+      "path": "research/results/cash_comparison.csv",
+      "dir": "research/results",
+      "name": "cash_comparison.csv",
+      "ext": ".csv",
+      "kind": "result",
+      "title": "cash_comparison",
+      "summary": "Generated data: 366 rows x 11 columns (asset, strategy, window, case, first, last, bars, source_missing_5m...).",
+      "summarySource": "derived",
+      "bytes": 41868,
+      "lines": 368,
+      "sha1": "801ece9c1c011cdd636be572f8e30092930f33b8",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {},
+      "csvHeader": [
+        "asset",
+        "strategy",
+        "window",
+        "case",
+        "first",
+        "last",
+        "bars",
+        "source_missing_5m",
+        "net_pct",
+        "drawdown_pct",
+        "liquidations"
+      ],
+      "csvRows": 366
+    },
+    {
       "id": "research/results/coinbase50_20261111_cycles.png",
       "path": "research/results/coinbase50_20261111_cycles.png",
       "dir": "research/results",
@@ -112872,6 +112923,39 @@
       ],
       "internalImports": [
         "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/scripts/cash_comparison.py",
+      "path": "research/scripts/cash_comparison.py",
+      "dir": "research/scripts",
+      "name": "cash_comparison.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "cash_comparison",
+      "summary": "Paired historical replay. Run from the checkout with python -m research.scripts.cash_comparison.",
+      "summarySource": "docstring",
+      "bytes": 4334,
+      "lines": 123,
+      "sha1": "a9a90adfd7915030ac90ae84466eb4ebb73934c9",
+      "symbols": [
+        "record()",
+        "intraday()",
+        "daily()"
+      ],
+      "imports": [
+        "backtester",
+        "dataclasses",
+        "datetime",
+        "numpy",
+        "pandas",
+        "research",
+        "sys"
+      ],
+      "internalImports": [
+        "backtester",
+        "research"
       ],
       "frontmatter": {}
     },
@@ -117075,9 +117159,9 @@
       "title": "---- signals: every array at index i uses information through bar i-1 only -------------",
       "summary": "Can the current strategies make 1% a day? A leveraged, cost-complete, offline backtest. Run from the repository root (all flags optional; defaults are the owner's venues): python3 -m research.scripts.target_1pct_day python3 -m research.scripts.target_1pct_day --funding-bps-h 0.5 --out /tmp/t1pd It reads the committed Coinbase 5m history in ``research/hype-suite/history`` (no network), replays thre",
       "summarySource": "docstring",
-      "bytes": 21852,
-      "lines": 435,
-      "sha1": "1ab08c37ea82132f3dd55603dd48b394f4399c2a",
+      "bytes": 22271,
+      "lines": 441,
+      "sha1": "3a77590cc29294c656dcca4ea0593d801097d1d7",
       "symbols": [
         "ROOT",
         "HISTORY",
@@ -238294,6 +238378,32 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_cash_comparison.py",
+      "path": "research/tests/test_cash_comparison.py",
+      "dir": "research/tests",
+      "name": "test_cash_comparison.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_cash_comparison",
+      "summary": "",
+      "summarySource": "none",
+      "bytes": 1802,
+      "lines": 59,
+      "sha1": "dd3fd45110cba7a0654153fffc84ee0e2c270feb",
+      "symbols": [
+        "class CashTests"
+      ],
+      "imports": [
+        "numpy",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_cdo_auto_action_lifecycle.py",
       "path": "research/tests/test_cdo_auto_action_lifecycle.py",
       "dir": "research/tests",
@@ -255971,5 +256081,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "06746f60b16621edfe6cf7b920422b2c6c313c354a79068cb1a9d4d0ed760b7e"
+  "textSha256": "626ad0e46a8585ebe7a69a01274c19b16d2981299d3f4cf14a4a92df07158d9b"
 }
