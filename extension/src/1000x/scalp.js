@@ -265,17 +265,47 @@ function drawPriceLines() {
   }
 }
 
+// Keep display history independent of the active trading timeframe and session score.
+const ribbons = [5, 10, 15, 20, 30, 60, 300, 600].map(horizon => {
+  const row = document.createElement('div'), label = document.createElement('span'), canvas = document.createElement('canvas');
+  const step = Math.max(1, horizon / 60);
+  row.className = 'ribbon-row';
+  // Preserve the original selected-timeframe strip for the two optional intervals.
+  row.hidden = horizon === 10 || horizon === 20;
+  label.textContent = windowLabel(horizon);
+  row.title = `Next ${label.textContent} · Last ${windowLabel(120 * step)}. One column per ${windowLabel(step)}, latest call at right. Faint means lean, grey mixed. Dark results are pending or unscored.`
+    + (horizon === 600 ? ' Equal votes initially. Weights learn from live 10-minute results only.' : '');
+  canvas.setAttribute('role', 'img');
+  row.append(label, canvas);
+  $('ribbons').append(row);
+  return { horizon, row, canvas, step, history: new ScoreBook(120 * step, horizon) };
+});
+
+function resetCalls() {
+  book.reset();
+  for (const { history } of ribbons) history.reset();
+}
+
 function drawRibbon() {
-  const canvas = $('ribbon'), ratio = window.devicePixelRatio || 1;
+  for (const ribbon of ribbons) if (!ribbon.row.hidden) drawHistory(ribbon);
+}
+
+function drawHistory({ canvas, horizon, step, history }) {
+  const ratio = window.devicePixelRatio || 1;
   const width = canvas.clientWidth, height = canvas.clientHeight;
   if (canvas.width !== Math.round(width * ratio)) { canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio); }
   const context = canvas.getContext('2d');
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.clearRect(0, 0, width, height);
-  const entries = book.recent(120), cell = width / 120, half = height / 2;
+  const entries = history.recent(120 * step), cell = width / 120, half = height / 2;
   let up = 0, down = 0, hit = 0, miss = 0;
+  // Show the last call in each fixed time bucket, including the current partial bucket.
+  const bucket = entry => Math.floor(entry.time / step);
   entries.forEach((entry, i) => {
-    const x = width - (entries.length - i) * cell;
+    if (entries[i + 1] && bucket(entries[i + 1]) === bucket(entry)) return;
+    const age = bucket(entries.at(-1)) - bucket(entry);
+    if (age >= 120) return;
+    const x = width - (age + 1) * cell;
     context.globalAlpha = entry.tier === 'strong' ? 1 : entry.tier === 'lean' ? 0.55 : 1;
     context.fillStyle = entry.tier === 'warming' ? COLORS.warm : entry.direction === 'flat' ? '#4a5870' : COLORS[entry.direction];
     context.fillRect(x, 0, Math.max(1, cell - 0.5), half - 1);
@@ -285,7 +315,7 @@ function drawRibbon() {
     if (entry.direction === 'up') up++; else if (entry.direction === 'down') down++;
     if (entry.outcome === 'hit') hit++; else if (entry.outcome === 'miss') miss++;
   });
-  canvas.setAttribute('aria-label', `Last ${entries.length} seconds: ${up} up calls, ${down} down calls; of ${hit + miss} settled, ${hit} right`);
+  canvas.setAttribute('aria-label', `${windowLabel(horizon)} forecast, last ${entries.length} seconds sampled every ${step}s: ${up} up calls, ${down} down calls; of ${hit + miss} settled, ${hit} right`);
 }
 
 /* ------------------------------------------------------------- read-outs -- */
@@ -2081,6 +2111,12 @@ function chime() {
 function setTimeframe(next) {
   if (!TIMEFRAMES.includes(next) || (auto.mode !== 'off' && next !== timeframe)) return false;
   timeframe = next;
+  for (const { horizon, row, history } of ribbons) {
+    if (horizon === 10 || horizon === 20) {
+      row.hidden = horizon !== timeframe;
+      history.reset();
+    }
+  }
   $('timeframe').value = String(next);
   // The session score judged calls at the old length: it starts again, as it does when the inverse-vote choice changes.
   book = new ScoreBook(600, next);
@@ -2126,6 +2162,12 @@ function onClosed(count) {
     const call = timeframe !== HORIZON_S ? weightedCall(tiles, experiments, { inverse: inverseVotes, horizon: timeframe, measured: null }) : inverseVotes ? inverse : sitout;
     tally.observe(bar, { sitout, inverse });
     book.observe(bar, call);
+    for (const { horizon, row, history } of ribbons) {
+      if (row.hidden) continue;
+      const prediction = horizon === timeframe ? call : horizon === HORIZON_S ? (inverseVotes ? inverse : sitout)
+        : weightedCall(tiles, experiments, { inverse: inverseVotes, horizon, measured: null });
+      history.observe(bar, prediction);
+    }
     slopeHistory.observe(slopes);
     slopeScore.observe(bar, slopes);
     const shapes = readShapes(prefix), now = Date.now();
@@ -2171,11 +2213,11 @@ function onUpdate(snapshot) {
     catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
     try {
       const closed = seconds.push(quote);
-      if (closed === -1) { book.reset(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); mover.reset(); veryScore.reset(); turnScore.reset(); view = null; very = null; turn = null; barsVersion++; }
+      if (closed === -1) { resetCalls(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); mover.reset(); veryScore.reset(); turnScore.reset(); view = null; very = null; turn = null; barsVersion++; }
       else if (closed > 0) onClosed(closed);
       readoutError = '';
     } catch (error) {
-      seconds.reset(); book.reset(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); veryScore.reset(); turnScore.reset(); view = null; very = null; turn = null; barsVersion++;
+      seconds.reset(); resetCalls(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); veryScore.reset(); turnScore.reset(); view = null; very = null; turn = null; barsVersion++;
       readoutError = `The read-out failed and restarted (${String(error?.message ?? error).slice(0, 80)}). The guard is unaffected.`;
     }
     // Quotes keep arriving in a hidden window where timers are throttled; use them as the clock too.
@@ -2340,7 +2382,7 @@ for (const tab of ['live', 'experiments']) {
 }
 $('exp-rule').addEventListener('change', () => { switchRule = RULES.includes($('exp-rule').value) ? $('exp-rule').value : PROMOTION.rule; void saveExperiments(); drawExperiments(); });
 // The call changes with this choice, so the session score starts again: it must not mix the two.
-$('exp-inverse').addEventListener('change', () => { inverseVotes = $('exp-inverse').value === 'on'; book.reset(); void saveExperiments(); drawExperiments(); queueDraw(); });
+$('exp-inverse').addEventListener('change', () => { inverseVotes = $('exp-inverse').value === 'on'; resetCalls(); void saveExperiments(); drawExperiments(); queueDraw(); });
 $('exp-kind').addEventListener('change', () => { kindFilter = KINDS.some(row => row.kind === $('exp-kind').value) ? $('exp-kind').value : ''; drawExperiments(); });
 $('exp-horizon').addEventListener('change', () => { rankHorizon = HORIZONS.includes(Number($('exp-horizon').value)) ? Number($('exp-horizon').value) : HORIZON_S; drawExperiments(); });
 $('exp-defaults').addEventListener('click', () => {

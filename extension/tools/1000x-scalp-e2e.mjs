@@ -352,6 +352,11 @@ try {
     await until(() => ev(scalp, `document.getElementById('feed').dataset.state === 'live'`), 'live feed', 20_000);
     await until(() => ev(scalp, `document.querySelector('.tile[data-vote]:not([data-vote=warming])') !== null && document.querySelector('#slopes tbody tr').dataset.state !== 'warming'`), 'first readings', 20_000);
     const state = await ev(scalp, `({ tiles: document.querySelectorAll('.tile').length, slopes: [...document.querySelectorAll('#slopes tbody tr')].map(tr => tr.dataset.state), call: document.getElementById('call-text').textContent, tier: document.getElementById('call').dataset.tier, canvas: document.querySelectorAll('#chart canvas').length, overflow: document.documentElement.scrollWidth > innerWidth })`);
+    const rows = await ev(scalp, `[...document.querySelectorAll('.ribbon-row:not([hidden])')].map(row => {
+      const canvas = row.querySelector('canvas');
+      return canvas.clientWidth > 100 && canvas.getAttribute('aria-label')?.includes('settled') && row.textContent;
+    })`);
+    assert(rows.join(' ') === '5s 15s 30s 1m 5m 10m', 'missing or undrawn forecast rows: ' + rows);
     assert(state.tiles === 16 && state.slopes.length === 6, 'grid or ladder is incomplete');
     assert(state.slopes.at(-1) === 'warming' && /Warming up/.test(state.call) && state.tier === 'warming', 'a reading appeared before its warm-up');
     assert(state.canvas > 0 && !state.overflow, 'chart missing or page overflows sideways');
