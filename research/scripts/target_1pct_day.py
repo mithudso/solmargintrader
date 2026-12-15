@@ -131,10 +131,14 @@ def ma_cross_targets(f: pd.DataFrame, fast: int = 20, slow: int = 50) -> np.ndar
 # ---- the leveraged account ---------------------------------------------------------------
 
 def simulate(f: pd.DataFrame, step: int, leverage: float, costs: Costs, *, start: int = 0,
-             end: int | None = None, stops=None, targets=None, stop_loss: float = 0.0) -> dict:
+             end: int | None = None, stops=None, targets=None, stop_loss: float = 0.0,
+             cash_only: bool = False, settle: bool = False) -> dict:
     """Replay one fresh account. ``stops`` = (up, down) stop-and-reverse levels;
     ``targets`` = desired sign from each bar's open. ``stop_loss`` (fraction of entry, 0 = off)
-    flattens a position; the next band crossing re-enters. Size = leverage x equity at entry."""
+    flattens a position; the next band crossing re-enters. Size = leverage x equity at entry.
+    Cash-only sales go flat. Optional final settlement charges exit costs."""
+    if cash_only and (leverage != 1 or costs.funding_bps_h or costs.mmr or costs.liq_fee):
+        raise ValueError("cash-only requires 1x and no financing or liquidation terms")
     o, h, lo, c = (f[k].to_numpy() for k in ("open", "high", "low", "close"))
     ts = f.index.to_numpy()
     end = len(c) if end is None else end
@@ -157,7 +161,7 @@ def simulate(f: pd.DataFrame, step: int, leverage: float, costs: Costs, *, start
 
     def open_pos(direction: float, raw: float):
         nonlocal cash, qty, entry, fees
-        if cash <= 1e-9:
+        if cash <= 1e-9 or (cash_only and direction < 0):
             return
         px = raw * (1 + direction * slip)
         units = leverage * cash / (px * (1 + leverage * fee))
@@ -239,6 +243,8 @@ def simulate(f: pd.DataFrame, step: int, leverage: float, costs: Costs, *, start
             cost = abs(qty) * c[i] * fund
             cash -= cost
             funding += cost
+        if settle and i == end - 1 and qty:
+            close_pos(c[i])
         value = cash + qty * (c[i] - entry)
         if value <= 1e-9:
             dead, value = True, 0.0

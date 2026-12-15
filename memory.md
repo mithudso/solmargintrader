@@ -1,5 +1,24 @@
 # Work continuation
 
+Version: 809
+Delta: v808 to v809. Keep this exploratory comparison in docs/CASH-COMPARISON.md, superseding the v805 location. Research Markdown is auto-published to the website. The data stays in research/results/cash_comparison.csv. All 1,074 local extension tests passed and the recorder and wiki checks passed remotely. Verify final publication consistency and merge PR 463.
+
+Version: 808
+Delta: v807 to v808. Restored the Playwright pin, passed 326 website tests and regenerated the packaged wiki. CI exposed a recorder timeout race when rsync was still exiting. Confirm child close before consuming the local copy and test with a synthetic process. Remaining gate is the final PR run and merge. Preserve the peer checkout.
+
+Version: 807
+Delta: v806 to v807. PR 463 passed local documentation and index checks, Ruff, 11 research tests and 1,431 backtester tests with one skip. Website CI found pre-existing Playwright lock drift. Restore the declared 1.65.0 pin in the lock, verify website and final checks, then merge. A supplementary 880-day local SOL replay ending 2023-11-13 showed OU +30.89% across five round trips. Its source venue was unverified, so keep it outside the published comparison.
+
+Version: 806
+Delta: v805 to v806. Checked rolling SOL results and trade concentration. Every profitable daily cash entry had a losing 365-day window. OU reversion's two best trades exceeded total profit. Keep the strategies in simulation. Delivery checks include the offline index, documentation counts, unit tests and PR checks.
+
+Version: 805
+Delta: v804 to v805. Batched intrabar coverage checks and added the offline cash comparison.
+Replayed 366 scenarios twice with identical CSV output. Cash beat 2x on 27/31 SOL entries, median -8.82%. ZEC Volty lost 99.99%, HYPE RSI lost 9.12% at 25 bp. See research/papers/results/cash_comparison.md. Eleven research tests passed. Refresh offline indexes and rerun the suite before delivery. No funded changes. Future evidence requires new paper observations.
+
+Version: 804
+Delta: v803 to v804. Start repository optimization followed by a matched offline spot comparison. Pending optimizer, replay, verification and delivery.
+
 Version: 803
 Delta: v802 to v803. Extension 0.50.0 adds six paired forecast and result rows. 10m uses live weights with a neutral prior. The optional 10s and 20s rows follow selection. Trading logic stays unchanged.
 Verified 1,074 extension tests, Chrome fixture, JS lint and types, offline dry run and documentation counts. Finish PR checks and merge. Existing personal Chrome sessions need an extension reload when safe.

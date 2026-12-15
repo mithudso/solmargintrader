@@ -1,5 +1,23 @@
 # Prompt history
 
+## Reliability question
+
+Version: 406
+Delta: v405 to v406. Check rolling losses and profit concentration.
+
+```text
+Is there any reliably profitable tradinjg strategies?
+```
+
+## Repository optimizer and cash-only experiment
+
+Version: 405
+Delta: v404 to v405. Record paired strategy experiment.
+
+```text
+Run the optimizer agent on this repo and then run a backtest experiment on using the same trading strategies but with no margin
+```
+
 ## Scalper forecast strips
 
 Version: 404

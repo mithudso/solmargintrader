@@ -41,9 +41,9 @@ function copy(args, timeoutMs) {
       // from it, while the copy is being read. It gets two seconds to end by itself, and is then ended.
       setTimeout(() => {
         if (!gone) child.kill('SIGKILL');
-        // Not waited for any longer: something rsync started may hold its output open long after rsync has gone.
+        // Descendants can hold the pipe open. Disconnect it, but let 'close' confirm
+        // rsync has exited before we read its files. Sending SIGKILL alone cannot do that.
         child.stderr.destroy();
-        settle({ ok: false, why: `no result within ${timeoutMs / 1000} seconds` });
       }, 2000);
     }, timeoutMs);
     child.on('error', error => { gone = true; clearTimeout(timer); settle({ ok: false, why: error.message }); });
