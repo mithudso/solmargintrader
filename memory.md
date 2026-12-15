@@ -1,5 +1,8 @@
 # Work continuation
 
+Version: 809
+Delta: v808 to v809. Keep this exploratory comparison in docs/CASH-COMPARISON.md, superseding the v805 location. Research Markdown is auto-published to the website. The data stays in research/results/cash_comparison.csv. All 1,074 local extension tests passed and the recorder and wiki checks passed remotely. Verify final publication consistency and merge PR 463.
+
 Version: 808
 Delta: v807 to v808. Restored the Playwright pin, passed 326 website tests and regenerated the packaged wiki. CI exposed a recorder timeout race when rsync was still exiting. Confirm child close before consuming the local copy and test with a synthetic process. Remaining gate is the final PR run and merge. Preserve the peer checkout.
 

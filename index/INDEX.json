@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-15T15:42:16+00:00",
+  "generatedAt": "2026-12-15T15:46:43+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "6eb3385",
+  "commit": "4bc6dd7",
   "counts": {
     "files": 8328,
-    "bytes": 306249967,
+    "bytes": 306250346,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1473,
+      "doc": 1474,
       "test": 649,
       "code-python": 606,
-      "result": 438,
+      "result": 437,
       "config": 278,
       "code-js": 212,
       "other": 151,
@@ -22,11 +22,11 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4897,
+      "research": 4896,
       "backtester": 1683,
       "extension": 292,
       "soltui": 217,
-      "docs": 177,
+      "docs": 178,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -63949,6 +63949,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/CASH-COMPARISON.md",
+      "path": "docs/CASH-COMPARISON.md",
+      "dir": "docs",
+      "name": "CASH-COMPARISON.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Removing margin from the existing rules",
+      "summary": "Version 1.0.0 \u2022 2026-12-15 \u2022 Historical simulation Cash reduced the median SOL drawdown from 87.87% to 59.25%. Most rules still lost money. Keep the results in paper testing. The comparisons below use cumulative returns after costs, measured separately for each strategy. They do not describe a combined portfolio.",
+      "summarySource": "opening-prose",
+      "bytes": 5052,
+      "lines": 51,
+      "sha1": "2da310ff82eff10607030c31a2f689789dcd6bd3",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/COMPONENTS.md",
       "path": "docs/COMPONENTS.md",
       "dir": "docs",
@@ -82645,11 +82663,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 808 Delta: v807 to v808. Restored the Playwright pin, passed 326 website tests and regenerated the packaged wiki. CI exposed a recorder timeout race when rsync was still exiting. Confirm child close before consuming the local copy and test with a synthetic process. Remaining gate is the final PR run and merge. Preserve the peer checkout. Version: 807",
+      "summary": "Version: 809 Delta: v808 to v809. Keep this exploratory comparison in docs/CASH-COMPARISON.md, superseding the v805 location. Research Markdown is auto-published to the website. The data stays in research/results/cash_comparison.csv. All 1,074 local extension tests passed and the recorder and wiki checks passed remotely. Verify final publication consistency and merge PR 463. Version: 808",
       "summarySource": "opening-prose",
-      "bytes": 1109229,
-      "lines": 6290,
-      "sha1": "c6047f0a5be52321e346b0bcbb6cbf5cc3bf6d51",
+      "bytes": 1109608,
+      "lines": 6293,
+      "sha1": "c34da1a4499396320c6a5c23551c5218a4ee8372",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -98796,24 +98814,6 @@
       "bytes": 5249,
       "lines": 32,
       "sha1": "7dc9a7226aed16e97717136dd9845cfc00eb9b86",
-      "symbols": [],
-      "imports": [],
-      "internalImports": [],
-      "frontmatter": {}
-    },
-    {
-      "id": "research/papers/results/cash_comparison.md",
-      "path": "research/papers/results/cash_comparison.md",
-      "dir": "research/papers/results",
-      "name": "cash_comparison.md",
-      "ext": ".md",
-      "kind": "result",
-      "title": "Removing margin from the existing rules",
-      "summary": "Version 1.0.0 \u2022 2026-12-15 \u2022 Historical simulation Cash reduced the median SOL drawdown from 87.87% to 59.25%. Most rules still lost money. Keep the results in paper testing. The comparisons below use cumulative returns after costs, measured separately for each strategy. They do not describe a combined portfolio.",
-      "summarySource": "opening-prose",
-      "bytes": 5052,
-      "lines": 51,
-      "sha1": "2da310ff82eff10607030c31a2f689789dcd6bd3",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -256081,5 +256081,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "b55485763d3ad3f3716f247e3dae67c82c89db55d3c665c4e7cbb96ec31e5ab1"
+  "textSha256": "4b7cf10ff36129c6a0a69c33f507727484e56e1f295e3684159bb0e78901ec15"
 }
