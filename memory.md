@@ -1,5 +1,12 @@
 # Work continuation
 
+Version: 803
+Delta: v802 to v803. Extension 0.50.0 adds six paired forecast and result rows. 10m uses live weights with a neutral prior. The optional 10s and 20s rows follow selection. Trading logic stays unchanged.
+Verified 1,074 extension tests, Chrome fixture, JS lint and types, offline dry run and documentation counts. Finish PR checks and merge. Existing personal Chrome sessions need an extension reload when safe.
+
+Version: 802
+Delta: v801 to v802. Plan paired calls and results for 5s, 15s, 30s, 1m, 5m and 10m in the scalper. Existing recorded weights stop at 5m. Implement, check settlement and verify in Chrome.
+
 Version: 801
 Delta: v800 to v801. Record the 1%/day target backtest of the current strategies.
 

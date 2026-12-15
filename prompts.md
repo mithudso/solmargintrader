@@ -1,5 +1,14 @@
 # Prompt history
 
+## Scalper forecast strips
+
+Version: 404
+Delta: v403 to v404. Add simultaneous forecast horizons.
+
+```text
+in the scalper UI there is currently a rolling progressive 30s future guess with a bar underneath it that is what those time frames actually were, add 1m, 5m, 10m, 15s and 5 seconds future predictions as well
+```
+
 ## First observed spot validation cohort
 
 Version: 403

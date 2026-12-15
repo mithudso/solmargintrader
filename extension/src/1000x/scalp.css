@@ -35,7 +35,13 @@ header strong{font-size:16px}
 #call[data-tier=lean] #call-main{font-size:17px;font-weight:600}
 
 #chart{height:230px;border:1px solid #35435d;border-radius:5px;overflow:hidden}
-#ribbon{display:block;width:100%;height:26px;margin-top:4px;border-radius:3px;background:#172133}
+#ribbons{margin-top:5px;font-size:11px;font-variant-numeric:tabular-nums}
+.ribbon-key,.ribbon-row:not([hidden]){display:flex;align-items:center;gap:6px}
+.ribbon-key{justify-content:space-between;color:#becce0}
+.ribbon-key b{color:#65e6ae}.ribbon-key em{color:#ff8994;font-style:normal;font-weight:bold}
+.ribbon-row{margin-top:4px}
+.ribbon-row span{width:3ch;text-align:right}
+.ribbon-row canvas{flex:1;min-width:0;width:0;height:18px;border-radius:3px;background:#172133}
 .legend i{font-style:normal}
 .legend .up{color:var(--up)}.legend .down{color:var(--down)}.legend .flat{color:var(--flat)}
 

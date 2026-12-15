@@ -67,6 +67,8 @@ export const variantById = id => resolve(id);
 export const KINDS = Object.freeze([...new Set(VARIANTS.map(variant => variant.kind))].map(kind => Object.freeze({ kind,
   name: KIND[kind][0], count: VARIANTS.filter(variant => variant.kind === kind).length })));
 export const DEFAULT_ASSIGNMENTS = Object.freeze(Object.fromEntries(SCALP_EXPERIMENTS.slots.map(slot => [slot.key, slot.variant])));
+// The 10m ribbon learns from live votes only. Keep the recorded grid and its prior columns intact.
+const LIVE_HORIZONS = [...HORIZONS, 600];
 const CALL_INDEX = HORIZONS.indexOf(CALL_HORIZON);
 
 /** Lower end of a Wilson interval for a rate seen over n independent trials. */
@@ -82,8 +84,8 @@ export function wilsonLower(rate, n, z = 1.64) {
  * saved and restored, so testing carries on from one window to the next.
  */
 export class ExperimentBook {
-  #hit = new Float64Array(VARIANTS.length * HORIZONS.length);
-  #n = new Float64Array(VARIANTS.length * HORIZONS.length);
+  #hit = new Float64Array(VARIANTS.length * LIVE_HORIZONS.length);
+  #n = new Float64Array(VARIANTS.length * LIVE_HORIZONS.length);
   #history = new Map();
   #decay = Math.exp(-Math.LN2 / SCALP_EXPERIMENTS.half_life_s);
   #seconds = 0;
@@ -100,14 +102,14 @@ export class ExperimentBook {
     this.#lastTime = bar.time;
     this.#seconds += 1;
     for (let i = 0; i < this.#hit.length; i++) { this.#hit[i] *= this.#decay; this.#n[i] *= this.#decay; }
-    for (const [h, horizon] of HORIZONS.entries()) {
+    for (const [h, horizon] of LIVE_HORIZONS.entries()) {
       const past = this.#history.get(bar.time - horizon);
       if (!past || past.close === bar.close) continue;
       const up = bar.close > past.close;
       for (let v = 0; v < VARIANTS.length; v++) {
         const vote = past.votes[v];
         if (!vote) continue;
-        const index = v * HORIZONS.length + h;
+        const index = v * LIVE_HORIZONS.length + h;
         this.#n[index] += 1;
         if ((vote > 0) === up) this.#hit[index] += 1;
       }
@@ -121,7 +123,7 @@ export class ExperimentBook {
       readings.set(variant.id, { value, vote, ready: ready && value !== null });
     }
     this.#history.set(bar.time, { close: bar.close, votes });
-    const oldest = bar.time - HORIZONS.at(-1);
+    const oldest = bar.time - LIVE_HORIZONS.at(-1);
     for (const time of this.#history.keys()) { if (time >= oldest) break; this.#history.delete(time); }
     return readings;
   }
@@ -134,9 +136,9 @@ export class ExperimentBook {
 
   /** Live record of one setting at one horizon. `eff` treats overlapping seconds as n / horizon trials. */
   stats(id, horizon = CALL_HORIZON) {
-    const variant = BY_ID.get(id), h = HORIZONS.indexOf(horizon);
+    const variant = BY_ID.get(id), h = LIVE_HORIZONS.indexOf(horizon);
     if (!variant || h < 0) return { hit: 0, n: 0, rate: null, eff: 0, prior: null };
-    const index = variant.index * HORIZONS.length + h, n = this.#n[index];
+    const index = variant.index * LIVE_HORIZONS.length + h, n = this.#n[index];
     return { hit: this.#hit[index], n, rate: n > 0.5 ? this.#hit[index] / n : null, eff: n / horizon, prior: variant.prior[h] ?? null };
   }
 
@@ -150,7 +152,7 @@ export class ExperimentBook {
 
   toJSON() {
     const round = array => Array.from(array, value => Math.round(value * 1000) / 1000);
-    return { version: SCALP_EXPERIMENTS.version, ids: VARIANTS.map(variant => variant.id), horizons: [...HORIZONS], seconds: this.#seconds,
+    return { version: SCALP_EXPERIMENTS.version, ids: VARIANTS.map(variant => variant.id), horizons: [...LIVE_HORIZONS], seconds: this.#seconds,
       hit: round(this.#hit), n: round(this.#n) };
   }
 
@@ -168,7 +170,7 @@ export class ExperimentBook {
     const numbers = array => Array.isArray(array) && array.length === size
       && array.every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= MAX_COUNT);
     if (!numbers(saved.hit) || !numbers(saved.n) || saved.hit.some((value, i) => value > saved.n[i] + 1e-6)) return false;
-    const columns = saved.horizons.map(horizon => HORIZONS.indexOf(horizon));
+    const columns = saved.horizons.map(horizon => LIVE_HORIZONS.indexOf(horizon));
     const hit = new Float64Array(this.#hit.length), n = new Float64Array(this.#n.length);
     let kept = 0;
     for (const [row, id] of saved.ids.entries()) {
@@ -176,8 +178,8 @@ export class ExperimentBook {
       if (!variant) continue;
       for (const [column, h] of columns.entries()) {
         if (h < 0) continue;
-        hit[variant.index * HORIZONS.length + h] = saved.hit[row * width + column];
-        n[variant.index * HORIZONS.length + h] = saved.n[row * width + column];
+        hit[variant.index * LIVE_HORIZONS.length + h] = saved.hit[row * width + column];
+        n[variant.index * LIVE_HORIZONS.length + h] = saved.n[row * width + column];
         kept += 1;
       }
     }

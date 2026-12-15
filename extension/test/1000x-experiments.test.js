@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { SCALP_EXPERIMENTS, VARIANTS, KINDS, HORIZONS, CALL_HORIZON, DEFAULT_ASSIGNMENTS, PROMOTION, RULES, WARMUP_BARS, ExperimentBook, CallTally, variantById,
   validAssignments, readSlots, weightedCall, measuredFor, findPromotions, leaderboard, wilsonLower } from '../src/1000x/scalp-experiments.js';
 import { vote } from '../src/1000x/scalp-indicators.js';
-import { TILES, SCORE_HORIZONS, HORIZON_S, readTiles, cone, likelyMoveBps } from '../src/1000x/scalp-model.js';
+import { ScoreBook, TILES, SCORE_HORIZONS, HORIZON_S, readTiles, cone, likelyMoveBps } from '../src/1000x/scalp-model.js';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/1000x-scalp-parity.json', import.meta.url), 'utf8'));
 const bars = fixture.bars.map(([time, open, high, low, close]) => ({ time, open, high, low, close }));
@@ -392,8 +392,8 @@ test('the Python study and this module run the same record, the same weighted ca
   // 3. A made-up record with many calls everywhere: the weights and every switch the rule makes.
   const saved = JSON.parse(JSON.stringify(new ExperimentBook())), at = HORIZONS.indexOf(CALL_HORIZON);
   for (const variant of VARIANTS) {
-    saved.n[variant.index * HORIZONS.length + at] = rule.made_up.calls;
-    saved.hit[variant.index * HORIZONS.length + at] = rule.made_up.rates[variant.index] * rule.made_up.calls;
+    saved.n[variant.index * saved.horizons.length + at] = rule.made_up.calls;
+    saved.hit[variant.index * saved.horizons.length + at] = rule.made_up.rates[variant.index] * rule.made_up.calls;
   }
   const made = new ExperimentBook();
   assert.equal(made.restore(saved), true);
@@ -558,4 +558,30 @@ test('stored counts larger than a live record can ever reach are refused', () =>
   assert.equal(new ExperimentBook().restore(saved), false);
   saved.n[0] = 1e300; saved.hit[0] = 1e300;
   assert.equal(new ExperimentBook().restore(saved), false);
+});
+
+test('10m weights start neutral, learn only at maturity and survive a save', () => {
+  const book = new ExperimentBook(), input = series(603);
+  assert.equal(book.blended('roc_2', 600), 0.5);
+  for (let i = 3; i <= 602; i++) book.observe(input.slice(0, i));
+  assert.equal(book.stats('roc_2', 600).n, 0);
+  book.observe(input);
+  assert.equal(book.stats('roc_2', 600).hit, 1);
+  const restored = new ExperimentBook();
+  assert.ok(restored.restore(book.toJSON()));
+  assert.ok(restored.blended('roc_2', 600) > 0.5);
+  assert.equal(restored.stats('roc_2', 600).prior, null);
+});
+
+test('each strip settles the original call only at its own deadline', () => {
+  for (const horizon of [5, 15, 30, 60, 300, 600]) {
+    const history = new ScoreBook(Math.max(120, horizon * 2), horizon);
+    history.observe({ time: 0, close: 100 }, { ready: true, direction: 'up', tier: 'strong' });
+    for (let time = 1; time < horizon; time++) history.observe({ time, close: 99 });
+    assert.equal(history.recent(1200)[0].outcome, null);
+    history.observe({ time: horizon, close: 101 });
+    assert.equal(history.recent(1200)[0].outcome, 'hit');
+    history.reset();
+    assert.deepEqual(history.recent(), []);
+  }
 });
