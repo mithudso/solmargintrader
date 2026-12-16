@@ -1,5 +1,14 @@
 # Prompt history
 
+## Coinbase replay with Kraken and Jupiter fees
+
+Version: 420
+Delta: v419 to v420. Compare spot fee assumptions.
+
+> Rerun those coinbase tests using Kraken's and Jupiter's fees instaed
+
+> What research service outage?
+
 ## Opportunity replication and falsification
 
 Version: 419

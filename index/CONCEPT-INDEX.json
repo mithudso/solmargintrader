@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T21:27:12+00:00",
+  "generatedAt": "2026-12-16T22:09:05+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4382,
+      "matchingFiles": 4386,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 577
+          "hits": 576
         },
         {
           "path": "llms-executable.txt",
@@ -269,6 +269,10 @@
           "hits": 54
         },
         {
+          "path": "research/results/venue_repricing.json",
+          "hits": 54
+        },
+        {
           "path": ".cdo/reviews-2026-11-12/research-scripts.json",
           "hits": 53
         },
@@ -279,10 +283,6 @@
         {
           "path": "research/results/timing_replication.json",
           "hits": 51
-        },
-        {
-          "path": "SCRIPTS.md",
-          "hits": 50
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3904,
+      "matchingFiles": 3905,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1696,
+      "matchingFiles": 1698,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1569,
+      "matchingFiles": 1571,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 746
+          "hits": 750
         },
         {
           "path": "docs/FILES.md",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 326
+          "hits": 328
         },
         {
           "path": "FILES.md",
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 931,
+      "matchingFiles": 935,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 786,
+      "matchingFiles": 790,
       "shown": 30,
       "files": [
         {
