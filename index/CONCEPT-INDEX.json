@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T03:02:55+00:00",
+  "generatedAt": "2026-12-16T04:46:22+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4526,
+      "matchingFiles": 4527,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 188
+          "hits": 187
         },
         {
           "path": "docs/FILES.md",
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4329,
+      "matchingFiles": 4330,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 569
+          "hits": 572
         },
         {
           "path": "llms-executable.txt",
@@ -197,12 +197,12 @@
           "hits": 191
         },
         {
-          "path": "research/json/target-1pct-day/report.md",
-          "hits": 189
+          "path": "prompts.md",
+          "hits": 190
         },
         {
-          "path": "prompts.md",
-          "hits": 186
+          "path": "research/json/target-1pct-day/report.md",
+          "hits": 189
         },
         {
           "path": "extension/src/perps/archive-presets.js",
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4015,
+      "matchingFiles": 4016,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1543,
+      "matchingFiles": 1545,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 738
+          "hits": 744
         },
         {
           "path": "docs/FILES.md",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 322
+          "hits": 325
         },
         {
           "path": "FILES.md",
@@ -1047,7 +1047,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 241
+          "hits": 242
         },
         {
           "path": "llms-infra.txt",
@@ -1091,7 +1091,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 121
+          "hits": 123
         },
         {
           "path": "extension/tools/1000x-e2e.mjs",
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 972,
+      "matchingFiles": 973,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 914,
+      "matchingFiles": 916,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 777,
+      "matchingFiles": 779,
       "shown": 30,
       "files": [
         {
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 717,
+      "matchingFiles": 718,
       "shown": 30,
       "files": [
         {
