@@ -1,5 +1,11 @@
 # Work continuation
 
+Version: 813
+Delta: v812 to v813. Implemented 25 paper rules, the signal and indicator studies, risk and exit comparisons, 12 model approaches and forward observation. See the opportunity research and strategy guides. Reproduced all eight historical studies and passed 79 focused tests with optional models. Eighteen rules had historical screens. Seven lacked inputs and funding carry had no entries. No live actions or protected holdout use. Registered the SOL-USD daily rule 15 paper trial, with terminal mark on 2027-12-17 UTC. Refresh on demand, then evaluate once. SKaaS bridge verified independently. Refresh offline indexes and wiki, rerun checks and verify remote delivery. Keep research qualification separate from software delivery.
+
+Version: 812
+Delta: v811 to v812. Start paper-only implementation of the ten-section trading brainstorm at eb07dd1. Assess research coverage and data limits, verify and deliver. Preserve all prior holdouts and avoid live actions.
+
 Version: 811
 Delta: v810 to v811. Vectorized scorecard change age, signal holds and consecutive runs. Two new prefix tests cover expiry and missing data. All 600 independent comparisons with bc8fccd matched and 70 focused tests passed. Verify refreshed wiki, offline indexes, full backtester suite and PR checks before merge. No live changes.
 

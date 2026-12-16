@@ -1,0 +1,2 @@
+# Optional CPU experiments for predictions(..., model="tcn" or "transformer").
+torch>=2.6,<3

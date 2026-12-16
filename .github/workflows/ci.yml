@@ -224,6 +224,9 @@ jobs:
       - name: Vol-target cadence parity across the ensemble wrapper and the hourly rerun
         run: python3 -W error::ResourceWarning -m unittest research.tests.test_zec_ensembles research.tests.test_voltarget_cadence_cpcv -v
 
+      - name: Paper opportunity signals, replay, models and evidence
+        run: python3 -m unittest discover -s research/tests -p 'test_opportunity_*.py' -v
+
       - name: Strategy lab protocol (ledger, sealed holdout, forward repaint guard)
         run: python3 -W error::ResourceWarning -m unittest research.tests.test_lab research.tests.test_lab_global_ledger research.tests.test_lab_historical_sweeps research.tests.test_strategy_validation research.tests.test_spot_cohort -v
 
