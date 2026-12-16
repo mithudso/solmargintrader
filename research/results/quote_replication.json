@@ -1,0 +1,2685 @@
+{
+  "days_per_market": 36,
+  "receipt_cutoff_seconds": 2,
+  "markets": {
+    "coinbase/ZEC-USD": {
+      "return_basis": "cash_paid",
+      "units": {
+        "0.01": {
+          "slots": 77760,
+          "decisions": 37383,
+          "entries": 29674,
+          "funding_overlaps": 0,
+          "unresolved": 11599,
+          "paired": 18075,
+          "mean_half_spread_bp": 5.733761,
+          "half_over_2_pct": 84.115775,
+          "continuous_pairs": 3539,
+          "gross_bp": -11.921628,
+          "break_even_fee_bp": -5.964369,
+          "mid_bp": 0.087568,
+          "buy_shortfall_p90_bp": 12.506253,
+          "sell_cross_p90_bp": 11.749044,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -61.73748,
+              "continuous_mean_bp": -61.074462,
+              "without_two_best_bp": -61.772878,
+              "adverse_per_slot_bp": -1505.991576
+            },
+            "90": {
+              "paired_mean_bp": -190.103403,
+              "continuous_mean_bp": -189.448948,
+              "without_two_best_bp": -190.138343,
+              "adverse_per_slot_bp": -1535.82972
+            }
+          }
+        },
+        "0.1": {
+          "slots": 77760,
+          "decisions": 37383,
+          "entries": 28211,
+          "funding_overlaps": 0,
+          "unresolved": 12800,
+          "paired": 15411,
+          "mean_half_spread_bp": 5.733761,
+          "half_over_2_pct": 84.115775,
+          "continuous_pairs": 2628,
+          "gross_bp": -12.014708,
+          "break_even_fee_bp": -6.010965,
+          "mid_bp": 0.073991,
+          "buy_shortfall_p90_bp": 12.402898,
+          "sell_cross_p90_bp": 11.624221,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -61.830096,
+              "continuous_mean_bp": -61.097901,
+              "without_two_best_bp": -61.871625,
+              "adverse_per_slot_bp": -1658.34444
+            },
+            "90": {
+              "paired_mean_bp": -190.194823,
+              "continuous_mean_bp": -189.472084,
+              "without_two_best_bp": -190.235815,
+              "adverse_per_slot_bp": -1683.784625
+            }
+          }
+        },
+        "1": {
+          "slots": 77760,
+          "decisions": 37383,
+          "entries": 23333,
+          "funding_overlaps": 0,
+          "unresolved": 12768,
+          "paired": 10565,
+          "mean_half_spread_bp": 5.733761,
+          "half_over_2_pct": 84.115775,
+          "continuous_pairs": 1060,
+          "gross_bp": -12.342294,
+          "break_even_fee_bp": -6.174958,
+          "mid_bp": 0.168842,
+          "buy_shortfall_p90_bp": 12.201408,
+          "sell_cross_p90_bp": 11.301138,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -62.156049,
+              "continuous_mean_bp": -62.997619,
+              "without_two_best_bp": -62.209075,
+              "adverse_per_slot_bp": -1650.42025
+            },
+            "90": {
+              "paired_mean_bp": -190.516565,
+              "continuous_mean_bp": -191.347265,
+              "without_two_best_bp": -190.568906,
+              "adverse_per_slot_bp": -1667.860179
+            }
+          }
+        }
+      },
+      "notional_sensitivity": {
+        "1": {
+          "0.01": {
+            "slots": 77760,
+            "decisions": 37383,
+            "entries": 4236,
+            "funding_overlaps": 0,
+            "unresolved": 572,
+            "paired": 3664,
+            "mean_half_spread_bp": 5.733761,
+            "half_over_2_pct": 84.115775,
+            "continuous_pairs": 2488,
+            "gross_bp": -10.203068,
+            "break_even_fee_bp": -5.104138,
+            "mid_bp": -0.3523,
+            "buy_shortfall_p90_bp": 12.0693,
+            "sell_cross_p90_bp": 11.234892,
+            "fees_bp": {
+              "25": {
+                "paired_mean_bp": -60.027492,
+                "continuous_mean_bp": -59.374793,
+                "without_two_best_bp": -60.19527,
+                "adverse_per_slot_bp": -76.388127
+              },
+              "90": {
+                "paired_mean_bp": -188.415501,
+                "continuous_mean_bp": -187.771232,
+                "without_two_best_bp": -188.581113,
+                "adverse_per_slot_bp": -82.437685
+              }
+            }
+          },
+          "0.1": {
+            "slots": 77760,
+            "decisions": 37383,
+            "entries": 28211,
+            "funding_overlaps": 0,
+            "unresolved": 12800,
+            "paired": 15411,
+            "mean_half_spread_bp": 5.733761,
+            "half_over_2_pct": 84.115775,
+            "continuous_pairs": 2628,
+            "gross_bp": -12.014708,
+            "break_even_fee_bp": -6.010965,
+            "mid_bp": 0.073991,
+            "buy_shortfall_p90_bp": 12.402898,
+            "sell_cross_p90_bp": 11.624221,
+            "fees_bp": {
+              "25": {
+                "paired_mean_bp": -61.830096,
+                "continuous_mean_bp": -61.097901,
+                "without_two_best_bp": -61.871625,
+                "adverse_per_slot_bp": -1658.34444
+              },
+              "90": {
+                "paired_mean_bp": -190.194823,
+                "continuous_mean_bp": -189.472084,
+                "without_two_best_bp": -190.235815,
+                "adverse_per_slot_bp": -1683.784625
+              }
+            }
+          },
+          "1": {
+            "slots": 77760,
+            "decisions": 37383,
+            "entries": 23333,
+            "funding_overlaps": 0,
+            "unresolved": 12768,
+            "paired": 10565,
+            "mean_half_spread_bp": 5.733761,
+            "half_over_2_pct": 84.115775,
+            "continuous_pairs": 1060,
+            "gross_bp": -12.342294,
+            "break_even_fee_bp": -6.174958,
+            "mid_bp": 0.168842,
+            "buy_shortfall_p90_bp": 12.201408,
+            "sell_cross_p90_bp": 11.301138,
+            "fees_bp": {
+              "25": {
+                "paired_mean_bp": -62.156049,
+                "continuous_mean_bp": -62.997619,
+                "without_two_best_bp": -62.209075,
+                "adverse_per_slot_bp": -1650.42025
+              },
+              "90": {
+                "paired_mean_bp": -190.516565,
+                "continuous_mean_bp": -191.347265,
+                "without_two_best_bp": -190.568906,
+                "adverse_per_slot_bp": -1667.860179
+              }
+            }
+          }
+        },
+        "5": {
+          "0.01": {
+            "slots": 77760,
+            "decisions": 37383,
+            "entries": 0,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 0,
+            "mean_half_spread_bp": 5.733761,
+            "half_over_2_pct": 84.115775,
+            "fees_bp": {
+              "25": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": 0.0
+              },
+              "90": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": 0.0
+              }
+            }
+          },
+          "0.1": {
+            "slots": 77760,
+            "decisions": 37383,
+            "entries": 7495,
+            "funding_overlaps": 0,
+            "unresolved": 2811,
+            "paired": 4684,
+            "mean_half_spread_bp": 5.733761,
+            "half_over_2_pct": 84.115775,
+            "continuous_pairs": 1916,
+            "gross_bp": -12.488602,
+            "break_even_fee_bp": -6.248203,
+            "mid_bp": 0.284134,
+            "buy_shortfall_p90_bp": 15.67746,
+            "sell_cross_p90_bp": 15.344588,
+            "fees_bp": {
+              "25": {
+                "paired_mean_bp": -62.301626,
+                "continuous_mean_bp": -60.829884,
+                "without_two_best_bp": -62.438505,
+                "adverse_per_slot_bp": -365.249753
+              },
+              "90": {
+                "paired_mean_bp": -190.660262,
+                "continuous_mean_bp": -189.207529,
+                "without_two_best_bp": -190.795372,
+                "adverse_per_slot_bp": -372.981644
+              }
+            }
+          },
+          "1": {
+            "slots": 77760,
+            "decisions": 37383,
+            "entries": 23333,
+            "funding_overlaps": 0,
+            "unresolved": 12768,
+            "paired": 10565,
+            "mean_half_spread_bp": 5.733761,
+            "half_over_2_pct": 84.115775,
+            "continuous_pairs": 1060,
+            "gross_bp": -12.342294,
+            "break_even_fee_bp": -6.174958,
+            "mid_bp": 0.168842,
+            "buy_shortfall_p90_bp": 12.201408,
+            "sell_cross_p90_bp": 11.301138,
+            "fees_bp": {
+              "25": {
+                "paired_mean_bp": -62.156049,
+                "continuous_mean_bp": -62.997619,
+                "without_two_best_bp": -62.209075,
+                "adverse_per_slot_bp": -1650.42025
+              },
+              "90": {
+                "paired_mean_bp": -190.516565,
+                "continuous_mean_bp": -191.347265,
+                "without_two_best_bp": -190.568906,
+                "adverse_per_slot_bp": -1667.860179
+              }
+            }
+          }
+        }
+      },
+      "touch_0.1": {
+        "bid_heavy": {
+          "slots": 10501,
+          "decisions": 10501,
+          "entries": 6909,
+          "funding_overlaps": 0,
+          "unresolved": 3094,
+          "paired": 3815,
+          "mean_half_spread_bp": 6.032374,
+          "half_over_2_pct": 81.935054,
+          "continuous_pairs": 479,
+          "gross_bp": -12.486897,
+          "break_even_fee_bp": -6.247349,
+          "mid_bp": 0.759715,
+          "buy_shortfall_p90_bp": 14.547186,
+          "sell_cross_p90_bp": 13.744458,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -62.29993,
+              "continuous_mean_bp": -61.660707,
+              "without_two_best_bp": -62.406819,
+              "adverse_per_slot_bp": -2969.019544
+            },
+            "90": {
+              "paired_mean_bp": -190.658587,
+              "continuous_mean_bp": -190.027621,
+              "without_two_best_bp": -190.764096,
+              "adverse_per_slot_bp": -3015.652082
+            }
+          }
+        },
+        "ask_heavy": {
+          "slots": 12438,
+          "decisions": 12438,
+          "entries": 9930,
+          "funding_overlaps": 0,
+          "unresolved": 4842,
+          "paired": 5088,
+          "mean_half_spread_bp": 5.179656,
+          "half_over_2_pct": 79.795787,
+          "continuous_pairs": 990,
+          "gross_bp": -11.950456,
+          "break_even_fee_bp": -5.9788,
+          "mid_bp": -0.572583,
+          "buy_shortfall_p90_bp": 10.993432,
+          "sell_cross_p90_bp": 10.874089,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -61.766164,
+              "continuous_mean_bp": -62.236354,
+              "without_two_best_bp": -61.870108,
+              "adverse_per_slot_bp": -3918.17545
+            },
+            "90": {
+              "paired_mean_bp": -190.131716,
+              "continuous_mean_bp": -190.595833,
+              "without_two_best_bp": -190.234317,
+              "adverse_per_slot_bp": -3970.685815
+            }
+          }
+        },
+        "other": {
+          "slots": 14444,
+          "decisions": 14444,
+          "entries": 11372,
+          "funding_overlaps": 0,
+          "unresolved": 4864,
+          "paired": 6508,
+          "mean_half_spread_bp": 5.993816,
+          "half_over_2_pct": 89.421213,
+          "continuous_pairs": 1159,
+          "gross_bp": -11.788144,
+          "break_even_fee_bp": -5.897548,
+          "mid_bp": 0.177515,
+          "buy_shortfall_p90_bp": 12.607038,
+          "sell_cross_p90_bp": 11.162929,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -61.604662,
+              "continuous_mean_bp": -59.89285,
+              "without_two_best_bp": -61.692316,
+              "adverse_per_slot_bp": -3395.245302
+            },
+            "90": {
+              "paired_mean_bp": -189.9723,
+              "continuous_mean_bp": -188.282599,
+              "without_two_best_bp": -190.058822,
+              "adverse_per_slot_bp": -3453.083614
+            }
+          }
+        }
+      },
+      "years_0.1": {
+        "2023": {
+          "slots": 25920,
+          "decisions": 10209,
+          "entries": 7755,
+          "funding_overlaps": 0,
+          "unresolved": 3575,
+          "paired": 4180,
+          "mean_half_spread_bp": 3.547579,
+          "half_over_2_pct": 79.95886,
+          "continuous_pairs": 489,
+          "gross_bp": -6.937817,
+          "break_even_fee_bp": -3.470112,
+          "mid_bp": 0.06127,
+          "buy_shortfall_p90_bp": 6.7251,
+          "sell_cross_p90_bp": 6.341154,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -56.778526,
+              "continuous_mean_bp": -56.961388,
+              "without_two_best_bp": -56.800443,
+              "adverse_per_slot_bp": -1388.400241
+            },
+            "90": {
+              "paired_mean_bp": -185.2085,
+              "continuous_mean_bp": -185.389,
+              "without_two_best_bp": -185.230133,
+              "adverse_per_slot_bp": -1409.111556
+            }
+          }
+        },
+        "2024": {
+          "slots": 25920,
+          "decisions": 11517,
+          "entries": 8648,
+          "funding_overlaps": 0,
+          "unresolved": 4040,
+          "paired": 4608,
+          "mean_half_spread_bp": 4.82218,
+          "half_over_2_pct": 87.844057,
+          "continuous_pairs": 105,
+          "gross_bp": -9.861921,
+          "break_even_fee_bp": -4.933393,
+          "mid_bp": -0.124518,
+          "buy_shortfall_p90_bp": 7.693491,
+          "sell_cross_p90_bp": 7.171886,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -59.688046,
+              "continuous_mean_bp": -62.71174,
+              "without_two_best_bp": -59.728615,
+              "adverse_per_slot_bp": -1569.253183
+            },
+            "90": {
+              "paired_mean_bp": -188.080439,
+              "continuous_mean_bp": -191.065078,
+              "without_two_best_bp": -188.120485,
+              "adverse_per_slot_bp": -1592.078498
+            }
+          }
+        },
+        "2025": {
+          "slots": 25920,
+          "decisions": 15657,
+          "entries": 11808,
+          "funding_overlaps": 0,
+          "unresolved": 5185,
+          "paired": 6623,
+          "mean_half_spread_bp": 7.829783,
+          "half_over_2_pct": 84.083796,
+          "continuous_pairs": 2034,
+          "gross_bp": -16.716724,
+          "break_even_fee_bp": -8.365354,
+          "mid_bp": 0.220134,
+          "buy_shortfall_p90_bp": 20.014017,
+          "sell_cross_p90_bp": 18.965365,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -66.508661,
+              "continuous_mean_bp": -62.009062,
+              "without_two_best_bp": -66.606724,
+              "adverse_per_slot_bp": -2017.379894
+            },
+            "90": {
+              "paired_mean_bp": -194.812957,
+              "continuous_mean_bp": -190.371476,
+              "without_two_best_bp": -194.909754,
+              "adverse_per_slot_bp": -2050.16382
+            }
+          }
+        }
+      }
+    },
+    "coinbase/SOL-USD": {
+      "return_basis": "cash_paid",
+      "units": {
+        "0.01": {
+          "slots": 77760,
+          "decisions": 73684,
+          "entries": 70269,
+          "funding_overlaps": 0,
+          "unresolved": 4376,
+          "paired": 65893,
+          "mean_half_spread_bp": 1.169011,
+          "half_over_2_pct": 26.52679,
+          "continuous_pairs": 40948,
+          "gross_bp": -2.200289,
+          "break_even_fee_bp": -1.100266,
+          "mid_bp": 0.041071,
+          "buy_shortfall_p90_bp": 3.337561,
+          "sell_cross_p90_bp": 2.519526,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -52.064627,
+              "continuous_mean_bp": -51.490215,
+              "without_two_best_bp": -52.071193,
+              "adverse_per_slot_bp": -606.876215
+            },
+            "90": {
+              "paired_mean_bp": -180.555487,
+              "continuous_mean_bp": -179.988494,
+              "without_two_best_bp": -180.561969,
+              "adverse_per_slot_bp": -715.758008
+            }
+          }
+        },
+        "0.1": {
+          "slots": 77760,
+          "decisions": 73684,
+          "entries": 66847,
+          "funding_overlaps": 0,
+          "unresolved": 8025,
+          "paired": 58822,
+          "mean_half_spread_bp": 1.169011,
+          "half_over_2_pct": 26.52679,
+          "continuous_pairs": 35419,
+          "gross_bp": -2.37087,
+          "break_even_fee_bp": -1.185575,
+          "mid_bp": 0.04395,
+          "buy_shortfall_p90_bp": 3.784967,
+          "sell_cross_p90_bp": 2.577984,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -52.234357,
+              "continuous_mean_bp": -51.629917,
+              "without_two_best_bp": -52.241718,
+              "adverse_per_slot_bp": -1071.534585
+            },
+            "90": {
+              "paired_mean_bp": -180.723025,
+              "continuous_mean_bp": -180.126392,
+              "without_two_best_bp": -180.730291,
+              "adverse_per_slot_bp": -1168.730578
+            }
+          }
+        },
+        "1": {
+          "slots": 77760,
+          "decisions": 73684,
+          "entries": 62404,
+          "funding_overlaps": 0,
+          "unresolved": 10848,
+          "paired": 51556,
+          "mean_half_spread_bp": 1.169011,
+          "half_over_2_pct": 26.52679,
+          "continuous_pairs": 30010,
+          "gross_bp": -2.589386,
+          "break_even_fee_bp": -1.29486,
+          "mid_bp": -0.003179,
+          "buy_shortfall_p90_bp": 4.19916,
+          "sell_cross_p90_bp": 2.628269,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -52.451783,
+              "continuous_mean_bp": -51.807338,
+              "without_two_best_bp": -52.458269,
+              "adverse_per_slot_bp": -1429.838016
+            },
+            "90": {
+              "paired_mean_bp": -180.937642,
+              "continuous_mean_bp": -180.301521,
+              "without_two_best_bp": -180.944045,
+              "adverse_per_slot_bp": -1515.025991
+            }
+          }
+        }
+      },
+      "notional_sensitivity": {
+        "1": {
+          "0.01": {
+            "slots": 77760,
+            "decisions": 73684,
+            "entries": 47023,
+            "funding_overlaps": 0,
+            "unresolved": 2105,
+            "paired": 44918,
+            "mean_half_spread_bp": 1.169011,
+            "half_over_2_pct": 26.52679,
+            "continuous_pairs": 32925,
+            "gross_bp": -0.949394,
+            "break_even_fee_bp": -0.47472,
+            "mid_bp": 0.017433,
+            "buy_shortfall_p90_bp": 1.805739,
+            "sell_cross_p90_bp": 0.935462,
+            "fees_bp": {
+              "25": {
+                "paired_mean_bp": -50.819971,
+                "continuous_mean_bp": -50.872641,
+                "without_two_best_bp": -50.823761,
+                "adverse_per_slot_bp": -300.060847
+              },
+              "90": {
+                "paired_mean_bp": -179.326908,
+                "continuous_mean_bp": -179.378897,
+                "without_two_best_bp": -179.330649,
+                "adverse_per_slot_bp": -374.292773
+              }
+            }
+          },
+          "0.1": {
+            "slots": 77760,
+            "decisions": 73684,
+            "entries": 65381,
+            "funding_overlaps": 0,
+            "unresolved": 7991,
+            "paired": 57390,
+            "mean_half_spread_bp": 1.169011,
+            "half_over_2_pct": 26.52679,
+            "continuous_pairs": 34834,
+            "gross_bp": -2.175645,
+            "break_even_fee_bp": -1.087941,
+            "mid_bp": 0.046518,
+            "buy_shortfall_p90_bp": 2.752546,
+            "sell_cross_p90_bp": 2.420721,
+            "fees_bp": {
+              "25": {
+                "paired_mean_bp": -52.040105,
+                "continuous_mean_bp": -51.493491,
+                "without_two_best_bp": -52.047643,
+                "adverse_per_slot_bp": -1066.056863
+              },
+              "90": {
+                "paired_mean_bp": -180.531282,
+                "continuous_mean_bp": -179.991728,
+                "without_two_best_bp": -180.538723,
+                "adverse_per_slot_bp": -1160.888507
+              }
+            }
+          },
+          "1": {
+            "slots": 77760,
+            "decisions": 73684,
+            "entries": 62404,
+            "funding_overlaps": 0,
+            "unresolved": 10848,
+            "paired": 51556,
+            "mean_half_spread_bp": 1.169011,
+            "half_over_2_pct": 26.52679,
+            "continuous_pairs": 30010,
+            "gross_bp": -2.589386,
+            "break_even_fee_bp": -1.29486,
+            "mid_bp": -0.003179,
+            "buy_shortfall_p90_bp": 4.19916,
+            "sell_cross_p90_bp": 2.628269,
+            "fees_bp": {
+              "25": {
+                "paired_mean_bp": -52.451783,
+                "continuous_mean_bp": -51.807338,
+                "without_two_best_bp": -52.458269,
+                "adverse_per_slot_bp": -1429.838016
+              },
+              "90": {
+                "paired_mean_bp": -180.937642,
+                "continuous_mean_bp": -180.301521,
+                "without_two_best_bp": -180.944045,
+                "adverse_per_slot_bp": -1515.025991
+              }
+            }
+          }
+        },
+        "5": {
+          "0.01": {
+            "slots": 77760,
+            "decisions": 73684,
+            "entries": 0,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 0,
+            "mean_half_spread_bp": 1.169011,
+            "half_over_2_pct": 26.52679,
+            "fees_bp": {
+              "25": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": 0.0
+              },
+              "90": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": 0.0
+              }
+            }
+          },
+          "0.1": {
+            "slots": 77760,
+            "decisions": 73684,
+            "entries": 47793,
+            "funding_overlaps": 0,
+            "unresolved": 5832,
+            "paired": 41961,
+            "mean_half_spread_bp": 1.169011,
+            "half_over_2_pct": 26.52679,
+            "continuous_pairs": 29807,
+            "gross_bp": -1.087686,
+            "break_even_fee_bp": -0.543873,
+            "mid_bp": 0.016288,
+            "buy_shortfall_p90_bp": 1.883168,
+            "sell_cross_p90_bp": 1.123974,
+            "fees_bp": {
+              "25": {
+                "paired_mean_bp": -50.957573,
+                "continuous_mean_bp": -51.004436,
+                "without_two_best_bp": -50.961594,
+                "adverse_per_slot_bp": -777.497823
+              },
+              "90": {
+                "paired_mean_bp": -179.462732,
+                "continuous_mean_bp": -179.50899,
+                "without_two_best_bp": -179.466702,
+                "adverse_per_slot_bp": -846.842023
+              }
+            }
+          },
+          "1": {
+            "slots": 77760,
+            "decisions": 73684,
+            "entries": 62404,
+            "funding_overlaps": 0,
+            "unresolved": 10848,
+            "paired": 51556,
+            "mean_half_spread_bp": 1.169011,
+            "half_over_2_pct": 26.52679,
+            "continuous_pairs": 30010,
+            "gross_bp": -2.589386,
+            "break_even_fee_bp": -1.29486,
+            "mid_bp": -0.003179,
+            "buy_shortfall_p90_bp": 4.19916,
+            "sell_cross_p90_bp": 2.628269,
+            "fees_bp": {
+              "25": {
+                "paired_mean_bp": -52.451783,
+                "continuous_mean_bp": -51.807338,
+                "without_two_best_bp": -52.458269,
+                "adverse_per_slot_bp": -1429.838016
+              },
+              "90": {
+                "paired_mean_bp": -180.937642,
+                "continuous_mean_bp": -180.301521,
+                "without_two_best_bp": -180.944045,
+                "adverse_per_slot_bp": -1515.025991
+              }
+            }
+          }
+        }
+      },
+      "touch_0.1": {
+        "bid_heavy": {
+          "slots": 23407,
+          "decisions": 23407,
+          "entries": 19945,
+          "funding_overlaps": 0,
+          "unresolved": 2346,
+          "paired": 17599,
+          "mean_half_spread_bp": 1.099766,
+          "half_over_2_pct": 26.039219,
+          "continuous_pairs": 10667,
+          "gross_bp": -1.965871,
+          "break_even_fee_bp": -0.983032,
+          "mid_bp": 0.483821,
+          "buy_shortfall_p90_bp": 4.540503,
+          "sell_cross_p90_bp": 2.669087,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -51.831378,
+              "continuous_mean_bp": -51.26731,
+              "without_two_best_bp": -51.840572,
+              "adverse_per_slot_bp": -1041.234691
+            },
+            "90": {
+              "paired_mean_bp": -180.325251,
+              "continuous_mean_bp": -179.768468,
+              "without_two_best_bp": -180.334326,
+              "adverse_per_slot_bp": -1137.845264
+            }
+          }
+        },
+        "ask_heavy": {
+          "slots": 24738,
+          "decisions": 24738,
+          "entries": 23035,
+          "funding_overlaps": 0,
+          "unresolved": 3105,
+          "paired": 19930,
+          "mean_half_spread_bp": 1.000169,
+          "half_over_2_pct": 23.312313,
+          "continuous_pairs": 12186,
+          "gross_bp": -2.498649,
+          "break_even_fee_bp": -1.249481,
+          "mid_bp": -0.384386,
+          "buy_shortfall_p90_bp": 2.519526,
+          "sell_cross_p90_bp": 2.41838,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -52.361499,
+              "continuous_mean_bp": -51.70702,
+              "without_two_best_bp": -52.378271,
+              "adverse_per_slot_bp": -1297.338696
+            },
+            "90": {
+              "paired_mean_bp": -180.848525,
+              "continuous_mean_bp": -180.202499,
+              "without_two_best_bp": -180.86508,
+              "adverse_per_slot_bp": -1400.853387
+            }
+          }
+        },
+        "other": {
+          "slots": 25539,
+          "decisions": 25539,
+          "entries": 23867,
+          "funding_overlaps": 0,
+          "unresolved": 2574,
+          "paired": 21293,
+          "mean_half_spread_bp": 1.396022,
+          "half_over_2_pct": 30.087317,
+          "continuous_pairs": 12566,
+          "gross_bp": -2.586007,
+          "break_even_fee_bp": -1.293171,
+          "mid_bp": 0.081309,
+          "buy_shortfall_p90_bp": 4.446421,
+          "sell_cross_p90_bp": 2.715178,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -52.448421,
+              "continuous_mean_bp": -51.862955,
+              "without_two_best_bp": -52.464355,
+              "adverse_per_slot_bp": -1051.598897
+            },
+            "90": {
+              "paired_mean_bp": -180.934324,
+              "continuous_mean_bp": -180.35642,
+              "without_two_best_bp": -180.950052,
+              "adverse_per_slot_bp": -1158.723308
+            }
+          }
+        }
+      },
+      "years_0.1": {
+        "2023": {
+          "slots": 25920,
+          "decisions": 22630,
+          "entries": 21091,
+          "funding_overlaps": 0,
+          "unresolved": 2278,
+          "paired": 18813,
+          "mean_half_spread_bp": 2.686717,
+          "half_over_2_pct": 84.374724,
+          "continuous_pairs": 6504,
+          "gross_bp": -5.236465,
+          "break_even_fee_bp": -2.618918,
+          "mid_bp": 0.090807,
+          "buy_shortfall_p90_bp": 5.109862,
+          "sell_cross_p90_bp": 5.002501,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -55.08566,
+              "continuous_mean_bp": -54.568929,
+              "without_two_best_bp": -55.10898,
+              "adverse_per_slot_bp": -918.839758
+            },
+            "90": {
+              "paired_mean_bp": -183.5375,
+              "continuous_mean_bp": -183.027443,
+              "without_two_best_bp": -183.560519,
+              "adverse_per_slot_bp": -1012.071411
+            }
+          }
+        },
+        "2024": {
+          "slots": 25920,
+          "decisions": 25328,
+          "entries": 24068,
+          "funding_overlaps": 0,
+          "unresolved": 2333,
+          "paired": 21735,
+          "mean_half_spread_bp": 0.622944,
+          "half_over_2_pct": 1.764845,
+          "continuous_pairs": 14288,
+          "gross_bp": -1.304868,
+          "break_even_fee_bp": -0.652477,
+          "mid_bp": -0.010362,
+          "buy_shortfall_p90_bp": 2.243393,
+          "sell_cross_p90_bp": 1.438118,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -51.173672,
+              "continuous_mean_bp": -51.343531,
+              "without_two_best_bp": -51.181456,
+              "adverse_per_slot_bp": -942.988417
+            },
+            "90": {
+              "paired_mean_bp": -179.67604,
+              "continuous_mean_bp": -179.843706,
+              "without_two_best_bp": -179.683723,
+              "adverse_per_slot_bp": -1050.743007
+            }
+          }
+        },
+        "2025": {
+          "slots": 25920,
+          "decisions": 25726,
+          "entries": 21688,
+          "funding_overlaps": 0,
+          "unresolved": 3414,
+          "paired": 18274,
+          "mean_half_spread_bp": 0.371573,
+          "half_over_2_pct": 0.019436,
+          "continuous_pairs": 14627,
+          "gross_bp": -0.688649,
+          "break_even_fee_bp": -0.344336,
+          "mid_bp": 0.06031,
+          "buy_shortfall_p90_bp": 1.263105,
+          "sell_cross_p90_bp": 0.648046,
+          "fees_bp": {
+            "25": {
+              "paired_mean_bp": -50.560526,
+              "continuous_mean_bp": -50.602813,
+              "without_two_best_bp": -50.566577,
+              "adverse_per_slot_bp": -1352.77558
+            },
+            "90": {
+              "paired_mean_bp": -179.070813,
+              "continuous_mean_bp": -179.112554,
+              "without_two_best_bp": -179.076787,
+              "adverse_per_slot_bp": -1443.377317
+            }
+          }
+        }
+      }
+    },
+    "binance-futures/ZECUSDT": {
+      "return_basis": "linear_entry_notional",
+      "units": {
+        "0.01": {
+          "slots": 77760,
+          "decisions": 71455,
+          "entries": 68211,
+          "funding_overlaps": 0,
+          "unresolved": 4988,
+          "paired": 63223,
+          "mean_half_spread_bp": 1.52116,
+          "half_over_2_pct": 15.489469,
+          "continuous_pairs": 23944,
+          "gross_bp": -2.985932,
+          "break_even_fee_bp": -1.493189,
+          "mid_bp": 0.033613,
+          "buy_shortfall_p90_bp": 2.673654,
+          "sell_cross_p90_bp": 2.326122,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -6.985335,
+              "continuous_mean_bp": -6.592403,
+              "without_two_best_bp": -6.995615,
+              "adverse_per_slot_bp": -647.140353
+            },
+            "5": {
+              "paired_mean_bp": -12.984439,
+              "continuous_mean_bp": -12.591625,
+              "without_two_best_bp": -12.994716,
+              "adverse_per_slot_bp": -652.017942
+            },
+            "10": {
+              "paired_mean_bp": -22.982946,
+              "continuous_mean_bp": -22.590328,
+              "without_two_best_bp": -22.993218,
+              "adverse_per_slot_bp": -660.147258
+            }
+          }
+        },
+        "0.1": {
+          "slots": 77760,
+          "decisions": 71455,
+          "entries": 67711,
+          "funding_overlaps": 0,
+          "unresolved": 5399,
+          "paired": 62312,
+          "mean_half_spread_bp": 1.52116,
+          "half_over_2_pct": 15.489469,
+          "continuous_pairs": 23161,
+          "gross_bp": -3.016832,
+          "break_even_fee_bp": -1.508644,
+          "mid_bp": 0.031832,
+          "buy_shortfall_p90_bp": 2.65245,
+          "sell_cross_p90_bp": 2.327205,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -7.016229,
+              "continuous_mean_bp": -6.657322,
+              "without_two_best_bp": -7.02527,
+              "adverse_per_slot_bp": -699.938211
+            },
+            "5": {
+              "paired_mean_bp": -13.015324,
+              "continuous_mean_bp": -12.656525,
+              "without_two_best_bp": -13.024362,
+              "adverse_per_slot_bp": -704.74551
+            },
+            "10": {
+              "paired_mean_bp": -23.013815,
+              "continuous_mean_bp": -22.655196,
+              "without_two_best_bp": -23.022849,
+              "adverse_per_slot_bp": -712.757676
+            }
+          }
+        },
+        "1": {
+          "slots": 77760,
+          "decisions": 71455,
+          "entries": 63663,
+          "funding_overlaps": 0,
+          "unresolved": 8179,
+          "paired": 55484,
+          "mean_half_spread_bp": 1.52116,
+          "half_over_2_pct": 15.489469,
+          "continuous_pairs": 19677,
+          "gross_bp": -3.146671,
+          "break_even_fee_bp": -1.573583,
+          "mid_bp": 0.003613,
+          "buy_shortfall_p90_bp": 2.484472,
+          "sell_cross_p90_bp": 2.329373,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -7.146041,
+              "continuous_mean_bp": -6.862305,
+              "without_two_best_bp": -7.154586,
+              "adverse_per_slot_bp": -1056.925038
+            },
+            "5": {
+              "paired_mean_bp": -13.145097,
+              "continuous_mean_bp": -12.861446,
+              "without_two_best_bp": -13.153639,
+              "adverse_per_slot_bp": -1061.205537
+            },
+            "10": {
+              "paired_mean_bp": -23.143524,
+              "continuous_mean_bp": -22.860015,
+              "without_two_best_bp": -23.152061,
+              "adverse_per_slot_bp": -1068.339703
+            }
+          }
+        }
+      },
+      "notional_sensitivity": {
+        "1": {
+          "0.01": {
+            "slots": 77760,
+            "decisions": 71455,
+            "entries": 4899,
+            "funding_overlaps": 0,
+            "unresolved": 8,
+            "paired": 4891,
+            "mean_half_spread_bp": 1.52116,
+            "half_over_2_pct": 15.489469,
+            "continuous_pairs": 4891,
+            "gross_bp": -0.586905,
+            "break_even_fee_bp": -0.293461,
+            "mid_bp": 0.00365,
+            "buy_shortfall_p90_bp": 4.498316,
+            "sell_cross_p90_bp": 0.737898,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -4.586788,
+                "continuous_mean_bp": -4.586788,
+                "without_two_best_bp": -4.717801,
+                "adverse_per_slot_bp": -1.317309
+              },
+              "5": {
+                "paired_mean_bp": -10.586611,
+                "continuous_mean_bp": -10.586611,
+                "without_two_best_bp": -10.717585,
+                "adverse_per_slot_bp": -1.69469
+              },
+              "10": {
+                "paired_mean_bp": -20.586318,
+                "continuous_mean_bp": -20.586318,
+                "without_two_best_bp": -20.717226,
+                "adverse_per_slot_bp": -2.323658
+              }
+            }
+          },
+          "0.1": {
+            "slots": 77760,
+            "decisions": 71455,
+            "entries": 67711,
+            "funding_overlaps": 0,
+            "unresolved": 5399,
+            "paired": 62312,
+            "mean_half_spread_bp": 1.52116,
+            "half_over_2_pct": 15.489469,
+            "continuous_pairs": 23161,
+            "gross_bp": -3.016832,
+            "break_even_fee_bp": -1.508644,
+            "mid_bp": 0.031832,
+            "buy_shortfall_p90_bp": 2.65245,
+            "sell_cross_p90_bp": 2.327205,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -7.016229,
+                "continuous_mean_bp": -6.657322,
+                "without_two_best_bp": -7.02527,
+                "adverse_per_slot_bp": -699.938211
+              },
+              "5": {
+                "paired_mean_bp": -13.015324,
+                "continuous_mean_bp": -12.656525,
+                "without_two_best_bp": -13.024362,
+                "adverse_per_slot_bp": -704.74551
+              },
+              "10": {
+                "paired_mean_bp": -23.013815,
+                "continuous_mean_bp": -22.655196,
+                "without_two_best_bp": -23.022849,
+                "adverse_per_slot_bp": -712.757676
+              }
+            }
+          },
+          "1": {
+            "slots": 77760,
+            "decisions": 71455,
+            "entries": 63663,
+            "funding_overlaps": 0,
+            "unresolved": 8179,
+            "paired": 55484,
+            "mean_half_spread_bp": 1.52116,
+            "half_over_2_pct": 15.489469,
+            "continuous_pairs": 19677,
+            "gross_bp": -3.146671,
+            "break_even_fee_bp": -1.573583,
+            "mid_bp": 0.003613,
+            "buy_shortfall_p90_bp": 2.484472,
+            "sell_cross_p90_bp": 2.329373,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -7.146041,
+                "continuous_mean_bp": -6.862305,
+                "without_two_best_bp": -7.154586,
+                "adverse_per_slot_bp": -1056.925038
+              },
+              "5": {
+                "paired_mean_bp": -13.145097,
+                "continuous_mean_bp": -12.861446,
+                "without_two_best_bp": -13.153639,
+                "adverse_per_slot_bp": -1061.205537
+              },
+              "10": {
+                "paired_mean_bp": -23.143524,
+                "continuous_mean_bp": -22.860015,
+                "without_two_best_bp": -23.152061,
+                "adverse_per_slot_bp": -1068.339703
+              }
+            }
+          }
+        },
+        "5": {
+          "0.01": {
+            "slots": 77760,
+            "decisions": 71455,
+            "entries": 0,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 0,
+            "mean_half_spread_bp": 1.52116,
+            "half_over_2_pct": 15.489469,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": 0.0
+              },
+              "5": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": 0.0
+              },
+              "10": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": 0.0
+              }
+            }
+          },
+          "0.1": {
+            "slots": 77760,
+            "decisions": 71455,
+            "entries": 11498,
+            "funding_overlaps": 0,
+            "unresolved": 623,
+            "paired": 10875,
+            "mean_half_spread_bp": 1.52116,
+            "half_over_2_pct": 15.489469,
+            "continuous_pairs": 7818,
+            "gross_bp": -1.368536,
+            "break_even_fee_bp": -0.684315,
+            "mid_bp": 0.326789,
+            "buy_shortfall_p90_bp": 3.819034,
+            "sell_cross_p90_bp": 1.75716,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -5.368262,
+                "continuous_mean_bp": -5.047899,
+                "without_two_best_bp": -5.419773,
+                "adverse_per_slot_bp": -80.869082
+              },
+              "5": {
+                "paired_mean_bp": -11.367852,
+                "continuous_mean_bp": -11.047584,
+                "without_two_best_bp": -11.419347,
+                "adverse_per_slot_bp": -81.708145
+              },
+              "10": {
+                "paired_mean_bp": -21.367168,
+                "continuous_mean_bp": -21.04706,
+                "without_two_best_bp": -21.418637,
+                "adverse_per_slot_bp": -83.106584
+              }
+            }
+          },
+          "1": {
+            "slots": 77760,
+            "decisions": 71455,
+            "entries": 63663,
+            "funding_overlaps": 0,
+            "unresolved": 8179,
+            "paired": 55484,
+            "mean_half_spread_bp": 1.52116,
+            "half_over_2_pct": 15.489469,
+            "continuous_pairs": 19677,
+            "gross_bp": -3.146671,
+            "break_even_fee_bp": -1.573583,
+            "mid_bp": 0.003613,
+            "buy_shortfall_p90_bp": 2.484472,
+            "sell_cross_p90_bp": 2.329373,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -7.146041,
+                "continuous_mean_bp": -6.862305,
+                "without_two_best_bp": -7.154586,
+                "adverse_per_slot_bp": -1056.925038
+              },
+              "5": {
+                "paired_mean_bp": -13.145097,
+                "continuous_mean_bp": -12.861446,
+                "without_two_best_bp": -13.153639,
+                "adverse_per_slot_bp": -1061.205537
+              },
+              "10": {
+                "paired_mean_bp": -23.143524,
+                "continuous_mean_bp": -22.860015,
+                "without_two_best_bp": -23.152061,
+                "adverse_per_slot_bp": -1068.339703
+              }
+            }
+          }
+        }
+      },
+      "touch_0.1": {
+        "bid_heavy": {
+          "slots": 18593,
+          "decisions": 18593,
+          "entries": 17647,
+          "funding_overlaps": 0,
+          "unresolved": 1379,
+          "paired": 16268,
+          "mean_half_spread_bp": 1.485278,
+          "half_over_2_pct": 14.672188,
+          "continuous_pairs": 6199,
+          "gross_bp": -2.400276,
+          "break_even_fee_bp": -1.200282,
+          "mid_bp": 0.620413,
+          "buy_shortfall_p90_bp": 4.042909,
+          "sell_cross_p90_bp": 2.334812,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -6.399796,
+              "continuous_mean_bp": -6.0857,
+              "without_two_best_bp": -6.432479,
+              "adverse_per_slot_bp": -747.276496
+            },
+            "5": {
+              "paired_mean_bp": -12.399076,
+              "continuous_mean_bp": -12.085074,
+              "without_two_best_bp": -12.431749,
+              "adverse_per_slot_bp": -752.525583
+            },
+            "10": {
+              "paired_mean_bp": -22.397876,
+              "continuous_mean_bp": -22.084031,
+              "without_two_best_bp": -22.430533,
+              "adverse_per_slot_bp": -761.274063
+            }
+          }
+        },
+        "ask_heavy": {
+          "slots": 18482,
+          "decisions": 18482,
+          "entries": 17571,
+          "funding_overlaps": 0,
+          "unresolved": 1349,
+          "paired": 16222,
+          "mean_half_spread_bp": 1.474212,
+          "half_over_2_pct": 13.991992,
+          "continuous_pairs": 6218,
+          "gross_bp": -3.508163,
+          "break_even_fee_bp": -1.754389,
+          "mid_bp": -0.504864,
+          "buy_shortfall_p90_bp": 2.407898,
+          "sell_cross_p90_bp": 2.341372,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -7.507461,
+              "continuous_mean_bp": -6.902692,
+              "without_two_best_bp": -7.539334,
+              "adverse_per_slot_bp": -736.488802
+            },
+            "5": {
+              "paired_mean_bp": -13.506408,
+              "continuous_mean_bp": -12.901821,
+              "without_two_best_bp": -13.538272,
+              "adverse_per_slot_bp": -741.754191
+            },
+            "10": {
+              "paired_mean_bp": -23.504654,
+              "continuous_mean_bp": -22.90037,
+              "without_two_best_bp": -23.536502,
+              "adverse_per_slot_bp": -750.52984
+            }
+          }
+        },
+        "other": {
+          "slots": 34380,
+          "decisions": 34380,
+          "entries": 32493,
+          "funding_overlaps": 0,
+          "unresolved": 2671,
+          "paired": 29822,
+          "mean_half_spread_bp": 1.565803,
+          "half_over_2_pct": 16.736475,
+          "continuous_pairs": 10744,
+          "gross_bp": -3.085901,
+          "break_even_fee_bp": -1.543189,
+          "mid_bp": 0.0027,
+          "buy_shortfall_p90_bp": 2.528381,
+          "sell_cross_p90_bp": 2.320724,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -7.085284,
+              "continuous_mean_bp": -6.845127,
+              "without_two_best_bp": -7.102746,
+              "adverse_per_slot_bp": -783.051115
+            },
+            "5": {
+              "paired_mean_bp": -13.084358,
+              "continuous_mean_bp": -12.844273,
+              "without_two_best_bp": -13.101815,
+              "adverse_per_slot_bp": -788.25485
+            },
+            "10": {
+              "paired_mean_bp": -23.082815,
+              "continuous_mean_bp": -22.84285,
+              "without_two_best_bp": -23.100263,
+              "adverse_per_slot_bp": -796.92774
+            }
+          }
+        }
+      },
+      "years_0.1": {
+        "2023": {
+          "slots": 25920,
+          "decisions": 23364,
+          "entries": 21934,
+          "funding_overlaps": 0,
+          "unresolved": 2274,
+          "paired": 19660,
+          "mean_half_spread_bp": 1.519369,
+          "half_over_2_pct": 8.008047,
+          "continuous_pairs": 6010,
+          "gross_bp": -2.991987,
+          "break_even_fee_bp": -1.496217,
+          "mid_bp": 0.01844,
+          "buy_shortfall_p90_bp": 2.024701,
+          "sell_cross_p90_bp": 1.829826,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -6.991389,
+              "continuous_mean_bp": -6.922175,
+              "without_two_best_bp": -6.998328,
+              "adverse_per_slot_bp": -882.617697
+            },
+            "5": {
+              "paired_mean_bp": -12.990491,
+              "continuous_mean_bp": -12.921298,
+              "without_two_best_bp": -12.997428,
+              "adverse_per_slot_bp": -887.167942
+            },
+            "10": {
+              "paired_mean_bp": -22.988995,
+              "continuous_mean_bp": -22.919837,
+              "without_two_best_bp": -22.995929,
+              "adverse_per_slot_bp": -894.751684
+            }
+          }
+        },
+        "2024": {
+          "slots": 25920,
+          "decisions": 24340,
+          "entries": 23460,
+          "funding_overlaps": 0,
+          "unresolved": 1320,
+          "paired": 22140,
+          "mean_half_spread_bp": 1.84049,
+          "half_over_2_pct": 26.762531,
+          "continuous_pairs": 8544,
+          "gross_bp": -3.748076,
+          "break_even_fee_bp": -1.874389,
+          "mid_bp": -0.057064,
+          "buy_shortfall_p90_bp": 2.443196,
+          "sell_cross_p90_bp": 2.406739,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -7.747326,
+              "continuous_mean_bp": -7.918494,
+              "without_two_best_bp": -7.756321,
+              "adverse_per_slot_bp": -515.876767
+            },
+            "5": {
+              "paired_mean_bp": -13.746202,
+              "continuous_mean_bp": -13.917319,
+              "without_two_best_bp": -13.755193,
+              "adverse_per_slot_bp": -521.000807
+            },
+            "10": {
+              "paired_mean_bp": -23.744328,
+              "continuous_mean_bp": -23.915359,
+              "without_two_best_bp": -23.753315,
+              "adverse_per_slot_bp": -529.540873
+            }
+          }
+        },
+        "2025": {
+          "slots": 25920,
+          "decisions": 23751,
+          "entries": 22317,
+          "funding_overlaps": 0,
+          "unresolved": 1805,
+          "paired": 20512,
+          "mean_half_spread_bp": 1.195671,
+          "half_over_2_pct": 11.296366,
+          "continuous_pairs": 8607,
+          "gross_bp": -2.251364,
+          "break_even_fee_bp": -1.125809,
+          "mid_bp": 0.140618,
+          "buy_shortfall_p90_bp": 3.615607,
+          "sell_cross_p90_bp": 2.299379,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -6.250914,
+              "continuous_mean_bp": -5.220443,
+              "without_two_best_bp": -6.278307,
+              "adverse_per_slot_bp": -701.320168
+            },
+            "5": {
+              "paired_mean_bp": -12.250238,
+              "continuous_mean_bp": -11.220077,
+              "without_two_best_bp": -12.277623,
+              "adverse_per_slot_bp": -706.067781
+            },
+            "10": {
+              "paired_mean_bp": -22.249113,
+              "continuous_mean_bp": -21.219466,
+              "without_two_best_bp": -22.276484,
+              "adverse_per_slot_bp": -713.980471
+            }
+          }
+        }
+      },
+      "depth_0.1": {
+        "all": {
+          "hours": 828,
+          "observed_depth": 817,
+          "bid_heavy": {
+            "slots": 68,
+            "decisions": 62,
+            "entries": 62,
+            "funding_overlaps": 0,
+            "unresolved": 1,
+            "paired": 61,
+            "mean_half_spread_bp": 1.290363,
+            "half_over_2_pct": 3.225806,
+            "continuous_pairs": 14,
+            "gross_bp": -12.296344,
+            "break_even_fee_bp": -6.151954,
+            "mid_bp": -9.693049,
+            "buy_shortfall_p90_bp": 32.208849,
+            "sell_cross_p90_bp": 1.868111,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -16.293884,
+                "continuous_mean_bp": -45.5878,
+                "without_two_best_bp": -17.897338,
+                "adverse_per_slot_bp": -161.675396
+              },
+              "5": {
+                "paired_mean_bp": -22.290196,
+                "continuous_mean_bp": -51.575321,
+                "without_two_best_bp": -23.893168,
+                "adverse_per_slot_bp": -167.05444
+              },
+              "10": {
+                "paired_mean_bp": -32.284047,
+                "continuous_mean_bp": -61.554523,
+                "without_two_best_bp": -33.886218,
+                "adverse_per_slot_bp": -176.019513
+              }
+            }
+          },
+          "ask_heavy": {
+            "slots": 17,
+            "decisions": 16,
+            "entries": 15,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 15,
+            "mean_half_spread_bp": 1.141637,
+            "half_over_2_pct": 37.5,
+            "continuous_pairs": 9,
+            "gross_bp": 43.06386,
+            "break_even_fee_bp": 21.485667,
+            "mid_bp": 45.559474,
+            "buy_shortfall_p90_bp": 153.655884,
+            "sell_cross_p90_bp": 2.400964,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": 39.055247,
+                "continuous_mean_bp": 63.155796,
+                "without_two_best_bp": 12.98043,
+                "adverse_per_slot_bp": 34.460512
+              },
+              "5": {
+                "paired_mean_bp": 33.042328,
+                "continuous_mean_bp": 57.135645,
+                "without_two_best_bp": 6.975335,
+                "adverse_per_slot_bp": 29.154995
+              },
+              "10": {
+                "paired_mean_bp": 23.020796,
+                "continuous_mean_bp": 47.10206,
+                "without_two_best_bp": -3.033157,
+                "adverse_per_slot_bp": 20.312467
+              }
+            }
+          }
+        },
+        "2023": {
+          "hours": 276,
+          "observed_depth": 269,
+          "bid_heavy": {
+            "slots": 30,
+            "decisions": 27,
+            "entries": 27,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 27,
+            "mean_half_spread_bp": 1.465392,
+            "half_over_2_pct": 0.0,
+            "continuous_pairs": 0,
+            "gross_bp": -1.35608,
+            "break_even_fee_bp": -0.678086,
+            "mid_bp": 1.573676,
+            "buy_shortfall_p90_bp": 31.121081,
+            "sell_cross_p90_bp": 1.624161,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -5.355809,
+                "continuous_mean_bp": null,
+                "without_two_best_bp": -7.431348,
+                "adverse_per_slot_bp": -4.820228
+              },
+              "5": {
+                "paired_mean_bp": -11.355402,
+                "continuous_mean_bp": null,
+                "without_two_best_bp": -13.430318,
+                "adverse_per_slot_bp": -10.219862
+              },
+              "10": {
+                "paired_mean_bp": -21.354724,
+                "continuous_mean_bp": null,
+                "without_two_best_bp": -23.428602,
+                "adverse_per_slot_bp": -19.219251
+              }
+            }
+          },
+          "ask_heavy": {
+            "slots": 0,
+            "decisions": 0,
+            "entries": 0,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 0,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": null
+              },
+              "5": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": null
+              },
+              "10": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": null
+              }
+            }
+          }
+        },
+        "2024": {
+          "hours": 276,
+          "observed_depth": 276,
+          "bid_heavy": {
+            "slots": 19,
+            "decisions": 16,
+            "entries": 16,
+            "funding_overlaps": 0,
+            "unresolved": 1,
+            "paired": 15,
+            "mean_half_spread_bp": 1.785811,
+            "half_over_2_pct": 12.5,
+            "continuous_pairs": 1,
+            "gross_bp": -5.649399,
+            "break_even_fee_bp": -2.825498,
+            "mid_bp": -2.037201,
+            "buy_shortfall_p90_bp": 24.96387,
+            "sell_cross_p90_bp": 2.141573,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -9.648269,
+                "continuous_mean_bp": 5.455864,
+                "without_two_best_bp": -13.947823,
+                "adverse_per_slot_bp": -533.932844
+              },
+              "5": {
+                "paired_mean_bp": -15.646574,
+                "continuous_mean_bp": -0.546974,
+                "without_two_best_bp": -19.944838,
+                "adverse_per_slot_bp": -538.668348
+              },
+              "10": {
+                "paired_mean_bp": -25.64375,
+                "continuous_mean_bp": -10.551702,
+                "without_two_best_bp": -29.939863,
+                "adverse_per_slot_bp": -546.560855
+              }
+            }
+          },
+          "ask_heavy": {
+            "slots": 6,
+            "decisions": 5,
+            "entries": 5,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 5,
+            "mean_half_spread_bp": 2.40513,
+            "half_over_2_pct": 100.0,
+            "continuous_pairs": 0,
+            "gross_bp": 17.153582,
+            "break_even_fee_bp": 8.569441,
+            "mid_bp": 21.95018,
+            "buy_shortfall_p90_bp": 119.971091,
+            "sell_cross_p90_bp": 2.408835,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": 13.150151,
+                "continuous_mean_bp": null,
+                "without_two_best_bp": -2.427736,
+                "adverse_per_slot_bp": 10.958459
+              },
+              "5": {
+                "paired_mean_bp": 7.145005,
+                "continuous_mean_bp": null,
+                "without_two_best_bp": -8.428207,
+                "adverse_per_slot_bp": 5.954171
+              },
+              "10": {
+                "paired_mean_bp": -2.863572,
+                "continuous_mean_bp": null,
+                "without_two_best_bp": -18.428994,
+                "adverse_per_slot_bp": -2.38631
+              }
+            }
+          }
+        },
+        "2025": {
+          "hours": 276,
+          "observed_depth": 272,
+          "bid_heavy": {
+            "slots": 19,
+            "decisions": 19,
+            "entries": 19,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 19,
+            "mean_half_spread_bp": 0.62442,
+            "half_over_2_pct": 0.0,
+            "continuous_pairs": 13,
+            "gross_bp": -33.090622,
+            "break_even_fee_bp": -16.572731,
+            "mid_bp": -31.747749,
+            "buy_shortfall_p90_bp": 53.773836,
+            "sell_cross_p90_bp": 1.347095,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -37.084004,
+                "continuous_mean_bp": -49.514235,
+                "without_two_best_bp": -42.809729,
+                "adverse_per_slot_bp": -37.084004
+              },
+              "5": {
+                "paired_mean_bp": -43.074077,
+                "continuous_mean_bp": -55.500578,
+                "without_two_best_bp": -48.798083,
+                "adverse_per_slot_bp": -43.074077
+              },
+              "10": {
+                "paired_mean_bp": -53.057532,
+                "continuous_mean_bp": -65.477817,
+                "without_two_best_bp": -58.778675,
+                "adverse_per_slot_bp": -53.057532
+              }
+            }
+          },
+          "ask_heavy": {
+            "slots": 11,
+            "decisions": 11,
+            "entries": 10,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 10,
+            "mean_half_spread_bp": 0.567321,
+            "half_over_2_pct": 9.090909,
+            "continuous_pairs": 9,
+            "gross_bp": 56.018999,
+            "break_even_fee_bp": 27.931265,
+            "mid_bp": 57.364122,
+            "buy_shortfall_p90_bp": 111.065968,
+            "sell_cross_p90_bp": 0.979907,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": 52.007795,
+                "continuous_mean_bp": 63.155796,
+                "without_two_best_bp": 12.874355,
+                "adverse_per_slot_bp": 47.279814
+              },
+              "5": {
+                "paired_mean_bp": 45.990989,
+                "continuous_mean_bp": 57.135645,
+                "without_two_best_bp": 6.869292,
+                "adverse_per_slot_bp": 41.80999
+              },
+              "10": {
+                "paired_mean_bp": 35.96298,
+                "continuous_mean_bp": 47.10206,
+                "without_two_best_bp": -3.139147,
+                "adverse_per_slot_bp": 32.693618
+              }
+            }
+          }
+        }
+      }
+    },
+    "binance-futures/SOLUSDT": {
+      "return_basis": "linear_entry_notional",
+      "units": {
+        "0.01": {
+          "slots": 77760,
+          "decisions": 77709,
+          "entries": 77683,
+          "funding_overlaps": 0,
+          "unresolved": 22,
+          "paired": 77661,
+          "mean_half_spread_bp": 0.208677,
+          "half_over_2_pct": 0.021876,
+          "continuous_pairs": 76107,
+          "gross_bp": -0.405856,
+          "break_even_fee_bp": -0.202932,
+          "mid_bp": 0.011015,
+          "buy_shortfall_p90_bp": 1.498666,
+          "sell_cross_p90_bp": 0.355454,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -4.405774,
+              "continuous_mean_bp": -4.398318,
+              "without_two_best_bp": -4.411765,
+              "adverse_per_slot_bp": -7.229383
+            },
+            "5": {
+              "paired_mean_bp": -10.405653,
+              "continuous_mean_bp": -10.398199,
+              "without_two_best_bp": -10.411642,
+              "adverse_per_slot_bp": -13.221623
+            },
+            "10": {
+              "paired_mean_bp": -20.40545,
+              "continuous_mean_bp": -20.398,
+              "without_two_best_bp": -20.411436,
+              "adverse_per_slot_bp": -23.208689
+            }
+          }
+        },
+        "0.1": {
+          "slots": 77760,
+          "decisions": 77709,
+          "entries": 77679,
+          "funding_overlaps": 0,
+          "unresolved": 26,
+          "paired": 77653,
+          "mean_half_spread_bp": 0.208677,
+          "half_over_2_pct": 0.021876,
+          "continuous_pairs": 76099,
+          "gross_bp": -0.406523,
+          "break_even_fee_bp": -0.203266,
+          "mid_bp": 0.010287,
+          "buy_shortfall_p90_bp": 1.498487,
+          "sell_cross_p90_bp": 0.355454,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -4.406442,
+              "continuous_mean_bp": -4.398998,
+              "without_two_best_bp": -4.412433,
+              "adverse_per_slot_bp": -7.744
+            },
+            "5": {
+              "paired_mean_bp": -10.40632,
+              "continuous_mean_bp": -10.398879,
+              "without_two_best_bp": -10.412309,
+              "adverse_per_slot_bp": -13.735622
+            },
+            "10": {
+              "paired_mean_bp": -20.406116,
+              "continuous_mean_bp": -20.398679,
+              "without_two_best_bp": -20.412103,
+              "adverse_per_slot_bp": -23.721658
+            }
+          }
+        },
+        "1": {
+          "slots": 77760,
+          "decisions": 77709,
+          "entries": 77668,
+          "funding_overlaps": 0,
+          "unresolved": 39,
+          "paired": 77629,
+          "mean_half_spread_bp": 0.208677,
+          "half_over_2_pct": 0.021876,
+          "continuous_pairs": 76075,
+          "gross_bp": -0.405916,
+          "break_even_fee_bp": -0.202962,
+          "mid_bp": 0.010823,
+          "buy_shortfall_p90_bp": 1.497714,
+          "sell_cross_p90_bp": 0.355454,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -4.405835,
+              "continuous_mean_bp": -4.398377,
+              "without_two_best_bp": -4.411828,
+              "adverse_per_slot_bp": -9.413845
+            },
+            "5": {
+              "paired_mean_bp": -10.405713,
+              "continuous_mean_bp": -10.398258,
+              "without_two_best_bp": -10.411705,
+              "adverse_per_slot_bp": -15.403615
+            },
+            "10": {
+              "paired_mean_bp": -20.40551,
+              "continuous_mean_bp": -20.398058,
+              "without_two_best_bp": -20.411499,
+              "adverse_per_slot_bp": -25.386566
+            }
+          }
+        }
+      },
+      "notional_sensitivity": {
+        "1": {
+          "0.01": {
+            "slots": 77760,
+            "decisions": 77709,
+            "entries": 49671,
+            "funding_overlaps": 0,
+            "unresolved": 1,
+            "paired": 49670,
+            "mean_half_spread_bp": 0.208677,
+            "half_over_2_pct": 0.021876,
+            "continuous_pairs": 49647,
+            "gross_bp": -0.41553,
+            "break_even_fee_bp": -0.20777,
+            "mid_bp": -0.020608,
+            "buy_shortfall_p90_bp": 1.492252,
+            "sell_cross_p90_bp": 0.356443,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -4.415447,
+                "continuous_mean_bp": -4.414758,
+                "without_two_best_bp": -4.418909,
+                "adverse_per_slot_bp": -2.949013
+              },
+              "5": {
+                "paired_mean_bp": -10.415323,
+                "continuous_mean_bp": -10.414633,
+                "without_two_best_bp": -10.418783,
+                "adverse_per_slot_bp": -6.781495
+              },
+              "10": {
+                "paired_mean_bp": -20.415115,
+                "continuous_mean_bp": -20.414426,
+                "without_two_best_bp": -20.418574,
+                "adverse_per_slot_bp": -13.168965
+              }
+            }
+          },
+          "0.1": {
+            "slots": 77760,
+            "decisions": 77709,
+            "entries": 75767,
+            "funding_overlaps": 0,
+            "unresolved": 42,
+            "paired": 75725,
+            "mean_half_spread_bp": 0.208677,
+            "half_over_2_pct": 0.021876,
+            "continuous_pairs": 74608,
+            "gross_bp": -0.392988,
+            "break_even_fee_bp": -0.196498,
+            "mid_bp": 0.008528,
+            "buy_shortfall_p90_bp": 1.494624,
+            "sell_cross_p90_bp": 0.339755,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -4.39291,
+                "continuous_mean_bp": -4.389118,
+                "without_two_best_bp": -4.399053,
+                "adverse_per_slot_bp": -9.679181
+              },
+              "5": {
+                "paired_mean_bp": -10.392792,
+                "continuous_mean_bp": -10.389002,
+                "without_two_best_bp": -10.398933,
+                "adverse_per_slot_bp": -15.522044
+              },
+              "10": {
+                "paired_mean_bp": -20.392595,
+                "continuous_mean_bp": -20.388807,
+                "without_two_best_bp": -20.398734,
+                "adverse_per_slot_bp": -25.26015
+              }
+            }
+          },
+          "1": {
+            "slots": 77760,
+            "decisions": 77709,
+            "entries": 77668,
+            "funding_overlaps": 0,
+            "unresolved": 39,
+            "paired": 77629,
+            "mean_half_spread_bp": 0.208677,
+            "half_over_2_pct": 0.021876,
+            "continuous_pairs": 76075,
+            "gross_bp": -0.405916,
+            "break_even_fee_bp": -0.202962,
+            "mid_bp": 0.010823,
+            "buy_shortfall_p90_bp": 1.497714,
+            "sell_cross_p90_bp": 0.355454,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -4.405835,
+                "continuous_mean_bp": -4.398377,
+                "without_two_best_bp": -4.411828,
+                "adverse_per_slot_bp": -9.413845
+              },
+              "5": {
+                "paired_mean_bp": -10.405713,
+                "continuous_mean_bp": -10.398258,
+                "without_two_best_bp": -10.411705,
+                "adverse_per_slot_bp": -15.403615
+              },
+              "10": {
+                "paired_mean_bp": -20.40551,
+                "continuous_mean_bp": -20.398058,
+                "without_two_best_bp": -20.411499,
+                "adverse_per_slot_bp": -25.386566
+              }
+            }
+          }
+        },
+        "5": {
+          "0.01": {
+            "slots": 77760,
+            "decisions": 77709,
+            "entries": 0,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 0,
+            "mean_half_spread_bp": 0.208677,
+            "half_over_2_pct": 0.021876,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": 0.0
+              },
+              "5": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": 0.0
+              },
+              "10": {
+                "paired_mean_bp": null,
+                "adverse_per_slot_bp": 0.0
+              }
+            }
+          },
+          "0.1": {
+            "slots": 77760,
+            "decisions": 77709,
+            "entries": 53987,
+            "funding_overlaps": 0,
+            "unresolved": 5,
+            "paired": 53982,
+            "mean_half_spread_bp": 0.208677,
+            "half_over_2_pct": 0.021876,
+            "continuous_pairs": 53959,
+            "gross_bp": -0.397132,
+            "break_even_fee_bp": -0.19857,
+            "mid_bp": -0.022844,
+            "buy_shortfall_p90_bp": 1.496065,
+            "sell_cross_p90_bp": 0.354447,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -4.397053,
+                "continuous_mean_bp": -4.396411,
+                "without_two_best_bp": -4.400237,
+                "adverse_per_slot_bp": -3.695495
+              },
+              "5": {
+                "paired_mean_bp": -10.396934,
+                "continuous_mean_bp": -10.396292,
+                "without_two_best_bp": -10.400117,
+                "adverse_per_slot_bp": -7.86069
+              },
+              "10": {
+                "paired_mean_bp": -20.396735,
+                "continuous_mean_bp": -20.396093,
+                "without_two_best_bp": -20.399917,
+                "adverse_per_slot_bp": -14.802682
+              }
+            }
+          },
+          "1": {
+            "slots": 77760,
+            "decisions": 77709,
+            "entries": 77668,
+            "funding_overlaps": 0,
+            "unresolved": 39,
+            "paired": 77629,
+            "mean_half_spread_bp": 0.208677,
+            "half_over_2_pct": 0.021876,
+            "continuous_pairs": 76075,
+            "gross_bp": -0.405916,
+            "break_even_fee_bp": -0.202962,
+            "mid_bp": 0.010823,
+            "buy_shortfall_p90_bp": 1.497714,
+            "sell_cross_p90_bp": 0.355454,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -4.405835,
+                "continuous_mean_bp": -4.398377,
+                "without_two_best_bp": -4.411828,
+                "adverse_per_slot_bp": -9.413845
+              },
+              "5": {
+                "paired_mean_bp": -10.405713,
+                "continuous_mean_bp": -10.398258,
+                "without_two_best_bp": -10.411705,
+                "adverse_per_slot_bp": -15.403615
+              },
+              "10": {
+                "paired_mean_bp": -20.40551,
+                "continuous_mean_bp": -20.398058,
+                "without_two_best_bp": -20.411499,
+                "adverse_per_slot_bp": -25.386566
+              }
+            }
+          }
+        }
+      },
+      "touch_0.1": {
+        "bid_heavy": {
+          "slots": 21336,
+          "decisions": 21336,
+          "entries": 21327,
+          "funding_overlaps": 0,
+          "unresolved": 9,
+          "paired": 21318,
+          "mean_half_spread_bp": 0.199446,
+          "half_over_2_pct": 0.023435,
+          "continuous_pairs": 20909,
+          "gross_bp": -0.163217,
+          "break_even_fee_bp": -0.081609,
+          "mid_bp": 0.23711,
+          "buy_shortfall_p90_bp": 1.984999,
+          "sell_cross_p90_bp": 0.344379,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -4.163184,
+              "continuous_mean_bp": -4.156494,
+              "without_two_best_bp": -4.171285,
+              "adverse_per_slot_bp": -8.377895
+            },
+            "5": {
+              "paired_mean_bp": -10.163135,
+              "continuous_mean_bp": -10.156447,
+              "without_two_best_bp": -10.171233,
+              "adverse_per_slot_bp": -14.372784
+            },
+            "10": {
+              "paired_mean_bp": -20.163054,
+              "continuous_mean_bp": -20.156368,
+              "without_two_best_bp": -20.171148,
+              "adverse_per_slot_bp": -24.364266
+            }
+          }
+        },
+        "ask_heavy": {
+          "slots": 21048,
+          "decisions": 21048,
+          "entries": 21040,
+          "funding_overlaps": 0,
+          "unresolved": 7,
+          "paired": 21033,
+          "mean_half_spread_bp": 0.200458,
+          "half_over_2_pct": 0.028506,
+          "continuous_pairs": 20622,
+          "gross_bp": -0.647117,
+          "break_even_fee_bp": -0.323569,
+          "mid_bp": -0.246406,
+          "buy_shortfall_p90_bp": 0.7223,
+          "sell_cross_p90_bp": 0.345913,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -4.646987,
+              "continuous_mean_bp": -4.639202,
+              "without_two_best_bp": -4.657478,
+              "adverse_per_slot_bp": -7.969407
+            },
+            "5": {
+              "paired_mean_bp": -10.646793,
+              "continuous_mean_bp": -10.63901,
+              "without_two_best_bp": -10.657281,
+              "adverse_per_slot_bp": -13.964937
+            },
+            "10": {
+              "paired_mean_bp": -20.646469,
+              "continuous_mean_bp": -20.638691,
+              "without_two_best_bp": -20.656952,
+              "adverse_per_slot_bp": -23.957487
+            }
+          }
+        },
+        "other": {
+          "slots": 35325,
+          "decisions": 35325,
+          "entries": 35312,
+          "funding_overlaps": 0,
+          "unresolved": 10,
+          "paired": 35302,
+          "mean_half_spread_bp": 0.219149,
+          "half_over_2_pct": 0.016985,
+          "continuous_pairs": 34568,
+          "gross_bp": -0.410103,
+          "break_even_fee_bp": -0.205056,
+          "mid_bp": 0.026252,
+          "buy_shortfall_p90_bp": 1.361305,
+          "sell_cross_p90_bp": 0.358616,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -4.410021,
+              "continuous_mean_bp": -4.402385,
+              "without_two_best_bp": -4.423201,
+              "adverse_per_slot_bp": -7.238006
+            },
+            "5": {
+              "paired_mean_bp": -10.409898,
+              "continuous_mean_bp": -10.402264,
+              "without_two_best_bp": -10.423074,
+              "adverse_per_slot_bp": -13.233976
+            },
+            "10": {
+              "paired_mean_bp": -20.409693,
+              "continuous_mean_bp": -20.402063,
+              "without_two_best_bp": -20.422862,
+              "adverse_per_slot_bp": -23.227261
+            }
+          }
+        }
+      },
+      "years_0.1": {
+        "2023": {
+          "slots": 25920,
+          "decisions": 25878,
+          "entries": 25852,
+          "funding_overlaps": 0,
+          "unresolved": 21,
+          "paired": 25831,
+          "mean_half_spread_bp": 0.243274,
+          "half_over_2_pct": 0.042507,
+          "continuous_pairs": 24300,
+          "gross_bp": -0.41622,
+          "break_even_fee_bp": -0.208115,
+          "mid_bp": 0.068782,
+          "buy_shortfall_p90_bp": 1.500504,
+          "sell_cross_p90_bp": 0.277308,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -4.416137,
+              "continuous_mean_bp": -4.394856,
+              "without_two_best_bp": -4.43415,
+              "adverse_per_slot_bp": -12.502826
+            },
+            "5": {
+              "paired_mean_bp": -10.416012,
+              "continuous_mean_bp": -10.394738,
+              "without_two_best_bp": -10.43402,
+              "adverse_per_slot_bp": -18.482099
+            },
+            "10": {
+              "paired_mean_bp": -20.415804,
+              "continuous_mean_bp": -20.39454,
+              "without_two_best_bp": -20.433803,
+              "adverse_per_slot_bp": -28.447555
+            }
+          }
+        },
+        "2024": {
+          "slots": 25920,
+          "decisions": 25917,
+          "entries": 25917,
+          "funding_overlaps": 0,
+          "unresolved": 1,
+          "paired": 25916,
+          "mean_half_spread_bp": 0.076933,
+          "half_over_2_pct": 0.019292,
+          "continuous_pairs": 25897,
+          "gross_bp": -0.164066,
+          "break_even_fee_bp": -0.082034,
+          "mid_bp": -0.010079,
+          "buy_shortfall_p90_bp": 1.527036,
+          "sell_cross_p90_bp": 0.21213,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -4.164034,
+              "continuous_mean_bp": -4.162945,
+              "without_two_best_bp": -4.170649,
+              "adverse_per_slot_bp": -4.549193
+            },
+            "5": {
+              "paired_mean_bp": -10.163984,
+              "continuous_mean_bp": -10.162896,
+              "without_two_best_bp": -10.170598,
+              "adverse_per_slot_bp": -10.548218
+            },
+            "10": {
+              "paired_mean_bp": -20.163902,
+              "continuous_mean_bp": -20.162814,
+              "without_two_best_bp": -20.170512,
+              "adverse_per_slot_bp": -20.546593
+            }
+          }
+        },
+        "2025": {
+          "slots": 25920,
+          "decisions": 25914,
+          "entries": 25910,
+          "funding_overlaps": 0,
+          "unresolved": 4,
+          "paired": 25906,
+          "mean_half_spread_bp": 0.305888,
+          "half_over_2_pct": 0.003859,
+          "continuous_pairs": 25902,
+          "gross_bp": -0.639403,
+          "break_even_fee_bp": -0.319712,
+          "mid_bp": -0.027665,
+          "buy_shortfall_p90_bp": 1.358142,
+          "sell_cross_p90_bp": 0.394182,
+          "fees_bp": {
+            "2": {
+              "paired_mean_bp": -4.639276,
+              "continuous_mean_bp": -4.638893,
+              "without_two_best_bp": -4.643722,
+              "adverse_per_slot_bp": -6.17998
+            },
+            "5": {
+              "paired_mean_bp": -10.639084,
+              "continuous_mean_bp": -10.638701,
+              "without_two_best_bp": -10.643529,
+              "adverse_per_slot_bp": -12.176547
+            },
+            "10": {
+              "paired_mean_bp": -20.638764,
+              "continuous_mean_bp": -20.638382,
+              "without_two_best_bp": -20.643207,
+              "adverse_per_slot_bp": -22.170826
+            }
+          }
+        }
+      },
+      "depth_0.1": {
+        "all": {
+          "hours": 828,
+          "observed_depth": 817,
+          "bid_heavy": {
+            "slots": 72,
+            "decisions": 72,
+            "entries": 72,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 72,
+            "mean_half_spread_bp": 0.158007,
+            "half_over_2_pct": 0.0,
+            "continuous_pairs": 63,
+            "gross_bp": -4.074789,
+            "break_even_fee_bp": -2.03781,
+            "mid_bp": -3.74423,
+            "buy_shortfall_p90_bp": 32.092383,
+            "sell_cross_p90_bp": 0.302307,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -8.073974,
+                "continuous_mean_bp": -7.969779,
+                "without_two_best_bp": -9.854525,
+                "adverse_per_slot_bp": -8.073974
+              },
+              "5": {
+                "paired_mean_bp": -14.072752,
+                "continuous_mean_bp": -13.968587,
+                "without_two_best_bp": -15.852768,
+                "adverse_per_slot_bp": -14.072752
+              },
+              "10": {
+                "paired_mean_bp": -24.070715,
+                "continuous_mean_bp": -23.966602,
+                "without_two_best_bp": -25.84984,
+                "adverse_per_slot_bp": -24.070715
+              }
+            }
+          },
+          "ask_heavy": {
+            "slots": 21,
+            "decisions": 21,
+            "entries": 21,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 21,
+            "mean_half_spread_bp": 0.196053,
+            "half_over_2_pct": 0.0,
+            "continuous_pairs": 18,
+            "gross_bp": 10.980018,
+            "break_even_fee_bp": 5.486996,
+            "mid_bp": 11.422099,
+            "buy_shortfall_p90_bp": 23.50406,
+            "sell_cross_p90_bp": 0.500726,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": 6.977822,
+                "continuous_mean_bp": 7.375574,
+                "without_two_best_bp": -7.060432,
+                "adverse_per_slot_bp": 6.977822
+              },
+              "5": {
+                "paired_mean_bp": 0.974528,
+                "continuous_mean_bp": 1.37216,
+                "without_two_best_bp": -13.059513,
+                "adverse_per_slot_bp": 0.974528
+              },
+              "10": {
+                "paired_mean_bp": -9.030962,
+                "continuous_mean_bp": -8.633528,
+                "without_two_best_bp": -23.057983,
+                "adverse_per_slot_bp": -9.030962
+              }
+            }
+          }
+        },
+        "2023": {
+          "hours": 276,
+          "observed_depth": 269,
+          "bid_heavy": {
+            "slots": 9,
+            "decisions": 9,
+            "entries": 9,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 9,
+            "mean_half_spread_bp": 0.144142,
+            "half_over_2_pct": 0.0,
+            "continuous_pairs": 7,
+            "gross_bp": -13.422226,
+            "break_even_fee_bp": -6.71562,
+            "mid_bp": -13.045892,
+            "buy_shortfall_p90_bp": 15.861311,
+            "sell_cross_p90_bp": 0.283377,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -17.419541,
+                "continuous_mean_bp": -15.531684,
+                "without_two_best_bp": -30.151323,
+                "adverse_per_slot_bp": -17.419541
+              },
+              "5": {
+                "paired_mean_bp": -23.415515,
+                "continuous_mean_bp": -21.528224,
+                "without_two_best_bp": -36.143476,
+                "adverse_per_slot_bp": -23.415515
+              },
+              "10": {
+                "paired_mean_bp": -33.408804,
+                "continuous_mean_bp": -31.522457,
+                "without_two_best_bp": -46.130398,
+                "adverse_per_slot_bp": -33.408804
+              }
+            }
+          },
+          "ask_heavy": {
+            "slots": 8,
+            "decisions": 8,
+            "entries": 8,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 8,
+            "mean_half_spread_bp": 0.289035,
+            "half_over_2_pct": 0.0,
+            "continuous_pairs": 6,
+            "gross_bp": 2.431536,
+            "break_even_fee_bp": 1.21562,
+            "mid_bp": 3.100863,
+            "buy_shortfall_p90_bp": 27.847895,
+            "sell_cross_p90_bp": 0.50677,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -1.568951,
+                "continuous_mean_bp": 5.001484,
+                "without_two_best_bp": -27.880762,
+                "adverse_per_slot_bp": -1.568951
+              },
+              "5": {
+                "paired_mean_bp": -7.56968,
+                "continuous_mean_bp": -1.001217,
+                "without_two_best_bp": -33.873596,
+                "adverse_per_slot_bp": -7.56968
+              },
+              "10": {
+                "paired_mean_bp": -17.570896,
+                "continuous_mean_bp": -11.005718,
+                "without_two_best_bp": -43.861653,
+                "adverse_per_slot_bp": -17.570896
+              }
+            }
+          }
+        },
+        "2024": {
+          "hours": 276,
+          "observed_depth": 276,
+          "bid_heavy": {
+            "slots": 42,
+            "decisions": 42,
+            "entries": 42,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 42,
+            "mean_half_spread_bp": 0.108361,
+            "half_over_2_pct": 0.0,
+            "continuous_pairs": 37,
+            "gross_bp": -5.617828,
+            "break_even_fee_bp": -2.809703,
+            "mid_bp": -5.394949,
+            "buy_shortfall_p90_bp": 33.959275,
+            "sell_cross_p90_bp": 0.301136,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -9.616705,
+                "continuous_mean_bp": -10.806512,
+                "without_two_best_bp": -12.346764,
+                "adverse_per_slot_bp": -9.616705
+              },
+              "5": {
+                "paired_mean_bp": -15.615019,
+                "continuous_mean_bp": -16.80447,
+                "without_two_best_bp": -18.344259,
+                "adverse_per_slot_bp": -15.615019
+              },
+              "10": {
+                "paired_mean_bp": -25.612211,
+                "continuous_mean_bp": -26.801066,
+                "without_two_best_bp": -28.340085,
+                "adverse_per_slot_bp": -25.612211
+              }
+            }
+          },
+          "ask_heavy": {
+            "slots": 8,
+            "decisions": 8,
+            "entries": 8,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 8,
+            "mean_half_spread_bp": 0.040917,
+            "half_over_2_pct": 0.0,
+            "continuous_pairs": 8,
+            "gross_bp": 26.737616,
+            "break_even_fee_bp": 13.350959,
+            "mid_bp": 26.859157,
+            "buy_shortfall_p90_bp": 30.283401,
+            "sell_cross_p90_bp": 0.048094,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": 22.732268,
+                "continuous_mean_bp": 22.732268,
+                "without_two_best_bp": -0.980278,
+                "adverse_per_slot_bp": 22.732268
+              },
+              "5": {
+                "paired_mean_bp": 16.724247,
+                "continuous_mean_bp": 16.724247,
+                "without_two_best_bp": -6.981185,
+                "adverse_per_slot_bp": 16.724247
+              },
+              "10": {
+                "paired_mean_bp": 6.710878,
+                "continuous_mean_bp": 6.710878,
+                "without_two_best_bp": -16.982695,
+                "adverse_per_slot_bp": 6.710878
+              }
+            }
+          }
+        },
+        "2025": {
+          "hours": 276,
+          "observed_depth": 272,
+          "bid_heavy": {
+            "slots": 21,
+            "decisions": 21,
+            "entries": 21,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 21,
+            "mean_half_spread_bp": 0.263241,
+            "half_over_2_pct": 0.0,
+            "continuous_pairs": 19,
+            "gross_bp": 3.017333,
+            "break_even_fee_bp": 1.508439,
+            "mid_bp": 3.543635,
+            "buy_shortfall_p90_bp": 30.597925,
+            "sell_cross_p90_bp": 0.331225,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -0.983271,
+                "continuous_mean_bp": 0.340352,
+                "without_two_best_bp": -5.538401,
+                "adverse_per_slot_bp": -0.983271
+              },
+              "5": {
+                "paired_mean_bp": -6.984176,
+                "continuous_mean_bp": -5.66095,
+                "without_two_best_bp": -11.537939,
+                "adverse_per_slot_bp": -6.984176
+              },
+              "10": {
+                "paired_mean_bp": -16.985684,
+                "continuous_mean_bp": -15.66312,
+                "without_two_best_bp": -21.53717,
+                "adverse_per_slot_bp": -16.985684
+              }
+            }
+          },
+          "ask_heavy": {
+            "slots": 5,
+            "decisions": 5,
+            "entries": 5,
+            "funding_overlaps": 0,
+            "unresolved": 0,
+            "paired": 5,
+            "mean_half_spread_bp": 0.2955,
+            "half_over_2_pct": 0.0,
+            "continuous_pairs": 4,
+            "gross_bp": -0.554568,
+            "break_even_fee_bp": -0.277292,
+            "mid_bp": 0.036782,
+            "buy_shortfall_p90_bp": 4.609198,
+            "sell_cross_p90_bp": 0.311853,
+            "fees_bp": {
+              "2": {
+                "paired_mean_bp": -4.554457,
+                "continuous_mean_bp": -19.776681,
+                "without_two_best_bp": -27.601593,
+                "adverse_per_slot_bp": -4.554457
+              },
+              "5": {
+                "paired_mean_bp": -10.554291,
+                "continuous_mean_bp": -25.771947,
+                "without_two_best_bp": -33.594512,
+                "adverse_per_slot_bp": -10.554291
+              },
+              "10": {
+                "paired_mean_bp": -20.554014,
+                "continuous_mean_bp": -35.764057,
+                "without_two_best_bp": -43.582708,
+                "adverse_per_slot_bp": -20.554014
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "coinbase_zec_30s": {
+    "train": 3335,
+    "years": {
+      "2024": {
+        "n": 3674,
+        "trade_imbalance_nonzero": 572,
+        "unchanged_mae_bp": 7.87542,
+        "imbalance": {
+          "mae_bp": 7.932152,
+          "better_dates": 2,
+          "dates": 12,
+          "beta": [
+            1.11962335
+          ]
+        },
+        "change": {
+          "mae_bp": 7.891703,
+          "better_dates": 5,
+          "dates": 12,
+          "beta": [
+            1.72246799
+          ]
+        },
+        "imbalance+change": {
+          "mae_bp": 7.917775,
+          "better_dates": 4,
+          "dates": 12,
+          "beta": [
+            0.94320339,
+            1.42990036
+          ]
+        },
+        "imbalance+change+trades": {
+          "mae_bp": 7.920056,
+          "better_dates": 4,
+          "dates": 12,
+          "beta": [
+            0.96026969,
+            1.04710681,
+            1.12257331
+          ]
+        }
+      },
+      "2025": {
+        "n": 8967,
+        "trade_imbalance_nonzero": 4995,
+        "unchanged_mae_bp": 15.123839,
+        "imbalance": {
+          "mae_bp": 15.129713,
+          "better_dates": 2,
+          "dates": 12,
+          "beta": [
+            1.11962335
+          ]
+        },
+        "change": {
+          "mae_bp": 15.135119,
+          "better_dates": 2,
+          "dates": 12,
+          "beta": [
+            1.72246799
+          ]
+        },
+        "imbalance+change": {
+          "mae_bp": 15.137485,
+          "better_dates": 2,
+          "dates": 12,
+          "beta": [
+            0.94320339,
+            1.42990036
+          ]
+        },
+        "imbalance+change+trades": {
+          "mae_bp": 15.118808,
+          "better_dates": 2,
+          "dates": 12,
+          "beta": [
+            0.96026969,
+            1.04710681,
+            1.12257331
+          ]
+        }
+      }
+    }
+  }
+}

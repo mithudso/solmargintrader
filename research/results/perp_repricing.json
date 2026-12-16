@@ -1,0 +1,190 @@
+{
+  "source_sha256": "6c204ddf0fbd69e0b55e2e708a05c64837481e7e9f37f7ed78039e93b0d0d438",
+  "bars": 1109,
+  "fee_schedule": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees.md",
+  "funding_terms": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/funding.md",
+  "scope": "Current 4.5 bp tier-zero taker plus 2 or 10 bp assumed execution each way vs legacy 25+2. Actual hourly rates, daily open as oracle proxy. Midnight rebalance precedes funding except where reversed. Adverse proxy charges at daily high and credits at low. No historical account tier, fills, liquidation or oracle verification.",
+  "observed_hours": 26615,
+  "negative_hours": 5563,
+  "missing_utc": [
+    "2024-08-15 13:00:00+00:00"
+  ],
+  "arms": {
+    "original": {
+      "legacy_27_no_funding": {
+        "net_pct": 46.905379,
+        "max_drawdown_pct": 22.93336,
+        "signed_funding_pct_initial": 0.0,
+        "held_hours": 7392
+      },
+      "27_funded": {
+        "net_pct": 35.519612,
+        "max_drawdown_pct": 23.559083,
+        "signed_funding_pct_initial": 9.25112,
+        "held_hours": 7392
+      },
+      "6.5_no_funding": {
+        "net_pct": 58.924054,
+        "max_drawdown_pct": 20.596937,
+        "signed_funding_pct_initial": 0.0,
+        "held_hours": 7392
+      },
+      "6.5_funded": {
+        "net_pct": 46.609381,
+        "max_drawdown_pct": 21.241303,
+        "signed_funding_pct_initial": 9.432878,
+        "held_hours": 7392
+      },
+      "6.5_midnight_before_rebalance": {
+        "net_pct": 46.628858,
+        "max_drawdown_pct": 21.235057,
+        "signed_funding_pct_initial": 9.415674,
+        "held_hours": 7392
+      },
+      "6.5_adverse_price": {
+        "net_pct": 46.047798,
+        "max_drawdown_pct": 21.267169,
+        "signed_funding_pct_initial": 9.858617,
+        "held_hours": 7392
+      },
+      "14.5_funded": {
+        "net_pct": 42.177618,
+        "max_drawdown_pct": 22.154046,
+        "signed_funding_pct_initial": 9.361083,
+        "held_hours": 7392
+      }
+    },
+    "cap12": {
+      "legacy_27_no_funding": {
+        "net_pct": 56.440566,
+        "max_drawdown_pct": 14.900974,
+        "signed_funding_pct_initial": 0.0,
+        "held_hours": 5496
+      },
+      "27_funded": {
+        "net_pct": 47.982628,
+        "max_drawdown_pct": 14.935926,
+        "signed_funding_pct_initial": 6.495739,
+        "held_hours": 5496
+      },
+      "6.5_no_funding": {
+        "net_pct": 68.753838,
+        "max_drawdown_pct": 13.116028,
+        "signed_funding_pct_initial": 0.0,
+        "held_hours": 5496
+      },
+      "6.5_funded": {
+        "net_pct": 59.63309,
+        "max_drawdown_pct": 13.151568,
+        "signed_funding_pct_initial": 6.618907,
+        "held_hours": 5496
+      },
+      "6.5_midnight_before_rebalance": {
+        "net_pct": 59.645401,
+        "max_drawdown_pct": 13.14544,
+        "signed_funding_pct_initial": 6.608291,
+        "held_hours": 5496
+      },
+      "6.5_adverse_price": {
+        "net_pct": 59.187015,
+        "max_drawdown_pct": 13.164658,
+        "signed_funding_pct_initial": 6.941352,
+        "held_hours": 5496
+      },
+      "14.5_funded": {
+        "net_pct": 54.981264,
+        "max_drawdown_pct": 13.8523,
+        "signed_funding_pct_initial": 6.570226,
+        "held_hours": 5496
+      }
+    },
+    "trailing60": {
+      "legacy_27_no_funding": {
+        "net_pct": 26.259648,
+        "max_drawdown_pct": 19.198239,
+        "signed_funding_pct_initial": 0.0,
+        "held_hours": 7368
+      },
+      "27_funded": {
+        "net_pct": 18.965846,
+        "max_drawdown_pct": 19.627303,
+        "signed_funding_pct_initial": 6.515257,
+        "held_hours": 7368
+      },
+      "6.5_no_funding": {
+        "net_pct": 35.100111,
+        "max_drawdown_pct": 17.045374,
+        "signed_funding_pct_initial": 0.0,
+        "held_hours": 7368
+      },
+      "6.5_funded": {
+        "net_pct": 27.296926,
+        "max_drawdown_pct": 17.429165,
+        "signed_funding_pct_initial": 6.617518,
+        "held_hours": 7368
+      },
+      "6.5_midnight_before_rebalance": {
+        "net_pct": 27.311254,
+        "max_drawdown_pct": 17.42245,
+        "signed_funding_pct_initial": 6.604472,
+        "held_hours": 7368
+      },
+      "6.5_adverse_price": {
+        "net_pct": 26.944852,
+        "max_drawdown_pct": 17.450689,
+        "signed_funding_pct_initial": 6.914731,
+        "held_hours": 7368
+      },
+      "14.5_funded": {
+        "net_pct": 23.978533,
+        "max_drawdown_pct": 18.294045,
+        "signed_funding_pct_initial": 6.577177,
+        "held_hours": 7368
+      }
+    },
+    "fixed74": {
+      "legacy_27_no_funding": {
+        "net_pct": 34.08526,
+        "max_drawdown_pct": 17.353657,
+        "signed_funding_pct_initial": 0.0,
+        "held_hours": 7392
+      },
+      "27_funded": {
+        "net_pct": 26.304712,
+        "max_drawdown_pct": 17.850071,
+        "signed_funding_pct_initial": 6.626524,
+        "held_hours": 7392
+      },
+      "6.5_no_funding": {
+        "net_pct": 42.139695,
+        "max_drawdown_pct": 15.513731,
+        "signed_funding_pct_initial": 0.0,
+        "held_hours": 7392
+      },
+      "6.5_funded": {
+        "net_pct": 33.893107,
+        "max_drawdown_pct": 16.021008,
+        "signed_funding_pct_initial": 6.721385,
+        "held_hours": 7392
+      },
+      "6.5_midnight_before_rebalance": {
+        "net_pct": 33.905778,
+        "max_drawdown_pct": 16.016157,
+        "signed_funding_pct_initial": 6.709794,
+        "held_hours": 7392
+      },
+      "6.5_adverse_price": {
+        "net_pct": 33.511886,
+        "max_drawdown_pct": 16.041419,
+        "signed_funding_pct_initial": 7.02992,
+        "held_hours": 7392
+      },
+      "14.5_funded": {
+        "net_pct": 30.87901,
+        "max_drawdown_pct": 16.739584,
+        "signed_funding_pct_initial": 6.684034,
+        "held_hours": 7392
+      }
+    }
+  }
+}
