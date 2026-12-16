@@ -366,6 +366,34 @@ try {
   const state = expression => ev(scalp, expression);
   const setSelect = (id, value) => ev(scalp, `(() => { const el = document.getElementById(${JSON.stringify(id)}); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 
+  await check('the agent stays disarmed and a trusted Astra request sends metrics only', async () => {
+    const before = JSON.stringify(await clicks());
+    assert(await text(scalp, 'ask-astra') === 'ask astra max ultrafast', 'Astra button missing');
+    await state(`(() => {
+      window.__originalSend = chrome.runtime.sendMessage;
+      window.__asks = [];
+      chrome.runtime.sendMessage = (msg, ...args) => {
+        if (msg.type !== 'askAstra') return window.__originalSend.call(chrome.runtime, msg, ...args);
+        window.__asks.push(msg.snapshot);
+        return Promise.resolve({ok:true,result:{ok:true,side:'WAIT',bias:'MIXED',reason:'The scalper has blocked entries.'}});
+      };
+      document.getElementById('ask-astra').click();
+    })()`);
+    try {
+      assert(await state('window.__asks.length') === 0, 'scripted click dispatched Astra');
+      await trustedClick(scalp, `document.getElementById('ask-astra')`);
+      await until(async () => (await text(scalp, 'astra-result')).includes('Astra · WAIT'), 'snapshot advice');
+      const [snapshot] = await state('window.__asks');
+      assert(snapshot.market === 'SOL' && snapshot.metrics.price > 0 && snapshot.metrics.eligible === 0, 'incorrect market or gate');
+      assert(Object.values(snapshot.metrics).every(v => v === null || Number.isFinite(v)), 'unexpected text in metrics');
+      await trustedClick(scalp, `document.getElementById('agent-run')`);
+      assert(await text(scalp, 'agent-run') === 'Stop paper', 'paper agent did not start');
+      await trustedClick(scalp, `document.getElementById('agent-run')`);
+      assert(await text(scalp, 'agent-run') === 'Start paper', 'paper agent did not stop');
+      assert(JSON.stringify(await clicks()) === before, 'agent touched the order form');
+    } finally { await state('chrome.runtime.sendMessage = window.__originalSend; true'); }
+  });
+
   await check('the order form sits to the right of the chart, and help lives in hover text, not in paragraphs', async () => {
     if (await state('innerWidth') < 900) await browser.call('Emulation.setDeviceMetricsOverride', { width: 980, height: 940, deviceScaleFactor: 1, mobile: false }, scalp.sessionId);
     const layout = await until(() => state(`(() => { const chart = document.getElementById('chart').getBoundingClientRect(), order = document.getElementById('guard').getBoundingClientRect();

@@ -1,6 +1,6 @@
 # Jupiter 1000x: 1s scalp window and exit guard
 
-Version: 2.36.0. Delta: six simultaneous forecast and result strips in extension 0.50.0.
+Version: 2.37.0. Delta: extension 0.51.0 adds a paper agent and an on-demand Astra review.
 
 ## What it is
 
@@ -26,6 +26,38 @@ The read-out is a lean, not a signal that pays. The study behind it found that a
 one-sided grid was right about 53% of the time over the next 30 seconds, and
 that the 1000x payout needs far more than that. Read
 [the study](../research/papers/SCALP-1S-STUDY.md) before trading on it.
+
+## Scalper agent and Astra
+
+**Live blocked** applies only to this agent. Manual Long, Short and Auto retain their own settings and risks. The agent has no funded order path. It cannot arm a watch, press an order control or manage an existing position.
+
+On the Classic page select 30s, leave inverse votes off and choose **Start paper**. The agent waits for a fresh strong call with matching 5s and 15s directions and a matching 5s slope. It requires a recognized matching tab, a current quote, a real closed bar and no open position in that market. Unknown markets have no matching study. The simulation uses the existing paper engine with a two-second entry delay, 15-second hold, five to ten seconds of exit delay, opposite-signal and profitable slope exits, 60-second cooldown and no swing re-entry. It logs completed trades under **Scalper agent** in Trades. Switching off discards unfinished simulations. Reloading starts disarmed.
+
+**ask astra max ultrafast** sends one numeric snapshot to local Codex, which uses the configured online provider and consumes allowance. It requests GPT-6.2-Astra with Max effort and Ultrafast service. An unavailable combination fails visibly. The reply gives the snapshot time, price bias and reason to wait. It expires as a trading input immediately and cannot authorize a trade. No automatic polling, free-form page text, position identifiers, balances or keys go to the model.
+
+The snapshot includes the active weighted grid, scores across visible horizons, slope and shape summaries, volatility, crowd counts, reversal and agreement signals, fill timing, position count, paper and bot aggregates, and market replay results. It excludes raw archives and history unrelated to the market. The filter uses only readings reproducible from archived quotes. The optional review uses broader context. Hit rates on overlapping bars do not establish a profitable trading strategy.
+
+The native host is registered to one Chrome extension ID. For the owner's canonical unpacked installation on macOS, the registration command is
+
+```sh
+node /Users/mitch/dev/solmargintrader/extension/tools/astra-native-install.mjs pnokcppamfghgaimmmghoegjllhonhbh
+```
+
+### Evidence as of 2026-12-15
+
+The earlier grid found zero of 936 configurations profitable on all four samples. Of those, 624 used leverage offered by the venue. The new replay used two already examined recordings from November 28 UTC, five independent 1,000 JupUSD paper accounts, 10 JupUSD per trade and the first quote received at or after each simulated fill time. It assumes an available flat Classic tab. It excludes network fees, swaps, missing ticks and one unfinished ETH position. The filtered candidate returned −248.35 JupUSD on 215 closes with 12 liquidations. The default under the same published terms returned −250.26 JupUSD. Staying flat returned zero with zero drawdown. No market passed the research screen of positive net return on untouched data, at least 300 closes per market and at most 10% closed-equity drawdown. Passing a future study cannot activate live trading.
+
+Only the new agent and its replay use this published scenario. The historical Auto, bot and study calculations below retain their earlier terms. At 500× the agent assumes a 1 bp close fee, a 0.2 bp deadband, a progressive 3–6% win fee, a 10× profit cap and full liquidation at the 4 bp buffer, 15 bp against the position. Actual House rules can change. The page has no native Classic stop loss. Check the venue before using existing manual controls.
+
+https://docs.jup.ag/user-docs/trade/1000x/profit-and-fees.md
+
+https://docs.jup.ag/user-docs/trade/1000x/trading.md
+
+Reproduce the replay and check the archived input hashes with
+
+```sh
+node /Users/mitch/dev/solmargintrader/extension/tools/scalp-agent-evidence.mjs --check
+```
 
 ## Open it
 

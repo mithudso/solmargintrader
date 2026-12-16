@@ -194,6 +194,15 @@ async function soltuiRead(deps, command, params, notes) {
 /* ---------------------------------------------------------------- registry -- */
 
 export const COMMANDS = {
+  askAstra: {
+    describe: 'Request one advisory review of numeric Jupiter scalper metrics from Astra Max Ultrafast.',
+    params: [{ name: 'snapshot', type: TYPE.JSON, required: true }],
+    browserUi: true, unlocked: true,
+    async handler({ deps, args }) {
+      if (!deps.askAstra) throw new CommandError('Astra is unavailable on this surface.', 503);
+      return deps.askAstra(args.snapshot);
+    },
+  },
   jupiterIndicatorWindow: {
     describe: 'Move the Jupiter 1000x indicator panel into or out of a Chrome window.',
     params: [{ name: 'action', type: TYPE.STRING, required: true }],

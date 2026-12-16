@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T01:42:29+00:00",
+  "generatedAt": "2026-12-16T02:16:12+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4515,
+      "matchingFiles": 4519,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 186
+          "hits": 188
         },
         {
           "path": "docs/FILES.md",
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4323,
+      "matchingFiles": 4326,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2025,
+      "matchingFiles": 2026,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1702,
+      "matchingFiles": 1705,
       "shown": 30,
       "files": [
         {
@@ -790,7 +790,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 94
+          "hits": 95
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
@@ -825,15 +825,15 @@
           "hits": 66
         },
         {
+          "path": "docs/JUPITER-1000X-SCALP.md",
+          "hits": 59
+        },
+        {
           "path": "research/json/strategy_experiment/results/auxiliary.json",
           "hits": 59
         },
         {
           "path": "backtester/guides/ladder_grid.md",
-          "hits": 57
-        },
-        {
-          "path": "docs/JUPITER-1000X-SCALP.md",
           "hits": 57
         }
       ],
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1529,
+      "matchingFiles": 1533,
       "shown": 30,
       "files": [
         {
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 322
+          "hits": 326
         },
         {
           "path": "FILES.md",
@@ -1047,7 +1047,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 241
+          "hits": 245
         },
         {
           "path": "llms-infra.txt",
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 651,
+      "matchingFiles": 653,
       "shown": 30,
       "files": [
         {

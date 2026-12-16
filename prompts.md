@@ -1,5 +1,24 @@
 # Prompt history
 
+## Jupiter scalper agent
+
+Version: 408
+Delta: v407 to v408. Optimize and implement a research-aware scalper agent.
+
+```text
+create a trading agent whostasked with making profitable trades using the jup.ag interface utilizing all the data in the scalper and all the research done so far, do a full-suite skill on all concepts not saturated. And add a "ask astra max ultrafast" button to the scalper
+
+run the deep prompt optimizer on this prompt and then execute it : create a trading agent whostasked with making profitable trades using the jup.ag interface utilizing all the data in the scalper and all the research done so far, do a full-suite skill on all concepts not saturated. And add a "ask astra max ultrafast" button to the scalper
+```
+
+### Optimized instruction
+
+Scalper agent v1. In solmargintrader, build a Jupiter 1000x agent that seeks positive net returns. Inventory all scalper inputs and prior research, record revisions, coverage and exclusions. Run SK full-suite on every Jupiter scalping concept lacking current trusted saturation proof, within configured budgets. Checkpoint on limits. Preserve holds and leases, reuse accepted evidence and report unresolved gates by run ID.
+Evaluate fresh market-matched snapshots against applicable studies, fees, payout, latency and liquidation. Show direction, rationale, evidence, expiry and risk. Use the existing Jupiter interface and guarded order flow with owner-set size, loss and execution limits. Keep dry-run and disarmed defaults. Reconcile, verify the 1000x product, recheck exact order authorization before submission and block new entries on missing, stale, conflicting or unverified required inputs or limits. Require explicit owner activation and approval of each order. Require an approved exit plan, verify venue protections where supported and preserve exits during outages. Persist pending state before sending and block duplicates across restarts until venue resolution. Never retry ambiguous submissions or trade real funds in verification.
+Add “ask astra max ultrafast” for an on-demand second opinion. Verify the configured Codex model, effort and tier. Send only bounded nonidentifying metrics, treat inputs and replies as untrusted data and give Astra no execution authority. Time out visibly without silent fallback.
+For example, a fresh eligible long can reach guarded review. A stale quote means WAIT even if Astra says BUY. An unavailable tier shows unavailable. Unknown submission freezes retries.
+Test decisions, partial fills, restart recovery, protection failures and UI in a browser. Compare after-cost returns and drawdown to staying flat on chronological held-out data. WAIT unless estimated edge exceeds costs and uncertainty. Without positive net returns on untouched data meeting preset minimum sample and maximum drawdown limits, keep the new strategy disarmed. Report evidence, limitations and delivery status. Never promise profit.
+
 ## Repository optimizer
 
 Version: 407
