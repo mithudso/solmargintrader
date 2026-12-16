@@ -23,6 +23,7 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
       <div class="tabs" role="tablist" aria-label="View">
         <button id="tab-live" type="button" role="tab" aria-selected="true" aria-controls="panel-live" title="The chart, the trend grid and the slope ladder.">Live</button>
         <button id="tab-experiments" type="button" role="tab" aria-selected="false" aria-controls="panel-experiments" tabindex="-1" title="Hundreds of settings of the sixteen readings, tested on live ticks all the time: each one’s hit rate at twelve intervals from 3 seconds to 5 minutes, which setting each tile uses, what has been switched, and the inverse-vote experiment.">Experiments <span id="tab-experiments-count" class="tag"></span></button>
+        <button id="tab-sniper" type="button" role="tab" aria-selected="false" aria-controls="panel-sniper" tabindex="-1" title="Check slower spot signals and test them on a separate paper bot.">Sniper</button>
       </div>
 
       <div id="panel-live" role="tabpanel" aria-labelledby="tab-live" tabindex="0">
@@ -128,6 +129,27 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
 
         <details id="exp-log" open><summary title="Settings switched in on this coin, newest first, each with the two estimates it was decided on.">Switches</summary><ol></ol></details>
       </div>
+
+      <section id="panel-sniper" role="tabpanel" aria-labelledby="tab-sniper" tabindex="0" hidden>
+        <div class="exp-controls">
+          <h2>Sniper <span class="tag">Paper only</span></h2>
+          <label>Spot bars <select id="sniper-step" title="This is the context interval. The Scalp call still uses its own timeframe.">
+            <option value="300">5 min</option><option value="3600" selected>1 hour</option><option value="86400">1 day</option>
+          </select></label>
+          <button id="sniper-refresh" type="button" title="Fetch only completed Coinbase USD spot candles through the SolTUI native host.">Refresh</button>
+        </div>
+        <p id="sniper-status" role="status"></p>
+        <p id="sniper-meta" class="muted"></p>
+        <p>Add a stopped copy of paper bot A for this window. Start it under Paper bots. It needs both a fresh strong up call and a Long reading. Cash and missing data block new entries.</p>
+        <details><summary>How to read the spot replay</summary>
+          <p>Each percentage beside Long is the next spot allocation. The paper bot keeps A’s simulated 1000× payout, reversal exit and 60 s cooldown. Spot weights never size its trades.</p>
+          <p>Spot net replays this coin against cash at the next open, charging 25 bp fees and 2 bp slippage each way. Open positions are marked at the last close. This measures historical spot performance only. Jupiter returns and liquidation risk differ.</p>
+          <p>Daily rotation uses a fixed BTC, ETH, SOL, LTC and LINK sample. Rankings depend on this selection. Peer comparisons use BTC, or ETH for BTC. History and warm-up vary by rule.</p>
+          <p>The selected scan and running bots refresh after each bar closes. Stale readings block entry. Leaving the tab keeps running bots active. Closing the window removes Sniper bots.</p>
+        </details>
+        <p id="sniper-note" role="status"></p>
+        <ul id="sniper-rows" aria-label="Strategy readings and spot replays"></ul>
+      </section>
     </div>
 
     <aside id="guard" aria-labelledby="guard-title" data-state="idle">

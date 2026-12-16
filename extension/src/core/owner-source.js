@@ -29,6 +29,7 @@ export const OWNER_SOURCE_FILES = [
   "src/1000x/scalp-model-data.js",
   "src/1000x/scalp-model.js",
   "src/1000x/scalp.js",
+  "src/1000x/sniper.js",
   "src/1000x/oracle-live-controller.js",
   "src/1000x/oracle-live-model.js",
   "src/1000x/oracle-live-store.js",

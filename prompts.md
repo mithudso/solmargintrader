@@ -1,5 +1,23 @@
 # Prompt history
 
+## Confirmed Sniper target
+
+Version: 411
+Delta: v410 to v411. Identify the intended interface.
+
+```text
+Jupiter 1000x Scalp in the Chrome extension
+```
+
+## Sniper paper strategy integration
+
+Version: 410
+Delta: v409 to v410. Use the trading research in the sniper.
+
+```text
+Incorporate those strategies into the sniper
+```
+
 ## SKaaS connectivity
 
 Version: 409
