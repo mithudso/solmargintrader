@@ -1,5 +1,11 @@
 # Work continuation
 
+Version: 818
+Delta: v817 to v818. Three parallel studies and SOL duration reproduced in the offline follow-up runner. ZEC delayed exit beat delayed entry on both histories but its interval includes zero. Microprice and adaptive models trailed simple baselines. No promotion, protected windows or new forward registrations. Verified 92 Python and four JS tests, private tape omission and full replay. For continuation use the four independent-data plans in /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-FOLLOWUPS.md. Shared research MCP connections disabled. Pending remote checks and merge verification.
+
+Version: 817
+Delta: v816 to v817. Implement and run exploratory breakout timing, microstructure, per-coin adaptation and SOL duration research. Preserve protected and forward data. Verify and ship.
+
 Version: 816
 Delta: v815 to v816. Extension 0.52.1 adds ZEC-only online regression for the next 30-second Jupiter oracle close. Independent Chrome checks confirmed maturity, persistence and Perps exclusion with mock data, including a temporary build with the concurrent Sniper panel. Combined with the delivered panel. Initial extension tests passed (1077), docs count passed, optimizer self-check 8/8. The 173 archived outcomes had 9.73 bp MAE versus 9.02 unchanged. Keep advisory only. Additional prospective evidence needed before claiming improvement. Verify PR checks and remote merge.
 

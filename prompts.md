@@ -1,5 +1,18 @@
 # Prompt history
 
+## Opportunity follow-up studies
+
+Version: 413
+Delta: v412 to v413. Design, implement and start the studies.
+
+```text
+Design and implement research plans for the projects you recommended
+```
+
+```text
+And begin research on the recommended topics with a fan out of agents
+```
+
 ## ZEC Sniper learning
 
 Version: 412
