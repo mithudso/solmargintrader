@@ -15,7 +15,7 @@ from .signals import STRATEGIES, exposure
 from .validation import metrics
 
 
-def fetch(asset, index):
+def fetch(asset, index, *, receipts=None):
     step = int((index[1] - index[0]).total_seconds())
     rows = {}
     for offset in range(0, len(index), 290):
@@ -32,7 +32,10 @@ def fetch(asset, index):
                     ),
                     timeout=20,
                 ) as response:
-                    data = json.load(response)
+                    raw = response.read()
+                    data = json.loads(raw)
+                    if receipts is not None:
+                        receipts[url] = hashlib.sha256(raw).hexdigest()
                 break
             except OSError:
                 if attempt == 2:

@@ -1,5 +1,12 @@
 # Prompt history
 
+## Opportunity research frontier
+
+Version: 416
+Delta: v415 to v416. Continue all four research priorities.
+
+> Continue the research unti all recommended concepts are saturated.
+
 ## Historical spot cross-check
 
 Version: 415
