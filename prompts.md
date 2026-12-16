@@ -2,8 +2,8 @@
 
 ## Opportunity follow-up studies
 
-Version: 413
-Delta: v412 to v413. Design, implement and start the studies.
+Version: 414
+Delta: v413 to v414. Design, implement and start the studies.
 
 ```text
 Design and implement research plans for the projects you recommended
@@ -12,6 +12,13 @@ Design and implement research plans for the projects you recommended
 ```text
 And begin research on the recommended topics with a fan out of agents
 ```
+
+## Deposit sizing comparison
+
+Version: 413
+Delta: v412 to v413. Record sizing study.
+
+Design and run the tests you recommended. Test all 5 with the mot successful strategies currently known.
 
 ## ZEC Sniper learning
 
