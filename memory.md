@@ -1,5 +1,12 @@
 # Work continuation
 
+## Deposit sizing comparison
+
+Version: 818
+Delta: v817 to v818. Completed offline sizing study after v817 planning.
+
+Replay fixed, 2x, 1.5x, adaptive and reverse deposits on repository leaders. 108 rows reproduced byte for byte. Five tests and Ruff passed. ZEC Channel 15m capped doubling led but missed 39 streak recoveries out of 106. Keep paper-only pending independent data.
+
 Version: 816
 Delta: v815 to v816. Extension 0.52.1 adds ZEC-only online regression for the next 30-second Jupiter oracle close. Independent Chrome checks confirmed maturity, persistence and Perps exclusion with mock data, including a temporary build with the concurrent Sniper panel. Combined with the delivered panel. Initial extension tests passed (1077), docs count passed, optimizer self-check 8/8. The 173 archived outcomes had 9.73 bp MAE versus 9.02 unchanged. Keep advisory only. Additional prospective evidence needed before claiming improvement. Verify PR checks and remote merge.
 

@@ -1,5 +1,12 @@
 # Prompt history
 
+## Deposit sizing comparison
+
+Version: 413
+Delta: v412 to v413. Record sizing study.
+
+Design and run the tests you recommended. Test all 5 with the mot successful strategies currently known.
+
 ## ZEC Sniper learning
 
 Version: 412

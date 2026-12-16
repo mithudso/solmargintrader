@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-16T04:50:53+00:00",
+  "generatedAt": "2026-12-16T06:17:43+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "9ac4ae9",
+  "commit": "a287f50",
   "counts": {
-    "files": 8377,
-    "bytes": 307583448,
+    "files": 8381,
+    "bytes": 307615623,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1476,
-      "test": 664,
-      "code-python": 625,
-      "result": 447,
+      "doc": 1477,
+      "test": 665,
+      "code-python": 626,
+      "result": 448,
       "config": 278,
       "code-js": 214,
       "other": 151,
@@ -22,11 +22,11 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4938,
+      "research": 4941,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
-      "docs": 180,
+      "docs": 181,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7715
+    "withSummary": 7718
   },
   "files": [
     {
@@ -64080,6 +64080,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/DEPOSIT-REPLAY.md",
+      "path": "docs/DEPOSIT-REPLAY.md",
+      "dir": "docs",
+      "name": "DEPOSIT-REPLAY.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Can the next win repay a losing streak?",
+      "summary": "Keep fixed sizing as the control. On the best historical combination, 15-minute ZEC Price Channel with capped doubling, only 67 of 106 first wins after a losing streak erased that streak. The 3\u00d7 replay earned $144.28 with a $25.90 maximum closed-trade drawdown. Doubling all modeled costs left $105.74 but increased the estimated 100-trade funding failure rate from 20.6% to 29.5%.",
+      "summarySource": "opening-prose",
+      "bytes": 4416,
+      "lines": 31,
+      "sha1": "50f7fe12ecfea1f1606f02167fdd1f99189208fd",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/DEVELOPMENT.md",
       "path": "docs/DEVELOPMENT.md",
       "dir": "docs",
@@ -82812,11 +82830,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 816 Delta: v815 to v816. Extension 0.52.1 adds ZEC-only online regression for the next 30-second Jupiter oracle close. Independent Chrome checks confirmed maturity, persistence and Perps exclusion with mock data, including a temporary build with the concurrent Sniper panel. Combined with the delivered panel.",
+      "summary": "Version: 818 Delta: v817 to v818. Completed offline sizing study after v817 planning. Replay fixed, 2x, 1.5x, adaptive and reverse deposits on repository leaders. 108 rows reproduced byte for byte. Five tests and Ruff passed. ZEC Channel 15m capped doubling led but missed 39 streak recoveries out of 106. Keep paper-only pending independent data.",
       "summarySource": "opening-prose",
-      "bytes": 1113082,
-      "lines": 6314,
-      "sha1": "e3ccb0877f88d488b1f2a636375c658d82510763",
+      "bytes": 1113462,
+      "lines": 6321,
+      "sha1": "65c7d5c4fc5bf599c98e88fc83d2908be0f704dd",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87490,11 +87508,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 412 Delta: v411 to v412. Capture the request and executable prompt. run the deep prompt optimizer on this prompt and then run it: Design an ideal",
+      "summary": "Version: 413 Delta: v412 to v413. Record sizing study. Design and run the tests you recommended. Test all 5 with the mot successful strategies currently known.",
       "summarySource": "opening-prose",
-      "bytes": 362393,
-      "lines": 5941,
-      "sha1": "38fa1cc8b1f745f0e5f72b242977247b6dda4c98",
+      "bytes": 362585,
+      "lines": 5948,
+      "sha1": "e5c3ac50da37f4eaa35c9c1d3f3e6c47870fb836",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -111346,6 +111364,52 @@
       "csvRows": 15
     },
     {
+      "id": "research/results/deposit_replay.csv",
+      "path": "research/results/deposit_replay.csv",
+      "dir": "research/results",
+      "name": "deposit_replay.csv",
+      "ext": ".csv",
+      "kind": "result",
+      "title": "deposit_replay",
+      "summary": "Generated data: 108 rows x 25 columns (strategy, leverage, costs, rule, training, expected_win, signals, liquidations...).",
+      "summarySource": "derived",
+      "bytes": 16122,
+      "lines": 110,
+      "sha1": "00710ffc9b8509cce1717c5760e5a44185191299",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {},
+      "csvHeader": [
+        "strategy",
+        "leverage",
+        "costs",
+        "rule",
+        "training",
+        "expected_win",
+        "signals",
+        "liquidations",
+        "n",
+        "net",
+        "drawdown",
+        "peak_deposit",
+        "required",
+        "resets",
+        "underwater_trades",
+        "longest_recovery",
+        "still_underwater",
+        "net_per_100",
+        "wins_after_loss",
+        "cleared_streak",
+        "capital_full",
+        "net_full",
+        "dd_full",
+        "failure_pct",
+        "loss_pct"
+      ],
+      "csvRows": 108
+    },
+    {
       "id": "research/results/geometry_long_k2.csv",
       "path": "research/results/geometry_long_k2.csv",
       "dir": "research/results",
@@ -115143,6 +115207,45 @@
       ],
       "internalImports": [
         "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/scripts/deposit_replay.py",
+      "path": "research/scripts/deposit_replay.py",
+      "dir": "research/scripts",
+      "name": "deposit_replay.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "deposit_replay",
+      "summary": "Offline comparison on frozen Coinbase candles. Print the complete CSV to stdout.",
+      "summarySource": "docstring",
+      "bytes": 9022,
+      "lines": 252,
+      "sha1": "e3d55973d46d1ad476f3d57db08e6b8815adece7",
+      "symbols": [
+        "RULES",
+        "HISTORY",
+        "load()",
+        "aggregate()",
+        "signals()",
+        "trades()",
+        "replay()",
+        "paths()",
+        "study()"
+      ],
+      "imports": [
+        "csv",
+        "gzip",
+        "itertools",
+        "pathlib",
+        "random",
+        "research",
+        "statistics",
+        "sys"
+      ],
+      "internalImports": [
+        "research"
       ],
       "frontmatter": {}
     },
@@ -240113,6 +240216,31 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_deposit_replay.py",
+      "path": "research/tests/test_deposit_replay.py",
+      "dir": "research/tests",
+      "name": "test_deposit_replay.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_deposit_replay",
+      "summary": "",
+      "summarySource": "none",
+      "bytes": 2043,
+      "lines": 48,
+      "sha1": "46c9a5a638f51a63a543acce3f572e035cc371ae",
+      "symbols": [
+        "class DepositReplayTests"
+      ],
+      "imports": [
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_exit50_acquire.py",
       "path": "research/tests/test_exit50_acquire.py",
       "dir": "research/tests",
@@ -257736,5 +257864,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "b58918468efec9950516d8449cd5a40573f2ab80bf2866b2b5781afe23cfd966"
+  "textSha256": "4922282f4a42d68045eda7756ad35e5e47d567d7afc4f8c4d7bc64496ba57607"
 }
