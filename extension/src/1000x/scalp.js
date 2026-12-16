@@ -10,6 +10,7 @@
  * press one position's own Close button, and press the order form's own size
  * and Long or Short buttons. See exit-guard.js, entry-plan.js and page-bridge.js.
  */
+import { mountForecast } from './sniper-forecast.js';
 import { JupiterFeed, JUPITER_ENDPOINTS } from './feed.js';
 import { SecondBars, realizedVolBps, slopeBps, vote } from './scalp-indicators.js';
 import { SCALP_MODEL, HORIZON_S, readSlopes, SlopeHistory, SlopeScore, SCORE_HORIZONS, cone, ScoreBook, payoutPercent, bustFraction } from './scalp-model.js';
@@ -100,6 +101,8 @@ const voteName = vote => vote === null || vote === undefined ? 'warming' : vote 
 const clock = ms => new Date(ms).toLocaleTimeString(undefined, { hour12: false });
 const windowLabel = seconds => seconds >= 60 && seconds % 60 === 0 ? `${seconds / 60}m` : `${seconds}s`;
 
+// Prefer the dedicated Sniper panel when present in this build.
+const forecast = !PERPS && SYMBOL === 'ZEC' ? mountForecast(SYMBOL, $('sniper-meta') ?? $('call')) : null;
 const seconds = new SecondBars(), slopeHistory = new SlopeHistory(), slopeScore = new SlopeScore();
 const experiments = new ExperimentBook(), tally = new CallTally();
 // How far ahead the call looks: 5, 10, 15, 20, 30 or 60 seconds. The session score judges each call this long after it was made.
@@ -2220,6 +2223,12 @@ function onUpdate(snapshot) {
       seconds.reset(); resetCalls(); slopeHistory.reset(); slopeScore.reset(); experiments.reset(); tally.reset(); veryScore.reset(); turnScore.reset(); view = null; very = null; turn = null; barsVersion++;
       readoutError = `The read-out failed and restarted (${String(error?.message ?? error).slice(0, 80)}). The guard is unaffected.`;
     }
+    if (forecast) {
+      const bar = seconds.bars.at(-1);
+      const ready = snapshot.streamStatus === 'live' && quoteFresh(quote, Date.now()) &&
+        bar?.time === Math.floor(quote.exchangeMs / 1000) - 1;
+      forecast.update(ready ? bar : null);
+    }
     // Quotes keep arriving in a hidden window where timers are throttled; use them as the clock too.
     tick();
   }
@@ -2278,6 +2287,7 @@ function draw() {
   const quote = latest?.quote, live = Boolean(quote && latest.streamStatus === 'live' && quoteFresh(quote, Date.now()));
   $('coin').disabled = anyLive() || entry.pending || opening;
   $('price').textContent = quote ? `$${priceText(quote.price)}` : '—';
+  forecast?.draw(live, Date.now());
   const state = live ? 'live' : latest?.status === 'error' || latest?.status === 'unsupported' ? 'error' : quote ? 'stale' : 'connecting';
   $('feed').dataset.state = state;
   $('feed').textContent = live ? `Live oracle price · ${((Date.now() - quote.exchangeMs) / 1000).toFixed(1)} s old · ${seconds.bars.length} one-second bars`

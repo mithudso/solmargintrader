@@ -1,5 +1,11 @@
 # Work continuation
 
+Version: 815
+Delta: v814 to v815. Extension 0.50.1 adds ZEC-only online regression for the next 30-second Jupiter oracle close. Independent Chrome checks confirmed maturity, persistence and Perps exclusion with mock data, including a temporary build with the concurrent Sniper panel. The fallback mounts beside the main call until that panel lands. Extension tests passed (1077), docs count passed, optimizer self-check 8/8. The 173 archived outcomes had 9.73 bp MAE versus 9.02 unchanged. Keep advisory only. Additional prospective evidence needed before claiming improvement. Verify PR checks and remote merge.
+
+Version: 814
+Delta: v813 to v814. Implement the ZEC Sniper shadow learner in the 1000x window. Check concurrent panel compatibility, chronological replay and delivery.
+
 Version: 813
 Delta: v812 to v813. Implemented 25 paper rules, the signal and indicator studies, risk and exit comparisons, 12 model approaches and forward observation. See the opportunity research and strategy guides. Reproduced all eight historical studies and passed 79 focused tests with optional models. Eighteen rules had historical screens. Seven lacked inputs and funding carry had no entries. No live actions or protected holdout use. Registered the SOL-USD daily rule 15 paper trial, with terminal mark on 2027-12-17 UTC. Refresh on demand, then evaluate once. SKaaS bridge verified independently. Refresh offline indexes and wiki, rerun checks and verify remote delivery. Keep research qualification separate from software delivery.
 
