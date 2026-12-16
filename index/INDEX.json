@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-16T06:14:06+00:00",
+  "generatedAt": "2026-12-16T06:17:43+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "0cd9d8c",
+  "commit": "a287f50",
   "counts": {
     "files": 8381,
     "bytes": 307615623,
@@ -22,11 +22,11 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4942,
+      "research": 4941,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
-      "docs": 180,
+      "docs": 181,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -64080,6 +64080,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/DEPOSIT-REPLAY.md",
+      "path": "docs/DEPOSIT-REPLAY.md",
+      "dir": "docs",
+      "name": "DEPOSIT-REPLAY.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Can the next win repay a losing streak?",
+      "summary": "Keep fixed sizing as the control. On the best historical combination, 15-minute ZEC Price Channel with capped doubling, only 67 of 106 first wins after a losing streak erased that streak. The 3\u00d7 replay earned $144.28 with a $25.90 maximum closed-trade drawdown. Doubling all modeled costs left $105.74 but increased the estimated 100-trade funding failure rate from 20.6% to 29.5%.",
+      "summarySource": "opening-prose",
+      "bytes": 4416,
+      "lines": 31,
+      "sha1": "50f7fe12ecfea1f1606f02167fdd1f99189208fd",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/DEVELOPMENT.md",
       "path": "docs/DEVELOPMENT.md",
       "dir": "docs",
@@ -99454,24 +99472,6 @@
       "bytes": 4845,
       "lines": 41,
       "sha1": "dcfb7d7812e891ceb147ee4d45ccbb87070c0a88",
-      "symbols": [],
-      "imports": [],
-      "internalImports": [],
-      "frontmatter": {}
-    },
-    {
-      "id": "research/papers/deposit-replay.md",
-      "path": "research/papers/deposit-replay.md",
-      "dir": "research/papers",
-      "name": "deposit-replay.md",
-      "ext": ".md",
-      "kind": "doc",
-      "title": "Can the next win repay a losing streak?",
-      "summary": "Keep fixed sizing as the control. On the best historical combination, 15-minute ZEC Price Channel with capped doubling, only 67 of 106 first wins after a losing streak erased that streak. The 3\u00d7 replay earned $144.28 with a $25.90 maximum closed-trade drawdown. Doubling all modeled costs left $105.74 but increased the estimated 100-trade funding failure rate from 20.6% to 29.5%.",
-      "summarySource": "opening-prose",
-      "bytes": 4416,
-      "lines": 31,
-      "sha1": "50f7fe12ecfea1f1606f02167fdd1f99189208fd",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -257864,5 +257864,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "689e3e5057ac564bf9fafd3681fb2334e852fc080ea515aaeb6c44aa2267b147"
+  "textSha256": "4922282f4a42d68045eda7756ad35e5e47d567d7afc4f8c4d7bc64496ba57607"
 }
