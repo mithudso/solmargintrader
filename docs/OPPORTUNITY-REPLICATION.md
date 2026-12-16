@@ -1,6 +1,6 @@
 # What survives realistic trading costs?
 
-Version 1.0.0 · December 16, 2026 · Historical reproduction, fee audit and fixed forward tests
+Version 1.0.1 · December 16, 2026 · Verify forward fees and manual hold times against the documented terms
 
 **Keep these rules on paper.** At the observed Coinbase spot taker fee plus 2 basis points of assumed execution cost per side, 47 of 89 historical paths finished above cash, down from 73 at the prior cost. These paths reuse assets, dates and decisions. Counting wins across them cannot estimate a live success rate.
 
@@ -111,7 +111,7 @@ That unexpected sign motivated a second test on days 2 through month-end. Use fi
 
 The development evidence supports stopping this parameter search. Every apparent trading gain above has a failed cost, calendar, concentration or comparator check. Two separate evaluators preserve questions that historical data cannot settle.
 
-- **Paper transfer.** Two 672-hour ZEC panels spanning January 1–28 and March 1–28, 2028 score control A and a clone requiring an active agreeing forecast. Submit only within the allowed forecast or control window. Reconcile separate decision, cost and outcome records. Include no signals, vetoes, rejected attempts, signed funding, chain charges, forced closes and unresolved losses. Each cohort requires at least 30 completions per arm, 30 vetoes, no unresolved outcomes and positive adjusted lower bounds on clone net and paired gain. Use 4,999 resamples of 14 paired two-day blocks. Earliest read is March 30, 2028 UTC. Hash checks cannot authenticate observers.
+- **Paper transfer.** Two 672-hour ZEC panels spanning January 1–28 and March 1–28, 2028 score control A and a clone requiring an active agreeing forecast. Submit only within the allowed forecast or control window. Reconcile separate decision, cost and outcome records. Count empty slots, vetoes, rejected attempts, chain charges, forced closes and unresolved losses. Require confirmed opening times and measure the 15-second minimum for manual closes from opening. Check zero funding, the close fee and progressive win fees against the dated terms above. Recheck the venue rules independently before interpreting future results. Changed rules require a new contract. Each cohort requires at least 30 completions per arm, 30 vetoes, no unresolved outcomes and positive adjusted lower bounds on clone net and paired gain. Use 4,999 resamples of 14 paired two-day blocks. Earliest read is March 30, 2028 UTC. Hash checks cannot authenticate observers.
 - **Volatility targeting.** After a full 2028 warm-up, score January 2029 through December 2032 on the fixed four Binance spot markets against both controls. The evaluator refuses early reads and requires all 480 archive entries and matching code. The objective above was chosen for this experiment. Its historical comparison is developmental.
 
 These windows avoid the protected 2027 trial. No collector, account action, registration, promotion or live setting change was made. Both forward tests lack future observations. The sequential book study still requires labeled events, gap resets and measured delays. No further historical threshold search substitutes for those inputs.

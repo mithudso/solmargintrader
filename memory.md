@@ -2,6 +2,9 @@
 
 ## Opportunity replication and falsification
 
+Version: 830
+Delta: v829 to v830. Strengthen the future ZEC paper ledger after independent review. Require confirmed opening times for the 15-second manual hold, no funding and exact progressive venue charges. The Python and JavaScript fee calculations agreed on 5,015 amounts. The expanded 193 opportunity tests and 20 Node tests passed. Adjusted gross, actual execution and evidence authenticity require external observation. The nine historical results remain unchanged. Track delivery at https://github.com/mithudso/solmargintrader/pull/474
+
 Version: 829
 Delta: v828 to v829. See /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-REPLICATION.md v1.0.0.
 

@@ -17,11 +17,16 @@ HOUR = 3_600_000
 DAY = 24 * HOUR
 DAYS = 28
 STAKE = 10_000_000
+LEVERAGE = 1000
+CLOSE_PPM = 100
+CLOSE_FEE = STAKE * LEVERAGE * CLOSE_PPM // 1_000_000
+# Upper multiple of margin and marginal fee in ppm, including the 10x cap.
+BRACKETS = ((3, 30_000), (5, 40_000), (7, 50_000), (10, 60_000))
 COHORTS = {"primary": "2028-01-01", "replication": "2028-03-01"}
 ROLES = {
     "decisions": "slot_ms decision_ms signal forecast issued_ms",
     "costs": "slot_ms arm receipt_sha256 observed_ms fee funding chain other",
-    "net": "slot_ms arm receipt_sha256 observed_ms side stake leverage submitted_ms resolved_ms status gross net",
+    "net": "slot_ms arm receipt_sha256 observed_ms side stake leverage submitted_ms opened_ms resolved_ms status gross net",
 }
 ARMS = ("A", "veto")
 COSTS = ("fee", "funding", "chain", "other")
@@ -64,14 +69,24 @@ def contract():
         "suite_sha256": "f7038d39bab77f91ca0ce7c79607ec4de9f7ae0bf4dd6850d0a7712c25fde1d2",
         "evaluator_sha256": digest(Path(__file__).read_bytes()),
         "stake_micro_jupusd": STAKE,
+        "terms": {
+            "as_of": "2026-12-16",
+            "fees_document_sha256": "bad3fb99a517e97ddbf1d7bb5cfc19e67665aee621cb244454a9d2ccc3416355",
+            "trading_document_sha256": "b4cca93b25d1f6595fa2e9d0c470400091696e313297168c98953e041d0505a9",
+            "leverage": LEVERAGE,
+            "close_ppm_of_notional": CLOSE_PPM,
+            "win_brackets_upper_stakes_and_marginal_ppm": [list(b) for b in BRACKETS],
+            "funding_and_open_fee": 0,
+            "scope": "Fixed documented schedule only. Changed terms require a new trial. Independently supplied gross already includes the price adjustment and 10x cap. No inference about barrier crossings from gross alone.",
+        },
         "schedule": "Every UTC hour, take first strong onset from second 60 inclusive to 300 exclusive. Signal up/down or none. If none, decision_ms, forecast and issued_ms are null. Otherwise forecast up/down/flat or null if inactive. Null forecast has null issued_ms. Times are UTC integer milliseconds.",
         "layout": "Supply inventory.json mapping each listed input to sha256 of the JSON row array, observer_sha256 and source_sha256. Use six distinct observer identifiers and source archives. Hash each identifier and each archive separately. Include contract_sha256 in each inventory record. No account or wallet identifiers.",
         "inputs": [f"{c}-{r}.json" for c in COHORTS for r in ROLES],
         "fields": ROLES,
         "pairing": "Exactly one decision per slot, sorted. For each actual attempt supply one costs row and one net row sharing slot_ms, arm A/veto and unique receipt_sha256. No rows for skips or vetoes. Side equals signal.",
-        "ledger": "Integer micro-JupUSD. Stake 10000000 at leverage 1000. Gross after execution prices, before charges, bounded by minus one to plus ten stakes. Settlements require a positive venue fee. Liquidation loses one stake inclusive of venue fee. Fee, chain and other nonnegative. Funding positive if paid. Include zeros explicitly. Net equals gross minus all four costs. Record both ledger observations after resolution and within 24h of decision.",
-        "timing": "Submit at or after the decision, strictly before 30 seconds after decision for A and 30 seconds after forecast issue for veto. Settled means manual close at least 15 seconds after submission. Record earlier possible keeper resolutions separately as liquidated or force_close.",
-        "states": "Settled, liquidated, force_close, rejected or unresolved in lowercase. Rejected and unresolved have zero gross. Unresolved has null resolved_ms and both observations at decision +24h. Record known costs there.",
+        "ledger": "Integer micro-JupUSD. Stake 10000000 at leverage 1000. Gross before fees. Venue fee is close charge plus progressive win fee on positive adjusted gross rounded down once. Liquidation records gross -9000000 and close fee 1000000 for a full stake loss. Funding must be zero. Chain and other nonnegative. Include zeros explicitly. Net equals gross minus all four costs. Record both ledger observations after resolution and within 24h of decision.",
+        "timing": "Submit at or after the decision, strictly before 30 seconds after decision for A and 30 seconds after forecast issue for veto. Supply confirmed opened_ms between submission and resolution for each close. Settled means manual close at least 15 seconds after opening. Record earlier possible keeper resolutions separately as liquidated or force_close.",
+        "states": "Settled, liquidated, force_close, rejected or unresolved in lowercase. Rejected and unresolved have zero gross and zero venue fee. Rejected has null opened_ms. Unresolved may have a confirmed opening or null opened_ms, with null resolved_ms and both observations at decision +24h. Record known costs there.",
         "score": "Noncompounded net per scheduled slot and per completion. Skips and vetoes earn zero. Rejections retain charges. Unresolved loses a stake plus known debits and blocks replication.",
         "decision": "Both cohorts separately require 30 completed per arm, 30 vetoes, no unresolved, variable two-day blocks and positive lower bounds for clone net and paired gain. Resample 14 paired two-day blocks 4999 times, seed 20261216. One-sided Bonferroni 5% across four bounds.",
         "limits": "Local consistency checks cannot authenticate external observers, prove timing, reconstruct signal generation, prove offered fills or exclude dependence between cohorts.",
@@ -162,6 +177,18 @@ def permitted(event, slot):
     return ARMS if signal == forecast else ("A",)
 
 
+def venue_fee(gross):
+    """Integer micro-JupUSD, matching documentedTerms and winFee in the JS replay."""
+    integer(gross, -STAKE, BRACKETS[-1][0] * STAKE)
+    weighted = 0
+    lower = 0
+    for multiple, ppm in BRACKETS:
+        upper = multiple * STAKE
+        weighted += max(0, min(gross, upper) - lower) * ppm
+        lower = upper
+    return CLOSE_FEE + weighted // 1_000_000
+
+
 def reconcile(event, costs, net, receipts):
     token = net["receipt_sha256"]
     pin(token)
@@ -171,7 +198,7 @@ def reconcile(event, costs, net, receipts):
     end = start + DAY
     check(net["side"] == event["signal"] and status in STATES[2:])
     integer(net["stake"], STAKE, STAKE)
-    integer(net["leverage"], 1000, 1000)
+    integer(net["leverage"], LEVERAGE, LEVERAGE)
     origin = event["issued_ms"] if net["arm"] == "veto" else start
     integer(net["submitted_ms"], start, origin + 29_999)
     resolved = net["resolved_ms"]
@@ -179,26 +206,33 @@ def reconcile(event, costs, net, receipts):
         check(resolved is None)
         resolved = end
     else:
-        hold = 15_000 if status == "settled" else 0
-        integer(resolved, net["submitted_ms"] + hold, end)
+        integer(resolved, net["submitted_ms"], end)
+    opened = net["opened_ms"]
+    if status == "rejected":
+        check(opened is None)
+    elif status != "unresolved" or opened is not None:
+        integer(opened, net["submitted_ms"], resolved)
+        if status == "settled":
+            check(resolved - opened >= 15_000)
     for row in (costs, net):
         integer(row["observed_ms"], resolved, end)
     for key in COSTS:
-        integer(costs[key], -STAKE if key == "funding" else 0)
+        integer(costs[key])
+    check(costs["funding"] == 0)
     gross = net["gross"]
     integer(gross, -STAKE, 10 * STAKE)
     integer(net["net"], -(2**53 - 1))
     check(gross - sum(costs[k] for k in COSTS) == net["net"])
     if status in ("rejected", "unresolved"):
-        check(gross == 0)
-    if status == "rejected":
-        check(costs["funding"] == 0)
-    if status in ("settled", "force_close"):
-        check(costs["fee"] > 0 and gross - costs["fee"] > -STAKE)
-    if status == "liquidated":
-        check(gross - costs["fee"] == -STAKE)
-    if status == "unresolved":
-        return -STAKE - sum(max(0, costs[k]) for k in COSTS)
+        check(gross == 0 and costs["fee"] == 0)
+        if status == "unresolved":
+            return net["net"] - STAKE
+    else:
+        check(costs["fee"] == venue_fee(gross))
+        if status == "liquidated":
+            check(gross - costs["fee"] == -STAKE)
+        else:
+            check(gross - costs["fee"] > -STAKE)
     return net["net"]
 
 
