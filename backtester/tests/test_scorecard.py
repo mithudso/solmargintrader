@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import math
 import unittest
+from itertools import pairwise
+from typing import ClassVar
 from unittest import mock
 
 import numpy as np
@@ -50,6 +52,21 @@ def same(a: float, b: float) -> bool:
     if math.isnan(a) and math.isnan(b):
         return True
     return abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))
+
+
+class SignalHistoryTests(unittest.TestCase):
+    def test_hold_expiry_replacement_and_missing_bars(self) -> None:
+        signal = np.array([0, np.inf, 1, np.nan, 0, 0, 1, -0.5, -np.inf, 0, 0])
+        expected = np.array([0, 0, 1, np.nan, 1, 0, 1, -0.5, -0.5, -0.5, 0])
+        self.assertIs(sc.held(signal, 1), signal)
+        for end in range(signal.size + 1):
+            np.testing.assert_array_equal(sc.held(signal[:end], 3), expected[:end])
+
+    def test_change_age_resets_on_flats_reversals_and_nan(self) -> None:
+        sign = np.array([1, 1, 1, 0, 0, -1, -1, 1, np.nan, np.nan, 1, 1])
+        expected = np.array([0, 1, 2, 0, 1, 0, 1, 0, 0, 0, 0, 1], dtype=float)
+        for end in range(sign.size + 1):
+            np.testing.assert_array_equal(sc.bars_since_change(sign[:end]), expected[:end], strict=True)
 
 
 class PrefixInvarianceTests(unittest.TestCase):
@@ -407,6 +424,7 @@ class AdaptiveTests(unittest.TestCase):
         close = np.array([10.0, 10.0, 11.0, 12.0])
         score = np.array([1.0, 0.1, np.nan, 1.0])  # flat next bar, below entry, undefined
         hits, calls = sc.adaptive_counts(score, close, 0.25, window=1000)
+        np.testing.assert_array_equal(hits, calls)
         self.assertEqual(list(calls), [0.0, 0.0, 0.0, 0.0])
 
     def test_the_record_is_capped_at_the_window(self) -> None:
@@ -433,6 +451,7 @@ class AdaptiveTests(unittest.TestCase):
         close = np.array([10.0, 11.0] + [11.0] * 10)
         score = np.array([1.0] + [0.0] * 11)
         hits, calls = sc.adaptive_counts(score, close, 0.25, window=100, halflife=2)
+        np.testing.assert_array_equal(hits, calls)
         self.assertAlmostEqual(calls[1], 1.0)
         self.assertAlmostEqual(calls[3], 0.5)
         self.assertAlmostEqual(calls[5], 0.25)
@@ -475,7 +494,7 @@ class AdaptiveTests(unittest.TestCase):
 
 
 class TuningTests(unittest.TestCase):
-    LOOSE = {"tune": 1, "tune_confidence": 0.55, "tune_min_calls": 10, "tune_cooldown": 20,
+    LOOSE: ClassVar[dict[str, float]] = {"tune": 1, "tune_confidence": 0.55, "tune_min_calls": 10, "tune_cooldown": 20,
              "adaptive_prior": 2, "adaptive_window": 200}
 
     def test_neighbours_are_one_number_away_valid_and_distinct(self) -> None:
@@ -509,7 +528,7 @@ class TuningTests(unittest.TestCase):
         cfg = only(rsi=1, ema_cross=1, bollinger=1)
         cfg["aggregate"].update(self.LOOSE)
         for moves in sc.evaluate(b, cfg).tuned.values():
-            gaps = [b2 - a2 for (a2, _), (b2, _) in zip(moves, moves[1:], strict=False)]
+            gaps = [b2 - a2 for (a2, _), (b2, _) in pairwise(moves)]
             self.assertTrue(all(g >= 20 for g in gaps), gaps)
 
     def test_the_default_bar_does_not_move_on_noise(self) -> None:

@@ -48,8 +48,10 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping, Sequence
+from itertools import pairwise
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -114,13 +116,13 @@ class Bars:
         return int(self.close.size)
 
     @classmethod
-    def from_mapping(cls, arrays: Mapping[str, Any]) -> "Bars":
+    def from_mapping(cls, arrays: Mapping[str, Any]) -> Bars:
         """Accept the engine's `frame_to_arrays` keys (`ts`) or a CSV's (`timestamp`)."""
         ts = arrays["ts"] if "ts" in arrays else arrays["timestamp"]
         return cls(ts, arrays["open"], arrays["high"], arrays["low"], arrays["close"],
                    arrays["volume"])
 
-    def slice(self, end: int) -> "Bars":
+    def slice(self, end: int) -> Bars:
         """Bars [0, end) -- the prefix used by the look-ahead tests."""
         return Bars(self.ts[:end], self.open[:end], self.high[:end], self.low[:end],
                     self.close[:end], self.volume[:end])
@@ -254,28 +256,24 @@ def pct_rank(x: np.ndarray, window: int) -> np.ndarray:
 
 def bars_since_change(sign: np.ndarray) -> np.ndarray:
     """Bars since `sign` last changed (0 on the bar it changes). Causal by construction."""
-    out = np.zeros(sign.size)
-    count = 0.0
-    for i in range(sign.size):
-        if i == 0 or sign[i] != sign[i - 1]:
-            count = 0.0
-        else:
-            count += 1.0
-        out[i] = count
-    return out
+    index = np.arange(sign.size)
+    starts = index.copy()
+    starts[1:] *= sign[1:] != sign[:-1]
+    np.maximum.accumulate(starts, out=starts)
+    return (index - starts).astype(float)
 
 
 def held(signal: np.ndarray, bars: int) -> np.ndarray:
     """Hold each non-zero signal for `bars` bars after it fires (latest signal wins)."""
     if bars <= 1:
         return signal
+    index = np.arange(signal.size)
+    # Prefix maxima carry only past fires. Missing bars consume time without resetting the hold.
+    last = np.where((signal != 0) & np.isfinite(signal), index, -1)
+    np.maximum.accumulate(last, out=last)
+    active = (last >= 0) & (index - last < bars)
     out = np.zeros(signal.size)
-    last, age = 0.0, bars
-    for i in range(signal.size):
-        if signal[i] != 0 and np.isfinite(signal[i]):
-            last, age = float(signal[i]), 0
-        out[i] = last if age < bars else 0.0
-        age += 1
+    out[active] = signal[last[active]]
     out[np.isnan(signal)] = np.nan
     return out
 
@@ -817,12 +815,8 @@ def _c_ou_reversion(b: Bars, p: Params, aux: Params) -> np.ndarray:
 def _c_consec_run(b: Bars, p: Params, aux: Params) -> np.ndarray:
     sign = np.sign(np.diff(b.close, prepend=np.nan))
     sign = np.nan_to_num(sign)
-    run = np.zeros(sign.size)
-    for i in range(1, sign.size):
-        s_ = sign[i]
-        run[i] = (run[i - 1] + s_ if s_ != 0 and np.sign(run[i - 1]) == s_ else s_)
-    length = np.abs(run)
-    out = np.where(length >= p["min_run"], -np.sign(run) * np.minimum(1.0, (length - p["min_run"] + 1) / p["span"]), 0.0)
+    length = np.where(sign != 0, bars_since_change(sign) + 1, 0.0)
+    out = np.where(length >= p["min_run"], -sign * np.minimum(1.0, (length - p["min_run"] + 1) / p["span"]), 0.0)
     out[0] = np.nan
     return out
 
@@ -1572,7 +1566,7 @@ def neighbours(comp: Component, params: Mapping[str, Any], step: float) -> list[
         for factor in (1.0 - step, 1.0 + step):
             nv: float | int = v * factor
             if spec.kind == "int":
-                nv = int(round(nv))
+                nv = round(nv)
                 if nv == v:
                     nv = v + (1 if factor > 1 else -1)
             nv = min(max(nv, spec.lo), spec.hi)
@@ -1752,8 +1746,8 @@ def evaluate(bars: Bars, config: Mapping[str, Any] | None = None,
     learned: dict[str, dict[str, np.ndarray]] = {}
     if agg["adaptive"] and n:
         seeds = aux_.get("adaptive_seed") or {}
-        for cid in scores:
-            h, c = adaptive_counts(scores[cid], bars.close, agg["entry"], agg["adaptive_window"],
+        for cid, score in scores.items():
+            h, c = adaptive_counts(score, bars.close, agg["entry"], agg["adaptive_window"],
                                    agg["adaptive_halflife"], seeds.get(cid, ()))
             prior = agg["adaptive_prior"]
             learned[cid] = {
@@ -1762,7 +1756,7 @@ def evaluate(bars: Bars, config: Mapping[str, Any] | None = None,
                 "multiplier": adaptive_multiplier(h, c, prior, bool(agg["adaptive_flip"])),
             }
 
-    for family, members in by_family.items():
+    for members in by_family.values():
         fam_num = np.zeros(n)
         fam_den = np.zeros(n)
         fam_wmax = np.zeros(n)
@@ -2028,7 +2022,7 @@ def forecast_stats(evals: Sequence[Evaluation], ts_from: float | None = None,
         z = (hits.sum() - 0.5 * n_dec) / math.sqrt(0.25 * n_dec)
     calib = []
     finite = np.isfinite(comp)
-    for lo, hi in zip(CALIBRATION_EDGES[:-1], CALIBRATION_EDGES[1:], strict=True):
+    for lo, hi in pairwise(CALIBRATION_EDGES):
         m = finite & (comp >= lo) & (comp < hi) & (ret != 0)
         calib.append({"from": round(max(lo, -1.0), 2), "to": round(min(hi, 1.0), 2), "n": int(m.sum()),
                       "up_rate": None if not m.any() else round(float((ret[m] > 0).mean()), 4)})

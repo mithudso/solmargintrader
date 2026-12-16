@@ -1,5 +1,11 @@
 # Work continuation
 
+Version: 811
+Delta: v810 to v811. Vectorized scorecard change age, signal holds and consecutive runs. Two new prefix tests cover expiry and missing data. All 600 independent comparisons with bc8fccd matched and 70 focused tests passed. Verify refreshed wiki, offline indexes, full backtester suite and PR checks before merge. No live changes.
+
+Version: 810
+Delta: v809 to v810. Isolated bc8fccd for the repository optimizer. Review, verify and deliver selected changes. Preserve the shared checkout and live settings.
+
 Version: 809
 Delta: v808 to v809. Keep this exploratory comparison in docs/CASH-COMPARISON.md, superseding the v805 location. Research Markdown is auto-published to the website. The data stays in research/results/cash_comparison.csv. All 1,074 local extension tests passed and the recorder and wiki checks passed remotely. Verify final publication consistency and merge PR 463.
 
