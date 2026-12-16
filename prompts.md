@@ -2,10 +2,17 @@
 
 ## Opportunity research frontier
 
-Version: 416
-Delta: v415 to v416. Continue all four research priorities.
+Version: 417
+Delta: v416 to v417. Continue all four research priorities.
 
 > Continue the research unti all recommended concepts are saturated.
+
+## Opportunity confirmation tests
+
+Version: 416
+Delta: v415 to v416. Record the four recommended test families.
+
+> design and implement all the recommended tests.
 
 ## Historical spot cross-check
 

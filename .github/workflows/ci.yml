@@ -105,8 +105,8 @@ jobs:
       - name: Unit and parity tests
         run: node --test
 
-      - name: Offline adaptive learner study
-        run: node --test ../research/opportunities/adaptive_study.test.mjs
+      - name: Offline adaptive learner and volatility studies
+        run: node --test ../research/opportunities/*.test.mjs
 
       # A reload of an unpacked extension shows only the manifest version, so a
       # change that keeps it reads as "nothing changed" (2026-11-07, 0.1.0).

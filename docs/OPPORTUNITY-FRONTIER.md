@@ -67,6 +67,8 @@ Including 2023 and 2025 brings coverage to 2,186 of 2,192 asset-days. The additi
 
 None remained positive across all three years even at 2 bp per side. At 5 bp the only positive case was ZEC in 2025, 1% width, ten-minute delay, one-hour horizon. Its 966 bid-heavy observations averaged +0.56 bp after modeled charges. None cleared 10 bp per side. SOL rank correlations between imbalance and subsequent returns were positive but small across all three years (roughly 0.002 to 0.051). Directional association alone did not cover costs.
 
+The parallel pilots in /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-FOLLOWUPS.md version 1.2.0 ask different questions. A ZEC 30-second magnitude forecast improved by 0.375 bp in the long session and deteriorated by 0.181 bp in the short one. The daily BTC result cannot justify using that forecast. The event-level test needs sequential quotes, signed trades and receipt timing, with 14 complete evaluation days. Aggregated depth archives lack those fields. That pilot remains open.
+
 The prices are observations, with no demonstration of receipt time, depth at execution, partial fills, funding, leverage or liquidation. These aggregates cannot answer the earlier Coinbase best-quote question or establish Jupiter execution economics.
 
 ## Scope and uncertainty
