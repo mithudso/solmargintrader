@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-16T21:27:12+00:00",
+  "generatedAt": "2026-12-16T22:09:05+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "e6a5db3",
+  "commit": "bff9160",
   "counts": {
-    "files": 8463,
-    "bytes": 310476711,
+    "files": 8468,
+    "bytes": 310809199,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1480,
-      "test": 682,
-      "code-python": 652,
-      "result": 476,
+      "test": 684,
+      "code-python": 654,
+      "result": 477,
       "config": 278,
       "code-js": 221,
       "other": 151,
@@ -22,7 +22,7 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5020,
+      "research": 5025,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7793
+    "withSummary": 7798
   },
   "files": [
     {
@@ -64645,11 +64645,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "What survives realistic trading costs?",
-      "summary": "Version 1.0.1 \u00b7 December 16, 2026 \u00b7 Verify forward fees and manual hold times against the documented terms The apparent SOL timing gain depends on a few trades. A volatility forecast beats a slow benchmark but loses its advantage against recent intraday data. Neither result justifies a setting change. The older Jupiter payout calculation materially understates the losses in both paper sessions.",
+      "summary": "Version 1.1.0 \u00b7 December 16, 2026 \u00b7 Reprice Coinbase histories using Kraken Pro and Jupiter spot fees The apparent SOL timing gain depends on a few trades. A volatility forecast beats a slow benchmark but loses its advantage against recent intraday data. Neither result justifies a setting change. The older Jupiter payout calculation materially understates the losses in both paper sessions.",
       "summarySource": "opening-prose",
-      "bytes": 18526,
-      "lines": 151,
-      "sha1": "6881635a75e7b33948d738afd62f5bca283433e7",
+      "bytes": 22814,
+      "lines": 203,
+      "sha1": "f54f45e54a3676919b90c8b93513025b0a87d5ee",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -82884,11 +82884,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 830 Delta: v829 to v830. Strengthen the future ZEC paper ledger after independent review. Require confirmed opening times for the 15-second manual hold, no funding and exact progressive venue charges. The Python and JavaScript fee calculations agreed on 5,015 amounts. The expanded 193 opportunity tests and 20 Node tests passed.",
+      "summary": "Version: 832 Delta: v831 to v832. Reran the Coinbase historical tests with all 17 Kraken Pro taker tiers and Jupiter Ultra and Manual swaps. See /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-REPLICATION.md v1.1.0. Reproduced the historical return of each of the 89 policies at both earlier cost settings and the depth and quote baselines.",
       "summarySource": "opening-prose",
-      "bytes": 1119310,
-      "lines": 6379,
-      "sha1": "b38c5e049f4f68519fed0650d042c15a533d418d",
+      "bytes": 1120538,
+      "lines": 6389,
+      "sha1": "6741b3bcde936ed7b2365d16032680a7272b6df6",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87562,11 +87562,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 419 Delta: v418 to v419. Include cost validation. Version: 418",
+      "summary": "Version: 420 Delta: v419 to v420. Compare spot fee assumptions. Version: 419",
       "summarySource": "opening-prose",
-      "bytes": 363715,
-      "lines": 5994,
-      "sha1": "63c621ae05f4645b8d47d2d4bca0bb5c1a3d18f8",
+      "bytes": 363934,
+      "lines": 6003,
+      "sha1": "f5630a279c541691b6594902dc6aa55d826edd0a",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -97916,6 +97916,39 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/fee_books.py",
+      "path": "research/opportunities/fee_books.py",
+      "dir": "research/opportunities",
+      "name": "fee_books.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "fee_books",
+      "summary": "Rerun pinned Coinbase books with alternate proportional fees per side. Crossing and available size come from the original Coinbase observations. No substitute venue fills or order eligibility are inferred.",
+      "summarySource": "docstring",
+      "bytes": 5379,
+      "lines": 155,
+      "sha1": "e7e15da51114835c479ef966912740aa034816b5",
+      "symbols": [
+        "DEPTH_COLUMNS",
+        "TOUCH_COLUMNS",
+        "_rates()",
+        "_depth_case()",
+        "_depth()",
+        "_panel()",
+        "_touch_cases()",
+        "_touch()",
+        "run()"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "numpy",
+        "pandas"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/flow_check.py",
       "path": "research/opportunities/flow_check.py",
       "dir": "research/opportunities",
@@ -99397,6 +99430,45 @@
       "internalImports": [
         "backtester"
       ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/venue_repricing.py",
+      "path": "research/opportunities/venue_repricing.py",
+      "dir": "research/opportunities",
+      "name": "venue_repricing.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Kraken Pro rolling spot USD volume thresholds and spot *taker* basis points.",
+      "summary": "Counterfactual spot fee swaps on the pinned Coinbase histories from PR 474. The current public fee schedules are frozen inputs. Public historical candles are read on demand, without account, wallet, or forward trial access.",
+      "summarySource": "docstring",
+      "bytes": 8407,
+      "lines": 222,
+      "sha1": "fd4f90a24ad6ab6baac2b48339207c727dadda1c",
+      "symbols": [
+        "OUTPUT",
+        "PRIOR",
+        "KRAKEN",
+        "CHARGES",
+        "PRIMARY",
+        "SLIPPAGE",
+        "FEE_SOURCES",
+        "histories()",
+        "score()",
+        "compare()",
+        "run()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "frontier",
+        "hashlib",
+        "json",
+        "numpy",
+        "paired_study",
+        "replay"
+      ],
+      "internalImports": [],
       "frontmatter": {}
     },
     {
@@ -115138,6 +115210,24 @@
         "uses_funding"
       ],
       "csvRows": 300
+    },
+    {
+      "id": "research/results/venue_repricing.json",
+      "path": "research/results/venue_repricing.json",
+      "dir": "research/results",
+      "name": "venue_repricing.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "venue_repricing",
+      "summary": "Generated JSON object, 14 keys (coinbase_books, execution_bp_per_side, execution_sensitivity_bp_per_side, fee_bp_per_side, fee_sources_sha256_2026_12_16, intervals...).",
+      "summarySource": "derived",
+      "bytes": 302052,
+      "lines": 12475,
+      "sha1": "37eb09b757dde9dbe1549d4961c7eb199b0e0e96",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
     },
     {
       "id": "research/results/voltarget_cadence_cpcv_1h.csv",
@@ -242799,6 +242889,34 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_fee_books.py",
+      "path": "research/tests/test_opportunity_fee_books.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_fee_books.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_fee_books",
+      "summary": "Fee-only book substitutions. Test without external data or private tapes.",
+      "summarySource": "docstring",
+      "bytes": 5813,
+      "lines": 146,
+      "sha1": "55410619d37f9e323e873b48cbd083490478b9e6",
+      "symbols": [
+        "class FeeBooks"
+      ],
+      "imports": [
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_flow.py",
       "path": "research/tests/test_opportunity_flow.py",
       "dir": "research/tests",
@@ -243405,6 +243523,37 @@
         "pathlib",
         "research",
         "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_venue_repricing.py",
+      "path": "research/tests/test_opportunity_venue_repricing.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_venue_repricing.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_venue_repricing",
+      "summary": "Offline controls for the same-price spot fee counterfactuals.",
+      "summarySource": "docstring",
+      "bytes": 5102,
+      "lines": 128,
+      "sha1": "e520c0e377812403e0dacbd318dfdf530c983b26",
+      "symbols": [
+        "sample()",
+        "round_trip()",
+        "class FeeComparison"
+      ],
+      "imports": [
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas",
+        "research",
         "unittest"
       ],
       "internalImports": [
@@ -260101,5 +260250,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "8fbaeaf9394ac3e293c02fcc666be74aca7b57e17546b9eda51026b16fcef337"
+  "textSha256": "2741bf935d0ed50b7e6b8cb9e302c08595ce5c15c0330831138bb62dedd5dd8d"
 }

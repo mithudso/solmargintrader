@@ -1,10 +1,62 @@
 # What survives realistic trading costs?
 
-Version 1.0.1 · December 16, 2026 · Verify forward fees and manual hold times against the documented terms
+Version 1.1.0 · December 16, 2026 · Reprice Coinbase histories using Kraken Pro and Jupiter spot fees
 
 **Keep these rules on paper.** At the observed Coinbase spot taker fee plus 2 basis points of assumed execution cost per side, 47 of 89 historical paths finished above cash, down from 73 at the prior cost. These paths reuse assets, dates and decisions. Counting wins across them cannot estimate a live success rate.
 
 The apparent SOL timing gain depends on a few trades. A volatility forecast beats a slow benchmark but loses its advantage against recent intraday data. Neither result justifies a setting change. The older Jupiter payout calculation materially understates the losses in both paper sessions.
+
+## How much do Kraken and Jupiter spot fees change the results?
+
+**At entry-tier Kraken Pro fees, only one additional path finished above cash. Jupiter Ultra fees moved 28 additional paths above cash.** The rerun holds Coinbase USD candles, position targets, timing, sizing, order-book eligibility and terminal sales fixed. Each of the 89 paths matched the prior 27 and 92 bp runs before comparison. These results isolate the proportional fee change. They cannot establish performance on another venue.
+
+| Spot schedule | Fee per side | Daily paths above cash / 72 | Other paths above cash / 17 | Total / 89 |
+|---|---:|---:|---:|---:|
+| Coinbase dated taker | 90 bp | 41 | 6 | 47 |
+| Kraken Pro tier 1 | 80 bp | 42 | 6 | 48 |
+| Kraken Pro tier 2 | 60 bp | 49 | 7 | 56 |
+| Kraken Pro tier 3 | 38 bp | 59 | 7 | 66 |
+| Jupiter Ultra web | 2 bp SOL, 10 bp other proxies | 67 | 8 | 75 |
+| Jupiter Manual market swap | 0 bp platform commission | 68 | 8 | 76 |
+
+The candle table adds 2 bp assumed execution per side. With 30 bp execution instead, counts fall to 38 for Coinbase, 39 for Kraken tier 1, 67 for Ultra and 71 for Manual. All 17 Kraken spot taker tiers were run independently, with no assumed volume growth. Tiers 2 and 3 have 30-day spot volume thresholds of $2,500 and $10,000. Other qualifications can change the applicable tier. At tier 1, 40 bp is the maker fee. None of these four USD pairs appeared in the 634 discounted spot pairs. The only additional positive path at tier 1 was the SOL drawdown rule, from −1.33% to +2.83%.
+
+### Same 2022–25 BTC-filtered rule 15
+
+| Coinbase price series | Coinbase | Kraken tier 1 | Jupiter Ultra | Jupiter Manual | Ultra without best two episodes |
+|---|---:|---:|---:|---:|---:|
+| BTC | −24.50% | −19.00% | +32.54% | +42.20% | −19.92% |
+| ETH | +0.015% | +5.11% | +48.81% | +56.38% | −3.43% |
+| SOL | +36.20% | +40.81% | +82.51% | +83.73% | +27.58% |
+| ZEC | −14.79% | −11.90% | +11.22% | +14.98% | −11.97% |
+
+These are cumulative net returns. For SOL, the trailing exposure control earned 37.12% under Kraken tier 1 and 77.09% under Ultra. The filtered SOL policy retained only 0.20% after removing the best two episodes under Kraken tier 1. Every simultaneous 95% interval for filtered growth against the original, exposure control, passive and cash included zero. Bands use the prior 1,999 paired 60-day block draws within each 16-comparison fee scenario.
+
+### Short-term execution
+
+| Mean bp per completed 0.1-unit round trip | Pairs | Kraken tier 1 | Ultra | Manual |
+|---|---:|---:|---:|---:|
+| Coinbase private ZEC day, one-second delay | 2,148 | −162.27 | −23.57 | −3.60 |
+| Coinbase ZEC, sampled first days | 15,411 | −170.55 | −31.97 | −12.01 |
+| Coinbase SOL, sampled first days | 58,822 | −161.06 | −6.37 | −2.37 |
+
+Here the recorded crosses include spread. The additional 2 bp appears only in the explicit depth stress. All three primary cases lost money before platform commission. The adverse estimates retain unresolved exits.
+
+Jupiter uses the web swap schedule. Ultra assumes SOL against a stablecoin and hypothetical established, non-staking token representations of BTC, ETH and ZEC against a stablecoin. Rates are applied to traded cash notional using the same accounting as Coinbase. The replay does not verify historical token availability, dollar parity, route liquidity, fee mint, pool charges, transaction fees, account rent, tips or gas recovery. Manual removes Jupiter commission only. The leveraged Jupiter 1000x terms do not apply to these spot tests.
+
+The dated fee sources are
+
+- https://www.kraken.com/pro/fees
+- https://support.kraken.com/articles/cross-platform-fee-tier-changes
+- https://docs.jup.ag/user-docs/trade/spot/ultra-mode.md
+- https://docs.jup.ag/user-docs/trade/spot/fees.md
+
+The comparison uses the existing private Coinbase capture and 72 cached Coinbase quote days described below. It refetches public candles and checks the prior hashes. Results for each policy, all 17 Kraken tiers, execution sensitivities and paired intervals are in /Users/mitch/dev/solmargintrader/research/results/venue_repricing.json
+
+```sh
+cd /Users/mitch/dev/solmargintrader
+/Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.venue_repricing --check
+```
 
 ## What the fee checks established
 

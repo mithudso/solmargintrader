@@ -1,5 +1,15 @@
 # Work continuation
 
+## Coinbase replay with Kraken and Jupiter fees
+
+Version: 832
+Delta: v831 to v832. Reran the Coinbase historical tests with all 17 Kraken Pro taker tiers and Jupiter Ultra and Manual swaps. See /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-REPLICATION.md v1.1.0. Reproduced the historical return of each of the 89 policies at both earlier cost settings and the depth and quote baselines. At 2 bp assumed candle execution, 47 paths beat cash for Coinbase, 48 for Kraken tier 1, 75 for Ultra and 76 for Manual. No evidence of fills on the alternate venues. The output reproduced, 202 opportunity tests passed and independent review reconciled 774 populated book fee cases. No additional data or trading action needed for the fee substitution. Shared research discovery is a separate pending item.
+
+Version: 831
+Delta: v830 to v831. Compare spot fee assumptions.
+
+Use the same historical Coinbase spot positions, decisions, depth and quotes as in PR 474. Verify Kraken and Jupiter spot fee inputs. Compare the same per-side execution assumptions and retain historical limits. The disabled research-library connector returned HTTP 502 again on unauthenticated discovery at 22:03 UTC. This does not establish a database outage.
+
 ## Opportunity replication and falsification
 
 Version: 830
