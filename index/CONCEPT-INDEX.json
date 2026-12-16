@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T04:46:22+00:00",
+  "generatedAt": "2026-12-16T04:50:53+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4527,
+      "matchingFiles": 4528,
       "shown": 30,
       "files": [
         {
@@ -63,7 +63,7 @@
         },
         {
           "path": "extension/tools/1000x-scalp-e2e.mjs",
-          "hits": 137
+          "hits": 138
         },
         {
           "path": "extension/src/1000x/scalp.js",
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4330,
+      "matchingFiles": 4331,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 572
+          "hits": 571
         },
         {
           "path": "llms-executable.txt",
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4016,
+      "matchingFiles": 4017,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2032,
+      "matchingFiles": 2033,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1670,
+      "matchingFiles": 1672,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1545,
+      "matchingFiles": 1546,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 744
+          "hits": 746
         },
         {
           "path": "docs/FILES.md",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 325
+          "hits": 326
         },
         {
           "path": "FILES.md",
@@ -1047,7 +1047,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 242
+          "hits": 243
         },
         {
           "path": "llms-infra.txt",
@@ -1086,16 +1086,20 @@
           "hits": 125
         },
         {
+          "path": "extension/README.md",
+          "hits": 124
+        },
+        {
           "path": "skills/trading-and-investing/references/jlp-risk-profile-and-anti-patterns.md",
           "hits": 124
         },
         {
-          "path": "extension/README.md",
-          "hits": 123
-        },
-        {
           "path": "extension/tools/1000x-e2e.mjs",
           "hits": 117
+        },
+        {
+          "path": "docs/JUPITER-1000X-SCALP.md",
+          "hits": 116
         },
         {
           "path": "oracle_leverage/sdk/package-lock.json",
@@ -1104,10 +1108,6 @@
         {
           "path": "llms-sitemap.txt",
           "hits": 114
-        },
-        {
-          "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 111
         },
         {
           "path": "skills/trading-and-investing/SKILL.md",
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 718,
+      "matchingFiles": 724,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 658,
+      "matchingFiles": 659,
       "shown": 30,
       "files": [
         {

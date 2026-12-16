@@ -24,6 +24,7 @@ import { tradeRecord, toCsv, toTsv, cleanRecords, tradeTotals } from './scalp-tr
 import { CROWD_ENDPOINT, CROWD_STALE_MS, readCrowd, crowdLean, CrowdHistory } from './crowd.js';
 import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
 import { HISTORY_URL, MATCH_WINDOW_MS, RECONCILE_MS, walletOk, openPositions, matchOpened, closedResult } from './live-results.js';
+import { sniperPanel } from './sniper.js';
 import { PaperBots, MAX_BOTS } from './paper-bots.js';
 import { BlitzPaper, BLITZ_DEFAULTS, blitzErrors, rv60 } from './blitz-paper.js';
 import { TickTape, measureFill, fillSummary, cleanFills, newRowFor } from './fill-delay.js';
@@ -101,8 +102,7 @@ const voteName = vote => vote === null || vote === undefined ? 'warming' : vote 
 const clock = ms => new Date(ms).toLocaleTimeString(undefined, { hour12: false });
 const windowLabel = seconds => seconds >= 60 && seconds % 60 === 0 ? `${seconds / 60}m` : `${seconds}s`;
 
-// Prefer the dedicated Sniper panel when present in this build.
-const forecast = !PERPS && SYMBOL === 'ZEC' ? mountForecast(SYMBOL, $('sniper-meta') ?? $('call')) : null;
+const forecast = !PERPS && SYMBOL === 'ZEC' ? mountForecast(SYMBOL, $('sniper-meta')) : null;
 const seconds = new SecondBars(), slopeHistory = new SlopeHistory(), slopeScore = new SlopeScore();
 const experiments = new ExperimentBook(), tally = new CallTally();
 // How far ahead the call looks: 5, 10, 15, 20, 30 or 60 seconds. The session score judges each call this long after it was made.
@@ -170,6 +170,12 @@ let openNow = [], lastPress = null;
 const liveTrades = new Map();
 // Paper bots (paper-bots.js): the backtest suite and any added from the Auto settings, each on its own paper engine.
 const bots = new PaperBots();
+const sniper = !PERPS && SYMBOL_OK ? sniperPanel({
+  asset: SYMBOL, addBot: addSniperBot,
+  runningSteps: () => bots.list().filter(bot => bot.running && bot.sniper).map(bot => bot.sniper.step),
+}) : null;
+const readoutTabs = sniper ? ['live', 'experiments', 'sniper'] : ['live', 'experiments'];
+$('tab-sniper').hidden = !sniper;
 // Paper Blitz (blitz-paper.js): 1000x's fixed-timer mode on paper, beside Auto and the bots.
 const blitz = new BlitzPaper();
 let blitzKey = '', blitzNote = '';
@@ -634,11 +640,13 @@ function drawExperiments() {
 }
 function showTab(name) {
   activeTab = name;
-  for (const tab of ['live', 'experiments']) {
+  for (const tab of readoutTabs) {
     $(`tab-${tab}`).setAttribute('aria-selected', String(tab === name)); $(`tab-${tab}`).tabIndex = tab === name ? 0 : -1;
     $(`panel-${tab}`).hidden = tab !== name;
   }
-  if (name === 'experiments') drawExperiments(); else { drawRibbon(); queueDraw(); }
+  sniper?.show(name === 'sniper');
+  if (name === 'experiments') drawExperiments();
+  if (name === 'live') { drawRibbon(); queueDraw(); }
 }
 /** Apply the chosen switch rule: by default a tile takes the setting of its kind with the highest hit rate, once both are known and it is a point ahead. */
 function tune(nowS) {
@@ -1803,7 +1811,20 @@ function drawShapes() {
 const botOptions = () => { const { hasStop, maxTrades, forever, ...options } = autoOptions(); return options; };
 const sign2 = value => value > 0 ? 'up' : value < 0 ? 'down' : '';
 
-/** The built-in suite and the custom bots kept from earlier windows. */
+/** Filter a separate copy of control A. Never save it in Auto or custom settings. */
+function addSniperBot(row, step, label) {
+  const control = SCALP_BOT_SUITE.bots.find(bot => bot.id === 'suite-1');
+  const id = `sniper-${step}-${row.id}`, name = `Sniper ${row.id} · ${label} · ${row.name}`;
+  if (bots.list().some(bot => bot.id === id)) return 'This rule and interval already have a paper bot.';
+  const result = bots.add({ id, name, options: control.options, payout: control.payout, origin: 'sniper',
+    sniper: { step, id: row.id }, note: 'Paper bot A with a long-only spot filter. This window only.' });
+  if (!result.ok) return result.errors.join(' ');
+  $('paper-bots').open = true;
+  botsNote = `${name} added. Press Off in its row to start it.`;
+  drawBots();
+  return botsNote;
+}
+
 function loadBots() {
   for (const bot of SCALP_BOT_SUITE.bots) bots.add({ id: bot.id, name: bot.name, options: bot.options, payout: bot.payout, origin: 'suite', note: bot.why });
   // Perps leverage is capped per coin, so a custom bot takes this coin's cap when it loads.
@@ -1833,7 +1854,7 @@ function botSettingRows(bot) {
   if (suite) {
     rows.push(['Why it is here', suite.why]);
     rows.push(['Backtest', suite.backtest.map(b => `${b.set}: ${signed(b.meanNetPct, 2)}% ± ${b.seNetPct.toFixed(2)} a trade, ${b.trades} trades, ${Math.round(b.winRate * 100)}% won`).join('; ')]);
-  } else rows.push(['Origin', 'added from the Auto settings']);
+  } else rows.push(['Origin', bot.sniper ? bot.note : 'added from the Auto settings']);
   const tally = bot.tally;
   rows.push(['In this window', tally.trades ? `${tally.trades} trades, ${tally.ahead} ahead, ${signed(tally.meanNetPct, 2)}% a trade, ${signed(tally.netPct, 1)}% in total` : 'no trade closed yet']);
   return rows;
@@ -1843,7 +1864,7 @@ function botTitle(bot) {
   const suite = SCALP_BOT_SUITE.bots.find(row => row.id === bot.id), o = bot.options;
   const rules = [o.closeOnReversal && 'reversal', o.closeOnOpposite && 'opposite', o.closeOnSecondOpposite && 'second opposite', o.closeOnTake && `take (${o.takeSlopeS} s slope)`].filter(Boolean).join(' + ');
   const settingsText = `Enter on ${o.entryNeed ?? 'strong'}; close on ${rules || 'nothing'}; ${o.afterHold === 'fresh' ? 'a new signal' : 'the call showing'} after the hold; cooldown ${o.cooldownS} s; swing ${o.swing ? (o.swingNeed === 'very' ? 'if Very strong' : o.swingSlope ? `with the ${o.swingSlopeS} s slope` : 'on') : 'off'}; ${bot.payout.model === 'perps' ? 'Perps' : '1000x payout'} at ${bot.payout.leverage}×.`;
-  const backtest = suite ? ` Backtest, mean % per trade ± error (trades): ${suite.backtest.map(b => `${b.set} ${b.meanNetPct >= 0 ? '+' : ''}${b.meanNetPct.toFixed(2)} ± ${b.seNetPct.toFixed(2)} (${b.trades})`).join('; ')}. ${suite.why}. Not a proven winner: none of the 936 strategies won the backtest.` : ' Added from the Auto settings.';
+  const backtest = suite ? ` Backtest, mean % per trade ± error (trades): ${suite.backtest.map(b => `${b.set} ${b.meanNetPct >= 0 ? '+' : ''}${b.meanNetPct.toFixed(2)} ± ${b.seNetPct.toFixed(2)} (${b.trades})`).join('; ')}. ${suite.why}. Not a proven winner: none of the 936 strategies won the backtest.` : bot.sniper ? ' ' + bot.note : ' Added from the Auto settings.';
   return `${bot.name}. ${settingsText}${backtest}${bot.error ? ` ${bot.error}` : ''}`;
 }
 
@@ -1929,13 +1950,15 @@ function drawBots() {
     copy.title = `Copy ${bot.name.split(' · ')[0]}'s settings into the Auto box: entry, closing rules, after the hold, cooldown, swing, paper payout and paper timing. Only while Auto is off. Auto's take profit and stop loss stay as they are.`;
     copy.addEventListener('click', () => copyBotToAuto(bot.id));
     // To Auto sits by the name: the narrow Run column has no room for it, and the name is clipped anyway (full in its row).
-    name.append(expand, copy, ` ${bot.name}`); name.title = botTitle(bot);
+    name.append(expand);
+    if (!bot.sniper) name.append(copy);
+    name.append(` ${bot.name}`); name.title = botTitle(bot);
     const run = document.createElement('td'), button = document.createElement('button');
     button.type = 'button'; button.textContent = bot.running ? 'On' : 'Off';
     button.title = bot.running ? 'Running: press to stop this bot.' : 'Off: press to start this bot.';
     button.addEventListener('click', () => toggleBot(bot.id));
     run.append(button);
-    if (bot.origin === 'custom') {
+    if (bot.origin === 'custom' || bot.sniper) {
       const remove = document.createElement('button');
       remove.type = 'button'; remove.textContent = '×'; remove.title = 'Remove this bot.';
       remove.addEventListener('click', () => removeBot(bot.id));
@@ -1963,7 +1986,7 @@ function drawBots() {
  */
 function copyBotToAuto(id) {
   const bot = bots.list().find(row => row.id === id);
-  if (!bot) return;
+  if (!bot || bot.sniper) return;
   const short = bot.name.split(' · ')[0];
   if (auto.mode !== 'off') { botsNote = `Switch Auto off before copying ${short} into it: its settings are locked while it runs.`; botsKey = ''; drawBots(); return; }
   const o = bot.options, p = bot.payout, t = bot.timing;
@@ -2002,6 +2025,9 @@ function toggleBot(id) {
 
 function removeBot(id) {
   bots.remove(id, Date.now());
+  if (id.startsWith('sniper-')) {
+    openBots.delete(id); botsNote = ''; $('sniper-note').textContent = ''; drawBots(); return;
+  }
   settings = { ...settings, bots: settings.bots.filter(bot => bot.id !== id) };
   void persist(); botsKey = ''; drawBots();
 }
@@ -2194,7 +2220,7 @@ function onClosed(count) {
   try { autoStep(); }
   catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
   // The paper bots read the same call, independently of Auto and of each other.
-  try { if (bots.running && view?.call) { const now = Date.now(); bots.onCall({ call: view.call, nowMs: now, price: currentPrice(), slopes: view.slopes, context: callContext(now) }); } }
+  try { if (bots.running && view?.call) { const now = Date.now(); bots.onCall({ scans: sniper?.scans, call: view.call, nowMs: now, price: currentPrice(), slopes: view.slopes, context: callContext(now) }); } }
   catch (error) { bots.stopAll(Date.now(), 'internal error'); botsNote = `The bots stopped after an internal error (${String(error?.message ?? error).slice(0, 80)}).`; }
   // Paper Blitz learns the session's volatility from every bar, running or not, and reads the call when it runs.
   try { const now = Date.now(); blitz.onBar({ call: view?.call ?? null, context: blitz.running ? callContext(now) : null, vol: rv60(bars), nowMs: now }); }
@@ -2381,10 +2407,12 @@ await loadExperiments();
 // The read-outs are built inside a guard of their own: a fault here must not stop the order panel being wired below.
 try { buildTiles(); buildSlopes(); buildExperiments(); }
 catch (error) { readoutError = `The read-outs could not be built (${String(error?.message ?? error).slice(0, 80)}). The guard is unaffected.`; }
-for (const tab of ['live', 'experiments']) {
+for (const tab of readoutTabs) {
   $(`tab-${tab}`).addEventListener('click', () => showTab(tab));
   $(`tab-${tab}`).addEventListener('keydown', event => {
-    const other = { ArrowLeft: tab === 'live' ? 'experiments' : 'live', ArrowRight: tab === 'live' ? 'experiments' : 'live', Home: 'live', End: 'experiments' }[event.key];
+    const i = readoutTabs.indexOf(tab);
+    const other = { ArrowLeft: readoutTabs.at(i - 1), ArrowRight: readoutTabs[(i + 1) % readoutTabs.length],
+      Home: readoutTabs[0], End: readoutTabs.at(-1) }[event.key];
     if (!other) return;
     event.preventDefault();
     showTab(other); $(`tab-${other}`).focus();
@@ -2525,7 +2553,7 @@ window.addEventListener('beforeunload', event => {
   if (anyLive() || entry.pending || opening || auto.mode === 'live') { event.preventDefault(); event.returnValue = ''; }
 });
 window.addEventListener('resize', drawRibbon);
-window.addEventListener('pagehide', () => { void chrome.storage?.session?.remove(LIVE_WATCH_KEY).catch(() => {}); void saveExperiments(); disposed = true; clearInterval(timer); releaseLock?.(); feed?.stop(); chart.remove(); }, { once: true });
+window.addEventListener('pagehide', () => { void chrome.storage?.session?.remove(LIVE_WATCH_KEY).catch(() => {}); void saveExperiments(); disposed = true; sniper?.dispose(); clearInterval(timer); releaseLock?.(); feed?.stop(); chart.remove(); }, { once: true });
 
 const timer = setInterval(() => { tick(); queueDraw(); }, 250);
 

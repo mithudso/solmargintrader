@@ -2,8 +2,8 @@
 
 ## ZEC Sniper learning
 
-Version: 410
-Delta: v409 to v410. Capture the request and executable prompt.
+Version: 412
+Delta: v411 to v412. Capture the request and executable prompt.
 
 ```text
 run the deep prompt optimizer on this prompt and then run it: Design an ideal
@@ -16,6 +16,24 @@ run the deep prompt optimizer on this prompt and then run it: Design an ideal
 Optimized prompt (structural review, no prompt training set)
 
 Design and implement a ZEC-first, per-coin online price forecaster in Jupiter 1000x Scalp’s Sniper readout. Predict the Jupiter oracle close 30 seconds ahead from completed one-second bars. Isolate learned state by instrument, horizon and model version. Score each forecast against its realized close and an unchanged-price baseline before updating. Reject stale, missing or synthetic observations and prevent duplicate learning on restart. Display the estimate, maturity, sample count and comparative error. Keep this advisory and preserve all existing trading behavior. Test causality, isolation, recovery and integration. Replay available ZEC ticks chronologically, report limitations and distinguish learning from demonstrated improvement.
+
+## Confirmed Sniper target
+
+Version: 411
+Delta: v410 to v411. Identify the intended interface.
+
+```text
+Jupiter 1000x Scalp in the Chrome extension
+```
+
+## Sniper paper strategy integration
+
+Version: 410
+Delta: v409 to v410. Use the trading research in the sniper.
+
+```text
+Incorporate those strategies into the sniper
+```
 
 ## SKaaS connectivity
 

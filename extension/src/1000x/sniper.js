@@ -1,0 +1,124 @@
+/** Read-only closed spot bars. Each interval has its own expiry and request.
+ * No persistence, order controls, page bridge, sizing or Auto state. */
+const labels = { 300: '5m', 3600: '1h', 86400: '1d' };
+const fresh = (scan, now) => scan && scan.as_of * 1000 <= now && now < scan.expires_at * 1000;
+
+export function validScan(scan, asset, step, now) {
+  if (!Object.hasOwn(labels, step) || !Number.isInteger(step) || scan?.version !== 1 || scan.asset !== asset ||
+      scan.source !== 'Coinbase spot' || scan.step !== step || !Number.isSafeInteger(scan.as_of) ||
+      scan.as_of <= 0 || scan.as_of % step !== 0 || scan.expires_at !== scan.as_of + step || !fresh(scan, now) ||
+      !Number.isInteger(scan.bars) || scan.bars < 100 || scan.bars > 1500 || typeof scan.regime !== 'string' ||
+      !Array.isArray(scan.rows) || scan.rows.length !== 25) return false;
+  return scan.rows.every((row, i) => {
+    if (row?.id !== i + 1 || typeof row.name !== 'string' || !row.name || typeof row.reason !== 'string') return false;
+    if (row.status === 'unavailable') return !!row.reason && row.weight === null && row.net_pct === null && row.trades === null;
+    if ([18, 24].includes(row.id) || !Number.isInteger(row.trades) || row.trades < 0 || row.trades > scan.bars ||
+        (row.trades ? !Number.isFinite(row.net_pct) : row.net_pct !== null)) return false;
+    return row.status === 'cash' ? row.weight === 0 :
+      row.status === 'long' && Number.isFinite(row.weight) && row.weight > 0 && row.weight <= 1;
+  });
+}
+
+function reading(row) {
+  const item = document.createElement('li'), info = document.createElement('div');
+  item.dataset.state = row.status;
+  const title = document.createElement('strong'), detail = document.createElement('small'), signal = document.createElement('b');
+  title.textContent = `${row.id}. ${row.name}`;
+  detail.textContent = row.reason || (row.trades
+    ? `Spot net ${row.net_pct.toFixed(2)}% · ${row.trades} ${row.trades === 1 ? 'entry' : 'entries'}`
+    : 'No spot entries in this sample');
+  signal.textContent = row.status === 'long' ? `Long · ${(row.weight * 100).toFixed(1)}%` :
+    row.status === 'cash' ? 'Cash' : 'Unavailable';
+  info.append(title, detail);
+  item.append(info, signal);
+  if (row.status !== 'unavailable') {
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.dataset.addRule = row.id;
+    add.textContent = 'Add bot';
+    add.setAttribute('aria-label', `Add paper bot for ${row.name}`);
+    item.append(add);
+  }
+  return item;
+}
+
+/** Refresh while visible or needed by a running bot. On failure clear the
+ * previous result immediately and limit background retries to once a minute. */
+export function sniperPanel({ asset, runningSteps, addBot }) {
+  const byId = id => document.getElementById('sniper-' + id);
+  const rows = byId('rows'), status = byId('status'), meta = byId('meta'), note = byId('note');
+  const select = byId('step'), refresh = byId('refresh'), selected = () => Number(select.value);
+  const scans = new Map(), pending = new Set(), retry = new Map();
+  let visible = false, disposed = false, timer;
+
+  function draw() {
+    const step = selected(), scan = scans.get(step);
+    const busy = pending.has(step);
+    refresh.disabled = busy;
+    status.dataset.error = String(!busy && !scan);
+    if (!scan) {
+      rows.replaceChildren();
+      meta.textContent = '';
+      status.textContent = busy ? `Reading ${asset}-USD closed bars…` :
+        `No current ${asset}-USD scan. Check the SolTUI native host and Coinbase coverage. New ${labels[step]} Sniper entries are blocked.`;
+      return;
+    }
+    const count = state => scan.rows.filter(row => row.status === state).length;
+    status.textContent = `${asset}-USD · ${scan.regime} · ${count('long')} long · ${count('cash')} cash · ${count('unavailable')} unavailable`;
+    const close = new Date(scan.as_of * 1000).toISOString().slice(0, 16).replace('T', ' ');
+    meta.textContent = `${scan.source} · ${scan.bars} closed ${labels[step]} bars · through ${close} UTC`;
+    const order = { long: 0, cash: 1, unavailable: 2 };
+    rows.replaceChildren(...[...scan.rows].sort((a, b) => order[a.status] - order[b.status]).map(reading));
+  }
+
+  async function load(step, force = false) {
+    const now = Date.now();
+    if (disposed || pending.has(step) || (!force && (fresh(scans.get(step), now) || retry.get(step) > now))) return;
+    pending.add(step);
+    scans.delete(step);
+    if (visible && step === selected()) draw();
+    try {
+      const reply = await chrome.runtime.sendMessage({ type: 'soltuiCall', command: 'scalp.sniper', params: { asset, step } });
+      const scan = reply?.result?.ok === true && reply.result.result;
+      if (!disposed && validScan(scan, asset, step, Date.now())) {
+        scans.set(step, scan);
+        retry.delete(step);
+      }
+    } catch { /* Missing native host. Leave this interval closed to entries. */ }
+    finally {
+      pending.delete(step);
+      if (!scans.has(step)) retry.set(step, Date.now() + 60_000);
+      if (!disposed && visible && step === selected()) draw();
+    }
+  }
+
+  function update() {
+    const steps = new Set(runningSteps());
+    if (visible) steps.add(selected());
+    for (const step of steps) void load(step);
+  }
+  function showSelection() {
+    note.textContent = '';
+    void load(selected());
+    draw();
+  }
+  select.addEventListener('change', showSelection);
+  refresh.addEventListener('click', () => { note.textContent = ''; void load(selected(), true); });
+  rows.addEventListener('click', event => {
+    const id = Number(event.target.dataset.addRule);
+    const step = selected(), scan = scans.get(step), row = scan?.rows[id - 1];
+    if (!visible || !row || row.status === 'unavailable') return;
+    if (!fresh(scan, Date.now())) { showSelection(); return; }
+    note.textContent = addBot(row, step, labels[step]);
+  });
+  return {
+    scans,
+    show(active) {
+      visible = active;
+      if (!visible) return;
+      showSelection();
+      timer ??= setInterval(update, 1000);
+    },
+    dispose() { disposed = true; clearInterval(timer); scans.clear(); },
+  };
+}

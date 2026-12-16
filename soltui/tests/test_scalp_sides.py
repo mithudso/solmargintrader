@@ -1,9 +1,11 @@
-"""scalp.sides: the scalp window's short-only backtest, launched through the soltui native host."""
+"""Scalp backtest and read-only Sniper scan through the soltui native host."""
 
 from __future__ import annotations
 
 import json
+import runpy
 import subprocess
+import sys
 import types
 import unittest
 from pathlib import Path
@@ -75,6 +77,87 @@ class ScalpSidesTest(unittest.TestCase):
             self.assertEqual(scalp_sides.repo_root(), repo)
         with mock.patch.dict(scalp_sides.os.environ, {"SOLTUI_EXTENSION_DIR": "/nowhere/extension"}):
             self.assertEqual(scalp_sides.repo_root(), repo, "an unusable setting falls back to this checkout")
+
+
+class SniperTest(unittest.TestCase):
+    def setUp(self):
+        self.cmd = commands.COMMANDS["scalp.sniper"]
+        self.params = {"asset": "SOL", "step": 300}
+        self.report = {
+            "version": 1, **self.params, "source": "Coinbase spot", "regime": "Compression",
+            "bars": 300, "as_of": 1800000000, "expires_at": 1800000300,
+            "rows": [{"id": n, "name": str(n), "status": "cash", "weight": 0,
+                      "reason": "", "net_pct": 0, "trades": 0} for n in range(1, 26)],
+        }
+        self.enterContext(mock.patch.object(scalp_sides.time, "time", return_value=1800000123))
+
+    def test_wrapper_supplies_missing_scan_without_replacing_existing_sides(self):
+        registry = {"scalp.sides": object()}
+        existing = registry["scalp.sides"]
+        wrapper = runpy.run_path(scalp_sides.__file__)
+        with mock.patch.object(commands, "COMMANDS", registry):
+            self.assertTrue(wrapper["register"](commands))
+            self.assertFalse(wrapper["register"](commands))
+        self.assertIs(registry["scalp.sides"], existing)
+        self.assertTrue(registry["scalp.sniper"].read_only)
+        self.assertTrue(registry["scalp.sniper"].long_running)
+        self.assertEqual([p.name for p in self.cmd.params if p.required], ["asset", "step"])
+
+    def test_scan_passes_only_known_arguments_to_host_python(self):
+        def runner(argv, **opts):
+            self.assertEqual(argv, [sys.executable, "-E", "-s", "-m", "research.opportunities.sniper",
+                                    "--asset", "SOL", "--step", "300"])
+            self.assertEqual(opts["cwd"], str(scalp_sides.repo_root()))
+            self.assertEqual(opts["timeout"], 25)
+            self.assertEqual(opts["stdin"], subprocess.DEVNULL)
+            self.assertEqual(opts["stderr"], subprocess.DEVNULL)
+            opts["stdout"].write(json.dumps(self.report).encode())
+            return done()
+
+        with mock.patch.object(scalp_sides.subprocess, "run", side_effect=runner):
+            self.assertEqual(self.cmd.handler(None, self.params), self.report)
+
+    def test_invalid_input_is_rejected_before_running(self):
+        with mock.patch.object(scalp_sides.subprocess, "run") as run:
+            for asset, step in (("SOL-USD", 300), ("--sell", 300), ("SOL\n", 300),
+                                ("SOL", 0), ("SOL", 300.0), ("SOL", True), ("SOL", "300")):
+                with self.subTest(asset=asset, step=step), self.assertRaises(commands.CommandError) as caught:
+                    self.cmd.handler(None, {"asset": asset, "step": step})
+                self.assertEqual(caught.exception.code, "bad_params")
+            run.assert_not_called()
+
+    def test_failed_process_keeps_diagnostics_private(self):
+        for patch, code in [
+            ({"return_value": done(stderr="private", code=1)}, "failed"),
+            ({"side_effect": subprocess.TimeoutExpired("private", 1)}, "timeout"),
+            ({"side_effect": OSError("private")}, "failed"),
+        ]:
+            with self.subTest(patch=patch), mock.patch.object(scalp_sides.subprocess, "run", **patch), \
+                 self.assertRaises(commands.CommandError) as caught:
+                self.cmd.handler(None, self.params)
+            self.assertEqual(caught.exception.code, code)
+            self.assertNotIn("private", caught.exception.message)
+
+    def test_malformed_oversize_stale_or_mismatched_scan_is_not_forwarded(self):
+        rows = self.report["rows"]
+        samples = [
+            b"private", b" " * scalp_sides.SNIPER_MAX_BYTES + json.dumps(self.report).encode(),
+            *[json.dumps({**self.report, **mismatch}).encode() for mismatch in (
+                {"asset": "BTC"}, {"step": 3600}, {"as_of": 1799999700, "expires_at": 1800000000},
+                {"rows": rows[:-1]}, {"rows": [rows[1], *rows[1:]]}, {"private": "private"},
+                {"rows": [{**rows[0], "net_pct": float("nan")}, *rows[1:]]},
+            )],
+        ]
+        for index, sample in enumerate(samples):
+            def runner(argv, data=sample, **opts):
+                opts["stdout"].write(data)
+                return done()
+
+            with self.subTest(index=index), mock.patch.object(scalp_sides.subprocess, "run", side_effect=runner), \
+                 self.assertRaises(commands.CommandError) as caught:
+                self.cmd.handler(None, self.params)
+            self.assertEqual(caught.exception.code, "failed")
+            self.assertNotIn("private", caught.exception.message)
 
 
 if __name__ == "__main__":

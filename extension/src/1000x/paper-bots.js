@@ -14,11 +14,29 @@
  * Pure: no clock, storage or DOM.
  */
 
-import { AutoTrader, PAPER_TIMING, PAYOUT_DEFAULT } from './scalp-auto.js';
+import { AutoTrader, PAPER_TIMING, PAYOUT_DEFAULT, strongSignal } from './scalp-auto.js';
 
 export const MAX_BOTS = 12;
 
 const tally = () => ({ trades: 0, ahead: 0, netPct: 0, liquidated: 0, moveBp: 0 });
+
+// Rule 18 (carry) and 24 (options) require hedged legs. Neither can be a directional filter.
+function validSniper(rule) {
+  return Number.isInteger(rule?.id) && rule.id >= 1 && rule.id <= 25 && ![18, 24].includes(rule.id)
+    && [300, 3600, 86400].includes(rule.step);
+}
+
+// The window verifies the asset. Recheck the bar at each entry decision, even if the next scan is late.
+// Weight represents spot exposure. It never scales the bot's simulated leverage or payout.
+function sniperAllows({ id, step }, scan, call, nowMs) {
+  if (strongSignal(call) !== 'up' || scan?.step !== step || !Array.isArray(scan.rows)) return false;
+  const { as_of: close, expires_at: expiry } = scan;
+  if (!Number.isSafeInteger(close) || close <= 0 || close % step !== 0 || expiry !== close + step
+      || !Number.isFinite(nowMs) || nowMs < close * 1000 || nowMs >= expiry * 1000) return false;
+  const matches = scan.rows.filter(row => row?.id === id);
+  const row = matches[0];
+  return matches.length === 1 && row.status === 'long' && Number.isFinite(row.weight) && row.weight > 0 && row.weight <= 1;
+}
 
 export class PaperBots {
   #bots = new Map();
@@ -28,13 +46,19 @@ export class PaperBots {
   constructor({ random = Math.random } = {}) { this.#random = random; }
 
   /** Add a bot; refused past MAX_BOTS or with an id already used. Its settings are checked when it starts. Returns { ok, errors }. */
-  add({ id, name, options, timing = PAPER_TIMING, payout = PAYOUT_DEFAULT, origin = 'custom', note = '' }) {
+  add({ id, name, options, timing = PAPER_TIMING, payout = PAYOUT_DEFAULT, origin = 'custom', note = '', sniper }) {
     if (this.#bots.size >= MAX_BOTS) return { ok: false, errors: [`At most ${MAX_BOTS} bots.`] };
     if (typeof id !== 'string' || !id || this.#bots.has(id)) return { ok: false, errors: ['Each bot needs its own id.'] };
     if (typeof name !== 'string' || !name.trim()) return { ok: false, errors: ['Each bot needs a name.'] };
+    if ((sniper !== undefined || origin === 'sniper') && !validSniper(sniper)) {
+      return { ok: false, errors: ['Choose a directional Sniper rule and interval.'] };
+    }
+    // A swing after a long would open a short. Long-only bots wait for a new strong up call instead.
+    const binding = sniper ? { id: sniper.id, step: sniper.step } : null;
+    if (binding) options = { ...options, swing: false };
     // Paper only, and for ever: a bot runs until it is stopped.
     this.#bots.set(id, { id, name: name.trim().slice(0, 60), options: { ...options, forever: true, maxTrades: 1 }, timing: { ...timing }, payout: { ...payout },
-      origin, note, auto: new AutoTrader({ random: this.#random }), tally: tally(), error: '' });
+      origin: binding ? 'sniper' : origin, sniper: binding, note, auto: new AutoTrader({ random: this.#random }), tally: tally(), error: '' });
     return { ok: true, errors: [] };
   }
 
@@ -65,11 +89,13 @@ export class PaperBots {
   startAll(args) { return [...this.#bots.keys()].map(id => ({ id, ...this.start(id, args) })); }
   stopAll(nowMs, reason) { for (const id of this.#bots.keys()) this.stop(id, nowMs, reason); }
 
-  /** One closed bar, to every running bot. Bots never block on the page: a paper entry needs only a fresh price. */
-  onCall({ call, nowMs, price, slopes, context }) {
+  /** Always forward the real call. AutoTrader consumes blocked entries and still sees every exit signal. */
+  onCall({ call, nowMs, price, slopes, context, scans }) {
     for (const bot of this.#bots.values()) {
       if (bot.auto.mode === 'off') continue;
-      bot.auto.onCall({ call, nowMs, price, slopes, context, block: price > 0 ? '' : 'No fresh price.' });
+      let block = price > 0 && (!bot.sniper || Number.isFinite(price)) ? '' : 'No fresh price.';
+      if (bot.sniper && !sniperAllows(bot.sniper, scans?.get(bot.sniper.step), call, nowMs)) block = 'Sniper needs a current long and a strong up call.';
+      bot.auto.onCall({ call, nowMs, price, slopes, context, block });
     }
   }
 
@@ -102,6 +128,7 @@ export class PaperBots {
   /** Every bot as the window lists it. */
   list(nowMs = null) {
     return [...this.#bots.values()].map(bot => ({ id: bot.id, name: bot.name, origin: bot.origin, note: bot.note, running: bot.auto.mode !== 'off',
+      ...(bot.sniper ? { sniper: { ...bot.sniper } } : {}),
       status: bot.auto.status(nowMs), error: bot.error, options: { ...bot.options }, payout: { ...bot.payout }, timing: { ...bot.timing },
       tally: { ...bot.tally, meanNetPct: bot.tally.trades ? bot.tally.netPct / bot.tally.trades : null } }));
   }

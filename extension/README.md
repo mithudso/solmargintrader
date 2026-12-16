@@ -195,6 +195,12 @@ See [the window, its rails and its limits](../docs/JUPITER-1000X-SCALP.md) and
 [the study](../research/papers/SCALP-1S-STUDY.md). Run `npm run e2e:scalp` for
 the real-browser gate.
 
+**Sniper** (0.52.0) appears only in Jupiter 1000x Scalp. Open the tab to
+read 25 research rules through SolTUI. Choose **Add bot** on a supported
+reading and start the stopped row under **Paper bots**. The filter lets a
+new strong up call through only while the latest closed spot bar says Long.
+The reading never arms Auto, changes a live setting or presses a page button.
+
 ## Market recorder
 
 `tools/market-recorder.mjs` is a separate, long-running program, not part of the
@@ -943,7 +949,7 @@ Live Signals offers Coinbase or Jupiter prices in both Chrome and SolTUI. Jupite
 
 ## ZEC Sniper forecast
 
-Select ZEC in Jupiter 1000x Scalp. The forecast appears in Sniper when that tab is available, otherwise beside the main call. It runs while the window is open. A second ZEC window waits for the first to release the model. The first 31 consecutive real one-second closes establish a 30-second unchanged-price forecast. After another 30 seconds the first outcome updates the next estimate. Missing seconds, filled bars and stale quotes cancel the pending forecast. Reload keeps completed scores and weights in local extension storage and starts a fresh warm-up.
+Select ZEC in Jupiter 1000x Scalp. Open the Sniper tab to see the forecast. It runs while the window is open. A second ZEC window waits for the first to release the model. The first 31 consecutive real one-second closes establish a 30-second unchanged-price forecast. After another 30 seconds the first outcome updates the next estimate. Missing seconds, filled bars and stale quotes cancel the pending forecast. Reload keeps completed scores and weights in local extension storage and starts a fresh warm-up.
 
 The model normalizes 1, 5 and 30-second returns by trailing realized volatility, then fits a bias and three coefficients with normalized least mean squares. Decay reduces the influence of older examples. The forecast is capped at ±1%. Each non-overlapping outcome is scored before training, without clipping realized errors. Lower mean absolute error in basis points is better. Compare with keeping the last close on the same windows. One basis point is 0.01%.
 
