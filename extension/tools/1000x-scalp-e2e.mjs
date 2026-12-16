@@ -597,6 +597,55 @@ try {
     return start;
   });
 
+  await check('Sniper adds a stopped, session-only paper bot and discards an expired scan', async () => {
+    const before = JSON.stringify(await clicks());
+    const autoSettings = () => state(`JSON.stringify([...document.querySelectorAll('#auto input, #auto select')].map(el => [el.value, el.checked]))`);
+    const original = await autoSettings();
+    // The test profile has no native host. Substitute only the read-only scan and leave all ordinary messages intact.
+    await state(`(() => {
+      const send = chrome.runtime.sendMessage;
+      window.__sniper = { expired: false, restore: () => { chrome.runtime.sendMessage = send; delete window.__sniper; } };
+      chrome.runtime.sendMessage = function (request, ...args) {
+        if (request?.type !== 'soltuiCall' || request.command !== 'scalp.sniper') return send.call(this, request, ...args);
+        const { asset, step } = request.params;
+        const close = Math.floor(Date.now() / (step * 1000)) * step - (window.__sniper.expired ? step : 0);
+        const rows = Array.from({ length: 25 }, (_, i) => i === 0
+          ? { id: 1, name: 'Market regime switching', status: 'long', weight: 1, reason: '', net_pct: 1, trades: 1 }
+          : { id: i + 1, name: 'Rule ' + (i + 1), status: 'unavailable', weight: null, reason: 'Missing feed', net_pct: null, trades: null });
+        window.__sniper.request = { asset, step, expired: window.__sniper.expired };
+        return Promise.resolve({ result: { ok: true, result: { version: 1, asset, step, source: 'Coinbase spot',
+          as_of: close, expires_at: close + step, bars: 300, regime: 'Uncertain', rows } } });
+      };
+    })()`);
+    try {
+      await trustedClick(scalp, `document.getElementById('tab-sniper')`);
+      const scan = await until(() => state(`!document.getElementById('panel-sniper').hidden
+        && document.querySelectorAll('#sniper-rows li').length === 25 && window.__sniper.request`), 'all 25 Sniper rules');
+      assert(scan.asset === 'SOL' && scan.step === 3600, 'wrong asset or default interval');
+      assert(await state(`document.querySelectorAll('#sniper-rows [data-add-rule]:enabled').length === 1`), 'missing inputs enabled a bot');
+      await trustedClick(scalp, `document.querySelector('#sniper-rows [data-add-rule="1"]')`);
+      const row = `[...document.querySelectorAll('#bots-table tbody tr')].find(tr => /Sniper/.test(tr.textContent))`;
+      await until(() => state(`(${row})?.dataset.running === 'false'`), 'stopped Sniper bot');
+      assert(await state(`!(${row}).querySelector('.bot-to-auto')`), 'Sniper bot can be copied to Auto');
+      assert(await state(`chrome.storage.local.get('jupiter1000xScalp').then(s => s.jupiter1000xScalp?.bots?.length === 0)`), 'Sniper bot persisted');
+      await trustedClick(scalp, `(${row}).querySelector('button[title="Remove this bot."]')`);
+      await until(() => state(`!(${row}) && document.querySelectorAll('#bots-table tbody tr').length === 6`), 'Sniper bot removed');
+      const status = await text(scalp, 'sniper-status');
+      await state(`window.__sniper.expired = true`);
+      await trustedClick(scalp, `document.getElementById('sniper-refresh')`);
+      await until(() => state(`window.__sniper.request.expired && !document.getElementById('sniper-refresh').disabled
+        && document.getElementById('sniper-status').textContent !== ${JSON.stringify(status)}
+        && !document.querySelector('#sniper-rows [data-add-rule]:enabled')`), 'expired scan removed all actions');
+      assert(await autoSettings() === original && await guardState(scalp) === 'idle', 'Sniper changed Auto or the guard');
+      assert(JSON.stringify(await clicks()) === before, 'Sniper pressed a Jupiter button');
+      return scan;
+    } finally {
+      await state('window.__sniper.restore()');
+      await trustedClick(scalp, `document.getElementById('tab-live')`);
+      assert(await state(`document.getElementById('panel-sniper').hidden && !document.getElementById('panel-live').hidden`), 'Sniper remained visible on Live');
+    }
+  });
+
   await check('arming needs a trusted click and valid levels, in price or in basis points', async () => {
     await setInput(scalp, 'guard-tp', '5');
     await ev(scalp, `document.getElementById('guard-arm').click()`);

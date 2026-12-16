@@ -195,6 +195,12 @@ See [the window, its rails and its limits](../docs/JUPITER-1000X-SCALP.md) and
 [the study](../research/papers/SCALP-1S-STUDY.md). Run `npm run e2e:scalp` for
 the real-browser gate.
 
+**Sniper** (0.52.0) appears only in Jupiter 1000x Scalp. Open the tab to
+read 25 research rules through SolTUI. Choose **Add bot** on a supported
+reading and start the stopped row under **Paper bots**. The filter lets a
+new strong up call through only while the latest closed spot bar says Long.
+The reading never arms Auto, changes a live setting or presses a page button.
+
 ## Market recorder
 
 `tools/market-recorder.mjs` is a separate, long-running program, not part of the

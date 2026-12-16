@@ -1,6 +1,6 @@
 # Jupiter 1000x: 1s scalp window and exit guard
 
-Version: 2.36.0. Delta: six simultaneous forecast and result strips in extension 0.50.0.
+Version 2.37.0 · Extension 0.52.0 adds closed spot readings and optional Sniper paper bots.
 
 ## What it is
 
@@ -59,7 +59,7 @@ opening, and after any gap.
 
 | Part | What it shows |
 | --- | --- |
-| Call | A weighted vote of the sixteen readings (see [The weighted call](#the-weighted-call)). **UP** or **DOWN · strong** at a weighted score of 75% or more one way, **lean** from 37.5%, **MIXED** below. The line under it gives the vote count, the weighted score, the hit rate for that tier when the weighted call was replayed on the recording, the figure from the separate short live check with its error bar, and the typical 30 second move now. Hover the box for the full sentence. It stays in view on both tabs. |
+| Call | A weighted vote of the sixteen readings (see [The weighted call](#the-weighted-call)). **UP** or **DOWN · strong** at a weighted score of 75% or more one way, **lean** from 37.5%, **MIXED** below. The line under it gives the vote count, the weighted score, the hit rate for that tier when the weighted call was replayed on the recording, the figure from the separate short live check with its error bar, and the typical 30 second move now. Hover the box for the full sentence. It stays in view across tabs. |
 | Chart | 1s candles for the last 150 seconds. Ahead of price: a thick **likely** line, the most likely price over the next 30 seconds, and the bands inside which 68% and 90% of recorded 30 second moves ended, scaled by the last 30 seconds' volatility. The likely line is the current price plus the average move that followed weighted calls of the current tier in the replay: +0.56 bp after 5 seconds and +0.90 bp after 30 for a strong call, +0.21 and +0.49 for a lean, so much of it arrives early and it is small next to the bands. With a mixed grid it is flat. Entry, bust, take profit and stop loss appear as price lines. |
 | Strips | Each row shows a forecast above its result. Green and red mean up and down above, right and wrong below. Dark results are pending or unscored. The 5s, 15s, 30s and 1m rows show two minutes of calls. The 5m and 10m rows show the latest call in each 5s and 10s interval respectively, covering 10 and 20 minutes. Every call is scored against the close exactly one horizon later. The 10m weights start equal and learn from live results only. Selecting 10s or 20s adds that row. Only the selected timeframe controls the main call. |
 | Trend grid | The sixteen readings. Green votes up, red votes down, grey is neutral, dashed is warming up. Every tile also carries an arrow and its value, a thin bar for its say in the call, and six small numbers: its own running hit rate, in percent, over the next 5 s, 10 s, 20 s, 30 s, 1 min and 5 min. A ★ and a double border mark a tile whose setting the Experiments tab switched in. |
@@ -145,6 +145,57 @@ window carries its record from one session to the next. The replay scores a
 mixed score by its sign to report the mixed tier; the window shows no direction
 for it. The replay skips recorded stretches shorter than ten minutes; the window
 scores every second.
+
+## Sniper paper bots
+
+In **1s scalp** on Jupiter 1000x, select **Sniper**. The tab starts with hourly
+bars. Choose 5 minutes, 1 hour or 1 day independently of the Scalp timeframe.
+The newest completed UTC bar supplies a next-open target. Long means positive
+spot exposure. Cash blocks entry. An unavailable row explains why it cannot
+be evaluated. Start with the interval and source time shown above the list.
+
+**Add bot** creates a stopped, window-only copy of control A. Press **Off** in
+its **Paper bots** row to start it, or start the suite together. Compare each
+separate tally against A over the same time span. A Sniper bot admits a fresh
+strong up call only while its own rule and interval say Long. It ignores
+shorts and keeps A’s simulated 1000× payout, timing, reversal exit and
+60-second cooldown. Swing is off. A reading that turns to Cash, goes missing
+or expires cannot open a trade or cancel a pending paper fill. Normal exits
+continue. Each closed trade names its rule and interval in the trades table.
+Sniper bots have no **To Auto** action. Closing the window removes the bots.
+
+The read-only SolTUI command `scalp.sniper` runs the checkout’s Python
+research engine using NumPy and pandas. It reads public Coinbase Exchange
+USD spot candles and never substitutes Jupiter oracle ticks for volume.
+Only the visible scan and intervals with running bots refresh after each
+close. The tab blocks new entries on a failed read and retries after one
+minute. **Refresh** requests an immediate read. A host without the command
+or a missing USD pair produces no usable scan.
+
+| Spot interval | Rules with sufficient input on SOL | Conditions |
+|---|---|---|
+| 5 min | 4, 7, 17, 25 | Up to 300 bars. Rule 7 needs a full day and retest. |
+| 1 hour | 1, 2, 4, 7, 8, 10, 14, 17, 19, 25 | Up to 1,440 bars for this asset and 300 for its peer. Rule 10 needs 51 completed UTC days. |
+| 1 day | 1, 5, 8, 15, 16, 17, 23 | Up to 300 bars. Rotation requires membership in the fixed BTC, ETH, SOL, LTC and LINK panel. |
+
+Availability varies with history, gaps and indicator warm-up. The feed must
+reach the most recent close with at least 100 consecutive positive-volume
+bars. BTC cannot lead itself. Rule 14 compares BTC with ETH and others with
+BTC. A missing panel member disables daily rotation and breadth readings.
+Fixed membership introduces selection bias. The rotation figure is this
+asset’s allocation against cash. It excludes other portfolio legs.
+
+Rules 3, 6, 9, 11, 12, 13, 20, 21 and 22 need additional feeds. Rules 18
+and 24 require hedged packages and cannot confirm a directional entry.
+The numbered hypotheses and input definitions are in
+`/Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-STRATEGIES.md`
+
+**Spot net** is the sample’s simulated cumulative return with next-open
+fills and 27 basis points per side (25 fees and 2 slippage). Positions still
+open are marked to the final close without a closing fee. No entries means
+no return is shown. Fractional spot exposure never sets paper leverage.
+These results do not establish profitable execution on Jupiter. This
+display neither reads nor updates the registered SOL forward trial.
 
 ## The Experiments tab
 
