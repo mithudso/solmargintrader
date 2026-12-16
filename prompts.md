@@ -1,5 +1,17 @@
 # Prompt history
 
+## Opportunity replication and falsification
+
+Version: 419
+Delta: v418 to v419. Include cost validation.
+
+> Also validate your cost and fee assumptions
+
+Version: 418
+Delta: v417 to v418. Continue the four opportunity research families.
+
+> Continue the recommended research until saturation, and then design and implement any and all experiments you recomend
+
 ## Opportunity research frontier
 
 Version: 417

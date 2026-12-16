@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T17:36:06+00:00",
+  "generatedAt": "2026-12-16T21:27:12+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4541,
+      "matchingFiles": 4553,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 187
+          "hits": 190
         },
         {
           "path": "docs/FILES.md",
@@ -114,6 +114,10 @@
           "hits": 69
         },
         {
+          "path": "research/results/timing_replication.json",
+          "hits": 67
+        },
+        {
           "path": "research/json/tradingview-strategy-understanding.json",
           "hits": 66
         },
@@ -140,10 +144,6 @@
         {
           "path": "docs/TRADINGVIEW-CARD-READINESS.md",
           "hits": 52
-        },
-        {
-          "path": "docs/TRADINGVIEW-REFERENCE.md",
-          "hits": 52
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4359,
+      "matchingFiles": 4382,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 574
+          "hits": 577
         },
         {
           "path": "llms-executable.txt",
@@ -249,6 +249,10 @@
           "hits": 78
         },
         {
+          "path": "research/results/quote_replication_sources.json",
+          "hits": 75
+        },
+        {
           "path": "research/json/results/frontier-2026-11-07.json",
           "hits": 62
         },
@@ -273,16 +277,12 @@
           "hits": 52
         },
         {
+          "path": "research/results/timing_replication.json",
+          "hits": 51
+        },
+        {
           "path": "SCRIPTS.md",
           "hits": 50
-        },
-        {
-          "path": "research/json/five-minute-perps-suite/inherited-evidence-receipt.json",
-          "hits": 47
-        },
-        {
-          "path": "backtester/tests/test_cross_asset_cpcv.py",
-          "hits": 46
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4028,
+      "matchingFiles": 4036,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3897,
+      "matchingFiles": 3904,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1719,
+      "matchingFiles": 1727,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1685,
+      "matchingFiles": 1696,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1557,
+      "matchingFiles": 1569,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 745
+          "hits": 746
         },
         {
           "path": "docs/FILES.md",
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 921,
+      "matchingFiles": 931,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 783,
+      "matchingFiles": 786,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 666,
+      "matchingFiles": 669,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 629,
+      "matchingFiles": 630,
       "shown": 30,
       "files": [
         {

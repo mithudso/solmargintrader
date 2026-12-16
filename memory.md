@@ -1,5 +1,27 @@
 # Work continuation
 
+## Opportunity replication and falsification
+
+Version: 830
+Delta: v829 to v830. Strengthen the future ZEC paper ledger after independent review. Require confirmed opening times for the 15-second manual hold, no funding and exact progressive venue charges. The Python and JavaScript fee calculations agreed on 5,015 amounts. The expanded 193 opportunity tests and 20 Node tests passed. Adjusted gross, actual execution and evidence authenticity require external observation. The nine historical results remain unchanged. Track delivery at https://github.com/mithudso/solmargintrader/pull/474
+
+Version: 829
+Delta: v828 to v829. See /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-REPLICATION.md v1.0.0.
+
+Reproduced nine historical reports. Two SPOT tier reads confirmed 90 bp. At 92 bp all-in 47/89 Coinbase paths beat cash versus 73/89 at 27. Added SOL hourly funding, measured spread and delay sensitivity, revised Jupiter settlement checks, timing placebos, cross-market volatility and depth replications. Earlier BTC timing and complementary dates failed to confirm the signals. The weekly realized variance comparator removed the case for changing risk forecasts. The legacy Jupiter verifier disagrees with recent public records. Keep live code and sealed trials untouched.
+
+All 189 opportunity tests passed with the optional sequence dependency, plus 15 Sniper and 20 Node tests. The paper transfer and risk evaluators refuse premature reads. They have no forward observations. The library discovery endpoint returned HTTP 502. Resume its inventory, leases and evidence checks when reachable, preserve accepted gates and obtain trusted finalization before any saturation claim. Historical replay command and input locations are in the report. Delivery through the task branch is pending final repository checks and merge.
+
+Version: 828
+Delta: v827 to v828. Include cost validation.
+
+Verify venue schedules and quantify spread, delay, depth and fee sensitivity before interpreting any net result.
+
+Version: 827
+Delta: v826 to v827. Continue the four opportunity research families.
+
+Reconcile the shared opportunity research frontier and test the remaining empirical questions from PRs 472 and 473. Pending source checks, design, experiments, independent review and delivery. Preserve protected trials and live services.
+
 ## Opportunity research frontier
 
 Version: 826

@@ -1,0 +1,322 @@
+{
+  "docs": {
+    "read": "2026-12-16",
+    "fees": {
+      "url": "https://docs.jup.ag/user-docs/trade/1000x/profit-and-fees.md",
+      "sha256": "bad3fb99a517e97ddbf1d7bb5cfc19e67665aee621cb244454a9d2ccc3416355"
+    },
+    "trading": {
+      "url": "https://docs.jup.ag/user-docs/trade/1000x/trading.md",
+      "sha256": "b4cca93b25d1f6595fa2e9d0c470400091696e313297168c98953e041d0505a9"
+    }
+  },
+  "settlements": {
+    "source": "https://yolo-api.jup.ag/positions",
+    "history": "https://yolo-api.jup.ag/history/<wallet>/positions",
+    "limit": 35,
+    "read": "2026-12-16",
+    "wallets": 24,
+    "sha256": "1f49565ac3e6979539e1db4ccfe96bbf18291ff03ee5ea54b53bdcee9655bf8f",
+    "positions": 764,
+    "byReason": {
+      "liquidate": {
+        "rows": 473,
+        "legacyExact": 473,
+        "revisedFeeExact": 473,
+        "revisedWithBufferExact": 473,
+        "revisedResidualsMatchingLegacy": 0,
+        "legacyBeyondBust": 33,
+        "revisedBeyondBust": 473,
+        "revisedAtCap": 0,
+        "maxAbsErrorMicroJupUsd": 0
+      },
+      "close": {
+        "rows": 269,
+        "legacyExact": 7,
+        "revisedFeeExact": 262,
+        "revisedWithBufferExact": 262,
+        "revisedResidualsMatchingLegacy": 7,
+        "legacyBeyondBust": 0,
+        "revisedBeyondBust": 1,
+        "revisedAtCap": 0,
+        "maxAbsErrorMicroJupUsd": 19502299
+      },
+      "take_profit": {
+        "rows": 19,
+        "legacyExact": 0,
+        "revisedFeeExact": 19,
+        "revisedWithBufferExact": 19,
+        "revisedResidualsMatchingLegacy": 0,
+        "legacyBeyondBust": 0,
+        "revisedBeyondBust": 0,
+        "revisedAtCap": 0,
+        "maxAbsErrorMicroJupUsd": 0
+      },
+      "force_close": {
+        "rows": 3,
+        "legacyExact": 0,
+        "revisedFeeExact": 3,
+        "revisedWithBufferExact": 3,
+        "revisedResidualsMatchingLegacy": 0,
+        "legacyBeyondBust": 0,
+        "revisedBeyondBust": 0,
+        "revisedAtCap": 3,
+        "maxAbsErrorMicroJupUsd": 0
+      }
+    },
+    "scope": "Convenience sample of open-position owners. Most recent histories deduplicated by id. Dates and terms of individual fills unknown. Legacy and fee-only tallies assign full loss to labeled liquidations. The buffered model predicts bust independently from exit price. A match cannot prove execution timing."
+  },
+  "terms": {
+    "marginJupUsd": 10,
+    "leverage": 1000,
+    "openingAndFundingFees": 0,
+    "deadbandBp": 0.2,
+    "legacy": {
+      "closeFeeBp": 0.2,
+      "bufferBp": 0,
+      "bustBp": 9.8,
+      "adjustedCapMultiple": 25,
+      "winFeePct": [
+        3,
+        4,
+        5
+      ],
+      "bracketEndsJupUsd": [
+        5000,
+        10000
+      ]
+    },
+    "revised": {
+      "closeFeeBp": 1,
+      "bufferBp": 4,
+      "bustBp": 5,
+      "adjustedCapMultiple": 10,
+      "winFeePct": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "bracketEndsInMargins": [
+        3,
+        5,
+        7
+      ]
+    }
+  },
+  "scope": "Counterfactual ZEC paper pilot under documented terms. The zero-buffer ablation isolates the trigger effect under revised fees. Each unresolved intent loses one stake in adverse return per eligible onset. First observed barrier crossing assumes immediate keeper settlement. Oracle ticks do not establish fills. Excludes network fees, swap, rent and delayed payouts. House settings can change.",
+  "trainingSha256": "a3237899d3f654e944dbb9e7ec9be823515eac4081bf1d957511ccf06b9db59c",
+  "modelSha256": "85a7dc775ab0e2c3c0c01c4dc0e794d5a17c9f3347e20a916662eda33193997d",
+  "sessions": [
+    {
+      "sha256": "63f3f9731c5345edda789e0edf77f4350a381b4c2ee24539f05278f6a9d69478",
+      "first": 1795846003600,
+      "end": 1795848703180,
+      "legacy": {
+        "control": {
+          "eligible": 205,
+          "accepted": 205,
+          "started": 26,
+          "trades": 25,
+          "unresolved": 1,
+          "meanNetPctPerTrade": -2.012573599999999,
+          "adverseNetPctPerWindow": -0.7332406829268292
+        },
+        "filtered": {
+          "eligible": 205,
+          "accepted": 100,
+          "started": 22,
+          "trades": 22,
+          "unresolved": 0,
+          "meanNetPctPerTrade": -0.5670595454545452,
+          "adverseNetPctPerWindow": -0.060855170731707285
+        },
+        "random": {
+          "draws": 99,
+          "accepted": 100,
+          "meanTrades": 23.03030303030303,
+          "meanUnresolved": 0.15151515151515152,
+          "meanNetPctPerTrade": -10.129165042211591,
+          "adverseNetPctPerWindow": -1.246432830253757
+        }
+      },
+      "revisedWithoutBuffer": {
+        "control": {
+          "eligible": 205,
+          "accepted": 205,
+          "started": 26,
+          "trades": 25,
+          "unresolved": 1,
+          "liquidations": 3,
+          "capCloses": 0,
+          "timeCloses": 0,
+          "meanNetPctPerTrade": -9.052573599999999,
+          "adverseNetPctPerWindow": -1.591777268292683
+        },
+        "filtered": {
+          "eligible": 205,
+          "accepted": 100,
+          "started": 22,
+          "trades": 22,
+          "unresolved": 0,
+          "liquidations": 4,
+          "capCloses": 0,
+          "timeCloses": 0,
+          "meanNetPctPerTrade": -7.112514090909091,
+          "adverseNetPctPerWindow": -0.7632941951219513
+        },
+        "random": {
+          "draws": 99,
+          "accepted": 100,
+          "meanTrades": 23.11111111111111,
+          "atLeastAsGoodOnAdverseReturn": 27,
+          "meanUnresolved": 0.15151515151515152,
+          "meanLiquidations": 4.484848484848484,
+          "meanNetPctPerTrade": -16.743722295211665,
+          "adverseNetPctPerWindow": -1.9957206548410933
+        }
+      },
+      "revised": {
+        "control": {
+          "eligible": 205,
+          "accepted": 205,
+          "started": 29,
+          "trades": 29,
+          "unresolved": 0,
+          "liquidations": 14,
+          "capCloses": 0,
+          "timeCloses": 0,
+          "meanNetPctPerTrade": -27.93317448275862,
+          "adverseNetPctPerWindow": -3.951522243902439
+        },
+        "filtered": {
+          "eligible": 205,
+          "accepted": 100,
+          "started": 23,
+          "trades": 23,
+          "unresolved": 0,
+          "liquidations": 10,
+          "capCloses": 0,
+          "timeCloses": 0,
+          "meanNetPctPerTrade": -30.51289217391304,
+          "adverseNetPctPerWindow": -3.4233976585365853
+        },
+        "random": {
+          "draws": 99,
+          "accepted": 100,
+          "meanTrades": 24.22222222222222,
+          "atLeastAsGoodOnAdverseReturn": 41,
+          "meanUnresolved": 0.16161616161616163,
+          "meanLiquidations": 10.777777777777779,
+          "meanNetPctPerTrade": -31.020313998938665,
+          "adverseNetPctPerWindow": -3.7850943094358214
+        }
+      }
+    },
+    {
+      "sha256": "138c1eabaf6dd48bc29e1d14c0502884821efade62bba26a40341741fa737384",
+      "first": 1795861086000,
+      "end": 1795947485792,
+      "legacy": {
+        "control": {
+          "eligible": 2272,
+          "accepted": 2272,
+          "started": 280,
+          "trades": 274,
+          "unresolved": 6,
+          "meanNetPctPerTrade": -18.2136800729927,
+          "adverseNetPctPerWindow": -2.460628670774648
+        },
+        "filtered": {
+          "eligible": 2272,
+          "accepted": 1177,
+          "started": 232,
+          "trades": 227,
+          "unresolved": 5,
+          "meanNetPctPerTrade": -13.395516079295152,
+          "adverseNetPctPerWindow": -1.5584428477112675
+        },
+        "random": {
+          "draws": 99,
+          "accepted": 1177,
+          "meanTrades": 243.94949494949495,
+          "meanUnresolved": 3.8686868686868685,
+          "meanNetPctPerTrade": -14.225632293559784,
+          "adverseNetPctPerWindow": -1.6998813391840946
+        }
+      },
+      "revisedWithoutBuffer": {
+        "control": {
+          "eligible": 2272,
+          "accepted": 2272,
+          "started": 282,
+          "trades": 275,
+          "unresolved": 7,
+          "liquidations": 53,
+          "capCloses": 0,
+          "timeCloses": 0,
+          "meanNetPctPerTrade": -25.087490872727273,
+          "adverseNetPctPerWindow": -3.3446566857394364
+        },
+        "filtered": {
+          "eligible": 2272,
+          "accepted": 1177,
+          "started": 232,
+          "trades": 227,
+          "unresolved": 5,
+          "liquidations": 49,
+          "capCloses": 0,
+          "timeCloses": 0,
+          "meanNetPctPerTrade": -20.048151013215858,
+          "adverseNetPctPerWindow": -2.223120721830986
+        },
+        "random": {
+          "draws": 99,
+          "accepted": 1177,
+          "meanTrades": 245.13131313131314,
+          "atLeastAsGoodOnAdverseReturn": 31,
+          "meanUnresolved": 3.8686868686868685,
+          "meanLiquidations": 49.888888888888886,
+          "meanNetPctPerTrade": -21.51467828306893,
+          "adverseNetPctPerWindow": -2.4939370663501217
+        }
+      },
+      "revised": {
+        "control": {
+          "eligible": 2272,
+          "accepted": 2272,
+          "started": 292,
+          "trades": 285,
+          "unresolved": 7,
+          "liquidations": 110,
+          "capCloses": 0,
+          "timeCloses": 0,
+          "meanNetPctPerTrade": -31.463585719298244,
+          "adverseNetPctPerWindow": -4.254895215669014
+        },
+        "filtered": {
+          "eligible": 2272,
+          "accepted": 1177,
+          "started": 238,
+          "trades": 233,
+          "unresolved": 5,
+          "liquidations": 99,
+          "capCloses": 0,
+          "timeCloses": 0,
+          "meanNetPctPerTrade": -29.560146051502148,
+          "adverseNetPctPerWindow": -3.2515466681338028
+        },
+        "random": {
+          "draws": 99,
+          "accepted": 1177,
+          "meanTrades": 254.21212121212122,
+          "atLeastAsGoodOnAdverseReturn": 14,
+          "meanUnresolved": 3.757575757575758,
+          "meanLiquidations": 103.84848484848484,
+          "meanNetPctPerTrade": -31.153785373987063,
+          "adverseNetPctPerWindow": -3.6535474643441455
+        }
+      }
+    }
+  ]
+}

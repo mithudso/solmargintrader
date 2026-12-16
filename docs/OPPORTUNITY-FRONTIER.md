@@ -1,6 +1,8 @@
 # Can market state or forecast changes improve the trading rules?
 
-Version 1.0.0 · December 16, 2026 · First four-family comparison and sensitivity checks
+Version 1.0.1 · December 16, 2026 · Link the subsequent fee and replication checks
+
+For updated Coinbase fees, Jupiter liquidation terms, signed SOL funding and the follow-up experiments, see [/Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-REPLICATION.md](/Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-REPLICATION.md)
 
 **Keep the strategies on paper.** The strongest repeatable result concerns risk forecasting. Giving recent squared returns more weight improved tracking of volatility targets but reduced total return across these comparisons. The apparent SOL timing advantage depended heavily on avoiding 2022.
 

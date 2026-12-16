@@ -1,0 +1,999 @@
+{
+  "scope": "historical development",
+  "evaluation_years": [
+    2022,
+    2025
+  ],
+  "source_set_sha256": "536e7177a308a7652de4221f32c833543f0e65ff252477252b8b76b555f9728d",
+  "contract": {
+    "id": "binance-usdt-ewma-risk-2029-v1",
+    "first_utc": "2029-01-01",
+    "end_exclusive_utc": "2033-01-01",
+    "warmup_utc": "2028-01-01",
+    "dates": "Start initialization after the sealed 2027 study. One full warm-up year and 48 complete evaluation months, identical in length to development. Never extend or substitute another market.",
+    "markets": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "ZECUSDT"
+    ],
+    "cost_bp_per_side": [
+      12,
+      27,
+      92
+    ],
+    "cost_scope": "Combined scenarios. 10, 25 or 90 bp fee plus 2 bp assumed friction. No measured execution or account tier.",
+    "target_pct": 30.0,
+    "minimum_tracking_gain_pp": 0.25,
+    "minimum_annual_log_growth_change_bp": -200,
+    "maximum_drawdown_increase_pp": 0,
+    "maximum_annual_one_way_turnover": 12.0,
+    "minimum_complete_week_fraction": 0.95,
+    "rules": "EWMA of squared daily log returns at alpha .06 versus 30-day mean and prior 7 consecutive daily realized variances from 5-minute bars. Week falls back to month after incomplete coverage. Next open, no leverage, terminal sale. Require both controls at all costs per asset.",
+    "metrics": "Net daily simple returns, sample standard deviation within each UTC month annualized by sqrt(365). Mean monthly absolute deviation from target in percentage points. Growth is 365 times mean daily net log return. Gains equal control minus EWMA error, and EWMA minus control growth. Drawdown starts at initial cash.",
+    "decision": "The lower bounds of both gains must clear their floors along with all point constraints for every comparison for that asset. A point pass alone is descriptive.",
+    "uncertainty": "95% simultaneous bands per endpoint across all 24 comparisons. 3-month tracking and 60-day growth blocks. Drawdown and turnover are point constraints. No execution qualification.",
+    "code_sha256": {
+      "risk_objective.py": "6c233ce030bab7662a8e13d43360a5d7c8500e9bd10b879430e321bccea59134",
+      "frontier.py": "e6e6a7172c3f58251b44a39ee5f24c7858ba4492e145c8bb5fbe8dae88ce72fe",
+      "market_archive.py": "1fa5b2e250304ec17f028f536ef378ffbbd96d0cbbd1eb417711d14330cf62c6",
+      "risk_replication.py": "cedbeada56af91b2a4b5ef23b5944b89f8b7fa22c368f058abef4a5fa05829a5",
+      "timing_replication.py": "d3851c693efef27e887e522c30eaf762caadcf54b6f3660d66c2716793cebcab",
+      "replay.py": "23d9a9b71d7f7ff42bf3e24b03e9a757fa086ecc0ec7561e67071800506202d1",
+      "paired_study.py": "c4a503d7c991f756a3bff1d164cf93b908395b16f92520148dc0ce40c77db6ee",
+      "resample.py": "f1215477881e22c95c1ae086ca625672375d33c14a19633df84652a194ce6dbe"
+    }
+  },
+  "arms": {
+    "BTC/12/ewma": {
+      "net_pct": 86.38429713739706,
+      "annual_log_bp": 1555.5357392862538,
+      "mean_abs_tracking_error_pp": 4.713995702567261,
+      "drawdown_pct": 41.71235515132617,
+      "annual_turnover": 8.118406472123754
+    },
+    "BTC/12/month": {
+      "net_pct": 85.57943482355002,
+      "annual_log_bp": 1544.7240310227523,
+      "mean_abs_tracking_error_pp": 5.267231269095125,
+      "drawdown_pct": 44.77937731263598,
+      "annual_turnover": 6.372535898724576
+    },
+    "BTC/12/week": {
+      "net_pct": 76.72530934980206,
+      "annual_log_bp": 1422.5916634633948,
+      "mean_abs_tracking_error_pp": 4.118449851698774,
+      "drawdown_pct": 43.12012328133783,
+      "annual_turnover": 11.14868417502964
+    },
+    "BTC/27/ewma": {
+      "net_pct": 77.5164680732995,
+      "annual_log_bp": 1433.7509700414548,
+      "mean_abs_tracking_error_pp": 4.715692044218443,
+      "drawdown_pct": 42.23861987277677,
+      "annual_turnover": 8.117849558320374
+    },
+    "BTC/27/month": {
+      "net_pct": 78.61250889019212,
+      "annual_log_bp": 1449.1287425183236,
+      "mean_abs_tracking_error_pp": 5.265048471112326,
+      "drawdown_pct": 45.27416044043056,
+      "annual_turnover": 6.372075519639949
+    },
+    "BTC/27/week": {
+      "net_pct": 65.28207142091252,
+      "annual_log_bp": 1255.348552481982,
+      "mean_abs_tracking_error_pp": 4.119958088004521,
+      "drawdown_pct": 43.87148665980002,
+      "annual_turnover": 11.14773206135816
+    },
+    "BTC/92/ewma": {
+      "net_pct": 43.71194945868273,
+      "annual_log_bp": 905.9813629010199,
+      "mean_abs_tracking_error_pp": 4.723077696845194,
+      "drawdown_pct": 44.464605841178106,
+      "annual_turnover": 8.11561404246895
+    },
+    "BTC/92/month": {
+      "net_pct": 51.31969206070715,
+      "annual_log_bp": 1034.852643704948,
+      "mean_abs_tracking_error_pp": 5.254396837076735,
+      "drawdown_pct": 47.3665329434404,
+      "annual_turnover": 6.370235415927228
+    },
+    "BTC/92/week": {
+      "net_pct": 23.661985997783617,
+      "annual_log_bp": 530.5909269579207,
+      "mean_abs_tracking_error_pp": 4.1266219592862905,
+      "drawdown_pct": 47.0141550842382,
+      "annual_turnover": 11.143867941762352
+    },
+    "ETH/12/ewma": {
+      "net_pct": 40.121334181261005,
+      "annual_log_bp": 842.7690958946066,
+      "mean_abs_tracking_error_pp": 4.728089853996063,
+      "drawdown_pct": 38.4424913005627,
+      "annual_turnover": 6.765197135783881
+    },
+    "ETH/12/month": {
+      "net_pct": 42.867472284383965,
+      "annual_log_bp": 891.2576678312562,
+      "mean_abs_tracking_error_pp": 5.602230705589657,
+      "drawdown_pct": 40.26671716369137,
+      "annual_turnover": 5.64762648850998
+    },
+    "ETH/12/week": {
+      "net_pct": 29.428871947204915,
+      "annual_log_bp": 644.4618200064591,
+      "mean_abs_tracking_error_pp": 4.3565415117483886,
+      "drawdown_pct": 41.59172593979908,
+      "annual_turnover": 9.7759459969756
+    },
+    "ETH/27/ewma": {
+      "net_pct": 34.543491720950435,
+      "annual_log_bp": 741.2855684205697,
+      "mean_abs_tracking_error_pp": 4.73008759357091,
+      "drawdown_pct": 38.6426183290047,
+      "annual_turnover": 6.764849962269369
+    },
+    "ETH/27/month": {
+      "net_pct": 38.103910360868994,
+      "annual_log_bp": 806.5380503183153,
+      "mean_abs_tracking_error_pp": 5.599897189427428,
+      "drawdown_pct": 40.43853322373351,
+      "annual_turnover": 5.647303899298357
+    },
+    "ETH/27/week": {
+      "net_pct": 22.050132045836413,
+      "annual_log_bp": 497.8132638855696,
+      "mean_abs_tracking_error_pp": 4.354246257435834,
+      "drawdown_pct": 41.90307885659115,
+      "annual_turnover": 9.775269424348133
+    },
+    "ETH/92/ewma": {
+      "net_pct": 12.82673153816718,
+      "annual_log_bp": 301.50125909197493,
+      "mean_abs_tracking_error_pp": 4.739288322268266,
+      "drawdown_pct": 39.50227169287248,
+      "annual_turnover": 6.763444142413968
+    },
+    "ETH/92/month": {
+      "net_pct": 19.229489686650414,
+      "annual_log_bp": 439.39887872819924,
+      "mean_abs_tracking_error_pp": 5.5894071631519,
+      "drawdown_pct": 41.17722750362516,
+      "annual_turnover": 5.646002618240124
+    },
+    "ETH/92/week": {
+      "net_pct": -5.362260457921986,
+      "annual_log_bp": -137.69032008148966,
+      "mean_abs_tracking_error_pp": 4.346087233047263,
+      "drawdown_pct": 45.06499935306019,
+      "annual_turnover": 9.772500522051336
+    },
+    "SOL/12/ewma": {
+      "net_pct": 61.439717890617175,
+      "annual_log_bp": 1196.5844794872617,
+      "mean_abs_tracking_error_pp": 3.840506418083623,
+      "drawdown_pct": 48.34988428616215,
+      "annual_turnover": 5.253156096299848
+    },
+    "SOL/12/month": {
+      "net_pct": 62.475957467920296,
+      "annual_log_bp": 1212.569100198678,
+      "mean_abs_tracking_error_pp": 4.286731986364255,
+      "drawdown_pct": 51.887036955700474,
+      "annual_turnover": 4.740096674911151
+    },
+    "SOL/12/week": {
+      "net_pct": 24.634528922648748,
+      "annual_log_bp": 550.1619270983051,
+      "mean_abs_tracking_error_pp": 3.1839635554238606,
+      "drawdown_pct": 50.52181119727307,
+      "annual_turnover": 7.403573798153951
+    },
+    "SOL/27/ewma": {
+      "net_pct": 56.42702086246105,
+      "annual_log_bp": 1117.782882444248,
+      "mean_abs_tracking_error_pp": 3.8398738919992645,
+      "drawdown_pct": 48.673022821699696,
+      "annual_turnover": 5.253010311068715
+    },
+    "SOL/27/month": {
+      "net_pct": 57.91680974911721,
+      "annual_log_bp": 1141.46364509314,
+      "mean_abs_tracking_error_pp": 4.286620059705726,
+      "drawdown_pct": 52.19248314805056,
+      "annual_turnover": 4.73997128454612
+    },
+    "SOL/27/week": {
+      "net_pct": 19.21537159341995,
+      "annual_log_bp": 439.1030361199094,
+      "mean_abs_tracking_error_pp": 3.1830367692632926,
+      "drawdown_pct": 50.98899473155329,
+      "annual_turnover": 7.4032414621907865
+    },
+    "SOL/92/ewma": {
+      "net_pct": 36.441541797875175,
+      "annual_log_bp": 776.2834782079156,
+      "mean_abs_tracking_error_pp": 3.836766927185445,
+      "drawdown_pct": 50.04986379506441,
+      "annual_turnover": 5.252414156903241
+    },
+    "SOL/92/month": {
+      "net_pct": 39.59205526412497,
+      "annual_log_bp": 833.3144666798245,
+      "mean_abs_tracking_error_pp": 4.2868392340166075,
+      "drawdown_pct": 53.4934798802477,
+      "annual_turnover": 4.739463046919941
+    },
+    "SOL/92/week": {
+      "net_pct": -1.6737462982314932,
+      "annual_log_bp": -42.1689100884587,
+      "mean_abs_tracking_error_pp": 3.17848062647233,
+      "drawdown_pct": 53.42224945121538,
+      "annual_turnover": 7.401855780049492
+    },
+    "ZEC/12/ewma": {
+      "net_pct": 33.59380139599699,
+      "annual_log_bp": 723.588584634239,
+      "mean_abs_tracking_error_pp": 5.00621451537657,
+      "drawdown_pct": 55.247092459825986,
+      "annual_turnover": 5.483869580315985
+    },
+    "ZEC/12/month": {
+      "net_pct": 37.46739784294022,
+      "annual_log_bp": 794.9969725444611,
+      "mean_abs_tracking_error_pp": 5.458931898270676,
+      "drawdown_pct": 56.9203956618235,
+      "annual_turnover": 4.98998000273079
+    },
+    "ZEC/12/week": {
+      "net_pct": 22.525884221130312,
+      "annual_log_bp": 507.5326784786814,
+      "mean_abs_tracking_error_pp": 5.094365057563588,
+      "drawdown_pct": 58.022529532403524,
+      "annual_turnover": 6.392652916231586
+    },
+    "ZEC/27/ewma": {
+      "net_pct": 29.266600580309454,
+      "annual_log_bp": 641.3276267814683,
+      "mean_abs_tracking_error_pp": 5.004305214762821,
+      "drawdown_pct": 56.09464576942842,
+      "annual_turnover": 5.483708264171411
+    },
+    "ZEC/27/month": {
+      "net_pct": 33.40972722216857,
+      "annual_log_bp": 720.143907104747,
+      "mean_abs_tracking_error_pp": 5.4564842385033,
+      "drawdown_pct": 57.52762125552577,
+      "annual_turnover": 4.989815902641388
+    },
+    "ZEC/27/week": {
+      "net_pct": 17.911978414336893,
+      "annual_log_bp": 411.63859196012385,
+      "mean_abs_tracking_error_pp": 5.091331398020935,
+      "drawdown_pct": 58.5794525860817,
+      "annual_turnover": 6.392366938575917
+    },
+    "ZEC/92/ewma": {
+      "net_pct": 12.077232592179898,
+      "annual_log_bp": 284.8499582241755,
+      "mean_abs_tracking_error_pp": 4.996289239694617,
+      "drawdown_pct": 59.585358700555815,
+      "annual_turnover": 5.4830582572684206
+    },
+    "ZEC/92/month": {
+      "net_pct": 17.165089573549785,
+      "annual_log_bp": 395.7633698230745,
+      "mean_abs_tracking_error_pp": 5.445835346204653,
+      "drawdown_pct": 60.06118357154707,
+      "annual_turnover": 4.989158025707772
+    },
+    "ZEC/92/week": {
+      "net_pct": -0.15660103307501005,
+      "annual_log_bp": -3.915412726931906,
+      "mean_abs_tracking_error_pp": 5.077431552753741,
+      "drawdown_pct": 60.90762983286919,
+      "annual_turnover": 6.3911854986070145
+    }
+  },
+  "comparisons": {
+    "BTC/12/month": {
+      "week_fallback_days": 0,
+      "drawdown_change_pp": -3.067022161309808,
+      "turnover": 8.118406472123754,
+      "coverage": 1,
+      "tracking_gain_pp": [
+        0.5532355665278635,
+        -0.05470140065863138,
+        1.1611725337143586
+      ],
+      "growth_change_bp": [
+        10.811708263502126,
+        -454.43654454326446,
+        476.0599610702687
+      ],
+      "point": {
+        "meets": true,
+        "failed": []
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "BTC/12/week": {
+      "week_fallback_days": 7,
+      "drawdown_change_pp": -1.407768130011661,
+      "turnover": 8.118406472123754,
+      "coverage": 0.9952087611225188,
+      "tracking_gain_pp": [
+        -0.5955458508684873,
+        -1.6558031072225132,
+        0.46471140548553846
+      ],
+      "growth_change_bp": [
+        132.9440758228594,
+        -638.5198811770381,
+        904.4080328227569
+      ],
+      "point": {
+        "meets": false,
+        "failed": [
+          "tracking"
+        ]
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "BTC/27/month": {
+      "week_fallback_days": 0,
+      "drawdown_change_pp": -3.03554056765379,
+      "turnover": 8.117849558320374,
+      "coverage": 1,
+      "tracking_gain_pp": [
+        0.5493564268938833,
+        -0.058660335524082896,
+        1.1573731893118495
+      ],
+      "growth_change_bp": [
+        -15.377772476869367,
+        -483.40681230455175,
+        452.651267350813
+      ],
+      "point": {
+        "meets": true,
+        "failed": []
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "BTC/27/week": {
+      "week_fallback_days": 7,
+      "drawdown_change_pp": -1.6328667870232465,
+      "turnover": 8.117849558320374,
+      "coverage": 0.9952087611225188,
+      "tracking_gain_pp": [
+        -0.595733956213922,
+        -1.6546777433215203,
+        0.4632098308936764
+      ],
+      "growth_change_bp": [
+        178.40241755947247,
+        -592.9841349187963,
+        949.7889700377413
+      ],
+      "point": {
+        "meets": false,
+        "failed": [
+          "tracking"
+        ]
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "BTC/92/month": {
+      "week_fallback_days": 0,
+      "drawdown_change_pp": -2.9019271022622917,
+      "turnover": 8.11561404246895,
+      "coverage": 1,
+      "tracking_gain_pp": [
+        0.5313191402315415,
+        -0.07728171614571133,
+        1.1399199966087943
+      ],
+      "growth_change_bp": [
+        -128.8712808039277,
+        -611.6864226818104,
+        353.94386107395496
+      ],
+      "point": {
+        "meets": true,
+        "failed": []
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "BTC/92/week": {
+      "week_fallback_days": 7,
+      "drawdown_change_pp": -2.549549243060092,
+      "turnover": 8.11561404246895,
+      "coverage": 0.9952087611225188,
+      "tracking_gain_pp": [
+        -0.5964557375589025,
+        -1.650375418945731,
+        0.4574639438279259
+      ],
+      "growth_change_bp": [
+        375.39043594309913,
+        -398.4565525453291,
+        1149.2374244315274
+      ],
+      "point": {
+        "meets": false,
+        "failed": [
+          "tracking"
+        ]
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "ETH/12/month": {
+      "week_fallback_days": 0,
+      "drawdown_change_pp": -1.8242258631286674,
+      "turnover": 6.765197135783881,
+      "coverage": 1,
+      "tracking_gain_pp": [
+        0.8741408515935946,
+        0.09448712118626057,
+        1.6537945820009285
+      ],
+      "growth_change_bp": [
+        -48.48857193664957,
+        -518.0048430467934,
+        421.02769917349434
+      ],
+      "point": {
+        "meets": true,
+        "failed": []
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "ETH/12/week": {
+      "week_fallback_days": 7,
+      "drawdown_change_pp": -3.149234639236383,
+      "turnover": 6.765197135783881,
+      "coverage": 0.9952087611225188,
+      "tracking_gain_pp": [
+        -0.37154834224767486,
+        -1.6882307532623313,
+        0.9451340687669816
+      ],
+      "growth_change_bp": [
+        198.30727588814784,
+        -730.3491147194793,
+        1126.963666495775
+      ],
+      "point": {
+        "meets": false,
+        "failed": [
+          "tracking"
+        ]
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "ETH/27/month": {
+      "week_fallback_days": 0,
+      "drawdown_change_pp": -1.79591489472881,
+      "turnover": 6.764849962269369,
+      "coverage": 1,
+      "tracking_gain_pp": [
+        0.8698095958565188,
+        0.09154698209257095,
+        1.6480722096204667
+      ],
+      "growth_change_bp": [
+        -65.25248189774607,
+        -528.6384864932622,
+        398.1335226977701
+      ],
+      "point": {
+        "meets": true,
+        "failed": []
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "ETH/27/week": {
+      "week_fallback_days": 7,
+      "drawdown_change_pp": -3.260460527586453,
+      "turnover": 6.764849962269369,
+      "coverage": 0.9952087611225188,
+      "tracking_gain_pp": [
+        -0.37584133613507587,
+        -1.6911114063782189,
+        0.9394287341080672
+      ],
+      "growth_change_bp": [
+        243.4723045349994,
+        -684.1172524586207,
+        1171.0618615286194
+      ],
+      "point": {
+        "meets": false,
+        "failed": [
+          "tracking"
+        ]
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "ETH/92/month": {
+      "week_fallback_days": 0,
+      "drawdown_change_pp": -1.674955810752678,
+      "turnover": 6.763444142413968,
+      "coverage": 1,
+      "tracking_gain_pp": [
+        0.8501188408836332,
+        0.07710300547728732,
+        1.623134676289979
+      ],
+      "growth_change_bp": [
+        -137.89761963622473,
+        -578.0809260944997,
+        302.28568682205014
+      ],
+      "point": {
+        "meets": true,
+        "failed": []
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "ETH/92/week": {
+      "week_fallback_days": 7,
+      "drawdown_change_pp": -5.562727660187704,
+      "turnover": 6.763444142413968,
+      "coverage": 0.9952087611225188,
+      "tracking_gain_pp": [
+        -0.39320108922100255,
+        -1.7022541053901141,
+        0.9158519269481091
+      ],
+      "growth_change_bp": [
+        439.19157917346445,
+        -486.42106069710815,
+        1364.804219044037
+      ],
+      "point": {
+        "meets": false,
+        "failed": [
+          "tracking"
+        ]
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "SOL/12/month": {
+      "week_fallback_days": 0,
+      "drawdown_change_pp": -3.5371526695383224,
+      "turnover": 5.253156096299848,
+      "coverage": 1,
+      "tracking_gain_pp": [
+        0.44622556828063153,
+        -0.03178955177145654,
+        0.9242406883327197
+      ],
+      "growth_change_bp": [
+        -15.984620711416937,
+        -541.3548281956871,
+        509.38558677285323
+      ],
+      "point": {
+        "meets": true,
+        "failed": []
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "SOL/12/week": {
+      "week_fallback_days": 7,
+      "drawdown_change_pp": -2.1719269111109156,
+      "turnover": 5.253156096299848,
+      "coverage": 0.9952087611225188,
+      "tracking_gain_pp": [
+        -0.6565428626597619,
+        -1.9963405955561324,
+        0.6832548702366085
+      ],
+      "growth_change_bp": [
+        646.422552388956,
+        -450.73298071156626,
+        1743.5780854894783
+      ],
+      "point": {
+        "meets": false,
+        "failed": [
+          "tracking"
+        ]
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "SOL/27/month": {
+      "week_fallback_days": 0,
+      "drawdown_change_pp": -3.519460326350867,
+      "turnover": 5.253010311068715,
+      "coverage": 1,
+      "tracking_gain_pp": [
+        0.4467461677064621,
+        -0.031300601116191706,
+        0.9247929365291159
+      ],
+      "growth_change_bp": [
+        -23.68076264889218,
+        -548.509721238784,
+        501.14819594099964
+      ],
+      "point": {
+        "meets": true,
+        "failed": []
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "SOL/27/week": {
+      "week_fallback_days": 7,
+      "drawdown_change_pp": -2.3159719098535945,
+      "turnover": 5.253010311068715,
+      "coverage": 0.9952087611225188,
+      "tracking_gain_pp": [
+        -0.656837122735972,
+        -1.9970618301875838,
+        0.6833875847156399
+      ],
+      "growth_change_bp": [
+        678.6798463243383,
+        -419.22752298012006,
+        1776.5872156287967
+      ],
+      "point": {
+        "meets": false,
+        "failed": [
+          "tracking"
+        ]
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "SOL/92/month": {
+      "week_fallback_days": 0,
+      "drawdown_change_pp": -3.4436160851832867,
+      "turnover": 5.252414156903241,
+      "coverage": 1,
+      "tracking_gain_pp": [
+        0.4500723068311627,
+        -0.02767068401667927,
+        0.9278152976790047
+      ],
+      "growth_change_bp": [
+        -57.03098847190813,
+        -580.4449667658129,
+        466.3829898219966
+      ],
+      "point": {
+        "meets": true,
+        "failed": []
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "SOL/92/week": {
+      "week_fallback_days": 7,
+      "drawdown_change_pp": -3.3723856561509677,
+      "turnover": 5.252414156903241,
+      "coverage": 0.9952087611225188,
+      "tracking_gain_pp": [
+        -0.6582863007131148,
+        -2.0002887366373123,
+        0.683716135211083
+      ],
+      "growth_change_bp": [
+        818.4523882963749,
+        -283.93740888001116,
+        1920.842185472761
+      ],
+      "point": {
+        "meets": false,
+        "failed": [
+          "tracking"
+        ]
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "ZEC/12/month": {
+      "week_fallback_days": 0,
+      "drawdown_change_pp": -1.6733032019975127,
+      "turnover": 5.483869580315985,
+      "coverage": 1,
+      "tracking_gain_pp": [
+        0.4527173828941062,
+        -0.1782896743487598,
+        1.0837244401369721
+      ],
+      "growth_change_bp": [
+        -71.40838791022176,
+        -618.3084190799593,
+        475.49164325951574
+      ],
+      "point": {
+        "meets": true,
+        "failed": []
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "ZEC/12/week": {
+      "week_fallback_days": 859,
+      "drawdown_change_pp": -2.775437072577539,
+      "turnover": 5.483869580315985,
+      "coverage": 0.41204654346338127,
+      "tracking_gain_pp": [
+        0.08815054218701861,
+        -1.2090073320688415,
+        1.3853084164428786
+      ],
+      "growth_change_bp": [
+        216.0559061555582,
+        -608.7347478086905,
+        1040.8465601198068
+      ],
+      "point": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "coverage"
+        ]
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth",
+          "coverage"
+        ]
+      }
+    },
+    "ZEC/27/month": {
+      "week_fallback_days": 0,
+      "drawdown_change_pp": -1.4329754860973551,
+      "turnover": 5.483708264171411,
+      "coverage": 1,
+      "tracking_gain_pp": [
+        0.45217902374047925,
+        -0.17723235536901794,
+        1.0815904028499763
+      ],
+      "growth_change_bp": [
+        -78.81628032327859,
+        -628.5220332999322,
+        470.889472653375
+      ],
+      "point": {
+        "meets": true,
+        "failed": []
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "ZEC/27/week": {
+      "week_fallback_days": 859,
+      "drawdown_change_pp": -2.4848068166532826,
+      "turnover": 5.483708264171411,
+      "coverage": 0.41204654346338127,
+      "tracking_gain_pp": [
+        0.0870261832581128,
+        -1.211483267008073,
+        1.3855356335242985
+      ],
+      "growth_change_bp": [
+        229.6890348213441,
+        -593.0665066947845,
+        1052.4445763374727
+      ],
+      "point": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "coverage"
+        ]
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth",
+          "coverage"
+        ]
+      }
+    },
+    "ZEC/92/month": {
+      "week_fallback_days": 0,
+      "drawdown_change_pp": -0.4758248709912536,
+      "turnover": 5.4830582572684206,
+      "coverage": 1,
+      "tracking_gain_pp": [
+        0.4495461065100361,
+        -0.17353075555520425,
+        1.0726229685752764
+      ],
+      "growth_change_bp": [
+        -110.91341159889843,
+        -673.69834284127,
+        451.87151964347316
+      ],
+      "point": {
+        "meets": true,
+        "failed": []
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth"
+        ]
+      }
+    },
+    "ZEC/92/week": {
+      "week_fallback_days": 859,
+      "drawdown_change_pp": -1.3222711323133751,
+      "turnover": 5.4830582572684206,
+      "coverage": 0.41204654346338127,
+      "tracking_gain_pp": [
+        0.081142313059125,
+        -1.2240793999848485,
+        1.3863640261030983
+      ],
+      "growth_change_bp": [
+        288.7653709511082,
+        -526.3954212223298,
+        1103.926163124546
+      ],
+      "point": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "coverage"
+        ]
+      },
+      "lower_bound": {
+        "meets": false,
+        "failed": [
+          "tracking",
+          "growth",
+          "coverage"
+        ]
+      }
+    }
+  },
+  "all_controls_and_rates": {
+    "BTC": {
+      "point": false,
+      "lower_bound": false
+    },
+    "ETH": {
+      "point": false,
+      "lower_bound": false
+    },
+    "SOL": {
+      "point": false,
+      "lower_bound": false
+    },
+    "ZEC": {
+      "point": false,
+      "lower_bound": false
+    }
+  }
+}

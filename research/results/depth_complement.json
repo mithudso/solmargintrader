@@ -1,0 +1,542 @@
+{
+  "scope": "Retrospective Binance USD-M price proxy. Dates disjoint from quote samples but previously inspected. No fill, capacity or independent replication claim.",
+  "schedule": "Days 2 through month-end, hours 01-23 UTC. Last complete depth within 60 s strictly before decision. Buy if 1% (bid-ask)/(bid+ask) <= -0.2. Use opens at +5 and +10 min, requiring all three bars and excluding funding touches.",
+  "estimator": "Arithmetic mean bp per entry notional. Costs per side include all modeled frictions. Each signal uses mean non-signal return in the same year, month and UTC hour. Drop up to two highest positive gross returns per reported sample.",
+  "source_manifest_sha256": {
+    "frontier_sources.json": "0f318eccd390cefe22c1273fe3995b17cd3ec6e6b0e55acbd7bc1f86e7969612",
+    "frontier_extra_sources.json": "64f46f9a04ba5f8f88476f6a611a51eb2979f6830ce90da35b74d67a00d53e1e",
+    "funding_sources.json": "f15257473a119e137c08db0a9da0045758f8b30c9df380d8300ef236129d3a68"
+  },
+  "assets": {
+    "SOL": {
+      "unavailable_days": [
+        "2023-02-08",
+        "2023-02-09",
+        "2023-11-13",
+        "2024-04-18"
+      ],
+      "years": {
+        "2023": {
+          "scheduled_hours": 8119,
+          "missing_depth": 222,
+          "missing_price_path_with_depth": 0,
+          "funding_overlaps_with_prices_and_depth": 0,
+          "eligible": 7897,
+          "observed_ask_heavy": 264,
+          "usable": {
+            "signals": 264,
+            "mean_gross_bp": -1.729109,
+            "break_even_one_way_bp": -0.864629,
+            "matched": 264,
+            "net_bp_by_one_way_cost": {
+              "2": {
+                "all_signals": -5.728763,
+                "paired_signals": -5.728763,
+                "control": -3.152071,
+                "excess": -2.576692
+              },
+              "5": {
+                "all_signals": -11.728244,
+                "paired_signals": -11.728244,
+                "control": -9.152326,
+                "excess": -2.575919
+              },
+              "10": {
+                "all_signals": -21.72738,
+                "paired_signals": -21.72738,
+                "control": -19.15275,
+                "excess": -2.57463
+              }
+            }
+          },
+          "omitted_utc": [
+            "2023-11-14T19:00:00+00:00",
+            "2023-12-25T18:00:00+00:00"
+          ],
+          "without_two_best": {
+            "signals": 262,
+            "mean_gross_bp": -3.039973,
+            "break_even_one_way_bp": -1.520218,
+            "matched": 262,
+            "net_bp_by_one_way_cost": {
+              "2": {
+                "all_signals": -7.039365,
+                "paired_signals": -7.039365,
+                "control": -3.179327,
+                "excess": -3.860038
+              },
+              "5": {
+                "all_signals": -13.038453,
+                "paired_signals": -13.038453,
+                "control": -9.179574,
+                "excess": -3.858879
+              },
+              "10": {
+                "all_signals": -23.036933,
+                "paired_signals": -23.036933,
+                "control": -19.179984,
+                "excess": -3.856949
+              }
+            }
+          }
+        },
+        "2024": {
+          "scheduled_hours": 8142,
+          "missing_depth": 50,
+          "missing_price_path_with_depth": 2,
+          "funding_overlaps_with_prices_and_depth": 0,
+          "eligible": 8090,
+          "observed_ask_heavy": 233,
+          "usable": {
+            "signals": 233,
+            "mean_gross_bp": -0.617647,
+            "break_even_one_way_bp": -0.308833,
+            "matched": 233,
+            "net_bp_by_one_way_cost": {
+              "2": {
+                "all_signals": -4.617524,
+                "paired_signals": -4.617524,
+                "control": -6.238033,
+                "excess": 1.620509
+              },
+              "5": {
+                "all_signals": -10.617338,
+                "paired_signals": -10.617338,
+                "control": -12.237361,
+                "excess": 1.620023
+              },
+              "10": {
+                "all_signals": -20.61703,
+                "paired_signals": -20.61703,
+                "control": -22.236242,
+                "excess": 1.619212
+              }
+            }
+          },
+          "omitted_utc": [
+            "2024-01-27T23:00:00+00:00",
+            "2024-08-07T04:00:00+00:00"
+          ],
+          "without_two_best": {
+            "signals": 231,
+            "mean_gross_bp": -1.378507,
+            "break_even_one_way_bp": -0.689301,
+            "matched": 231,
+            "net_bp_by_one_way_cost": {
+              "2": {
+                "all_signals": -5.378231,
+                "paired_signals": -5.378231,
+                "control": -6.254271,
+                "excess": 0.87604
+              },
+              "5": {
+                "all_signals": -11.377818,
+                "paired_signals": -11.377818,
+                "control": -12.253594,
+                "excess": 0.875777
+              },
+              "10": {
+                "all_signals": -21.377128,
+                "paired_signals": -21.377128,
+                "control": -22.252467,
+                "excess": 0.875339
+              }
+            }
+          }
+        },
+        "2025": {
+          "scheduled_hours": 8119,
+          "missing_depth": 77,
+          "missing_price_path_with_depth": 0,
+          "funding_overlaps_with_prices_and_depth": 0,
+          "eligible": 8042,
+          "observed_ask_heavy": 279,
+          "usable": {
+            "signals": 279,
+            "mean_gross_bp": 1.357961,
+            "break_even_one_way_bp": 0.678934,
+            "matched": 279,
+            "net_bp_by_one_way_cost": {
+              "2": {
+                "all_signals": -2.642311,
+                "paired_signals": -2.642311,
+                "control": -3.771526,
+                "excess": 1.129215
+              },
+              "5": {
+                "all_signals": -8.642718,
+                "paired_signals": -8.642718,
+                "control": -9.771595,
+                "excess": 1.128876
+              },
+              "10": {
+                "all_signals": -18.643397,
+                "paired_signals": -18.643397,
+                "control": -19.771709,
+                "excess": 1.128312
+              }
+            }
+          },
+          "omitted_utc": [
+            "2025-08-22T16:00:00+00:00",
+            "2025-10-10T22:00:00+00:00"
+          ],
+          "without_two_best": {
+            "signals": 277,
+            "mean_gross_bp": 0.52604,
+            "break_even_one_way_bp": 0.263013,
+            "matched": 277,
+            "net_bp_by_one_way_cost": {
+              "2": {
+                "all_signals": -3.474065,
+                "paired_signals": -3.474065,
+                "control": -3.75017,
+                "excess": 0.276105
+              },
+              "5": {
+                "all_signals": -9.474223,
+                "paired_signals": -9.474223,
+                "control": -9.750245,
+                "excess": 0.276022
+              },
+              "10": {
+                "all_signals": -19.474486,
+                "paired_signals": -19.474486,
+                "control": -19.75037,
+                "excess": 0.275884
+              }
+            }
+          }
+        }
+      },
+      "pooled": {
+        "scheduled_hours": 24380,
+        "missing_depth": 349,
+        "missing_price_path_with_depth": 2,
+        "funding_overlaps_with_prices_and_depth": 0,
+        "eligible": 24029,
+        "observed_ask_heavy": 776,
+        "usable": {
+          "signals": 776,
+          "mean_gross_bp": -0.285471,
+          "break_even_one_way_bp": -0.142738,
+          "matched": 776,
+          "net_bp_by_one_way_cost": {
+            "2": {
+              "all_signals": -4.285414,
+              "paired_signals": -4.285414,
+              "control": -4.301371,
+              "excess": 0.015957
+            },
+            "5": {
+              "all_signals": -10.285328,
+              "paired_signals": -10.285328,
+              "control": -10.301281,
+              "excess": 0.015953
+            },
+            "10": {
+              "all_signals": -20.285186,
+              "paired_signals": -20.285186,
+              "control": -20.30113,
+              "excess": 0.015945
+            }
+          }
+        },
+        "omitted_utc": [
+          "2023-11-14T19:00:00+00:00",
+          "2023-12-25T18:00:00+00:00"
+        ],
+        "without_two_best": {
+          "signals": 774,
+          "mean_gross_bp": -0.72547,
+          "break_even_one_way_bp": -0.362748,
+          "matched": 774,
+          "net_bp_by_one_way_cost": {
+            "2": {
+              "all_signals": -4.725325,
+              "paired_signals": -4.725325,
+              "control": -4.313567,
+              "excess": -0.411757
+            },
+            "5": {
+              "all_signals": -10.725107,
+              "paired_signals": -10.725107,
+              "control": -10.313473,
+              "excess": -0.411634
+            },
+            "10": {
+              "all_signals": -20.724744,
+              "paired_signals": -20.724744,
+              "control": -20.313316,
+              "excess": -0.411428
+            }
+          }
+        }
+      }
+    },
+    "ZEC": {
+      "unavailable_days": [
+        "2023-02-08",
+        "2023-02-09"
+      ],
+      "years": {
+        "2023": {
+          "scheduled_hours": 8119,
+          "missing_depth": 199,
+          "missing_price_path_with_depth": 0,
+          "funding_overlaps_with_prices_and_depth": 0,
+          "eligible": 7920,
+          "observed_ask_heavy": 14,
+          "usable": {
+            "signals": 14,
+            "mean_gross_bp": -0.322663,
+            "break_even_one_way_bp": -0.161334,
+            "matched": 14,
+            "net_bp_by_one_way_cost": {
+              "2": {
+                "all_signals": -4.322598,
+                "paired_signals": -4.322598,
+                "control": -6.634258,
+                "excess": 2.31166
+              },
+              "5": {
+                "all_signals": -10.322501,
+                "paired_signals": -10.322501,
+                "control": -12.633468,
+                "excess": 2.310966
+              },
+              "10": {
+                "all_signals": -20.32234,
+                "paired_signals": -20.32234,
+                "control": -22.63215,
+                "excess": 2.30981
+              }
+            }
+          },
+          "omitted_utc": [
+            "2023-10-22T23:00:00+00:00",
+            "2023-11-13T14:00:00+00:00"
+          ],
+          "without_two_best": {
+            "signals": 12,
+            "mean_gross_bp": -2.477039,
+            "break_even_one_way_bp": -1.238673,
+            "matched": 12,
+            "net_bp_by_one_way_cost": {
+              "2": {
+                "all_signals": -6.476544,
+                "paired_signals": -6.476544,
+                "control": -6.122442,
+                "excess": -0.354101
+              },
+              "5": {
+                "all_signals": -12.4758,
+                "paired_signals": -12.4758,
+                "control": -12.121805,
+                "excess": -0.353995
+              },
+              "10": {
+                "all_signals": -22.474562,
+                "paired_signals": -22.474562,
+                "control": -22.120744,
+                "excess": -0.353818
+              }
+            }
+          }
+        },
+        "2024": {
+          "scheduled_hours": 8142,
+          "missing_depth": 27,
+          "missing_price_path_with_depth": 2,
+          "funding_overlaps_with_prices_and_depth": 0,
+          "eligible": 8113,
+          "observed_ask_heavy": 93,
+          "usable": {
+            "signals": 93,
+            "mean_gross_bp": -13.419443,
+            "break_even_one_way_bp": -6.714227,
+            "matched": 93,
+            "net_bp_by_one_way_cost": {
+              "2": {
+                "all_signals": -17.416759,
+                "paired_signals": -17.416759,
+                "control": -6.387037,
+                "excess": -11.029723
+              },
+              "5": {
+                "all_signals": -23.412734,
+                "paired_signals": -23.412734,
+                "control": -12.38632,
+                "excess": -11.026413
+              },
+              "10": {
+                "all_signals": -33.406024,
+                "paired_signals": -33.406024,
+                "control": -22.385127,
+                "excess": -11.020897
+              }
+            }
+          },
+          "omitted_utc": [
+            "2024-11-24T09:00:00+00:00",
+            "2024-07-30T07:00:00+00:00"
+          ],
+          "without_two_best": {
+            "signals": 91,
+            "mean_gross_bp": -15.492381,
+            "break_even_one_way_bp": -7.752196,
+            "matched": 91,
+            "net_bp_by_one_way_cost": {
+              "2": {
+                "all_signals": -19.489283,
+                "paired_signals": -19.489283,
+                "control": -6.404622,
+                "excess": -13.084661
+              },
+              "5": {
+                "all_signals": -25.484635,
+                "paired_signals": -25.484635,
+                "control": -12.4039,
+                "excess": -13.080735
+              },
+              "10": {
+                "all_signals": -35.476889,
+                "paired_signals": -35.476889,
+                "control": -22.402698,
+                "excess": -13.074191
+              }
+            }
+          }
+        },
+        "2025": {
+          "scheduled_hours": 8119,
+          "missing_depth": 77,
+          "missing_price_path_with_depth": 0,
+          "funding_overlaps_with_prices_and_depth": 0,
+          "eligible": 8042,
+          "observed_ask_heavy": 199,
+          "usable": {
+            "signals": 199,
+            "mean_gross_bp": -2.098319,
+            "break_even_one_way_bp": -1.04927,
+            "matched": 199,
+            "net_bp_by_one_way_cost": {
+              "2": {
+                "all_signals": -6.097899,
+                "paired_signals": -6.097899,
+                "control": -5.234348,
+                "excess": -0.863551
+              },
+              "5": {
+                "all_signals": -12.09727,
+                "paired_signals": -12.09727,
+                "control": -11.233978,
+                "excess": -0.863292
+              },
+              "10": {
+                "all_signals": -22.096221,
+                "paired_signals": -22.096221,
+                "control": -21.233361,
+                "excess": -0.86286
+              }
+            }
+          },
+          "omitted_utc": [
+            "2025-11-18T18:00:00+00:00",
+            "2025-11-11T13:00:00+00:00"
+          ],
+          "without_two_best": {
+            "signals": 197,
+            "mean_gross_bp": -4.117368,
+            "break_even_one_way_bp": -2.059108,
+            "matched": 197,
+            "net_bp_by_one_way_cost": {
+              "2": {
+                "all_signals": -8.116544,
+                "paired_signals": -8.116544,
+                "control": -5.127205,
+                "excess": -2.989339
+              },
+              "5": {
+                "all_signals": -14.115309,
+                "paired_signals": -14.115309,
+                "control": -11.126866,
+                "excess": -2.988442
+              },
+              "10": {
+                "all_signals": -24.11325,
+                "paired_signals": -24.11325,
+                "control": -21.126303,
+                "excess": -2.986947
+              }
+            }
+          }
+        }
+      },
+      "pooled": {
+        "scheduled_hours": 24380,
+        "missing_depth": 303,
+        "missing_price_path_with_depth": 2,
+        "funding_overlaps_with_prices_and_depth": 0,
+        "eligible": 24075,
+        "observed_ask_heavy": 306,
+        "usable": {
+          "signals": 306,
+          "mean_gross_bp": -5.457814,
+          "break_even_one_way_bp": -2.729652,
+          "matched": 306,
+          "net_bp_by_one_way_cost": {
+            "2": {
+              "all_signals": -9.456722,
+              "paired_signals": -9.456722,
+              "control": -5.648723,
+              "excess": -3.807999
+            },
+            "5": {
+              "all_signals": -15.455085,
+              "paired_signals": -15.455085,
+              "control": -11.648229,
+              "excess": -3.806856
+            },
+            "10": {
+              "all_signals": -25.452356,
+              "paired_signals": -25.452356,
+              "control": -21.647404,
+              "excess": -3.804952
+            }
+          }
+        },
+        "omitted_utc": [
+          "2025-11-18T18:00:00+00:00",
+          "2025-11-11T13:00:00+00:00"
+        ],
+        "without_two_best": {
+          "signals": 304,
+          "mean_gross_bp": -6.788312,
+          "break_even_one_way_bp": -3.395309,
+          "matched": 304,
+          "net_bp_by_one_way_cost": {
+            "2": {
+              "all_signals": -10.786955,
+              "paired_signals": -10.786955,
+              "control": -5.582018,
+              "excess": -5.204937
+            },
+            "5": {
+              "all_signals": -16.784918,
+              "paired_signals": -16.784918,
+              "control": -11.581543,
+              "excess": -5.203375
+            },
+            "10": {
+              "all_signals": -26.781524,
+              "paired_signals": -26.781524,
+              "control": -21.580752,
+              "excess": -5.200772
+            }
+          }
+        }
+      }
+    }
+  }
+}

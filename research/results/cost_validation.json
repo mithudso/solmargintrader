@@ -1,0 +1,1976 @@
+{
+  "accounting": "Fees apply on both notionals. Book net includes crossing but no extra slippage. Stress adds two basis points per side. Adverse means use zero for rejected entries and total loss for unresolved exits.",
+  "capture_metadata_sha256": "89502534e0f80f17475c3212a98f01ed24a4b4c5ac00c52a5bf488e036325e88",
+  "end_ns": 1794545787224912000,
+  "horizon_s": 30,
+  "max_wait_s": 2,
+  "quotes": 86352,
+  "reference": "Entry decision midpoint and first midpoint received at or after 30 s. Signed midpoint drift, half spread and VWAP walk sum to shortfall in each reference's basis points.",
+  "scenarios": {
+    "0.01zec_0s": {
+      "all": {
+        "break_even_fee_per_side_bp": -1.74823796,
+        "buy": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.34450652,
+            "mean": 1.79856403,
+            "p50": 1.72966768,
+            "p90": 2.80409789,
+            "p99": 4.44525297
+          },
+          "half_spread_bp": {
+            "mean": 1.65592381,
+            "p50": 1.63603943,
+            "p90": 2.5310515,
+            "p99": 3.37243132
+          },
+          "move_bp": {
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 0.0
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.34450652,
+            "mean": 1.79856403,
+            "p50": 1.72966768,
+            "p90": 2.80409789,
+            "p99": 4.44525297
+          },
+          "touch_zec": {
+            "mean": 0.9272128,
+            "p50": 0.3810858,
+            "p90": 2.0,
+            "p99": 7.34509351
+          },
+          "walk_bp": {
+            "mean": 0.14264023,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 3.21119224
+          }
+        },
+        "completed": 2148,
+        "excluded": {
+          "no_decision_quote": 1,
+          "unresolved_exit_gap": 11
+        },
+        "gross_bp": -3.49586477,
+        "net_by_fee_per_side_bp": {
+          "0": {
+            "book_extra_2bp_stress_net_bp": -7.49366686,
+            "book_net_adverse_bp_per_slot": -54.40236922,
+            "book_net_bp": -3.49586477,
+            "mid_additive_2bp_net_bp": -3.96461949,
+            "mid_sequential_2bp_net_bp": -3.96461949
+          },
+          "10": {
+            "book_extra_2bp_stress_net_bp": -27.45871448,
+            "book_net_adverse_bp_per_slot": -74.26444315,
+            "book_net_bp": -23.4689,
+            "mid_additive_2bp_net_bp": -23.93672294,
+            "mid_sequential_2bp_net_bp": -23.93671815
+          },
+          "120": {
+            "book_extra_2bp_stress_net_bp": -244.47010164,
+            "book_net_adverse_bp_per_slot": -290.15655107,
+            "book_net_bp": -240.56710908,
+            "mid_additive_2bp_net_bp": -241.02531866,
+            "mid_sequential_2bp_net_bp": -241.02474709
+          },
+          "25": {
+            "book_extra_2bp_stress_net_bp": -57.33160369,
+            "book_net_adverse_bp_per_slot": -103.98325701,
+            "book_net_bp": -53.35374075,
+            "mid_additive_2bp_net_bp": -53.8201844,
+            "mid_sequential_2bp_net_bp": -53.82015755
+          },
+          "40": {
+            "book_extra_2bp_stress_net_bp": -87.11523127,
+            "book_net_adverse_bp_per_slot": -133.61326963,
+            "book_net_bp": -83.14928417,
+            "mid_additive_2bp_net_bp": -83.61437044,
+            "mid_sequential_2bp_net_bp": -83.6143038
+          },
+          "60": {
+            "book_extra_2bp_stress_net_bp": -126.68857342,
+            "book_net_adverse_bp_per_slot": -172.98250443,
+            "book_net_bp": -122.73845883,
+            "mid_additive_2bp_net_bp": -123.20176901,
+            "mid_sequential_2bp_net_bp": -123.20162204
+          },
+          "90": {
+            "book_extra_2bp_stress_net_bp": -185.75443395,
+            "book_net_adverse_bp_per_slot": -231.74372108,
+            "book_net_bp": -181.82795043,
+            "mid_additive_2bp_net_bp": -182.28866802,
+            "mid_sequential_2bp_net_bp": -182.28834283
+          }
+        },
+        "sell": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.30772812,
+            "mean": 1.73264114,
+            "p50": 1.68588267,
+            "p90": 2.63935002,
+            "p99": 4.22005892
+          },
+          "half_spread_bp": {
+            "mean": 1.62846216,
+            "p50": 1.62480236,
+            "p90": 2.46553571,
+            "p99": 3.35759314
+          },
+          "move_bp": {
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": -0.0
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.30772812,
+            "mean": 1.73264114,
+            "p50": 1.68588267,
+            "p90": 2.63935002,
+            "p99": 4.22005892
+          },
+          "touch_zec": {
+            "mean": 0.99343219,
+            "p50": 0.336,
+            "p90": 1.60182261,
+            "p99": 10.02898509
+          },
+          "walk_bp": {
+            "mean": 0.10417898,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 2.86531883
+          }
+        },
+        "slots": 2160,
+        "timing": {
+          "entry_elapsed_s": {
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 0.0
+          },
+          "exit_elapsed_s": {
+            "mean": 0.51445719,
+            "p50": 0.755666,
+            "p90": 1.0108479,
+            "p99": 1.08582641
+          },
+          "exit_reference_wait_s": {
+            "mean": 0.51445719,
+            "p50": 0.755666,
+            "p90": 1.0108479,
+            "p99": 1.08582641
+          }
+        }
+      }
+    },
+    "0.01zec_1s": {
+      "all": {
+        "break_even_fee_per_side_bp": -1.73727068,
+        "buy": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.34962756,
+            "mean": 1.81171404,
+            "p50": 1.73454317,
+            "p90": 2.80946878,
+            "p99": 4.33850364
+          },
+          "half_spread_bp": {
+            "mean": 1.67541022,
+            "p50": 1.65074859,
+            "p90": 2.53085809,
+            "p99": 3.55326608
+          },
+          "move_bp": {
+            "mean": -0.03025912,
+            "p50": 0.0,
+            "p90": 3.04007977,
+            "p99": 8.25245551
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.40037244,
+            "mean": 1.78145491,
+            "p50": 1.56902911,
+            "p90": 5.3166388,
+            "p99": 11.26219803
+          },
+          "touch_zec": {
+            "mean": 1.07481038,
+            "p50": 0.411,
+            "p90": 2.00103086,
+            "p99": 9.30092068
+          },
+          "walk_bp": {
+            "mean": 0.13630382,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 3.11149797
+          }
+        },
+        "completed": 2148,
+        "excluded": {
+          "no_decision_quote": 1,
+          "unresolved_exit_gap": 11
+        },
+        "gross_bp": -3.47393785,
+        "net_by_fee_per_side_bp": {
+          "0": {
+            "book_extra_2bp_stress_net_bp": -7.47174871,
+            "book_net_adverse_bp_per_slot": -54.38056412,
+            "book_net_bp": -3.47393785,
+            "mid_additive_2bp_net_bp": -3.96461949,
+            "mid_sequential_2bp_net_bp": -3.96461949
+          },
+          "10": {
+            "book_extra_2bp_stress_net_bp": -27.43684012,
+            "book_net_adverse_bp_per_slot": -74.24268161,
+            "book_net_bp": -23.44701689,
+            "mid_additive_2bp_net_bp": -23.93672294,
+            "mid_sequential_2bp_net_bp": -23.93671815
+          },
+          "120": {
+            "book_extra_2bp_stress_net_bp": -244.44870329,
+            "book_net_adverse_bp_per_slot": -290.13526308,
+            "book_net_bp": -240.54570217,
+            "mid_additive_2bp_net_bp": -241.02531866,
+            "mid_sequential_2bp_net_bp": -241.02474709
+          },
+          "25": {
+            "book_extra_2bp_stress_net_bp": -57.30979485,
+            "book_net_adverse_bp_per_slot": -103.96156066,
+            "book_net_bp": -53.3319232,
+            "mid_additive_2bp_net_bp": -53.8201844,
+            "mid_sequential_2bp_net_bp": -53.82015755
+          },
+          "40": {
+            "book_extra_2bp_stress_net_bp": -87.09348776,
+            "book_net_adverse_bp_per_slot": -133.59163827,
+            "book_net_bp": -83.12753197,
+            "mid_additive_2bp_net_bp": -83.61437044,
+            "mid_sequential_2bp_net_bp": -83.6143038
+          },
+          "60": {
+            "book_extra_2bp_stress_net_bp": -126.66691672,
+            "book_net_adverse_bp_per_slot": -172.96095942,
+            "book_net_bp": -122.71679346,
+            "mid_additive_2bp_net_bp": -123.20176901,
+            "mid_sequential_2bp_net_bp": -123.20162204
+          },
+          "90": {
+            "book_extra_2bp_stress_net_bp": -185.73290681,
+            "book_net_adverse_bp_per_slot": -231.72230496,
+            "book_net_bp": -181.80641468,
+            "mid_additive_2bp_net_bp": -182.28866802,
+            "mid_sequential_2bp_net_bp": -182.28834283
+          }
+        },
+        "sell": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.32495345,
+            "mean": 1.73899208,
+            "p50": 1.68226654,
+            "p90": 2.64493288,
+            "p99": 4.02923871
+          },
+          "half_spread_bp": {
+            "mean": 1.65092358,
+            "p50": 1.64558264,
+            "p90": 2.51583713,
+            "p99": 3.39394297
+          },
+          "move_bp": {
+            "mean": -0.01114701,
+            "p50": 0.0,
+            "p90": 2.3392116,
+            "p99": 7.28061931
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.34357542,
+            "mean": 1.72784507,
+            "p50": 1.52862858,
+            "p90": 4.37804516,
+            "p99": 10.20729862
+          },
+          "touch_zec": {
+            "mean": 0.90808183,
+            "p50": 0.336,
+            "p90": 1.72272435,
+            "p99": 8.2028858
+          },
+          "walk_bp": {
+            "mean": 0.0880685,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 2.83116218
+          }
+        },
+        "slots": 2160,
+        "timing": {
+          "entry_elapsed_s": {
+            "mean": 1.52949973,
+            "p50": 1.8697985,
+            "p90": 2.0180713,
+            "p99": 2.10885553
+          },
+          "exit_elapsed_s": {
+            "mean": 1.513685,
+            "p50": 1.750474,
+            "p90": 2.0159674,
+            "p99": 2.11007727
+          },
+          "exit_reference_wait_s": {
+            "mean": 0.51445719,
+            "p50": 0.755666,
+            "p90": 1.0108479,
+            "p99": 1.08582641
+          }
+        }
+      }
+    },
+    "0.01zec_5s": {
+      "all": {
+        "break_even_fee_per_side_bp": -1.9722417,
+        "buy": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.34125874,
+            "mean": 1.80447818,
+            "p50": 1.72333659,
+            "p90": 2.80426396,
+            "p99": 4.38823224
+          },
+          "half_spread_bp": {
+            "mean": 1.65873803,
+            "p50": 1.63155426,
+            "p90": 2.49484677,
+            "p99": 3.4493588
+          },
+          "move_bp": {
+            "mean": 0.12782638,
+            "p50": 0.05244636,
+            "p90": 6.75557773,
+            "p99": 15.68254765
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.45967366,
+            "mean": 1.93230456,
+            "p50": 1.57545142,
+            "p90": 9.0090048,
+            "p99": 18.07942729
+          },
+          "touch_zec": {
+            "mean": 1.06027431,
+            "p50": 0.411,
+            "p90": 2.02370303,
+            "p99": 9.11959123
+          },
+          "walk_bp": {
+            "mean": 0.14574015,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 3.10377133
+          }
+        },
+        "completed": 2145,
+        "excluded": {
+          "entry_gap": 4,
+          "no_decision_quote": 1,
+          "unresolved_exit_gap": 10
+        },
+        "gross_bp": -3.9437056,
+        "net_by_fee_per_side_bp": {
+          "0": {
+            "book_extra_2bp_stress_net_bp": -7.9413286,
+            "book_net_adverse_bp_per_slot": -50.21261505,
+            "book_net_bp": -3.9437056,
+            "mid_additive_2bp_net_bp": -3.96541492,
+            "mid_sequential_2bp_net_bp": -3.96541492
+          },
+          "10": {
+            "book_extra_2bp_stress_net_bp": -27.90548178,
+            "book_net_adverse_bp_per_slot": -70.04606008,
+            "book_net_bp": -23.91584605,
+            "mid_additive_2bp_net_bp": -23.93751678,
+            "mid_sequential_2bp_net_bp": -23.937512
+          },
+          "120": {
+            "book_extra_2bp_stress_net_bp": -244.90714689,
+            "book_net_adverse_bp_per_slot": -285.62698431,
+            "book_net_bp": -241.00432918,
+            "mid_additive_2bp_net_bp": -241.02609523,
+            "mid_sequential_2bp_net_bp": -241.02552366
+          },
+          "25": {
+            "book_extra_2bp_stress_net_bp": -57.77703269,
+            "book_net_adverse_bp_per_slot": -99.72203768,
+            "book_net_bp": -53.79934797,
+            "mid_additive_2bp_net_bp": -53.82097587,
+            "mid_sequential_2bp_net_bp": -53.82094901
+          },
+          "40": {
+            "book_extra_2bp_stress_net_bp": -87.55932598,
+            "book_net_adverse_bp_per_slot": -129.30934204,
+            "book_net_bp": -83.59355655,
+            "mid_additive_2bp_net_bp": -83.61515953,
+            "mid_sequential_2bp_net_bp": -83.61509289
+          },
+          "60": {
+            "book_extra_2bp_stress_net_bp": -127.13089525,
+            "book_net_adverse_bp_per_slot": -168.6218306,
+            "book_net_bp": -123.18095762,
+            "mid_additive_2bp_net_bp": -123.20255496,
+            "mid_sequential_2bp_net_bp": -123.20240798
+          },
+          "90": {
+            "book_extra_2bp_stress_net_bp": -186.19410965,
+            "book_net_adverse_bp_per_slot": -227.2983497,
+            "book_net_bp": -182.26780203,
+            "mid_additive_2bp_net_bp": -182.28944926,
+            "mid_sequential_2bp_net_bp": -182.28912407
+          }
+        },
+        "sell": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.32494172,
+            "mean": 1.76135134,
+            "p50": 1.71580989,
+            "p90": 2.72703399,
+            "p99": 4.29765401
+          },
+          "half_spread_bp": {
+            "mean": 1.65823506,
+            "p50": 1.65074387,
+            "p90": 2.51106608,
+            "p99": 3.46144091
+          },
+          "move_bp": {
+            "mean": 0.28481594,
+            "p50": 0.05281225,
+            "p90": 7.11231431,
+            "p99": 19.07971114
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.45081585,
+            "mean": 2.04616728,
+            "p50": 1.51882558,
+            "p90": 9.15356907,
+            "p99": 21.5877456
+          },
+          "touch_zec": {
+            "mean": 0.93564894,
+            "p50": 0.336,
+            "p90": 1.70527964,
+            "p99": 8.26379965
+          },
+          "walk_bp": {
+            "mean": 0.10311628,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 2.77782918
+          }
+        },
+        "slots": 2160,
+        "timing": {
+          "entry_elapsed_s": {
+            "mean": 5.51922168,
+            "p50": 5.807481,
+            "p90": 6.0166844,
+            "p99": 6.08020172
+          },
+          "exit_elapsed_s": {
+            "mean": 5.52176611,
+            "p50": 5.829889,
+            "p90": 6.015662,
+            "p99": 6.08559588
+          },
+          "exit_reference_wait_s": {
+            "mean": 0.51426315,
+            "p50": 0.751272,
+            "p90": 1.0109148,
+            "p99": 1.08608732
+          }
+        }
+      }
+    },
+    "0.1zec_0s": {
+      "all": {
+        "break_even_fee_per_side_bp": -1.80692528,
+        "buy": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.35009311,
+            "mean": 1.84774152,
+            "p50": 1.73687874,
+            "p90": 2.86074133,
+            "p99": 5.61182065
+          },
+          "half_spread_bp": {
+            "mean": 1.65592381,
+            "p50": 1.63603943,
+            "p90": 2.5310515,
+            "p99": 3.37243132
+          },
+          "move_bp": {
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 0.0
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.35009311,
+            "mean": 1.84774152,
+            "p50": 1.73687874,
+            "p90": 2.86074133,
+            "p99": 5.61182065
+          },
+          "touch_zec": {
+            "mean": 0.9272128,
+            "p50": 0.3810858,
+            "p90": 2.0,
+            "p99": 7.34509351
+          },
+          "walk_bp": {
+            "mean": 0.19181771,
+            "p50": 0.0,
+            "p90": 0.04402543,
+            "p99": 4.09856962
+          }
+        },
+        "completed": 2148,
+        "excluded": {
+          "no_decision_quote": 1,
+          "unresolved_exit_gap": 11
+        },
+        "gross_bp": -3.61319768,
+        "net_by_fee_per_side_bp": {
+          "0": {
+            "book_extra_2bp_stress_net_bp": -7.61095285,
+            "book_net_adverse_bp_per_slot": -54.51905029,
+            "book_net_bp": -3.61319768,
+            "mid_additive_2bp_net_bp": -3.96461949,
+            "mid_sequential_2bp_net_bp": -3.96461949
+          },
+          "10": {
+            "book_extra_2bp_stress_net_bp": -27.57576613,
+            "book_net_adverse_bp_per_slot": -74.38089109,
+            "book_net_bp": -23.58599848,
+            "mid_additive_2bp_net_bp": -23.93672294,
+            "mid_sequential_2bp_net_bp": -23.93671815
+          },
+          "120": {
+            "book_extra_2bp_stress_net_bp": -244.58460614,
+            "book_net_adverse_bp_per_slot": -290.27046499,
+            "book_net_bp": -240.6816594,
+            "mid_additive_2bp_net_bp": -241.02531866,
+            "mid_sequential_2bp_net_bp": -241.02474709
+          },
+          "25": {
+            "book_extra_2bp_stress_net_bp": -57.44830471,
+            "book_net_adverse_bp_per_slot": -104.09935612,
+            "book_net_bp": -53.47048847,
+            "mid_additive_2bp_net_bp": -53.8201844,
+            "mid_sequential_2bp_net_bp": -53.82015755
+          },
+          "40": {
+            "book_extra_2bp_stress_net_bp": -87.23158271,
+            "book_net_adverse_bp_per_slot": -133.72902096,
+            "book_net_bp": -83.26568216,
+            "mid_additive_2bp_net_bp": -83.61437044,
+            "mid_sequential_2bp_net_bp": -83.6143038
+          },
+          "60": {
+            "book_extra_2bp_stress_net_bp": -126.80446037,
+            "book_net_adverse_bp_per_slot": -173.09779367,
+            "book_net_bp": -122.85439214,
+            "mid_additive_2bp_net_bp": -123.20176901,
+            "mid_sequential_2bp_net_bp": -123.20162204
+          },
+          "90": {
+            "book_extra_2bp_stress_net_bp": -185.86962763,
+            "book_net_adverse_bp_per_slot": -231.85832062,
+            "book_net_bp": -181.94319019,
+            "mid_additive_2bp_net_bp": -182.28866802,
+            "mid_sequential_2bp_net_bp": -182.28834283
+          }
+        },
+        "sell": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.32821229,
+            "mean": 1.8009256,
+            "p50": 1.72129564,
+            "p90": 2.73868593,
+            "p99": 4.95928501
+          },
+          "half_spread_bp": {
+            "mean": 1.62846216,
+            "p50": 1.62480236,
+            "p90": 2.46553571,
+            "p99": 3.35759314
+          },
+          "move_bp": {
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": -0.0
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.32821229,
+            "mean": 1.8009256,
+            "p50": 1.72129564,
+            "p90": 2.73868593,
+            "p99": 4.95928501
+          },
+          "touch_zec": {
+            "mean": 0.99343219,
+            "p50": 0.336,
+            "p90": 1.60182261,
+            "p99": 10.02898509
+          },
+          "walk_bp": {
+            "mean": 0.17246344,
+            "p50": 0.0,
+            "p90": 0.05206905,
+            "p99": 3.62290156
+          }
+        },
+        "slots": 2160,
+        "timing": {
+          "entry_elapsed_s": {
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 0.0
+          },
+          "exit_elapsed_s": {
+            "mean": 0.51445719,
+            "p50": 0.755666,
+            "p90": 1.0108479,
+            "p99": 1.08582641
+          },
+          "exit_reference_wait_s": {
+            "mean": 0.51445719,
+            "p50": 0.755666,
+            "p90": 1.0108479,
+            "p99": 1.08582641
+          }
+        }
+      }
+    },
+    "0.1zec_1s": {
+      "all": {
+        "break_even_fee_per_side_bp": -1.79880689,
+        "buy": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.3603352,
+            "mean": 1.8638375,
+            "p50": 1.7482425,
+            "p90": 2.88023588,
+            "p99": 5.11523408
+          },
+          "half_spread_bp": {
+            "mean": 1.67541022,
+            "p50": 1.65074859,
+            "p90": 2.53085809,
+            "p99": 3.55326608
+          },
+          "move_bp": {
+            "mean": -0.03025912,
+            "p50": 0.0,
+            "p90": 3.04007977,
+            "p99": 8.25245551
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.40409683,
+            "mean": 1.83357838,
+            "p50": 1.57086264,
+            "p90": 5.50584468,
+            "p99": 11.68082789
+          },
+          "touch_zec": {
+            "mean": 1.07481038,
+            "p50": 0.411,
+            "p90": 2.00103086,
+            "p99": 9.30092068
+          },
+          "walk_bp": {
+            "mean": 0.18842728,
+            "p50": 0.0,
+            "p90": 0.01769971,
+            "p99": 3.91152443
+          }
+        },
+        "completed": 2148,
+        "excluded": {
+          "no_decision_quote": 1,
+          "unresolved_exit_gap": 11
+        },
+        "gross_bp": -3.59696676,
+        "net_by_fee_per_side_bp": {
+          "0": {
+            "book_extra_2bp_stress_net_bp": -7.59472842,
+            "book_net_adverse_bp_per_slot": -54.50290954,
+            "book_net_bp": -3.59696676,
+            "mid_additive_2bp_net_bp": -3.96461949,
+            "mid_sequential_2bp_net_bp": -3.96461949
+          },
+          "10": {
+            "book_extra_2bp_stress_net_bp": -27.55957412,
+            "book_net_adverse_bp_per_slot": -74.36478259,
+            "book_net_bp": -23.56979999,
+            "mid_additive_2bp_net_bp": -23.93672294,
+            "mid_sequential_2bp_net_bp": -23.93671815
+          },
+          "120": {
+            "book_extra_2bp_stress_net_bp": -244.56876648,
+            "book_net_adverse_bp_per_slot": -290.25470703,
+            "book_net_bp": -240.6658134,
+            "mid_additive_2bp_net_bp": -241.02531866,
+            "mid_sequential_2bp_net_bp": -241.02474709
+          },
+          "25": {
+            "book_extra_2bp_stress_net_bp": -57.4321612,
+            "book_net_adverse_bp_per_slot": -104.08329588,
+            "book_net_bp": -53.4543385,
+            "mid_additive_2bp_net_bp": -53.8201844,
+            "mid_sequential_2bp_net_bp": -53.82015755
+          },
+          "40": {
+            "book_extra_2bp_stress_net_bp": -87.21548756,
+            "book_net_adverse_bp_per_slot": -133.71300883,
+            "book_net_bp": -83.24958057,
+            "mid_additive_2bp_net_bp": -83.61437044,
+            "mid_sequential_2bp_net_bp": -83.6143038
+          },
+          "60": {
+            "book_extra_2bp_stress_net_bp": -126.78842947,
+            "book_net_adverse_bp_per_slot": -173.08184545,
+            "book_net_bp": -122.83835483,
+            "mid_additive_2bp_net_bp": -123.20176901,
+            "mid_sequential_2bp_net_bp": -123.20162204
+          },
+          "90": {
+            "book_extra_2bp_stress_net_bp": -185.85369263,
+            "book_net_adverse_bp_per_slot": -231.84246781,
+            "book_net_bp": -181.92724882,
+            "mid_additive_2bp_net_bp": -182.28866802,
+            "mid_sequential_2bp_net_bp": -182.28834283
+          }
+        },
+        "sell": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.34869646,
+            "mean": 1.81001459,
+            "p50": 1.73071631,
+            "p90": 2.76270322,
+            "p99": 4.74905062
+          },
+          "half_spread_bp": {
+            "mean": 1.65092358,
+            "p50": 1.64558264,
+            "p90": 2.51583713,
+            "p99": 3.39394297
+          },
+          "move_bp": {
+            "mean": -0.01114701,
+            "p50": 0.0,
+            "p90": 2.3392116,
+            "p99": 7.28061931
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.35521415,
+            "mean": 1.79886759,
+            "p50": 1.56372623,
+            "p90": 4.57631381,
+            "p99": 10.68139152
+          },
+          "touch_zec": {
+            "mean": 0.90808183,
+            "p50": 0.336,
+            "p90": 1.72272435,
+            "p99": 8.2028858
+          },
+          "walk_bp": {
+            "mean": 0.15909102,
+            "p50": 0.0,
+            "p90": 0.05924314,
+            "p99": 3.5122121
+          }
+        },
+        "slots": 2160,
+        "timing": {
+          "entry_elapsed_s": {
+            "mean": 1.52949973,
+            "p50": 1.8697985,
+            "p90": 2.0180713,
+            "p99": 2.10885553
+          },
+          "exit_elapsed_s": {
+            "mean": 1.513685,
+            "p50": 1.750474,
+            "p90": 2.0159674,
+            "p99": 2.11007727
+          },
+          "exit_reference_wait_s": {
+            "mean": 0.51445719,
+            "p50": 0.755666,
+            "p90": 1.0108479,
+            "p99": 1.08582641
+          }
+        }
+      },
+      "ask_heavy": {
+        "break_even_fee_per_side_bp": -2.08146941,
+        "buy": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.3381877,
+            "mean": 1.78474357,
+            "p50": 1.7086936,
+            "p90": 2.72637819,
+            "p99": 4.55304491
+          },
+          "half_spread_bp": {
+            "mean": 1.67776757,
+            "p50": 1.63463255,
+            "p90": 2.46663701,
+            "p99": 3.57904714
+          },
+          "move_bp": {
+            "mean": -0.09202447,
+            "p50": 0.0,
+            "p90": 2.7238886,
+            "p99": 8.51910273
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.38511327,
+            "mean": 1.6927191,
+            "p50": 1.53696382,
+            "p90": 5.01772807,
+            "p99": 11.79849534
+          },
+          "touch_zec": {
+            "mean": 1.31203276,
+            "p50": 0.50941017,
+            "p90": 2.82695034,
+            "p99": 11.43692488
+          },
+          "walk_bp": {
+            "mean": 0.10697601,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 2.49072474
+          }
+        },
+        "completed": 618,
+        "excluded": {
+          "unresolved_exit_gap": 1
+        },
+        "gross_bp": -4.1620725,
+        "net_by_fee_per_side_bp": {
+          "0": {
+            "book_extra_2bp_stress_net_bp": -8.15960816,
+            "book_net_adverse_bp_per_slot": -20.31043749,
+            "book_net_bp": -4.1620725,
+            "mid_additive_2bp_net_bp": -4.67780412,
+            "mid_sequential_2bp_net_bp": -4.67780412
+          },
+          "10": {
+            "book_extra_2bp_stress_net_bp": -28.12332523,
+            "book_net_adverse_bp_per_slot": -40.24987717,
+            "book_net_bp": -24.13377665,
+            "mid_additive_2bp_net_bp": -24.64848263,
+            "mid_sequential_2bp_net_bp": -24.64847784
+          },
+          "120": {
+            "book_extra_2bp_stress_net_bp": -245.12024987,
+            "book_net_adverse_bp_per_slot": -256.98291723,
+            "book_net_bp": -241.21751742,
+            "mid_additive_2bp_net_bp": -241.72158978,
+            "mid_sequential_2bp_net_bp": -241.72101826
+          },
+          "25": {
+            "book_extra_2bp_stress_net_bp": -57.99422358,
+            "book_net_adverse_bp_per_slot": -70.08445027,
+            "book_net_bp": -54.01662575,
+            "mid_additive_2bp_net_bp": -54.529812,
+            "mid_sequential_2bp_net_bp": -54.52978515
+          },
+          "40": {
+            "book_extra_2bp_stress_net_bp": -87.77586627,
+            "book_net_adverse_bp_per_slot": -99.82987623,
+            "book_net_bp": -83.81018348,
+            "mid_additive_2bp_net_bp": -84.32187232,
+            "mid_sequential_2bp_net_bp": -84.32180568
+          },
+          "60": {
+            "book_extra_2bp_stress_net_bp": -127.34657109,
+            "book_net_adverse_bp_per_slot": -139.3524601,
+            "book_net_bp": -123.39671975,
+            "mid_additive_2bp_net_bp": -123.90644646,
+            "mid_sequential_2bp_net_bp": -123.9062995
+          },
+          "90": {
+            "book_extra_2bp_stress_net_bp": -186.40849523,
+            "book_net_adverse_bp_per_slot": -198.34256051,
+            "book_net_bp": -182.48227339,
+            "mid_additive_2bp_net_bp": -182.98912981,
+            "mid_sequential_2bp_net_bp": -182.98880464
+          }
+        },
+        "sell": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.35436893,
+            "mean": 1.79163142,
+            "p50": 1.73386318,
+            "p90": 2.72194399,
+            "p99": 4.68641693
+          },
+          "half_spread_bp": {
+            "mean": 1.61967729,
+            "p50": 1.62880588,
+            "p90": 2.45079213,
+            "p99": 3.23115021
+          },
+          "move_bp": {
+            "mean": -0.00037769,
+            "p50": 0.0,
+            "p90": 2.1440189,
+            "p99": 7.31630199
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.34951456,
+            "mean": 1.79125373,
+            "p50": 1.58683174,
+            "p90": 4.40309152,
+            "p99": 11.58206122
+          },
+          "touch_zec": {
+            "mean": 0.75844068,
+            "p50": 0.336,
+            "p90": 1.50084903,
+            "p99": 7.25948158
+          },
+          "walk_bp": {
+            "mean": 0.17195414,
+            "p50": 0.0,
+            "p90": 0.07499339,
+            "p99": 3.48807672
+          }
+        },
+        "slots": 619,
+        "timing": {
+          "entry_elapsed_s": {
+            "mean": 1.51695322,
+            "p50": 1.6890805,
+            "p90": 2.0188004,
+            "p99": 2.11870321
+          },
+          "exit_elapsed_s": {
+            "mean": 1.49376171,
+            "p50": 1.1990495,
+            "p90": 2.0139332,
+            "p99": 2.09868828
+          },
+          "exit_reference_wait_s": {
+            "mean": 0.4986803,
+            "p50": 0.274826,
+            "p90": 1.0111331,
+            "p99": 1.0788217
+          }
+        }
+      },
+      "bid_heavy": {
+        "break_even_fee_per_side_bp": -1.66258302,
+        "buy": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.44849785,
+            "mean": 2.06934201,
+            "p50": 1.89190013,
+            "p90": 3.42381109,
+            "p99": 6.0747457
+          },
+          "half_spread_bp": {
+            "mean": 1.65678013,
+            "p50": 1.59259682,
+            "p90": 2.55895698,
+            "p99": 3.41778376
+          },
+          "move_bp": {
+            "mean": -0.02510612,
+            "p50": 0.0,
+            "p90": 3.13698717,
+            "p99": 7.11812313
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.43562232,
+            "mean": 2.04423589,
+            "p50": 1.73173812,
+            "p90": 6.12334469,
+            "p99": 11.34393987
+          },
+          "touch_zec": {
+            "mean": 0.73064322,
+            "p50": 0.31649371,
+            "p90": 1.65669038,
+            "p99": 5.71352718
+          },
+          "walk_bp": {
+            "mean": 0.41256187,
+            "p50": 0.0,
+            "p90": 1.97289941,
+            "p99": 5.09079427
+          }
+        },
+        "completed": 466,
+        "excluded": {
+          "unresolved_exit_gap": 2
+        },
+        "gross_bp": -3.3246133,
+        "net_by_fee_per_side_bp": {
+          "0": {
+            "book_extra_2bp_stress_net_bp": -7.32248388,
+            "book_net_adverse_bp_per_slot": -46.04544829,
+            "book_net_bp": -3.3246133,
+            "mid_additive_2bp_net_bp": -3.53155987,
+            "mid_sequential_2bp_net_bp": -3.53155987
+          },
+          "10": {
+            "book_extra_2bp_stress_net_bp": -27.28787353,
+            "book_net_adverse_bp_per_slot": -65.93346937,
+            "book_net_bp": -23.2979907,
+            "mid_additive_2bp_net_bp": -23.50452858,
+            "mid_sequential_2bp_net_bp": -23.50452379
+          },
+          "120": {
+            "book_extra_2bp_stress_net_bp": -244.30297834,
+            "book_net_adverse_bp_per_slot": -282.10761157,
+            "book_net_bp": -240.39991892,
+            "mid_additive_2bp_net_bp": -240.60252925,
+            "mid_sequential_2bp_net_bp": -240.60195766
+          },
+          "25": {
+            "book_extra_2bp_stress_net_bp": -57.16127449,
+            "book_net_adverse_bp_per_slot": -95.6911069,
+            "book_net_bp": -53.18334341,
+            "mid_additive_2bp_net_bp": -53.38928468,
+            "mid_sequential_2bp_net_bp": -53.38925783
+          },
+          "40": {
+            "book_extra_2bp_stress_net_bp": -86.9454123,
+            "book_net_adverse_bp_per_slot": -125.35982719,
+            "book_net_bp": -82.97939726,
+            "mid_additive_2bp_net_bp": -83.18476149,
+            "mid_sequential_2bp_net_bp": -83.18469485
+          },
+          "60": {
+            "book_extra_2bp_stress_net_bp": -126.51943239,
+            "book_net_adverse_bp_per_slot": -164.78049264,
+            "book_net_bp": -122.56925012,
+            "mid_additive_2bp_net_bp": -122.77387512,
+            "mid_sequential_2bp_net_bp": -122.77372814
+          },
+          "90": {
+            "book_extra_2bp_stress_net_bp": -185.58630479,
+            "book_net_adverse_bp_per_slot": -223.618473,
+            "book_net_bp": -181.659754,
+            "mid_additive_2bp_net_bp": -181.86333396,
+            "mid_sequential_2bp_net_bp": -181.86300875
+          }
+        },
+        "sell": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.35407725,
+            "mean": 1.8602113,
+            "p50": 1.70376503,
+            "p90": 2.87659246,
+            "p99": 5.40282629
+          },
+          "half_spread_bp": {
+            "mean": 1.65894881,
+            "p50": 1.62078934,
+            "p90": 2.55375169,
+            "p99": 3.47462125
+          },
+          "move_bp": {
+            "mean": -0.11141507,
+            "p50": 0.0,
+            "p90": 2.48066684,
+            "p99": 7.44274369
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.36051502,
+            "mean": 1.74879623,
+            "p50": 1.5283379,
+            "p90": 4.77628712,
+            "p99": 11.34766281
+          },
+          "touch_zec": {
+            "mean": 0.94564984,
+            "p50": 0.336,
+            "p90": 2.172238,
+            "p99": 9.80455763
+          },
+          "walk_bp": {
+            "mean": 0.20126249,
+            "p50": 0.0,
+            "p90": 0.07815302,
+            "p99": 4.23633386
+          }
+        },
+        "slots": 468,
+        "timing": {
+          "entry_elapsed_s": {
+            "mean": 1.55187021,
+            "p50": 1.9403575,
+            "p90": 2.018786,
+            "p99": 2.1048004
+          },
+          "exit_elapsed_s": {
+            "mean": 1.55139734,
+            "p50": 1.9299285,
+            "p90": 2.019425,
+            "p99": 2.1708735
+          },
+          "exit_reference_wait_s": {
+            "mean": 0.50566782,
+            "p50": 0.214724,
+            "p90": 1.012009,
+            "p99": 1.0965003
+          }
+        }
+      },
+      "other": {
+        "break_even_fee_per_side_bp": -1.69429735,
+        "buy": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.33458647,
+            "mean": 1.8197726,
+            "p50": 1.74331096,
+            "p90": 2.80668967,
+            "p99": 4.70228959
+          },
+          "half_spread_bp": {
+            "mean": 1.68220042,
+            "p50": 1.67313967,
+            "p90": 2.54422525,
+            "p99": 3.50809327
+          },
+          "move_bp": {
+            "mean": 0.003359,
+            "p50": 0.0,
+            "p90": 3.18967718,
+            "p99": 8.50429162
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.40131579,
+            "mean": 1.8231316,
+            "p50": 1.52379756,
+            "p90": 5.69880619,
+            "p99": 11.32704191
+          },
+          "touch_zec": {
+            "mean": 1.08776007,
+            "p50": 0.409,
+            "p90": 1.8320044,
+            "p99": 9.21151231
+          },
+          "walk_bp": {
+            "mean": 0.13757218,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 3.43773401
+          }
+        },
+        "completed": 1064,
+        "excluded": {
+          "unresolved_exit_gap": 8
+        },
+        "gross_bp": -3.38802068,
+        "net_by_fee_per_side_bp": {
+          "0": {
+            "book_extra_2bp_stress_net_bp": -7.3858659,
+            "book_net_adverse_bp_per_slot": -77.98960261,
+            "book_net_bp": -3.38802068,
+            "mid_additive_2bp_net_bp": -3.74004964,
+            "mid_sequential_2bp_net_bp": -3.74004964
+          },
+          "10": {
+            "book_extra_2bp_stress_net_bp": -27.3511289,
+            "book_net_adverse_bp_per_slot": -97.81379921,
+            "book_net_bp": -23.36127138,
+            "mid_additive_2bp_net_bp": -23.71260178,
+            "mid_sequential_2bp_net_bp": -23.71259699
+          },
+          "120": {
+            "book_extra_2bp_stress_net_bp": -244.36485722,
+            "book_net_adverse_bp_per_slot": -313.29419702,
+            "book_net_bp": -240.46182256,
+            "mid_additive_2bp_net_bp": -240.80607459,
+            "mid_sequential_2bp_net_bp": -240.80550301
+          },
+          "25": {
+            "book_extra_2bp_stress_net_bp": -57.22434038,
+            "book_net_adverse_bp_per_slot": -127.47593876,
+            "book_net_bp": -53.24643454,
+            "mid_additive_2bp_net_bp": -53.5967346,
+            "mid_sequential_2bp_net_bp": -53.59670775
+          },
+          "40": {
+            "book_extra_2bp_stress_net_bp": -87.00828928,
+            "book_net_adverse_bp_per_slot": -157.04944641,
+            "book_net_bp": -83.0422994,
+            "mid_additive_2bp_net_bp": -83.39158999,
+            "mid_sequential_2bp_net_bp": -83.39152335
+          },
+          "60": {
+            "book_extra_2bp_stress_net_bp": -126.58205835,
+            "book_net_adverse_bp_per_slot": -196.34360337,
+            "book_net_bp": -122.63190114,
+            "mid_additive_2bp_net_bp": -122.97987793,
+            "mid_sequential_2bp_net_bp": -122.97973096
+          },
+          "90": {
+            "book_extra_2bp_stress_net_bp": -185.6485561,
+            "book_net_adverse_bp_per_slot": -254.99276134,
+            "book_net_bp": -181.72203022,
+            "mid_additive_2bp_net_bp": -182.06810438,
+            "mid_sequential_2bp_net_bp": -182.06777918
+          }
+        },
+        "sell": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.34304511,
+            "mean": 1.79870739,
+            "p50": 1.73309332,
+            "p90": 2.73776877,
+            "p99": 4.37146274
+          },
+          "half_spread_bp": {
+            "mean": 1.66555746,
+            "p50": 1.66023678,
+            "p90": 2.53528535,
+            "p99": 3.40707243
+          },
+          "move_bp": {
+            "mean": 0.02651228,
+            "p50": 0.0,
+            "p90": 2.37771198,
+            "p99": 7.16072363
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.35620301,
+            "mean": 1.82521967,
+            "p50": 1.54728203,
+            "p90": 4.55333189,
+            "p99": 10.05096997
+          },
+          "touch_zec": {
+            "mean": 0.9785438,
+            "p50": 0.34318297,
+            "p90": 1.66573856,
+            "p99": 8.16971793
+          },
+          "walk_bp": {
+            "mean": 0.13314993,
+            "p50": 0.0,
+            "p90": 0.0403892,
+            "p99": 3.39769248
+          }
+        },
+        "slots": 1072,
+        "timing": {
+          "entry_elapsed_s": {
+            "mean": 1.52698949,
+            "p50": 1.8344465,
+            "p90": 2.0152364,
+            "p99": 2.09977401
+          },
+          "exit_elapsed_s": {
+            "mean": 1.50874011,
+            "p50": 1.6326365,
+            "p90": 2.0107121,
+            "p99": 2.09926216
+          },
+          "exit_reference_wait_s": {
+            "mean": 0.52747031,
+            "p50": 0.8453355,
+            "p90": 1.0107549,
+            "p99": 1.08042572
+          }
+        }
+      }
+    },
+    "0.1zec_5s": {
+      "all": {
+        "break_even_fee_per_side_bp": -2.03268928,
+        "buy": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.35151515,
+            "mean": 1.85814134,
+            "p50": 1.73376695,
+            "p90": 2.88646065,
+            "p99": 5.23069521
+          },
+          "half_spread_bp": {
+            "mean": 1.65873803,
+            "p50": 1.63155426,
+            "p90": 2.49484677,
+            "p99": 3.4493588
+          },
+          "move_bp": {
+            "mean": 0.12782638,
+            "p50": 0.05244636,
+            "p90": 6.75557773,
+            "p99": 15.68254765
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.46153846,
+            "mean": 1.98596772,
+            "p50": 1.58580807,
+            "p90": 9.19399948,
+            "p99": 18.26350123
+          },
+          "touch_zec": {
+            "mean": 1.06027431,
+            "p50": 0.411,
+            "p90": 2.02370303,
+            "p99": 9.11959123
+          },
+          "walk_bp": {
+            "mean": 0.19940331,
+            "p50": 0.0,
+            "p90": 0.01946449,
+            "p99": 3.90229348
+          }
+        },
+        "completed": 2145,
+        "excluded": {
+          "entry_gap": 4,
+          "no_decision_quote": 1,
+          "unresolved_exit_gap": 10
+        },
+        "gross_bp": -4.06455237,
+        "net_by_fee_per_side_bp": {
+          "0": {
+            "book_extra_2bp_stress_net_bp": -8.06212703,
+            "book_net_adverse_bp_per_slot": -50.3326226,
+            "book_net_bp": -4.06455237,
+            "mid_additive_2bp_net_bp": -3.96541492,
+            "mid_sequential_2bp_net_bp": -3.96541492
+          },
+          "10": {
+            "book_extra_2bp_stress_net_bp": -28.02603886,
+            "book_net_adverse_bp_per_slot": -70.16582786,
+            "book_net_bp": -24.03645136,
+            "mid_additive_2bp_net_bp": -23.93751678,
+            "mid_sequential_2bp_net_bp": -23.937512
+          },
+          "120": {
+            "book_extra_2bp_stress_net_bp": -245.02508054,
+            "book_net_adverse_bp_per_slot": -285.74414583,
+            "book_net_bp": -241.12231002,
+            "mid_additive_2bp_net_bp": -241.02609523,
+            "mid_sequential_2bp_net_bp": -241.02552366
+          },
+          "25": {
+            "book_extra_2bp_stress_net_bp": -57.89722864,
+            "book_net_adverse_bp_per_slot": -99.84144669,
+            "book_net_bp": -53.919592,
+            "mid_additive_2bp_net_bp": -53.82097587,
+            "mid_sequential_2bp_net_bp": -53.82094901
+          },
+          "40": {
+            "book_extra_2bp_stress_net_bp": -87.67916187,
+            "book_net_adverse_bp_per_slot": -129.42839335,
+            "book_net_bp": -83.71344039,
+            "mid_additive_2bp_net_bp": -83.61515953,
+            "mid_sequential_2bp_net_bp": -83.61509289
+          },
+          "60": {
+            "book_extra_2bp_stress_net_bp": -127.25025275,
+            "book_net_adverse_bp_per_slot": -168.74040665,
+            "book_net_bp": -123.30036287,
+            "mid_additive_2bp_net_bp": -123.20255496,
+            "mid_sequential_2bp_net_bp": -123.20240798
+          },
+          "90": {
+            "book_extra_2bp_stress_net_bp": -186.31275311,
+            "book_net_adverse_bp_per_slot": -227.41621639,
+            "book_net_bp": -182.38649296,
+            "mid_additive_2bp_net_bp": -182.28944926,
+            "mid_sequential_2bp_net_bp": -182.28912407
+          }
+        },
+        "sell": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.34498834,
+            "mean": 1.82866502,
+            "p50": 1.73364854,
+            "p90": 2.83454753,
+            "p99": 4.7901965
+          },
+          "half_spread_bp": {
+            "mean": 1.65823506,
+            "p50": 1.65074387,
+            "p90": 2.51106608,
+            "p99": 3.46144091
+          },
+          "move_bp": {
+            "mean": 0.28481594,
+            "p50": 0.05281225,
+            "p90": 7.11231431,
+            "p99": 19.07971114
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.45594406,
+            "mean": 2.11348096,
+            "p50": 1.54674091,
+            "p90": 9.23182245,
+            "p99": 21.74755873
+          },
+          "touch_zec": {
+            "mean": 0.93564894,
+            "p50": 0.336,
+            "p90": 1.70527964,
+            "p99": 8.26379965
+          },
+          "walk_bp": {
+            "mean": 0.17042996,
+            "p50": 0.0,
+            "p90": 0.06060922,
+            "p99": 3.5394335
+          }
+        },
+        "slots": 2160,
+        "timing": {
+          "entry_elapsed_s": {
+            "mean": 5.51922168,
+            "p50": 5.807481,
+            "p90": 6.0166844,
+            "p99": 6.08020172
+          },
+          "exit_elapsed_s": {
+            "mean": 5.52176611,
+            "p50": 5.829889,
+            "p90": 6.015662,
+            "p99": 6.08559588
+          },
+          "exit_reference_wait_s": {
+            "mean": 0.51426315,
+            "p50": 0.751272,
+            "p90": 1.0109148,
+            "p99": 1.08608732
+          }
+        }
+      }
+    },
+    "1.0zec_0s": {
+      "all": {
+        "break_even_fee_per_side_bp": -2.18901676,
+        "buy": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.48789572,
+            "mean": 2.12405721,
+            "p50": 1.98082365,
+            "p90": 3.3430982,
+            "p99": 5.82006364
+          },
+          "half_spread_bp": {
+            "mean": 1.65592381,
+            "p50": 1.63603943,
+            "p90": 2.5310515,
+            "p99": 3.37243132
+          },
+          "move_bp": {
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 0.0
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.48789572,
+            "mean": 2.12405721,
+            "p50": 1.98082365,
+            "p90": 3.3430982,
+            "p99": 5.82006364
+          },
+          "touch_zec": {
+            "mean": 0.9272128,
+            "p50": 0.3810858,
+            "p90": 2.0,
+            "p99": 7.34509351
+          },
+          "walk_bp": {
+            "mean": 0.4681334,
+            "p50": 0.07706929,
+            "p90": 1.53209641,
+            "p99": 4.38109271
+          }
+        },
+        "completed": 2148,
+        "excluded": {
+          "no_decision_quote": 1,
+          "unresolved_exit_gap": 11
+        },
+        "gross_bp": -4.37707536,
+        "net_by_fee_per_side_bp": {
+          "0": {
+            "book_extra_2bp_stress_net_bp": -8.37452504,
+            "book_net_adverse_bp_per_slot": -55.27868421,
+            "book_net_bp": -4.37707536,
+            "mid_additive_2bp_net_bp": -3.96461949,
+            "mid_sequential_2bp_net_bp": -3.96461949
+          },
+          "10": {
+            "book_extra_2bp_stress_net_bp": -28.33781271,
+            "book_net_adverse_bp_per_slot": -75.13900725,
+            "book_net_bp": -24.34834994,
+            "mid_additive_2bp_net_bp": -23.93672294,
+            "mid_sequential_2bp_net_bp": -23.93671815
+          },
+          "120": {
+            "book_extra_2bp_stress_net_bp": -245.33006991,
+            "book_net_adverse_bp_per_slot": -291.01208388,
+            "book_net_bp": -241.4274214,
+            "mid_additive_2bp_net_bp": -241.02531866,
+            "mid_sequential_2bp_net_bp": -241.02474709
+          },
+          "25": {
+            "book_extra_2bp_stress_net_bp": -58.20806856,
+            "book_net_adverse_bp_per_slot": -104.85520134,
+            "book_net_bp": -54.23055629,
+            "mid_additive_2bp_net_bp": -53.8201844,
+            "mid_sequential_2bp_net_bp": -53.82015755
+          },
+          "40": {
+            "book_extra_2bp_stress_net_bp": -87.98907066,
+            "book_net_adverse_bp_per_slot": -134.48260202,
+            "book_net_bp": -84.02347317,
+            "mid_additive_2bp_net_bp": -83.61437044,
+            "mid_sequential_2bp_net_bp": -83.6143038
+          },
+          "60": {
+            "book_extra_2bp_stress_net_bp": -127.55892435,
+            "book_net_adverse_bp_per_slot": -173.84836635,
+            "book_net_bp": -123.60915796,
+            "mid_additive_2bp_net_bp": -123.20176901,
+            "mid_sequential_2bp_net_bp": -123.20162204
+          },
+          "90": {
+            "book_extra_2bp_stress_net_bp": -186.61957812,
+            "book_net_adverse_bp_per_slot": -232.60440309,
+            "book_net_bp": -182.69344072,
+            "mid_additive_2bp_net_bp": -182.28866802,
+            "mid_sequential_2bp_net_bp": -182.28834283
+          }
+        },
+        "sell": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.56424581,
+            "mean": 2.2887969,
+            "p50": 2.12646796,
+            "p90": 3.56377614,
+            "p99": 5.64610477
+          },
+          "half_spread_bp": {
+            "mean": 1.62846216,
+            "p50": 1.62480236,
+            "p90": 2.46553571,
+            "p99": 3.35759314
+          },
+          "move_bp": {
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": -0.0
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.56424581,
+            "mean": 2.2887969,
+            "p50": 2.12646796,
+            "p90": 3.56377614,
+            "p99": 5.64610477
+          },
+          "touch_zec": {
+            "mean": 0.99343219,
+            "p50": 0.336,
+            "p90": 1.60182261,
+            "p99": 10.02898509
+          },
+          "walk_bp": {
+            "mean": 0.66033474,
+            "p50": 0.16107995,
+            "p90": 2.05398652,
+            "p99": 4.27962561
+          }
+        },
+        "slots": 2160,
+        "timing": {
+          "entry_elapsed_s": {
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 0.0
+          },
+          "exit_elapsed_s": {
+            "mean": 0.51445719,
+            "p50": 0.755666,
+            "p90": 1.0108479,
+            "p99": 1.08582641
+          },
+          "exit_reference_wait_s": {
+            "mean": 0.51445719,
+            "p50": 0.755666,
+            "p90": 1.0108479,
+            "p99": 1.08582641
+          }
+        }
+      }
+    },
+    "1.0zec_1s": {
+      "all": {
+        "break_even_fee_per_side_bp": -2.18278472,
+        "buy": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.5027933,
+            "mean": 2.16061772,
+            "p50": 2.00485462,
+            "p90": 3.45206692,
+            "p99": 5.69837998
+          },
+          "half_spread_bp": {
+            "mean": 1.67541022,
+            "p50": 1.65074859,
+            "p90": 2.53085809,
+            "p99": 3.55326608
+          },
+          "move_bp": {
+            "mean": -0.03025912,
+            "p50": 0.0,
+            "p90": 3.04007977,
+            "p99": 8.25245551
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.46042831,
+            "mean": 2.13035859,
+            "p50": 1.81497569,
+            "p90": 6.09390789,
+            "p99": 11.92162907
+          },
+          "touch_zec": {
+            "mean": 1.07481038,
+            "p50": 0.411,
+            "p90": 2.00103086,
+            "p99": 9.30092068
+          },
+          "walk_bp": {
+            "mean": 0.4852075,
+            "p50": 0.07718376,
+            "p90": 1.61372609,
+            "p99": 4.31358473
+          }
+        },
+        "completed": 2148,
+        "excluded": {
+          "no_decision_quote": 1,
+          "unresolved_exit_gap": 11
+        },
+        "gross_bp": -4.36461674,
+        "net_by_fee_per_side_bp": {
+          "0": {
+            "book_extra_2bp_stress_net_bp": -8.36207141,
+            "book_net_adverse_bp_per_slot": -55.2662948,
+            "book_net_bp": -4.36461674,
+            "mid_additive_2bp_net_bp": -3.96461949,
+            "mid_sequential_2bp_net_bp": -3.96461949
+          },
+          "10": {
+            "book_extra_2bp_stress_net_bp": -28.32538395,
+            "book_net_adverse_bp_per_slot": -75.1266426,
+            "book_net_bp": -24.33591621,
+            "mid_additive_2bp_net_bp": -23.93672294,
+            "mid_sequential_2bp_net_bp": -23.93671815
+          },
+          "120": {
+            "book_extra_2bp_stress_net_bp": -245.31791161,
+            "book_net_adverse_bp_per_slot": -290.99998829,
+            "book_net_bp": -241.41525824,
+            "mid_additive_2bp_net_bp": -241.02531866,
+            "mid_sequential_2bp_net_bp": -241.02474709
+          },
+          "25": {
+            "book_extra_2bp_stress_net_bp": -58.19567704,
+            "book_net_adverse_bp_per_slot": -104.84287373,
+            "book_net_bp": -54.2181598,
+            "mid_additive_2bp_net_bp": -53.8201844,
+            "mid_sequential_2bp_net_bp": -53.82015755
+          },
+          "40": {
+            "book_extra_2bp_stress_net_bp": -87.97671626,
+            "book_net_adverse_bp_per_slot": -134.47031134,
+            "book_net_bp": -84.01111382,
+            "mid_additive_2bp_net_bp": -83.61437044,
+            "mid_sequential_2bp_net_bp": -83.6143038
+          },
+          "60": {
+            "book_extra_2bp_stress_net_bp": -127.54661926,
+            "book_net_adverse_bp_per_slot": -173.83612473,
+            "book_net_bp": -123.59684796,
+            "mid_additive_2bp_net_bp": -123.20176901,
+            "mid_sequential_2bp_net_bp": -123.20162204
+          },
+          "90": {
+            "book_extra_2bp_stress_net_bp": -186.60734664,
+            "book_net_adverse_bp_per_slot": -232.5922347,
+            "book_net_bp": -182.68120435,
+            "mid_additive_2bp_net_bp": -182.28866802,
+            "mid_sequential_2bp_net_bp": -182.28834283
+          }
+        },
+        "sell": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.57216015,
+            "mean": 2.28119495,
+            "p50": 2.14253971,
+            "p90": 3.5736916,
+            "p99": 5.6648725
+          },
+          "half_spread_bp": {
+            "mean": 1.65092358,
+            "p50": 1.64558264,
+            "p90": 2.51583713,
+            "p99": 3.39394297
+          },
+          "move_bp": {
+            "mean": -0.01114701,
+            "p50": 0.0,
+            "p90": 2.3392116,
+            "p99": 7.28061931
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.50465549,
+            "mean": 2.27004794,
+            "p50": 2.01149841,
+            "p90": 5.21172481,
+            "p99": 11.02787421
+          },
+          "touch_zec": {
+            "mean": 0.90808183,
+            "p50": 0.336,
+            "p90": 1.72272435,
+            "p99": 8.2028858
+          },
+          "walk_bp": {
+            "mean": 0.63027137,
+            "p50": 0.15276113,
+            "p90": 1.95058303,
+            "p99": 4.50042374
+          }
+        },
+        "slots": 2160,
+        "timing": {
+          "entry_elapsed_s": {
+            "mean": 1.52949973,
+            "p50": 1.8697985,
+            "p90": 2.0180713,
+            "p99": 2.10885553
+          },
+          "exit_elapsed_s": {
+            "mean": 1.513685,
+            "p50": 1.750474,
+            "p90": 2.0159674,
+            "p99": 2.11007727
+          },
+          "exit_reference_wait_s": {
+            "mean": 0.51445719,
+            "p50": 0.755666,
+            "p90": 1.0108479,
+            "p99": 1.08582641
+          }
+        }
+      }
+    },
+    "1.0zec_5s": {
+      "all": {
+        "break_even_fee_per_side_bp": -2.41293198,
+        "buy": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.48111888,
+            "mean": 2.12665837,
+            "p50": 1.96595155,
+            "p90": 3.39343018,
+            "p99": 5.46684012
+          },
+          "half_spread_bp": {
+            "mean": 1.65873803,
+            "p50": 1.63155426,
+            "p90": 2.49484677,
+            "p99": 3.4493588
+          },
+          "move_bp": {
+            "mean": 0.12782638,
+            "p50": 0.05244636,
+            "p90": 6.75557773,
+            "p99": 15.68254765
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.48484848,
+            "mean": 2.25448475,
+            "p50": 1.83421813,
+            "p90": 9.54686637,
+            "p99": 18.46326038
+          },
+          "touch_zec": {
+            "mean": 1.06027431,
+            "p50": 0.411,
+            "p90": 2.02370303,
+            "p99": 9.11959123
+          },
+          "walk_bp": {
+            "mean": 0.46792034,
+            "p50": 0.07716525,
+            "p90": 1.54385318,
+            "p99": 4.26065768
+          }
+        },
+        "completed": 2145,
+        "excluded": {
+          "entry_gap": 4,
+          "no_decision_quote": 1,
+          "unresolved_exit_gap": 10
+        },
+        "gross_bp": -4.82469978,
+        "net_by_fee_per_side_bp": {
+          "0": {
+            "book_extra_2bp_stress_net_bp": -8.82197045,
+            "book_net_adverse_bp_per_slot": -51.08749122,
+            "book_net_bp": -4.82469978,
+            "mid_additive_2bp_net_bp": -3.96541492,
+            "mid_sequential_2bp_net_bp": -3.96541492
+          },
+          "10": {
+            "book_extra_2bp_stress_net_bp": -28.78436411,
+            "book_net_adverse_bp_per_slot": -70.91918824,
+            "book_net_bp": -24.79508,
+            "mid_additive_2bp_net_bp": -23.93751678,
+            "mid_sequential_2bp_net_bp": -23.937512
+          },
+          "120": {
+            "book_extra_2bp_stress_net_bp": -245.76690396,
+            "book_net_adverse_bp_per_slot": -286.48111242,
+            "book_net_bp": -241.86443022,
+            "mid_additive_2bp_net_bp": -241.02609523,
+            "mid_sequential_2bp_net_bp": -241.02552366
+          },
+          "25": {
+            "book_extra_2bp_stress_net_bp": -58.65328232,
+            "book_net_adverse_bp_per_slot": -100.59255038,
+            "book_net_bp": -54.67594816,
+            "mid_additive_2bp_net_bp": -53.82097587,
+            "mid_sequential_2bp_net_bp": -53.82094901
+          },
+          "40": {
+            "book_extra_2bp_stress_net_bp": -88.43295076,
+            "book_net_adverse_bp_per_slot": -130.17724708,
+            "book_net_bp": -84.46753086,
+            "mid_additive_2bp_net_bp": -83.61515953,
+            "mid_sequential_2bp_net_bp": -83.61509289
+          },
+          "60": {
+            "book_extra_2bp_stress_net_bp": -128.00103243,
+            "book_net_adverse_bp_per_slot": -169.48627087,
+            "book_net_bp": -124.05144293,
+            "mid_additive_2bp_net_bp": -123.20255496,
+            "mid_sequential_2bp_net_bp": -123.20240798
+          },
+          "90": {
+            "book_extra_2bp_stress_net_bp": -187.05904134,
+            "book_net_adverse_bp_per_slot": -228.15761857,
+            "book_net_bp": -183.13307977,
+            "mid_additive_2bp_net_bp": -182.28944926,
+            "mid_sequential_2bp_net_bp": -182.28912407
+          }
+        },
+        "sell": {
+          "cross_bp": {
+            "fraction_over_2bp": 0.58461538,
+            "mean": 2.32060204,
+            "p50": 2.16292683,
+            "p90": 3.58988327,
+            "p99": 5.87168426
+          },
+          "half_spread_bp": {
+            "mean": 1.65823506,
+            "p50": 1.65074387,
+            "p90": 2.51106608,
+            "p99": 3.46144091
+          },
+          "move_bp": {
+            "mean": 0.28481594,
+            "p50": 0.05281225,
+            "p90": 7.11231431,
+            "p99": 19.07971114
+          },
+          "shortfall_bp": {
+            "fraction_over_2bp": 0.51048951,
+            "mean": 2.60541799,
+            "p50": 2.1334721,
+            "p90": 10.1871734,
+            "p99": 22.20500044
+          },
+          "touch_zec": {
+            "mean": 0.93564894,
+            "p50": 0.336,
+            "p90": 1.70527964,
+            "p99": 8.26379965
+          },
+          "walk_bp": {
+            "mean": 0.66236698,
+            "p50": 0.16081413,
+            "p90": 2.00654801,
+            "p99": 4.5096259
+          }
+        },
+        "slots": 2160,
+        "timing": {
+          "entry_elapsed_s": {
+            "mean": 5.51922168,
+            "p50": 5.807481,
+            "p90": 6.0166844,
+            "p99": 6.08020172
+          },
+          "exit_elapsed_s": {
+            "mean": 5.52176611,
+            "p50": 5.829889,
+            "p90": 6.015662,
+            "p99": 6.08559588
+          },
+          "exit_reference_wait_s": {
+            "mean": 0.51426315,
+            "p50": 0.751272,
+            "p90": 1.0109148,
+            "p99": 1.08608732
+          }
+        }
+      }
+    }
+  },
+  "scope": "Historical displayed quote replay only. No observed fills, order delays, account tier or market response.",
+  "start_ns": 1794459387224912000,
+  "stride_s": 40,
+  "taker_fee_scenarios_bp_per_side": [
+    0,
+    10,
+    25,
+    40,
+    60,
+    90,
+    120
+  ],
+  "tape_sha256": "21db6ff5a1b6fdd12f887ef506f654ff634af3c355ca898d2f0838de09fd6f4c",
+  "venue": "Coinbase ZEC-USD",
+  "wal_sha256": "eea4a026d1a093a2be996d32c552262358516ca27494f60df3091d54312f3d31"
+}
