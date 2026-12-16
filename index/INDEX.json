@@ -1,19 +1,19 @@
 {
-  "generatedAt": "2026-12-16T06:28:03+00:00",
+  "generatedAt": "2026-12-16T15:58:16+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "af6338d",
+  "commit": "3471876",
   "counts": {
-    "files": 8393,
-    "bytes": 307828088,
+    "files": 8400,
+    "bytes": 307849220,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1478,
-      "test": 668,
-      "code-python": 631,
-      "result": 449,
+      "test": 669,
+      "code-python": 633,
+      "result": 452,
       "config": 278,
-      "code-js": 216,
+      "code-js": 217,
       "other": 151,
       "data": 33,
       "code-web": 26,
@@ -22,7 +22,7 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4952,
+      "research": 4959,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7728
+    "withSummary": 7735
   },
   "files": [
     {
@@ -64609,11 +64609,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Which trading ideas deserve another test?",
-      "summary": "Version 1.0.0 \u00b7 December 16, 2026 \u00b7 Four exploratory studies and proposed confirmation plans On Coinbase ZEC-USD, the May outage separates 2,210 and 4,865 hourly bars. Recompute rule 2 on each uninterrupted history with synchronized BTC data. Score next-open long or cash targets, liquidate at the end and deduct 25 bp fees plus 2 bp slippage per side. The following figures are cumulative returns.",
+      "summary": "Version 1.1.0 \u00b7 December 16, 2026 \u00b7 Added earlier spot periods, a later oracle day and a split-day quote test The first two comparisons use public Coinbase Exchange candles, retrieved separately from the original histories. They test the same rule numbers and thresholds on earlier periods. Prior exposure to these dates in unrelated work cannot be excluded.",
       "summarySource": "opening-prose",
-      "bytes": 14675,
-      "lines": 112,
-      "sha1": "5c8b483c390d5badba3dbaa05ed92cf57f093295",
+      "bytes": 18405,
+      "lines": 143,
+      "sha1": "c73e8343d45c77e6871330f38177d2d2f2996590",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -82848,11 +82848,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 820 Delta: v819 to v820. Three parallel studies and SOL duration reproduced in the offline follow-up runner. ZEC delayed exit beat delayed entry on both histories but its interval includes zero. Microprice and adaptive models trailed simple baselines. No promotion, protected windows or new forward registrations. Verified 92 Python and four JS tests, private tape omission and full replay.",
+      "summary": "Version: 822 Delta: v821 to v822. Historical spot cross-check reversed both timing gains. Later ZEC day favored unchanged price. Quote-change improvement under 0.001 bp on inspected day. See /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-FOLLOWUPS.md v1.1.0 for data, controls and limitations.",
       "summarySource": "opening-prose",
-      "bytes": 1114304,
-      "lines": 6329,
-      "sha1": "8c176ae9c24ecff080fbf5985778dcb90f3e5ef5",
+      "bytes": 1115076,
+      "lines": 6337,
+      "sha1": "e710f44fb3c1fdd7cd77776412d60deba57c5537",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87526,11 +87526,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 414 Delta: v413 to v414. Design, implement and start the studies. Design and implement research plans for the projects you recommended",
+      "summary": "Version: 415 Delta: v414 to v415. Continue the four opportunity studies. Version: 414",
       "summarySource": "opening-prose",
-      "bytes": 362860,
-      "lines": 5961,
-      "sha1": "8bb6d93313114a4777824fca075e83e9f22ebb3b",
+      "bytes": 363014,
+      "lines": 5968,
+      "sha1": "b7657de9f0a61a9e141f2fce58c830ceacd94c7e",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -97610,6 +97610,24 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/day_check.mjs",
+      "path": "research/opportunities/day_check.mjs",
+      "dir": "research/opportunities",
+      "name": "day_check.mjs",
+      "ext": ".mjs",
+      "kind": "code-js",
+      "title": "day_check",
+      "summary": "Replay ZEC on the later, previously recorded day. No extension state is read.",
+      "summarySource": "docstring",
+      "bytes": 1728,
+      "lines": 29,
+      "sha1": "7450e173dc0c2d5e23260cddc2dee1d16f37483d",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/decisions.py",
       "path": "research/opportunities/decisions.py",
       "dir": "research/opportunities",
@@ -97713,6 +97731,32 @@
         "replay",
         "signals",
         "validation"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/flow_check.py",
+      "path": "research/opportunities/flow_check.py",
+      "dir": "research/opportunities",
+      "name": "flow_check.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "flow_check",
+      "summary": "One-day ZEC touch-flow proxy. Fit before noon relative to capture start.",
+      "summarySource": "docstring",
+      "bytes": 2366,
+      "lines": 73,
+      "sha1": "b415a65ecb9f1e8f3699ab6d46f9b679752d1799",
+      "symbols": [
+        "flow()",
+        "run()"
+      ],
+      "imports": [
+        "io",
+        "json",
+        "microstructure_study",
+        "numpy"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -98403,6 +98447,41 @@
         "tempfile",
         "time",
         "urllib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/spot_check.py",
+      "path": "research/opportunities/spot_check.py",
+      "dir": "research/opportunities",
+      "name": "spot_check.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "spot_check",
+      "summary": "Historical spot comparison only. Public Coinbase candles, no account or trial data.",
+      "summarySource": "docstring",
+      "bytes": 4585,
+      "lines": 137,
+      "sha1": "f8493d0c8fa47f3d76e61f274138e05aa93d963b",
+      "symbols": [
+        "fetch()",
+        "samples()",
+        "compare()",
+        "run()"
+      ],
+      "imports": [
+        "breakout_study",
+        "hashlib",
+        "json",
+        "numpy",
+        "paired_study",
+        "pandas",
+        "replay",
+        "signals",
+        "time",
+        "urllib",
+        "validation"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -111585,6 +111664,24 @@
       "csvRows": 15
     },
     {
+      "id": "research/results/day_check.json",
+      "path": "research/results/day_check.json",
+      "dir": "research/results",
+      "name": "day_check.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "day_check",
+      "summary": "Generated JSON object, 7 keys (train, test, first, last, coverage, maeBp...).",
+      "summarySource": "derived",
+      "bytes": 891,
+      "lines": 37,
+      "sha1": "cbc59241d38a4d472ac710c48ea4cef8dc3fa3e6",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/results/deposit_replay.csv",
       "path": "research/results/deposit_replay.csv",
       "dir": "research/results",
@@ -111629,6 +111726,24 @@
         "loss_pct"
       ],
       "csvRows": 108
+    },
+    {
+      "id": "research/results/flow_check.json",
+      "path": "research/results/flow_check.json",
+      "dir": "research/results",
+      "name": "flow_check.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "flow_check",
+      "summary": "Generated JSON object, 6 keys (sha256, train, test, slope_bp, mid_mae_bp, flow_mae_bp).",
+      "summarySource": "derived",
+      "bytes": 221,
+      "lines": 9,
+      "sha1": "2589563a348d52c929c31ccd5becd76b305bb1b8",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
     },
     {
       "id": "research/results/geometry_long_k2.csv",
@@ -113417,6 +113532,24 @@
         "redundant"
       ],
       "csvRows": 276
+    },
+    {
+      "id": "research/results/spot_check.json",
+      "path": "research/results/spot_check.json",
+      "dir": "research/results",
+      "name": "spot_check.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "spot_check",
+      "summary": "Generated JSON array, 2 entries.",
+      "summarySource": "derived",
+      "bytes": 5155,
+      "lines": 234,
+      "sha1": "9010b01dc1028880c375f35f690869933edd1f91",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
     },
     {
       "id": "research/results/sweep_results.csv",
@@ -241123,6 +241256,35 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_crosscheck.py",
+      "path": "research/tests/test_opportunity_crosscheck.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_crosscheck.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_crosscheck",
+      "summary": "Integrity and sign checks for historical opportunity comparisons.",
+      "summarySource": "docstring",
+      "bytes": 1530,
+      "lines": 48,
+      "sha1": "7fabed906577e21554e856a58473b1e3f51c9db9",
+      "symbols": [
+        "class CrossCheckTests"
+      ],
+      "imports": [
+        "io",
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_derivatives.py",
       "path": "research/tests/test_opportunity_derivatives.py",
       "dir": "research/tests",
@@ -258185,5 +258347,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "7ed9b5215e62684447828206d04456834258918add40400466cc1e358b456af1"
+  "textSha256": "60d902da339d3d5cb7aecd7a77deeb596e46ed05c36e5aa27f088ea12ed9d10d"
 }
