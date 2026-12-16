@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T04:50:53+00:00",
+  "generatedAt": "2026-12-16T06:14:06+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4528,
+      "matchingFiles": 4529,
       "shown": 30,
       "files": [
         {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4331,
+      "matchingFiles": 4333,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 571
+          "hits": 572
         },
         {
           "path": "llms-executable.txt",
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3892,
+      "matchingFiles": 3894,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1672,
+      "matchingFiles": 1673,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1546,
+      "matchingFiles": 1548,
       "shown": 30,
       "files": [
         {
@@ -1007,7 +1007,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 746
+          "hits": 743
         },
         {
           "path": "docs/FILES.md",
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1365,
+      "matchingFiles": 1368,
       "shown": 30,
       "files": [
         {
