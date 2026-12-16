@@ -1,0 +1,36 @@
+{
+  "train": "a3237899d3f654e944dbb9e7ec9be823515eac4081bf1d957511ccf06b9db59c",
+  "test": "138c1eabaf6dd48bc29e1d14c0502884821efade62bba26a40341741fa737384",
+  "first": 1795861086241,
+  "last": 1795947485792,
+  "coverage": {
+    "issued": 1165,
+    "settled": 962,
+    "canceled": 203,
+    "pending": 0,
+    "staleTicks": 40112
+  },
+  "maeBp": {
+    "adaptive": 7.265097115176691,
+    "frozen": 7.137360468867597,
+    "pooledFrozen": 7.279888300448622,
+    "unchanged": 6.942393527282618,
+    "momentum": 10.097806277560334
+  },
+  "adaptiveLong": [
+    {
+      "thresholdBp": 0,
+      "oneWayBp": 27,
+      "accepted": 473,
+      "meanNetBpPerTrade": -54.062766019556584,
+      "meanNetBpPerWindow": -26.58179659797325
+    },
+    {
+      "thresholdBp": 54.14619472575955,
+      "oneWayBp": 27,
+      "accepted": 0,
+      "meanNetBpPerTrade": null,
+      "meanNetBpPerWindow": 0
+    }
+  ]
+}

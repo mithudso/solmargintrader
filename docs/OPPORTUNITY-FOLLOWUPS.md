@@ -1,8 +1,28 @@
 # Which trading ideas deserve another test?
 
-Version 1.0.0 · December 16, 2026 · Four exploratory studies and proposed confirmation plans
+Version 1.1.0 · December 16, 2026 · Added earlier spot periods, a later oracle day and a split-day quote test
 
-**Keep all four studies on paper.** The most useful next test is whether waiting for a ZEC exit signal to persist improves returns at comparable exposure. The improvement was uncertain in both histories. The one-day book study and the two-session forecasting study both favored simple price forecasts. No existing forward trial was changed and no new prospective window has been opened.
+**Keep all four studies on paper.** Earlier spot data reversed both apparent timing benefits. A longer forecast replay still favored unchanged price. A five-second book signal barely changed forecast error. No protected trial was opened or amended.
+
+## Historical cross-check
+
+The first two comparisons use public Coinbase Exchange candles, retrieved separately from the original histories. They test the same rule numbers and thresholds on earlier periods. Prior exposure to these dates in unrelated work cannot be excluded. All returns include terminal sale, next-open execution and 27 basis points per side. Cash earns zero. Drawdown is measured on closing equity.
+
+| Spot sample | Policy | Episodes | Net return | Max drawdown | Mean exposure |
+|---|---|---:|---:|---:|---:|
+| ZEC-USD hourly, 2022 | Original | 24 | −26.22% | 26.22% | 0.73% |
+| ZEC-USD hourly, 2022 | Third flat close | 24 | −27.65% | 27.65% | 1.28% |
+| SOL-USD daily, August 2021 through July 2023 | Original | 31 | −12.78% | 34.06% | 6.54% |
+| SOL-USD daily, same period | 12-day cap | 31 | −16.58% | 35.20% | 5.67% |
+| SOL-USD daily, same period | 74% of original weights | 31 | −9.15% | 26.25% | 4.84% |
+
+Both changes also lagged at 54 and 81 bp per side. The paired 95% bands at 27 bp span −0.147 to +0.103 log bp per hour for ZEC and −1.815 to +0.595 per day for SOL, using the block procedure below across three costs per asset. These samples do not establish that either change hurts in general. The additional 48 ZEC hours generated no net benefit in this period. The SOL scale uses the earlier study’s exposure ratio (9.62/13.01 rounded), so this is a retrospective sensitivity check. It undershot the cap’s exposure. Cash beat all five policies, while passive spot lost 75.00% on ZEC and 30.91% on SOL. Candle opens are simulated fills.
+
+**Adaptive forecast.** Keeping the first training session fixed, the separate 24-hour Jupiter archive yielded 1,165 ZEC predictions, 203 cancellations and 962 settlements. On the settled subset the 30-second mean absolute errors in bp were 6.942 unchanged, 7.137 frozen, 7.265 adaptive, 7.280 pooled and 10.098 momentum. No adaptive prediction among settled windows cleared the 54.146 bp cost threshold. Cancellations may bias this comparison. The archive was collected for prior coin research.
+
+**Quote changes.** Reuse the inspected Coinbase book day below. Every 40 seconds, compare two consecutive snapshots. Count added bid size positively and added ask size negatively. On price improvement count the new size, on deterioration remove the old size. Divide by both snapshots’ combined best sizes. Fit a zero-intercept least-squares slope to five-second midpoint changes on 1,079 first-half observations. Exclude gaps and pairs crossing the midpoint of the day. Across 1,074 second-half observations, mean absolute error fell from 4.29954 to 4.29878 bp. A difference below 0.001 bp on one inspected day offers little reason to trade. Snapshot changes cannot distinguish trades from cancellations.
+
+**Decision.** Deprioritize both timing changes and keep unchanged price as the forecast benchmark. Further confirmation requires disjoint sessions, measured execution and the controls below. No new forward cohort was registered.
 
 ## 1. ZEC breakout lifecycle
 
@@ -109,3 +129,14 @@ node --test /Users/mitch/dev/solmargintrader/research/opportunities/adaptive_stu
 The first command emits JSON to standard output. The second compares the entire regenerated result, including source digests, to /Users/mitch/dev/solmargintrader/research/results/opportunity_followups.json. The private depth archive defaults on this host to /Users/mitch/.local/state/solmargintrader/zec-granular-backtests-20261113/attempt-03. Supply its verified copy with `--depth` if stored elsewhere. Without that directory the first command emits the available studies and a missing-depth status, then exits nonzero. Full verification requires the exact archive. A hash mismatch stops replay. No network, trading account, model service or live feed is required.
 
 The underlying rules and historical baselines are documented in /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-RESEARCH.md. For independent quote replay and trial-design requirements see /Users/mitch/dev/solmargintrader/docs/CRYPTO-STRATEGY-VALIDATION.md and /Users/mitch/dev/solmargintrader/docs/STRATEGY-LAB.md.
+
+## Reproduce the historical cross-check
+
+From /Users/mitch/dev/solmargintrader with the environment above, run the following commands. The first reads public candles and rejects missing bars. A changed source digest means the reproduction needs review. The other two require the private depth archive above and /Users/mitch/.local/share/solmargintrader/research/scalp-1s-coins-20261128/ticks.jsonl.gz respectively.
+
+```sh
+set -o pipefail
+python3 -m research.opportunities.spot_check | cmp - /Users/mitch/dev/solmargintrader/research/results/spot_check.json
+python3 -m research.opportunities.flow_check | cmp - /Users/mitch/dev/solmargintrader/research/results/flow_check.json
+node /Users/mitch/dev/solmargintrader/research/opportunities/day_check.mjs | cmp - /Users/mitch/dev/solmargintrader/research/results/day_check.json
+```

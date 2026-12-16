@@ -1,0 +1,233 @@
+[
+  {
+    "asset": "SOL",
+    "start": "2021-08-01 00:00:00+00:00",
+    "end": "2023-07-31 00:00:00+00:00",
+    "bars": 730,
+    "sha256": "2085ecf3ae20eed577dfa9e686fb01a809e0bc02e436c1a04b9aa3aeb26b1a25",
+    "rows": [
+      {
+        "bp": 27,
+        "policy": "original",
+        "episodes": 31,
+        "net": -12.78007,
+        "drawdown": 34.06117,
+        "exposure": 6.54329,
+        "omit_two": -34.50035
+      },
+      {
+        "bp": 27,
+        "policy": "candidate",
+        "episodes": 31,
+        "net": -16.57798,
+        "drawdown": 35.19586,
+        "exposure": 5.67017,
+        "omit_two": -35.8061,
+        "interval": [
+          -1.81451,
+          0.59477
+        ]
+      },
+      {
+        "bp": 27,
+        "policy": "passive",
+        "episodes": 1,
+        "net": -30.91094,
+        "drawdown": 96.27458,
+        "exposure": 99.72603,
+        "omit_two": -30.91094
+      },
+      {
+        "bp": 27,
+        "policy": "scaled",
+        "episodes": 31,
+        "net": -9.14611,
+        "drawdown": 26.25197,
+        "exposure": 4.84151,
+        "omit_two": -26.60148
+      },
+      {
+        "bp": 54,
+        "policy": "original",
+        "episodes": 31,
+        "net": -17.93845,
+        "drawdown": 37.17973,
+        "exposure": 6.54329,
+        "omit_two": -38.10107
+      },
+      {
+        "bp": 54,
+        "policy": "candidate",
+        "episodes": 31,
+        "net": -21.46015,
+        "drawdown": 38.25186,
+        "exposure": 5.67017,
+        "omit_two": -39.30475,
+        "interval": [
+          -1.80551,
+          0.60377
+        ]
+      },
+      {
+        "bp": 54,
+        "policy": "passive",
+        "episodes": 1,
+        "net": -31.28303,
+        "drawdown": 96.27458,
+        "exposure": 99.72603,
+        "omit_two": -31.28303
+      },
+      {
+        "bp": 54,
+        "policy": "scaled",
+        "episodes": 31,
+        "net": -13.15566,
+        "drawdown": 28.8455,
+        "exposure": 4.84151,
+        "omit_two": -29.60639
+      },
+      {
+        "bp": 81,
+        "policy": "original",
+        "episodes": 31,
+        "net": -22.79175,
+        "drawdown": 40.15081,
+        "exposure": 6.54329,
+        "omit_two": -41.50379
+      },
+      {
+        "bp": 81,
+        "policy": "candidate",
+        "episodes": 31,
+        "net": -26.0566,
+        "drawdown": 41.16376,
+        "exposure": 5.67017,
+        "omit_two": -42.61267,
+        "interval": [
+          -1.7965,
+          0.61277
+        ]
+      },
+      {
+        "bp": 81,
+        "policy": "passive",
+        "episodes": 1,
+        "net": -31.65312,
+        "drawdown": 96.27458,
+        "exposure": 99.72603,
+        "omit_two": -31.65312
+      },
+      {
+        "bp": 81,
+        "policy": "scaled",
+        "episodes": 31,
+        "net": -16.98826,
+        "drawdown": 31.34783,
+        "exposure": 4.84151,
+        "omit_two": -32.48824
+      }
+    ]
+  },
+  {
+    "asset": "ZEC",
+    "start": "2022-01-01 00:00:00+00:00",
+    "end": "2022-12-31 23:00:00+00:00",
+    "bars": 8760,
+    "sha256": "e77996c11ce94239dd2852d6cf1d6ea0477094dcfb35e52361dde3152b4cd78f",
+    "rows": [
+      {
+        "bp": 27,
+        "policy": "original",
+        "episodes": 24,
+        "net": -26.2154,
+        "drawdown": 26.2154,
+        "exposure": 0.73059,
+        "omit_two": -28.10298
+      },
+      {
+        "bp": 27,
+        "policy": "candidate",
+        "episodes": 24,
+        "net": -27.64781,
+        "drawdown": 27.64781,
+        "exposure": 1.27854,
+        "omit_two": -32.45334,
+        "interval": [
+          -0.14728,
+          0.10252
+        ]
+      },
+      {
+        "bp": 27,
+        "policy": "passive",
+        "episodes": 1,
+        "net": -74.99696,
+        "drawdown": 83.88684,
+        "exposure": 99.97717,
+        "omit_two": -74.99696
+      },
+      {
+        "bp": 54,
+        "policy": "original",
+        "episodes": 24,
+        "net": -35.1843,
+        "drawdown": 35.1843,
+        "exposure": 0.73059,
+        "omit_two": -36.17908
+      },
+      {
+        "bp": 54,
+        "policy": "candidate",
+        "episodes": 24,
+        "net": -36.44259,
+        "drawdown": 36.44259,
+        "exposure": 1.27854,
+        "omit_two": -40.01968,
+        "interval": [
+          -0.14728,
+          0.10252
+        ]
+      },
+      {
+        "bp": 54,
+        "policy": "passive",
+        "episodes": 1,
+        "net": -75.13162,
+        "drawdown": 83.88684,
+        "exposure": 99.97717,
+        "omit_two": -75.13162
+      },
+      {
+        "bp": 81,
+        "policy": "original",
+        "episodes": 24,
+        "net": -43.0632,
+        "drawdown": 43.0632,
+        "exposure": 0.73059,
+        "omit_two": -43.63348
+      },
+      {
+        "bp": 81,
+        "policy": "candidate",
+        "episodes": 24,
+        "net": -44.16854,
+        "drawdown": 44.16854,
+        "exposure": 1.27854,
+        "omit_two": -46.73864,
+        "interval": [
+          -0.14728,
+          0.10252
+        ]
+      },
+      {
+        "bp": 81,
+        "policy": "passive",
+        "episodes": 1,
+        "net": -75.26555,
+        "drawdown": 83.88684,
+        "exposure": 99.97717,
+        "omit_two": -75.26555
+      }
+    ]
+  }
+]

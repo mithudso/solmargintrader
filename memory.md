@@ -1,5 +1,13 @@
 # Work continuation
 
+## Historical spot cross-check
+
+Version: 822
+Delta: v821 to v822. Historical spot cross-check reversed both timing gains. Later ZEC day favored unchanged price. Quote-change improvement under 0.001 bp on inspected day. See /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-FOLLOWUPS.md v1.1.0 for data, controls and limitations. All three outputs reproduced, 95 opportunity tests and four adaptive tests passed, Ruff and documentation checks passed. No forward ledger access. Pending shared research checkpoint (MCP HTTP 502), independent multiweek quotes and disjoint validation before promotion.
+
+Version: 821
+Delta: v820 to v821. Check older Coinbase spot history for rule 2 and 15 and review available book and forecast observations. Keep forward experiments sealed.
+
 ## Opportunity follow-up studies
 
 Version: 820
