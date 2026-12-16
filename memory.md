@@ -1,5 +1,15 @@
 # Work continuation
 
+## Opportunity research frontier
+
+Version: 826
+Delta: v825 to v826. See /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-FRONTIER.md v1.0.0. Reproduced four priority families, three source inventories and four output sets, including 2,582 verified Binance objects and 27 Coinbase pages. 103 opportunity tests passed. BTC filter gain depends on 2022. EWMA improved tracking and lowered cumulative returns. No depth setting covered 2 bp per side consistently over all three years. No live or prospective changes. The research-library MCP returned HTTP 502. Resume with shared census, prior run reconciliation, evidence and qualification, frontier expansion and independent gate. No saturation verdict or new Mongo checkpoint.
+
+Version: 825
+Delta: v824 to v825. Continue all four research priorities.
+
+Study regime detection, dynamic exposure, volatility and multiweek order books. Keep protected trials sealed. Record remaining gaps and source availability explicitly.
+
 ## Opportunity confirmation tests
 
 Version: 824

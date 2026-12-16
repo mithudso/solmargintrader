@@ -1,5 +1,12 @@
 # Prompt history
 
+## Opportunity research frontier
+
+Version: 417
+Delta: v416 to v417. Continue all four research priorities.
+
+> Continue the research unti all recommended concepts are saturated.
+
 ## Opportunity confirmation tests
 
 Version: 416

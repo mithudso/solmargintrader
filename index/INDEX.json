@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-16T17:23:23+00:00",
+  "generatedAt": "2026-12-16T17:36:06+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "fd217f7",
+  "commit": "48c7bdd",
   "counts": {
-    "files": 8411,
-    "bytes": 307996556,
+    "files": 8426,
+    "bytes": 308779433,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1478,
-      "test": 672,
-      "code-python": 637,
-      "result": 454,
+      "doc": 1479,
+      "test": 673,
+      "code-python": 643,
+      "result": 461,
       "config": 278,
       "code-js": 219,
       "other": 151,
@@ -22,11 +22,11 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4970,
+      "research": 4984,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
-      "docs": 182,
+      "docs": 183,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7745
+    "withSummary": 7760
   },
   "files": [
     {
@@ -64620,6 +64620,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/OPPORTUNITY-FRONTIER.md",
+      "path": "docs/OPPORTUNITY-FRONTIER.md",
+      "dir": "docs",
+      "name": "OPPORTUNITY-FRONTIER.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Can market state or forecast changes improve the trading rules?",
+      "summary": "Version 1.0.0 \u00b7 December 16, 2026 \u00b7 First four-family comparison and sensitivity checks Rule 15 sets a long-only, volatility-scaled trend position. The BTC filter permits that position only when Bitcoin closes above its own 200-day moving average. Each venue uses its own BTC observations. Returns below include 27 basis points per side.",
+      "summarySource": "opening-prose",
+      "bytes": 16091,
+      "lines": 132,
+      "sha1": "c238143e5603245d3d415320423c033299762163",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/OPPORTUNITY-RESEARCH.md",
       "path": "docs/OPPORTUNITY-RESEARCH.md",
       "dir": "docs",
@@ -82848,11 +82866,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 824 Delta: v823 to v824. Implemented regime, exposure, magnitude and sequential depth pilots plus shared diagnostics. Added 20 Python and five Node regressions. Bundled results reproduced, prior native spot digests matched, and a separate day replay scored 960 ZEC forecasts. The full synthetic book check covered 14 evaluation days. No qualifying real multiweek event tape was available.",
+      "summary": "Version: 826 Delta: v825 to v826. See /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-FRONTIER.md v1.0.0. Reproduced four priority families, three source inventories and four output sets, including 2,582 verified Binance objects and 27 Coinbase pages. 103 opportunity tests passed. BTC filter gain depends on 2022. EWMA improved tracking and lowered cumulative returns.",
       "summarySource": "opening-prose",
-      "bytes": 1116015,
-      "lines": 6347,
-      "sha1": "f5e1d52581c89c829b05558567dcfbac0b94f59f",
+      "bytes": 1116984,
+      "lines": 6357,
+      "sha1": "32a539b1d0f214e6721958810ab1c1a4049c3ab9",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87526,11 +87544,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 416 Delta: v415 to v416. Record the four recommended test families. Version: 415",
+      "summary": "Version: 417 Delta: v416 to v417. Continue all four research priorities. Version: 416",
       "summarySource": "opening-prose",
-      "bytes": 363178,
-      "lines": 5975,
-      "sha1": "d01cf58d503cffc2118f6661cb4009ab109a9e70",
+      "bytes": 363356,
+      "lines": 5982,
+      "sha1": "b97c969384be3ceff31a6a6702008f7885386863",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -97915,6 +97933,163 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/frontier.py",
+      "path": "research/opportunities/frontier.py",
+      "dir": "research/opportunities",
+      "name": "frontier.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "frontier",
+      "summary": "Exploratory four-market comparisons. No access to live or prospective data.",
+      "summarySource": "docstring",
+      "bytes": 12090,
+      "lines": 315,
+      "sha1": "f7272b97045df6fabbe8960d8d6f3052e0c483e1",
+      "symbols": [
+        "candles()",
+        "forecasts()",
+        "targets()",
+        "intervals()",
+        "daily()",
+        "snapshot()",
+        "markouts()",
+        "order_books()",
+        "run()"
+      ],
+      "imports": [
+        "backtester",
+        "frontier_sensitivity",
+        "json",
+        "market_archive",
+        "numpy",
+        "paired_study",
+        "pandas",
+        "replay",
+        "signals",
+        "validation"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/frontier_realized.py",
+      "path": "research/opportunities/frontier_realized.py",
+      "dir": "research/opportunities",
+      "name": "frontier_realized.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "frontier_realized",
+      "summary": "Check whether intraday BTC variance changes the daily forecast ranking.",
+      "summarySource": "docstring",
+      "bytes": 2612,
+      "lines": 72,
+      "sha1": "4977f94d27c23adcea0766063834cf0d263269dd",
+      "symbols": [
+        "SOURCE",
+        "inventory()",
+        "realized()",
+        "run()"
+      ],
+      "imports": [
+        "argparse",
+        "frontier",
+        "json",
+        "market_archive",
+        "numpy",
+        "pandas"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/frontier_reference.py",
+      "path": "research/opportunities/frontier_reference.py",
+      "dir": "research/opportunities",
+      "name": "frontier_reference.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "frontier_reference",
+      "summary": "Separate Coinbase spot venue. Overlapping dates are not independent trials.",
+      "summarySource": "docstring",
+      "bytes": 861,
+      "lines": 36,
+      "sha1": "fd42345d59846d5ca356b16c425121e4fce7ea36",
+      "symbols": [
+        "run()"
+      ],
+      "imports": [
+        "frontier",
+        "hashlib",
+        "json",
+        "pandas",
+        "replay",
+        "spot_check"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/frontier_replication.py",
+      "path": "research/opportunities/frontier_replication.py",
+      "dir": "research/opportunities",
+      "name": "frontier_replication.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "frontier_replication",
+      "summary": "Disjoint archive checks for the BTC variance and depth findings.",
+      "summarySource": "docstring",
+      "bytes": 2280,
+      "lines": 64,
+      "sha1": "11fdafd106a09972ba96d3fc820edbd803014871",
+      "symbols": [
+        "EXTRA",
+        "inventory()",
+        "prior_variance()",
+        "run()"
+      ],
+      "imports": [
+        "argparse",
+        "concurrent",
+        "frontier",
+        "json",
+        "market_archive",
+        "numpy",
+        "pandas",
+        "replay"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/frontier_sensitivity.py",
+      "path": "research/opportunities/frontier_sensitivity.py",
+      "dir": "research/opportunities",
+      "name": "frontier_sensitivity.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "frontier_sensitivity",
+      "summary": "Post-selection checks. No independent qualification.",
+      "summarySource": "docstring",
+      "bytes": 4666,
+      "lines": 113,
+      "sha1": "57215e9994b4eb6532e81b07f3b47d9ff246ac9e",
+      "symbols": [
+        "stress()",
+        "allocation()"
+      ],
+      "imports": [
+        "numpy",
+        "paired_study",
+        "pandas",
+        "replay",
+        "signals"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/indicator_trial.py",
       "path": "research/opportunities/indicator_trial.py",
       "dir": "research/opportunities",
@@ -98077,6 +98252,45 @@
       "internalImports": [
         "backtester"
       ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/market_archive.py",
+      "path": "research/opportunities/market_archive.py",
+      "dir": "research/opportunities",
+      "name": "market_archive.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "market_archive",
+      "summary": "Checksum-verified public market inputs for the opportunity frontier.",
+      "summarySource": "docstring",
+      "bytes": 3233,
+      "lines": 101,
+      "sha1": "48f36196151a3f946c6cd567ecdb0cfba5d38e8b",
+      "symbols": [
+        "ROOT",
+        "CACHE",
+        "MANIFEST",
+        "ASSETS",
+        "BOOKS",
+        "keys()",
+        "download()",
+        "acquire()",
+        "verified()",
+        "read()"
+      ],
+      "imports": [
+        "concurrent",
+        "hashlib",
+        "io",
+        "json",
+        "pandas",
+        "pathlib",
+        "time",
+        "urllib",
+        "zipfile"
+      ],
+      "internalImports": [],
       "frontmatter": {}
     },
     {
@@ -98581,9 +98795,9 @@
       "title": "spot_check",
       "summary": "Historical spot comparison only. Public Coinbase candles, no account or trial data.",
       "summarySource": "docstring",
-      "bytes": 4585,
-      "lines": 137,
-      "sha1": "f8493d0c8fa47f3d76e61f274138e05aa93d963b",
+      "bytes": 4758,
+      "lines": 140,
+      "sha1": "2289b2ad18afdd83b0e9a9168fc0b05c70df3543",
       "symbols": [
         "fetch()",
         "samples()",
@@ -111945,6 +112159,132 @@
       "frontmatter": {}
     },
     {
+      "id": "research/results/frontier.json",
+      "path": "research/results/frontier.json",
+      "dir": "research/results",
+      "name": "frontier.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "frontier",
+      "summary": "Generated JSON object, 6 keys (allocation, sensitivity, spot, paired_log_bp, qlike_difference, books).",
+      "summarySource": "derived",
+      "bytes": 170504,
+      "lines": 6173,
+      "sha1": "79520bb60a5842c40aee235f53e827fcea20e767",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/frontier_extra_sources.json",
+      "path": "research/results/frontier_extra_sources.json",
+      "dir": "research/results",
+      "name": "frontier_extra_sources.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "frontier_extra_sources",
+      "summary": "Generated JSON object, 1544 keys (spot/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2018-01.zip, spot/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2018-02.zip, spot/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2018-03.zip, spot/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2018-04.zip, spot/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2018-05.zip, spot/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2018-06.zip...).",
+      "summarySource": "derived",
+      "bytes": 216509,
+      "lines": 1547,
+      "sha1": "9ec0ee9c980b5e41d57a3aa6c3f92694341e8dee",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/frontier_intraday_sources.json",
+      "path": "research/results/frontier_intraday_sources.json",
+      "dir": "research/results",
+      "name": "frontier_intraday_sources.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "frontier_intraday_sources",
+      "summary": "Generated JSON object, 48 keys (spot/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2022-01.zip, spot/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2022-02.zip, spot/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2022-03.zip, spot/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2022-04.zip, spot/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2022-05.zip, spot/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2022-06.zip...).",
+      "summarySource": "derived",
+      "bytes": 6099,
+      "lines": 51,
+      "sha1": "9c1eb2ed46bb2ed50195809cffeb024efe3c8865",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/frontier_realized.json",
+      "path": "research/results/frontier_realized.json",
+      "dir": "research/results",
+      "name": "frontier_realized.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "frontier_realized",
+      "summary": "Generated JSON object, 4 keys (days, missing, mean_by_year, paired).",
+      "summarySource": "derived",
+      "bytes": 537,
+      "lines": 30,
+      "sha1": "f4c24b4b0b08df759af835e75fb635e252cccdfe",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/frontier_reference.json",
+      "path": "research/results/frontier_reference.json",
+      "dir": "research/results",
+      "name": "frontier_reference.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "frontier_reference",
+      "summary": "Generated JSON object, 7 keys (allocation, sensitivity, spot, paired_log_bp, qlike_difference, sha256...).",
+      "summarySource": "derived",
+      "bytes": 150958,
+      "lines": 5378,
+      "sha1": "81b0de821edc4761ddecf187a8ee838746445358",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/frontier_replication.json",
+      "path": "research/results/frontier_replication.json",
+      "dir": "research/results",
+      "name": "frontier_replication.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "frontier_replication",
+      "summary": "Generated JSON object, 2 keys (BTC, books).",
+      "summarySource": "derived",
+      "bytes": 54227,
+      "lines": 1685,
+      "sha1": "e196f9d2ba1a22fb5c716cd7cc7868467fdbc60e",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/frontier_sources.json",
+      "path": "research/results/frontier_sources.json",
+      "dir": "research/results",
+      "name": "frontier_sources.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "frontier_sources",
+      "summary": "Generated JSON object, 996 keys (spot/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2021-01.zip, spot/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2021-02.zip, spot/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2021-03.zip, spot/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2021-04.zip, spot/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2021-05.zip, spot/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2021-06.zip...).",
+      "summarySource": "derived",
+      "bytes": 136825,
+      "lines": 999,
+      "sha1": "b4401d3d9aa60b6b601887b021d9bf9e685f5c3a",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/results/geometry_long_k2.csv",
       "path": "research/results/geometry_long_k2.csv",
       "dir": "research/results",
@@ -113417,7 +113757,7 @@
       "summarySource": "derived",
       "bytes": 30609,
       "lines": 946,
-      "sha1": "f9e1d4b6a97e4614ab9c61e2950bbf12d48556dc",
+      "sha1": "58ea6ee3b912e4c2ad7bdea2d97c710893d2f410",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -241681,6 +242021,33 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_frontier.py",
+      "path": "research/tests/test_opportunity_frontier.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_frontier.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_frontier",
+      "summary": "Guard the public inputs, alignment and causal decisions.",
+      "summarySource": "docstring",
+      "bytes": 4065,
+      "lines": 111,
+      "sha1": "ad444f5ca57ec36d914d2b3882eb6383bfe7b958",
+      "symbols": [
+        "class OpportunityFrontier"
+      ],
+      "imports": [
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_indicators.py",
       "path": "research/tests/test_opportunity_indicators.py",
       "dir": "research/tests",
@@ -258675,5 +259042,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "4c52d161035f3ef9a238ae4b3bad6ec5be05c555474969157b6cde07abce32ab"
+  "textSha256": "c17ca014ab6a5f154b3bdbb86d8dea24257548c77487885cf32249ab65883e03"
 }
