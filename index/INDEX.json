@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-16T02:11:17+00:00",
+  "generatedAt": "2026-12-16T02:16:12+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "eb07dd1",
+  "commit": "595aff2",
   "counts": {
     "files": 8338,
-    "bytes": 306320221,
+    "bytes": 306321467,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1474,
@@ -66549,9 +66549,9 @@
       "title": "operations-registry",
       "summary": "Generated JSON object, 8 keys (schema_version, version, delta, generator, scope, limits...).",
       "summarySource": "derived",
-      "bytes": 241522,
-      "lines": 4902,
-      "sha1": "82e52c684597f16b238e57fd687160e15dc04184",
+      "bytes": 242469,
+      "lines": 4921,
+      "sha1": "0770d6eebf8b6d98f3956ce3887919eb173ee244",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -67091,7 +67091,7 @@
       "summarySource": "derived",
       "bytes": 26328,
       "lines": 682,
-      "sha1": "bff4f4f372ef4679ef97ade29eef3756250f2cdb",
+      "sha1": "1de284404f0f3d13d1f2635bd79a0ee749b1f3dd",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -82891,11 +82891,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 813 Delta: v812 to v813. Extension 0.51.0 adds the isolated paper agent and an on-demand Astra snapshot review. PDO small structural run reached the three-round cap. Its final exit-protection correction was applied. The manifest self-check passed 8/8. All 1,084 extension tests, JS lint, types, dry run and Chrome fixtures passed.",
+      "summary": "Version: 814 Delta: v813 to v814. PR 465 required regenerated command and tool inventories. Both now pass. Local docs and offline index checks passed. Four Mongo concept records await independent validation, so no new verified research is assumed. Finish remote checks and confirm merge on master. Version: 813",
       "summarySource": "opening-prose",
-      "bytes": 1111254,
-      "lines": 6305,
-      "sha1": "8c9b97a88c8d9aebe473ce339740313b94ab029a",
+      "bytes": 1111553,
+      "lines": 6308,
+      "sha1": "cb5886f760f23dcd490fd86d81f346e060b16db5",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -256309,5 +256309,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "3a58108e731cd4bb0cc48bfd8d04844bc59e9ab0f40b75c068caf935cfbcd18d"
+  "textSha256": "53652dc1d385a73e619a9476e02dcefede31db39c799a19a62f3d65cd8814a14"
 }

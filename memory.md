@@ -1,5 +1,8 @@
 # Work continuation
 
+Version: 814
+Delta: v813 to v814. PR 465 required regenerated command and tool inventories. Both now pass. Local docs and offline index checks passed. Four Mongo concept records await independent validation, so no new verified research is assumed. Finish remote checks and confirm merge on master.
+
 Version: 813
 Delta: v812 to v813. Extension 0.51.0 adds the isolated paper agent and an on-demand Astra snapshot review. PDO small structural run reached the three-round cap. Its final exit-protection correction was applied. The manifest self-check passed 8/8. All 1,084 extension tests, JS lint, types, dry run and Chrome fixtures passed. Chrome for Testing also reached the installed host code with synthetic data and a real Astra response. No order presses. Requested GPT-6.2-Astra Max Ultrafast, provider tier unconfirmed. Historical 500× candidate lost 248.35 JupUSD over 215 closes. Keep funded trades blocked. No untouched sample. The Mongo full-suite continuation is run:3e1204811aac85bbbe3ccd562c4c43907f106d9a263ec765449d143bbfe27e4d. Check trusted receipts there before using new findings. Verify final docs, index, PR and merge. Personal Chrome may still have the older version loaded.
 
