@@ -1,5 +1,12 @@
 # Prompt history
 
+## Opportunity confirmation tests
+
+Version: 416
+Delta: v415 to v416. Record the four recommended test families.
+
+> design and implement all the recommended tests.
+
 ## Historical spot cross-check
 
 Version: 415

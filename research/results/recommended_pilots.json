@@ -1,0 +1,1271 @@
+{
+  "forecasts": {
+    "scope": "Exploratory ZEC 30s oracle replay. Paper A uses fixed tile votes and simulated timing and payouts. No execution evidence.",
+    "sessions": [
+      {
+        "adaptiveGainBp": -0.46945579,
+        "canceled": 0,
+        "directionHits": {
+          "adaptive": 40,
+          "frozen": 42,
+          "momentum": 44,
+          "pooled": 46,
+          "unchanged": 0
+        },
+        "directionMaeBp": {
+          "adaptive": 7.97410683,
+          "frozen": 7.99740293,
+          "momentum": 10.69527388,
+          "pooled": 7.96636823,
+          "unchanged": 7.50465104
+        },
+        "duplicates": 0,
+        "end": 1795848703180,
+        "first": 1795846003600,
+        "improvementBp": -0.18142771,
+        "issued": 89,
+        "magnitudeMaeBp": {
+          "adaptiveAbs": 6.16843759,
+          "conditional": 4.73942412,
+          "median": 4.55799641,
+          "persistence": 6.28709718
+        },
+        "paper": {
+          "control": {
+            "accepted": 205,
+            "adverseNetPctPerWindow": -0.73324068,
+            "eligible": 205,
+            "meanNetPctPerTrade": -2.0125736,
+            "started": 26,
+            "trades": 25,
+            "unresolved": 1
+          },
+          "filtered": {
+            "accepted": 100,
+            "adverseNetPctPerWindow": -0.06085517,
+            "eligible": 205,
+            "meanNetPctPerTrade": -0.56705955,
+            "started": 22,
+            "trades": 22,
+            "unresolved": 0
+          },
+          "random": {
+            "accepted": 100,
+            "adverseNetPctPerWindow": -1.24643283,
+            "draws": 99,
+            "meanNetPctPerTrade": -10.12916504,
+            "meanTrades": 23.03030303,
+            "meanUnresolved": 0.15151515
+          }
+        },
+        "pending": 1,
+        "settled": 88,
+        "sha256": "63f3f9731c5345edda789e0edf77f4350a381b4c2ee24539f05278f6a9d69478",
+        "stale": 0,
+        "volatilityMaeBp": {
+          "median": 2.10904892,
+          "persistence": 2.72842847
+        }
+      }
+    ],
+    "training": {
+      "end": 1795829530321,
+      "high": 10.25556207,
+      "low": 5.63022622,
+      "median": 8.15199633,
+      "modelSha256": "85a7dc775ab0e2c3c0c01c4dc0e794d5a17c9f3347e20a916662eda33193997d",
+      "pooled": {
+        "end": 1795829507,
+        "flat": 10.58231114,
+        "key": "sniper:JupiterUSD:ZEC:30s:v1",
+        "mae": 11.55163908,
+        "n": 85,
+        "w": [
+          0.29315282,
+          0.04089263,
+          0.27519129,
+          -0.01918861
+        ]
+      },
+      "seed": {
+        "end": 1795829507,
+        "flat": 10.58231114,
+        "key": "sniper:JupiterUSD:ZEC:30s:v1",
+        "mae": 11.55163908,
+        "n": 85,
+        "w": [
+          0.20177369,
+          0.13702942,
+          0.38415467,
+          -0.05869703
+        ]
+      },
+      "sha256": "a3237899d3f654e944dbb9e7ec9be823515eac4081bf1d957511ccf06b9db59c",
+      "split": 8.22832789,
+      "volatility": 8.30537818
+    }
+  },
+  "order_book": {
+    "status": "awaiting sequential depth and signed trades"
+  },
+  "paired_diagnostics": {
+    "book": {
+      "blocks": 0,
+      "limits": [
+        "too few blocks or no variation"
+      ],
+      "mean_gain_bp": null,
+      "minimum_bp": 0.25,
+      "unit": "UTC day"
+    },
+    "exposure": {
+      "blocks": 18,
+      "holm_p": 1.0,
+      "limits": [
+        "below planning size"
+      ],
+      "mean_gain_bp": -511.8388876,
+      "minimum_bp": 200.0,
+      "one_sided_lower_bp": -1071.68751569,
+      "one_sided_upper_bp": 161.20384106,
+      "planning": {
+        "grid_blocks": 448,
+        "power": 0.9114
+      },
+      "unit": "60 days"
+    },
+    "regime": {
+      "blocks": 28,
+      "holm_p": 1.0,
+      "limits": [
+        "fewer than 30 trips in at least one arm",
+        "below planning size"
+      ],
+      "mean_gain_bp": -2511.69281624,
+      "minimum_bp": 200.0,
+      "one_sided_lower_bp": -5817.8297114,
+      "one_sided_upper_bp": 1317.21471279,
+      "planning": {
+        "grid_blocks": 28672,
+        "power": 0.9518
+      },
+      "unit": "UTC week"
+    },
+    "volatility": {
+      "blocks": 1,
+      "limits": [
+        "too few blocks or no variation"
+      ],
+      "mean_gain_bp": -0.18142771,
+      "minimum_bp": 0.25,
+      "unit": "session"
+    }
+  },
+  "portfolios": {
+    "SOL": [
+      {
+        "asset": "SOL",
+        "bars": 1109,
+        "costs_bp_per_side": {
+          "27": {
+            "cap12": {
+              "extra_drawdown_pp": -8.03238545,
+              "max_drawdown_pct": 14.90097414,
+              "mean_weight": 0.09624832,
+              "net_pct": 56.44056612,
+              "omit_two_pct": 10.25501253,
+              "round_trips": 36,
+              "terminal_liquidation": false
+            },
+            "cash": {
+              "extra_drawdown_pp": -22.93335959,
+              "max_drawdown_pct": 0.0,
+              "mean_weight": 0.0,
+              "net_pct": 0.0,
+              "omit_two_pct": 0.0,
+              "round_trips": 0,
+              "terminal_liquidation": false
+            },
+            "fixed74": {
+              "extra_drawdown_pp": -5.57970255,
+              "max_drawdown_pct": 17.35365704,
+              "mean_weight": 0.09634931,
+              "net_pct": 34.0852595,
+              "omit_two_pct": -2.18055697,
+              "round_trips": 36,
+              "terminal_liquidation": false
+            },
+            "original": {
+              "extra_drawdown_pp": 0.0,
+              "max_drawdown_pct": 22.93335959,
+              "mean_weight": 0.13012808,
+              "net_pct": 46.90537937,
+              "omit_two_pct": -3.75640911,
+              "round_trips": 36,
+              "terminal_liquidation": false
+            },
+            "passive": {
+              "extra_drawdown_pp": 53.35878381,
+              "max_drawdown_pct": 76.2921434,
+              "mean_weight": 0.99819657,
+              "net_pct": 24.186029,
+              "omit_two_pct": 0.0,
+              "round_trips": 1,
+              "terminal_liquidation": true
+            },
+            "trailing60": {
+              "extra_drawdown_pp": -3.73512015,
+              "max_drawdown_pct": 19.19823944,
+              "mean_weight": 0.10348799,
+              "net_pct": 26.25964774,
+              "omit_two_pct": -7.26457327,
+              "round_trips": 36,
+              "terminal_liquidation": false
+            }
+          },
+          "54": {
+            "cap12": {
+              "extra_drawdown_pp": -8.70983463,
+              "max_drawdown_pct": 17.19622211,
+              "mean_weight": 0.09624832,
+              "net_pct": 41.58305595,
+              "omit_two_pct": 0.64889831,
+              "round_trips": 36,
+              "terminal_liquidation": false
+            },
+            "cash": {
+              "extra_drawdown_pp": -25.90605674,
+              "max_drawdown_pct": 0.0,
+              "mean_weight": 0.0,
+              "net_pct": 0.0,
+              "omit_two_pct": 0.0,
+              "round_trips": 0,
+              "terminal_liquidation": false
+            },
+            "fixed74": {
+              "extra_drawdown_pp": -6.19007416,
+              "max_drawdown_pct": 19.71598258,
+              "mean_weight": 0.09634931,
+              "net_pct": 24.16903817,
+              "omit_two_pct": -8.8094622,
+              "round_trips": 36,
+              "terminal_liquidation": false
+            },
+            "original": {
+              "extra_drawdown_pp": 0.0,
+              "max_drawdown_pct": 25.90605674,
+              "mean_weight": 0.13012808,
+              "net_pct": 32.45135477,
+              "omit_two_pct": -12.45712977,
+              "round_trips": 36,
+              "terminal_liquidation": false
+            },
+            "passive": {
+              "extra_drawdown_pp": 50.38608666,
+              "max_drawdown_pct": 76.2921434,
+              "mean_weight": 0.99819657,
+              "net_pct": 23.51722048,
+              "omit_two_pct": 0.0,
+              "round_trips": 1,
+              "terminal_liquidation": true
+            },
+            "trailing60": {
+              "extra_drawdown_pp": -3.88726768,
+              "max_drawdown_pct": 22.01878906,
+              "mean_weight": 0.10348799,
+              "net_pct": 15.49249689,
+              "omit_two_pct": -14.62680219,
+              "round_trips": 36,
+              "terminal_liquidation": false
+            }
+          },
+          "81": {
+            "cap12": {
+              "extra_drawdown_pp": -9.33436797,
+              "max_drawdown_pct": 19.42977385,
+              "mean_weight": 0.09624832,
+              "net_pct": 28.13628067,
+              "omit_two_pct": -8.12040648,
+              "round_trips": 36,
+              "terminal_liquidation": false
+            },
+            "cash": {
+              "extra_drawdown_pp": -28.76414182,
+              "max_drawdown_pct": 0.0,
+              "mean_weight": 0.0,
+              "net_pct": 0.0,
+              "omit_two_pct": 0.0,
+              "round_trips": 0,
+              "terminal_liquidation": false
+            },
+            "fixed74": {
+              "extra_drawdown_pp": -6.75333975,
+              "max_drawdown_pct": 22.01080207,
+              "mean_weight": 0.09634931,
+              "net_pct": 14.98597998,
+              "omit_two_pct": -14.989193,
+              "round_trips": 36,
+              "terminal_liquidation": false
+            },
+            "original": {
+              "extra_drawdown_pp": 0.0,
+              "max_drawdown_pct": 28.76414182,
+              "mean_weight": 0.13012808,
+              "net_pct": 19.41918059,
+              "omit_two_pct": -20.37136577,
+              "round_trips": 36,
+              "terminal_liquidation": false
+            },
+            "passive": {
+              "extra_drawdown_pp": 47.52800158,
+              "max_drawdown_pct": 76.2921434,
+              "mean_weight": 0.99819657,
+              "net_pct": 22.8519945,
+              "omit_two_pct": 0.0,
+              "round_trips": 1,
+              "terminal_liquidation": true
+            },
+            "trailing60": {
+              "extra_drawdown_pp": -4.02332097,
+              "max_drawdown_pct": 24.74082085,
+              "mean_weight": 0.10348799,
+              "net_pct": 5.64335682,
+              "omit_two_pct": -21.40460476,
+              "round_trips": 36,
+              "terminal_liquidation": false
+            }
+          }
+        },
+        "eligible_signals": 1028,
+        "first_open": "2023-11-14T00:00:00+00:00",
+        "holding_age": {
+          "cap12": {
+            "1": {
+              "invested_days": 36,
+              "net_log_bp": -490.53640671,
+              "sales": 6
+            },
+            "10": {
+              "invested_days": 14,
+              "net_log_bp": 396.61167878,
+              "sales": 2
+            },
+            "11": {
+              "invested_days": 12,
+              "net_log_bp": 27.01653384,
+              "sales": 2
+            },
+            "12": {
+              "invested_days": 10,
+              "net_log_bp": -186.91604021,
+              "sales": 10
+            },
+            "2": {
+              "invested_days": 30,
+              "net_log_bp": 686.67669755,
+              "sales": 6
+            },
+            "3": {
+              "invested_days": 24,
+              "net_log_bp": 2148.84110202,
+              "sales": 3
+            },
+            "4": {
+              "invested_days": 21,
+              "net_log_bp": 888.85213884,
+              "sales": 1
+            },
+            "5": {
+              "invested_days": 20,
+              "net_log_bp": 71.63954293,
+              "sales": 3
+            },
+            "6": {
+              "invested_days": 17,
+              "net_log_bp": 528.2297339,
+              "sales": 1
+            },
+            "7": {
+              "invested_days": 16,
+              "net_log_bp": 142.90794408,
+              "sales": 1
+            },
+            "8": {
+              "invested_days": 15,
+              "net_log_bp": -31.87798061,
+              "sales": 1
+            },
+            "9": {
+              "invested_days": 14,
+              "net_log_bp": 293.61488226,
+              "sales": 0
+            }
+          },
+          "original": {
+            "1": {
+              "invested_days": 36,
+              "net_log_bp": -490.53640671,
+              "sales": 6
+            },
+            "10": {
+              "invested_days": 14,
+              "net_log_bp": 396.61167878,
+              "sales": 2
+            },
+            "11": {
+              "invested_days": 12,
+              "net_log_bp": 27.01653384,
+              "sales": 2
+            },
+            "12": {
+              "invested_days": 10,
+              "net_log_bp": -60.10212873,
+              "sales": 0
+            },
+            "13": {
+              "invested_days": 10,
+              "net_log_bp": -697.53959875,
+              "sales": 1
+            },
+            "14": {
+              "invested_days": 9,
+              "net_log_bp": -486.73704697,
+              "sales": 1
+            },
+            "15": {
+              "invested_days": 8,
+              "net_log_bp": 132.2437983,
+              "sales": 2
+            },
+            "16": {
+              "invested_days": 6,
+              "net_log_bp": 1060.44491973,
+              "sales": 0
+            },
+            "17": {
+              "invested_days": 6,
+              "net_log_bp": -283.06105962,
+              "sales": 1
+            },
+            "18": {
+              "invested_days": 5,
+              "net_log_bp": -369.31737276,
+              "sales": 0
+            },
+            "19": {
+              "invested_days": 5,
+              "net_log_bp": 573.31986106,
+              "sales": 1
+            },
+            "2": {
+              "invested_days": 30,
+              "net_log_bp": 686.67669755,
+              "sales": 6
+            },
+            "20": {
+              "invested_days": 4,
+              "net_log_bp": 494.6199621,
+              "sales": 0
+            },
+            "21": {
+              "invested_days": 4,
+              "net_log_bp": -287.73371405,
+              "sales": 1
+            },
+            "22": {
+              "invested_days": 3,
+              "net_log_bp": -728.66361875,
+              "sales": 1
+            },
+            "23": {
+              "invested_days": 2,
+              "net_log_bp": -13.78860125,
+              "sales": 0
+            },
+            "24": {
+              "invested_days": 2,
+              "net_log_bp": 163.51451015,
+              "sales": 1
+            },
+            "25": {
+              "invested_days": 1,
+              "net_log_bp": -191.4015869,
+              "sales": 0
+            },
+            "26": {
+              "invested_days": 1,
+              "net_log_bp": -191.72711321,
+              "sales": 0
+            },
+            "27": {
+              "invested_days": 1,
+              "net_log_bp": -43.33117771,
+              "sales": 0
+            },
+            "28": {
+              "invested_days": 1,
+              "net_log_bp": -39.5372125,
+              "sales": 0
+            },
+            "29": {
+              "invested_days": 1,
+              "net_log_bp": 194.4078723,
+              "sales": 0
+            },
+            "3": {
+              "invested_days": 24,
+              "net_log_bp": 2148.84110202,
+              "sales": 3
+            },
+            "30": {
+              "invested_days": 1,
+              "net_log_bp": -162.14746934,
+              "sales": 0
+            },
+            "31": {
+              "invested_days": 1,
+              "net_log_bp": 44.04815671,
+              "sales": 0
+            },
+            "32": {
+              "invested_days": 1,
+              "net_log_bp": 121.38718449,
+              "sales": 0
+            },
+            "33": {
+              "invested_days": 1,
+              "net_log_bp": 137.33502313,
+              "sales": 0
+            },
+            "34": {
+              "invested_days": 1,
+              "net_log_bp": -128.51588986,
+              "sales": 0
+            },
+            "35": {
+              "invested_days": 1,
+              "net_log_bp": 40.73660776,
+              "sales": 0
+            },
+            "36": {
+              "invested_days": 1,
+              "net_log_bp": -4.38718421,
+              "sales": 0
+            },
+            "37": {
+              "invested_days": 1,
+              "net_log_bp": -19.95935888,
+              "sales": 0
+            },
+            "38": {
+              "invested_days": 1,
+              "net_log_bp": 45.76665665,
+              "sales": 0
+            },
+            "39": {
+              "invested_days": 1,
+              "net_log_bp": -115.66512759,
+              "sales": 1
+            },
+            "4": {
+              "invested_days": 21,
+              "net_log_bp": 888.85213884,
+              "sales": 1
+            },
+            "5": {
+              "invested_days": 20,
+              "net_log_bp": 71.63954293,
+              "sales": 3
+            },
+            "6": {
+              "invested_days": 17,
+              "net_log_bp": 528.2297339,
+              "sales": 1
+            },
+            "7": {
+              "invested_days": 16,
+              "net_log_bp": 142.90794408,
+              "sales": 1
+            },
+            "8": {
+              "invested_days": 15,
+              "net_log_bp": -31.87798061,
+              "sales": 1
+            },
+            "9": {
+              "invested_days": 14,
+              "net_log_bp": 293.61488226,
+              "sales": 0
+            }
+          },
+          "trailing60": {
+            "1": {
+              "invested_days": 36,
+              "net_log_bp": -168.23187505,
+              "sales": 6
+            },
+            "10": {
+              "invested_days": 14,
+              "net_log_bp": -94.26094122,
+              "sales": 2
+            },
+            "11": {
+              "invested_days": 12,
+              "net_log_bp": -146.92360506,
+              "sales": 2
+            },
+            "12": {
+              "invested_days": 10,
+              "net_log_bp": -93.63290952,
+              "sales": 0
+            },
+            "13": {
+              "invested_days": 10,
+              "net_log_bp": -569.91443466,
+              "sales": 1
+            },
+            "14": {
+              "invested_days": 9,
+              "net_log_bp": -295.44105315,
+              "sales": 1
+            },
+            "15": {
+              "invested_days": 8,
+              "net_log_bp": -129.8557632,
+              "sales": 2
+            },
+            "16": {
+              "invested_days": 6,
+              "net_log_bp": 223.42089097,
+              "sales": 0
+            },
+            "17": {
+              "invested_days": 6,
+              "net_log_bp": -14.6484871,
+              "sales": 1
+            },
+            "18": {
+              "invested_days": 5,
+              "net_log_bp": -27.59211855,
+              "sales": 0
+            },
+            "19": {
+              "invested_days": 5,
+              "net_log_bp": 210.03561988,
+              "sales": 1
+            },
+            "2": {
+              "invested_days": 30,
+              "net_log_bp": 534.13724387,
+              "sales": 6
+            },
+            "20": {
+              "invested_days": 4,
+              "net_log_bp": 373.35081529,
+              "sales": 0
+            },
+            "21": {
+              "invested_days": 4,
+              "net_log_bp": -232.09998208,
+              "sales": 1
+            },
+            "22": {
+              "invested_days": 3,
+              "net_log_bp": -346.46075207,
+              "sales": 1
+            },
+            "23": {
+              "invested_days": 2,
+              "net_log_bp": -42.22130498,
+              "sales": 1
+            },
+            "24": {
+              "invested_days": 1,
+              "net_log_bp": 106.96635419,
+              "sales": 0
+            },
+            "25": {
+              "invested_days": 1,
+              "net_log_bp": -72.22261852,
+              "sales": 0
+            },
+            "26": {
+              "invested_days": 1,
+              "net_log_bp": -68.84942574,
+              "sales": 0
+            },
+            "27": {
+              "invested_days": 1,
+              "net_log_bp": -15.07551086,
+              "sales": 0
+            },
+            "28": {
+              "invested_days": 1,
+              "net_log_bp": -13.22971555,
+              "sales": 0
+            },
+            "29": {
+              "invested_days": 1,
+              "net_log_bp": 62.64200998,
+              "sales": 0
+            },
+            "3": {
+              "invested_days": 24,
+              "net_log_bp": 1701.03338037,
+              "sales": 3
+            },
+            "30": {
+              "invested_days": 1,
+              "net_log_bp": -50.05201098,
+              "sales": 0
+            },
+            "31": {
+              "invested_days": 1,
+              "net_log_bp": 13.12211661,
+              "sales": 0
+            },
+            "32": {
+              "invested_days": 1,
+              "net_log_bp": 35.221848,
+              "sales": 0
+            },
+            "33": {
+              "invested_days": 1,
+              "net_log_bp": 38.67049897,
+              "sales": 0
+            },
+            "34": {
+              "invested_days": 1,
+              "net_log_bp": -35.03316576,
+              "sales": 0
+            },
+            "35": {
+              "invested_days": 1,
+              "net_log_bp": 10.76188846,
+              "sales": 0
+            },
+            "36": {
+              "invested_days": 1,
+              "net_log_bp": -1.17234634,
+              "sales": 0
+            },
+            "37": {
+              "invested_days": 1,
+              "net_log_bp": -5.08323744,
+              "sales": 0
+            },
+            "38": {
+              "invested_days": 1,
+              "net_log_bp": 11.15910949,
+              "sales": 0
+            },
+            "39": {
+              "invested_days": 1,
+              "net_log_bp": -27.55281567,
+              "sales": 1
+            },
+            "4": {
+              "invested_days": 21,
+              "net_log_bp": 530.52286317,
+              "sales": 1
+            },
+            "5": {
+              "invested_days": 20,
+              "net_log_bp": -5.782676,
+              "sales": 3
+            },
+            "6": {
+              "invested_days": 17,
+              "net_log_bp": 571.14545614,
+              "sales": 1
+            },
+            "7": {
+              "invested_days": 16,
+              "net_log_bp": 87.53775948,
+              "sales": 1
+            },
+            "8": {
+              "invested_days": 15,
+              "net_log_bp": 15.06286441,
+              "sales": 1
+            },
+            "9": {
+              "invested_days": 14,
+              "net_log_bp": 262.24900046,
+              "sales": 0
+            }
+          }
+        },
+        "last_open": "2026-11-26T00:00:00+00:00",
+        "original_by_entry_regime": {
+          "Compression": {
+            "net_log_bp": 2187.76817898,
+            "round_trips": 4
+          },
+          "Sideways": {
+            "net_log_bp": 3780.0672429,
+            "round_trips": 9
+          },
+          "Strong uptrend": {
+            "net_log_bp": -224.85543219,
+            "round_trips": 1
+          },
+          "Uncertain": {
+            "net_log_bp": -1666.10102977,
+            "round_trips": 19
+          },
+          "Weak uptrend": {
+            "net_log_bp": -230.69380176,
+            "round_trips": 3
+          }
+        },
+        "primary": "trailing60"
+      }
+    ],
+    "ZEC": [
+      {
+        "asset": "ZEC",
+        "bars": 2210,
+        "costs_bp_per_side": {
+          "27": {
+            "cash": {
+              "extra_drawdown_pp": -8.75218464,
+              "max_drawdown_pct": 0.0,
+              "mean_weight": 0.0,
+              "net_pct": 0.0,
+              "omit_two_pct": 0.0,
+              "round_trips": 0,
+              "terminal_liquidation": false
+            },
+            "compression": {
+              "extra_drawdown_pp": -0.22764178,
+              "max_drawdown_pct": 8.52454286,
+              "mean_weight": 0.01221719,
+              "net_pct": 21.27194898,
+              "omit_two_pct": -5.82909711,
+              "round_trips": 6,
+              "terminal_liquidation": false
+            },
+            "fixed_two": {
+              "extra_drawdown_pp": -2.1467206,
+              "max_drawdown_pct": 6.60546404,
+              "mean_weight": 0.02126697,
+              "net_pct": 24.56149418,
+              "omit_two_pct": -5.78081976,
+              "round_trips": 7,
+              "terminal_liquidation": false
+            },
+            "original": {
+              "extra_drawdown_pp": 0.0,
+              "max_drawdown_pct": 8.75218464,
+              "mean_weight": 0.01493213,
+              "net_pct": 21.96711983,
+              "omit_two_pct": -5.28927841,
+              "round_trips": 7,
+              "terminal_liquidation": false
+            },
+            "passive": {
+              "extra_drawdown_pp": 32.20550521,
+              "max_drawdown_pct": 40.95768985,
+              "mean_weight": 0.99909502,
+              "net_pct": 126.30727607,
+              "omit_two_pct": 0.0,
+              "round_trips": 1,
+              "terminal_liquidation": true
+            },
+            "third_flat": {
+              "extra_drawdown_pp": -2.1467206,
+              "max_drawdown_pct": 6.60546404,
+              "mean_weight": 0.02126697,
+              "net_pct": 24.56149418,
+              "omit_two_pct": -5.78081976,
+              "round_trips": 7,
+              "terminal_liquidation": false
+            }
+          },
+          "54": {
+            "cash": {
+              "extra_drawdown_pp": -10.21851485,
+              "max_drawdown_pct": 0.0,
+              "mean_weight": 0.0,
+              "net_pct": 0.0,
+              "omit_two_pct": 0.0,
+              "round_trips": 0,
+              "terminal_liquidation": false
+            },
+            "compression": {
+              "extra_drawdown_pp": -0.46634403,
+              "max_drawdown_pct": 9.75217082,
+              "mean_weight": 0.01221719,
+              "net_pct": 17.40564443,
+              "omit_two_pct": -7.84141161,
+              "round_trips": 6,
+              "terminal_liquidation": false
+            },
+            "fixed_two": {
+              "extra_drawdown_pp": -2.60980006,
+              "max_drawdown_pct": 7.60871479,
+              "mean_weight": 0.02126697,
+              "net_pct": 19.94087106,
+              "omit_two_pct": -8.29074387,
+              "round_trips": 7,
+              "terminal_liquidation": false
+            },
+            "original": {
+              "extra_drawdown_pp": 0.0,
+              "max_drawdown_pct": 10.21851485,
+              "mean_weight": 0.01493213,
+              "net_pct": 17.44273532,
+              "omit_two_pct": -7.81229679,
+              "round_trips": 7,
+              "terminal_liquidation": false
+            },
+            "passive": {
+              "extra_drawdown_pp": 30.739175,
+              "max_drawdown_pct": 40.95768985,
+              "mean_weight": 0.99909502,
+              "net_pct": 125.08848973,
+              "omit_two_pct": 0.0,
+              "round_trips": 1,
+              "terminal_liquidation": true
+            },
+            "third_flat": {
+              "extra_drawdown_pp": -2.60980006,
+              "max_drawdown_pct": 7.60871479,
+              "mean_weight": 0.02126697,
+              "net_pct": 19.94087106,
+              "omit_two_pct": -8.29074387,
+              "round_trips": 7,
+              "terminal_liquidation": false
+            }
+          },
+          "81": {
+            "cash": {
+              "extra_drawdown_pp": -11.66132322,
+              "max_drawdown_pct": 0.0,
+              "mean_weight": 0.0,
+              "net_pct": 0.0,
+              "omit_two_pct": 0.0,
+              "round_trips": 0,
+              "terminal_liquidation": false
+            },
+            "compression": {
+              "extra_drawdown_pp": -0.69731538,
+              "max_drawdown_pct": 10.96400783,
+              "mean_weight": 0.01221719,
+              "net_pct": 13.66249521,
+              "omit_two_pct": -9.81078227,
+              "round_trips": 6,
+              "terminal_liquidation": false
+            },
+            "fixed_two": {
+              "extra_drawdown_pp": -2.97978414,
+              "max_drawdown_pct": 8.68153908,
+              "mean_weight": 0.02126697,
+              "net_pct": 15.49152317,
+              "omit_two_pct": -10.73387587,
+              "round_trips": 7,
+              "terminal_liquidation": false
+            },
+            "original": {
+              "extra_drawdown_pp": 0.0,
+              "max_drawdown_pct": 11.66132322,
+              "mean_weight": 0.01493213,
+              "net_pct": 13.08605873,
+              "omit_two_pct": -10.26817461,
+              "round_trips": 7,
+              "terminal_liquidation": false
+            },
+            "passive": {
+              "extra_drawdown_pp": 29.29636663,
+              "max_drawdown_pct": 40.95768985,
+              "mean_weight": 0.99909502,
+              "net_pct": 123.87623196,
+              "omit_two_pct": 0.0,
+              "round_trips": 1,
+              "terminal_liquidation": true
+            },
+            "third_flat": {
+              "extra_drawdown_pp": -2.97978414,
+              "max_drawdown_pct": 8.68153908,
+              "mean_weight": 0.02126697,
+              "net_pct": 15.49152317,
+              "omit_two_pct": -10.73387587,
+              "round_trips": 7,
+              "terminal_liquidation": false
+            }
+          }
+        },
+        "eligible_signals": 2130,
+        "extension": {
+          "draws": 199,
+          "extra_hours_by_month": {
+            "2026-02": 4,
+            "2026-03": 4,
+            "2026-04": 4,
+            "2026-05": 2
+          },
+          "fraction_within_200_annual_log_bp": 0.30150754,
+          "gross_extra_log_bp": 210.48024342,
+          "recoveries_before_exit": 0,
+          "seed": 20261216,
+          "third_minus_random_annual_log_bp_p05_p50_p95": [
+            -842.47104991,
+            -123.36854889,
+            1043.87376738
+          ]
+        },
+        "first_open": "2026-02-05T00:00:00+00:00",
+        "last_open": "2026-05-08T01:00:00+00:00",
+        "original_by_entry_regime": {
+          "Compression": {
+            "net_log_bp": 1928.65349998,
+            "round_trips": 6
+          },
+          "Uncertain": {
+            "net_log_bp": 57.15962818,
+            "round_trips": 1
+          }
+        },
+        "primary": "compression"
+      },
+      {
+        "asset": "ZEC",
+        "bars": 4865,
+        "costs_bp_per_side": {
+          "27": {
+            "cash": {
+              "extra_drawdown_pp": -6.07524503,
+              "max_drawdown_pct": 0.0,
+              "mean_weight": 0.0,
+              "net_pct": 0.0,
+              "omit_two_pct": 0.0,
+              "round_trips": 0,
+              "terminal_liquidation": false
+            },
+            "compression": {
+              "extra_drawdown_pp": -0.0,
+              "max_drawdown_pct": 6.07524503,
+              "mean_weight": 0.0045221,
+              "net_pct": 0.40884898,
+              "omit_two_pct": -6.13602758,
+              "round_trips": 5,
+              "terminal_liquidation": false
+            },
+            "fixed_two": {
+              "extra_drawdown_pp": 1.62768879,
+              "max_drawdown_pct": 7.70293381,
+              "mean_weight": 0.02343268,
+              "net_pct": 34.38804922,
+              "omit_two_pct": 6.98213324,
+              "round_trips": 18,
+              "terminal_liquidation": false
+            },
+            "original": {
+              "extra_drawdown_pp": 0.0,
+              "max_drawdown_pct": 6.07524503,
+              "mean_weight": 0.01603289,
+              "net_pct": 14.90719518,
+              "omit_two_pct": 0.66701219,
+              "round_trips": 18,
+              "terminal_liquidation": false
+            },
+            "passive": {
+              "extra_drawdown_pp": 53.52717788,
+              "max_drawdown_pct": 59.60242291,
+              "mean_weight": 0.9995889,
+              "net_pct": 19.00532083,
+              "omit_two_pct": 0.0,
+              "round_trips": 1,
+              "terminal_liquidation": true
+            },
+            "third_flat": {
+              "extra_drawdown_pp": 1.62768879,
+              "max_drawdown_pct": 7.70293381,
+              "mean_weight": 0.02343268,
+              "net_pct": 34.38804922,
+              "omit_two_pct": 6.98213324,
+              "round_trips": 18,
+              "terminal_liquidation": false
+            }
+          },
+          "54": {
+            "cash": {
+              "extra_drawdown_pp": -7.44262916,
+              "max_drawdown_pct": 0.0,
+              "mean_weight": 0.0,
+              "net_pct": 0.0,
+              "omit_two_pct": 0.0,
+              "round_trips": 0,
+              "terminal_liquidation": false
+            },
+            "compression": {
+              "extra_drawdown_pp": -0.10688587,
+              "max_drawdown_pct": 7.3357433,
+              "mean_weight": 0.0045221,
+              "net_pct": -2.26596299,
+              "omit_two_pct": -7.6443988,
+              "round_trips": 5,
+              "terminal_liquidation": false
+            },
+            "fixed_two": {
+              "extra_drawdown_pp": 1.74349606,
+              "max_drawdown_pct": 9.18612523,
+              "mean_weight": 0.02343268,
+              "net_pct": 21.94008911,
+              "omit_two_pct": -1.87321454,
+              "round_trips": 18,
+              "terminal_liquidation": false
+            },
+            "original": {
+              "extra_drawdown_pp": 0.0,
+              "max_drawdown_pct": 7.44262916,
+              "mean_weight": 0.01603289,
+              "net_pct": 4.26368789,
+              "omit_two_pct": -7.66560724,
+              "round_trips": 18,
+              "terminal_liquidation": false
+            },
+            "passive": {
+              "extra_drawdown_pp": 52.2691625,
+              "max_drawdown_pct": 59.71179166,
+              "mean_weight": 0.9995889,
+              "net_pct": 18.3644132,
+              "omit_two_pct": 0.0,
+              "round_trips": 1,
+              "terminal_liquidation": true
+            },
+            "third_flat": {
+              "extra_drawdown_pp": 1.74349606,
+              "max_drawdown_pct": 9.18612523,
+              "mean_weight": 0.02343268,
+              "net_pct": 21.94008911,
+              "omit_two_pct": -1.87321454,
+              "round_trips": 18,
+              "terminal_liquidation": false
+            }
+          },
+          "81": {
+            "cash": {
+              "extra_drawdown_pp": -11.42646643,
+              "max_drawdown_pct": 0.0,
+              "mean_weight": 0.0,
+              "net_pct": 0.0,
+              "omit_two_pct": 0.0,
+              "round_trips": 0,
+              "terminal_liquidation": false
+            },
+            "compression": {
+              "extra_drawdown_pp": -2.84643862,
+              "max_drawdown_pct": 8.58002781,
+              "mean_weight": 0.0045221,
+              "net_pct": -4.86959499,
+              "omit_two_pct": -9.12857378,
+              "round_trips": 5,
+              "terminal_liquidation": false
+            },
+            "fixed_two": {
+              "extra_drawdown_pp": -0.3133692,
+              "max_drawdown_pct": 11.11309723,
+              "mean_weight": 0.02343268,
+              "net_pct": 10.64483241,
+              "omit_two_pct": -9.99579581,
+              "round_trips": 18,
+              "terminal_liquidation": false
+            },
+            "original": {
+              "extra_drawdown_pp": 0.0,
+              "max_drawdown_pct": 11.42646643,
+              "mean_weight": 0.01603289,
+              "net_pct": -5.39421156,
+              "omit_two_pct": -15.30871515,
+              "round_trips": 18,
+              "terminal_liquidation": false
+            },
+            "passive": {
+              "extra_drawdown_pp": 48.39469398,
+              "max_drawdown_pct": 59.82116041,
+              "mean_weight": 0.9995889,
+              "net_pct": 17.72693867,
+              "omit_two_pct": 0.0,
+              "round_trips": 1,
+              "terminal_liquidation": true
+            },
+            "third_flat": {
+              "extra_drawdown_pp": -0.3133692,
+              "max_drawdown_pct": 11.11309723,
+              "mean_weight": 0.02343268,
+              "net_pct": 10.64483241,
+              "omit_two_pct": -9.99579581,
+              "round_trips": 18,
+              "terminal_liquidation": false
+            }
+          }
+        },
+        "eligible_signals": 4785,
+        "extension": {
+          "draws": 199,
+          "extra_hours_by_month": {
+            "2026-06": 10,
+            "2026-07": 6,
+            "2026-08": 10,
+            "2026-09": 4,
+            "2026-10": 6
+          },
+          "fraction_within_200_annual_log_bp": 0.16582915,
+          "gross_extra_log_bp": 1566.06700502,
+          "recoveries_before_exit": 0,
+          "seed": 20261216,
+          "third_minus_random_annual_log_bp_p05_p50_p95": [
+            -874.92157686,
+            521.84896733,
+            2136.03655233
+          ]
+        },
+        "first_open": "2026-05-08T07:00:00+00:00",
+        "last_open": "2026-11-26T23:00:00+00:00",
+        "original_by_entry_regime": {
+          "Compression": {
+            "net_log_bp": 40.80154614,
+            "round_trips": 5
+          },
+          "Uncertain": {
+            "net_log_bp": 1348.74463557,
+            "round_trips": 13
+          }
+        },
+        "primary": "compression"
+      }
+    ],
+    "status": "pilot only, ZEC Coinbase spot and SOL perpetual price proxy without funding"
+  },
+  "scope": "Development only. No independent confirmation or execution evidence.",
+  "sha256": {
+    "extension/src/1000x/exit-guard.js": "89451ed08a41b91001b6c8dee0142847d844059f57ffdbb2d7ffb9bde8aed1f9",
+    "extension/src/1000x/scalp-auto.js": "e39639f0b1510ecd6b2f30d8ff6af7eea138f7368bfea4783c54facd23709e71",
+    "extension/src/1000x/scalp-bots-data.js": "f7038d39bab77f91ca0ce7c79607ec4de9f7ae0bf4dd6850d0a7712c25fde1d2",
+    "extension/src/1000x/scalp-indicators.js": "1cfb4f0496a3be299f14d48a191dd486740d52893a2573010797b93dcdf7b8d2",
+    "extension/src/1000x/scalp-model-data.js": "a27040c16611797fbb44b3f61c11c5eb47541ab70ffa6e1b9e292e6d74902df9",
+    "extension/src/1000x/scalp-model.js": "8998cd8e2bbb1033545bb63bc2b8368881381f6c65fa05f8c9b9207a991ad6c9",
+    "extension/src/1000x/sniper-forecast.js": "85a7dc775ab0e2c3c0c01c4dc0e794d5a17c9f3347e20a916662eda33193997d",
+    "extension/tools/lib/scalp-backtest.mjs": "25b1b69f2dc7324935f64d5093fbdf157fb6ed95cae6ad53447ede50851657a3",
+    "research/hype-suite/history/manifest.json": "ef7efe73960dbfe5b13ec1768895855e5932f0939b810d0871fbad11d478b3e8",
+    "research/json/hype-structure-20261127/source.json": "af1271f335982843d137294a775678eae3b7af1ad4d9c8b0ed983de2ebe4624c",
+    "research/opportunities/__main__.py": "ef9289961aa1d12ec542641851c2ac3ae23c4668c6ef25487cc77f6e9bb2f883",
+    "research/opportunities/adaptive_study.mjs": "d1a450ac430474fec7be15e27b183123ec4b1685590fd177032728de4d9cc33a",
+    "research/opportunities/book_tests.py": "e1813711a2ddd791088bdc389d8485b507465f5969e8c47bc8af8ec306170f63",
+    "research/opportunities/breakout_study.py": "980afae5996ae463674d928b50ed6581d3b07e9238b130855e5bf1a477d6b00f",
+    "research/opportunities/indicator_trial.py": "17fde5573bef4a769c5e00ce7a3c150e90d6d0ff76b5cf8c345a00850624a508",
+    "research/opportunities/indicators.py": "091103f4af96f1adcda6d3da6eb12dc6637dc51506718875fa40ee6ac7c169fa",
+    "research/opportunities/paired_study.py": "c4a503d7c991f756a3bff1d164cf93b908395b16f92520148dc0ce40c77db6ee",
+    "research/opportunities/portfolio_tests.py": "69bf5848106330af677fb547053191216065859af0edcd6064802ba2a6b259dc",
+    "research/opportunities/recommended.py": "4a057a93524b840a159e24216833f96acf8d5ea7325bed96a29bf49376b03a38",
+    "research/opportunities/replay.py": "23d9a9b71d7f7ff42bf3e24b03e9a757fa086ecc0ec7561e67071800506202d1",
+    "research/opportunities/signals.py": "748badd2d4321b1b31fd54c16d71a89d86902cc2b8c31fcb2f4d3a3c79346939",
+    "research/opportunities/study_design.py": "606188fcd831d85ca6b6a6f136129aeecc5a2ae51d821a80916a1f28bc5ea8b3",
+    "research/opportunities/validation.py": "42019a552abfdd7ef74a095ebae044fc7d6d9b2e4ff5f290ce0047b38166ec6e",
+    "research/opportunities/volatility_tests.mjs": "6587c6bc8f4b3d29b5cd0e37da1d62a9383bd0e5ff4d08f559cd14a3a0ffe9b8",
+    "research/scripts/zec_cycles.py": "3e1170a07374fa50bd87c5fcf774d8fe969ebed5f1529f09a6b6e603c913149c"
+  },
+  "version": 1
+}
