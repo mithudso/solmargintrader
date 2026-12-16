@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T01:42:29+00:00",
+  "generatedAt": "2026-12-16T03:02:55+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4515,
+      "matchingFiles": 4526,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 186
+          "hits": 188
         },
         {
           "path": "docs/FILES.md",
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4323,
+      "matchingFiles": 4329,
       "shown": 30,
       "files": [
         {
@@ -300,9 +300,13 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4001,
+      "matchingFiles": 4015,
       "shown": 30,
       "files": [
+        {
+          "path": "research/opportunities/signals.py",
+          "hits": 76
+        },
         {
           "path": "research/json/tradingview-card-coverage.json",
           "hits": 63
@@ -400,6 +404,10 @@
           "hits": 21
         },
         {
+          "path": "research/opportunities/indicators.py",
+          "hits": 21
+        },
+        {
           "path": "llms-executable.txt",
           "hits": 20
         },
@@ -414,14 +422,6 @@
         {
           "path": "research/scripts/strategy_compare.py",
           "hits": 19
-        },
-        {
-          "path": "backtester/tests/test_engine_audit.py",
-          "hits": 17
-        },
-        {
-          "path": "skills/trading-and-investing/references/indicator-signal-implementation-and-backtesting.md",
-          "hits": 17
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3877,
+      "matchingFiles": 3892,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2025,
+      "matchingFiles": 2032,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1702,
+      "matchingFiles": 1706,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1659,
+      "matchingFiles": 1670,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1529,
+      "matchingFiles": 1543,
       "shown": 30,
       "files": [
         {
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1362,
+      "matchingFiles": 1365,
       "shown": 30,
       "files": [
         {
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 966,
+      "matchingFiles": 972,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 909,
+      "matchingFiles": 914,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 775,
+      "matchingFiles": 777,
       "shown": 30,
       "files": [
         {
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 709,
+      "matchingFiles": 717,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 651,
+      "matchingFiles": 658,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 613,
+      "matchingFiles": 618,
       "shown": 30,
       "files": [
         {
@@ -2077,7 +2077,7 @@
         "k_test",
         "path_sharpes"
       ],
-      "matchingFiles": 343,
+      "matchingFiles": 346,
       "shown": 30,
       "files": [
         {
@@ -2199,6 +2199,144 @@
         {
           "path": "llms-sitemap.txt",
           "hits": 17
+        }
+      ],
+      "source": "curated-from-repo-vocabulary"
+    },
+    {
+      "id": "overfitting-pbo",
+      "label": "Overfitting and PBO",
+      "why": "PBO measured 0.700 at daily horizons against a 0.500 noise line, so in-sample rank is anti-informative. This is the finding that governs how every other number here may be read.",
+      "terms": [
+        "pbo",
+        "overfitting",
+        "cscv",
+        "deflated",
+        "anti-informative",
+        "multiple-testing"
+      ],
+      "matchingFiles": 271,
+      "shown": 30,
+      "files": [
+        {
+          "path": "research/scripts/cpcv_sweep.py",
+          "hits": 109
+        },
+        {
+          "path": "backtester/tests/test_cpcv.py",
+          "hits": 62
+        },
+        {
+          "path": "research/papers/RANKED_LISTS.md",
+          "hits": 43
+        },
+        {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 40
+        },
+        {
+          "path": "research/scripts/verify_numbers.py",
+          "hits": 39
+        },
+        {
+          "path": "FILES.md",
+          "hits": 34
+        },
+        {
+          "path": "docs/FILES.md",
+          "hits": 34
+        },
+        {
+          "path": "research/lab/protocol.py",
+          "hits": 34
+        },
+        {
+          "path": "research/json/results/coinbase50_20261111_summary.json",
+          "hits": 33
+        },
+        {
+          "path": "research/scripts/geometry.py",
+          "hits": 30
+        },
+        {
+          "path": "mongo/queries/06-experiments-and-pbo.js",
+          "hits": 27
+        },
+        {
+          "path": "research/papers/docs/strategy-optimization-concept-family.md",
+          "hits": 25
+        },
+        {
+          "path": "strategy-optimization-concept-family.md",
+          "hits": 25
+        },
+        {
+          "path": "backtester/core/report_card.py",
+          "hits": 24
+        },
+        {
+          "path": "backtester/tests/test_interpret.py",
+          "hits": 24
+        },
+        {
+          "path": "llms-filemap.txt",
+          "hits": 24
+        },
+        {
+          "path": "backtester/core/deflated_sharpe.py",
+          "hits": 21
+        },
+        {
+          "path": "research/strategy_experiment/candidate/core/deflated_sharpe.py",
+          "hits": 21
+        },
+        {
+          "path": "research/strategy_experiment/original/core/deflated_sharpe.py",
+          "hits": 21
+        },
+        {
+          "path": "llms-executable.txt",
+          "hits": 19
+        },
+        {
+          "path": "backtester/tests/test_geometry.py",
+          "hits": 17
+        },
+        {
+          "path": "research/scripts/ratio_rotation.py",
+          "hits": 17
+        },
+        {
+          "path": "skills/trading-and-investing/references/signal-backtest-protocol-and-regime-evidence.md",
+          "hits": 16
+        },
+        {
+          "path": "backtester/tests/test_deflated_sharpe.py",
+          "hits": 16
+        },
+        {
+          "path": "backtester/core/cpcv.py",
+          "hits": 15
+        },
+        {
+          "path": "backtester/tests/test_research_regressions.py",
+          "hits": 15
+        },
+        {
+          "path": "research/papers/coin-intelligence/eth-ethereum.md",
+          "hits": 15
+        },
+        {
+          "path": ".cdo/reviews-2026-11-12/backtester-root-blind-fixes.json",
+          "hits": 14
+        },
+        {
+          "path": "research/json/results/geometry_long_k2.json",
+          "hits": 14
+        },
+        {
+          "path": "research/json/results/geometry_medium_k2.json",
+          "hits": 14
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -2338,144 +2476,6 @@
       "source": "backtester/core/strategies/__init__.py FAMILY"
     },
     {
-      "id": "overfitting-pbo",
-      "label": "Overfitting and PBO",
-      "why": "PBO measured 0.700 at daily horizons against a 0.500 noise line, so in-sample rank is anti-informative. This is the finding that governs how every other number here may be read.",
-      "terms": [
-        "pbo",
-        "overfitting",
-        "cscv",
-        "deflated",
-        "anti-informative",
-        "multiple-testing"
-      ],
-      "matchingFiles": 267,
-      "shown": 30,
-      "files": [
-        {
-          "path": "research/scripts/cpcv_sweep.py",
-          "hits": 109
-        },
-        {
-          "path": "backtester/tests/test_cpcv.py",
-          "hits": 62
-        },
-        {
-          "path": "research/papers/RANKED_LISTS.md",
-          "hits": 43
-        },
-        {
-          "path": "research/RESEARCH-COMPENDIUM.md",
-          "hits": 40
-        },
-        {
-          "path": "research/scripts/verify_numbers.py",
-          "hits": 39
-        },
-        {
-          "path": "FILES.md",
-          "hits": 34
-        },
-        {
-          "path": "docs/FILES.md",
-          "hits": 34
-        },
-        {
-          "path": "research/lab/protocol.py",
-          "hits": 34
-        },
-        {
-          "path": "research/json/results/coinbase50_20261111_summary.json",
-          "hits": 33
-        },
-        {
-          "path": "research/scripts/geometry.py",
-          "hits": 30
-        },
-        {
-          "path": "mongo/queries/06-experiments-and-pbo.js",
-          "hits": 27
-        },
-        {
-          "path": "research/papers/docs/strategy-optimization-concept-family.md",
-          "hits": 25
-        },
-        {
-          "path": "strategy-optimization-concept-family.md",
-          "hits": 25
-        },
-        {
-          "path": "backtester/core/report_card.py",
-          "hits": 24
-        },
-        {
-          "path": "backtester/tests/test_interpret.py",
-          "hits": 24
-        },
-        {
-          "path": "llms-filemap.txt",
-          "hits": 24
-        },
-        {
-          "path": "backtester/core/deflated_sharpe.py",
-          "hits": 21
-        },
-        {
-          "path": "research/strategy_experiment/candidate/core/deflated_sharpe.py",
-          "hits": 21
-        },
-        {
-          "path": "research/strategy_experiment/original/core/deflated_sharpe.py",
-          "hits": 21
-        },
-        {
-          "path": "llms-executable.txt",
-          "hits": 19
-        },
-        {
-          "path": "backtester/tests/test_geometry.py",
-          "hits": 17
-        },
-        {
-          "path": "research/scripts/ratio_rotation.py",
-          "hits": 17
-        },
-        {
-          "path": "skills/trading-and-investing/references/signal-backtest-protocol-and-regime-evidence.md",
-          "hits": 16
-        },
-        {
-          "path": "backtester/tests/test_deflated_sharpe.py",
-          "hits": 16
-        },
-        {
-          "path": "backtester/core/cpcv.py",
-          "hits": 15
-        },
-        {
-          "path": "backtester/tests/test_research_regressions.py",
-          "hits": 15
-        },
-        {
-          "path": "research/papers/coin-intelligence/eth-ethereum.md",
-          "hits": 15
-        },
-        {
-          "path": ".cdo/reviews-2026-11-12/backtester-root-blind-fixes.json",
-          "hits": 14
-        },
-        {
-          "path": "research/json/results/geometry_long_k2.json",
-          "hits": 14
-        },
-        {
-          "path": "research/json/results/geometry_medium_k2.json",
-          "hits": 14
-        }
-      ],
-      "source": "curated-from-repo-vocabulary"
-    },
-    {
       "id": "family:mean-reversion",
       "label": "Strategy family: mean-reversion",
       "why": "A value of the FAMILY dict in backtester/core/strategies/__init__.py, which is the repo's own taxonomy rather than one imposed here.",
@@ -2486,7 +2486,7 @@
         "vwap_reversion",
         "ou_reversion"
       ],
-      "matchingFiles": 265,
+      "matchingFiles": 268,
       "shown": 30,
       "files": [
         {
@@ -2623,7 +2623,7 @@
         "sign_flips",
         "stability"
       ],
-      "matchingFiles": 264,
+      "matchingFiles": 266,
       "shown": 30,
       "files": [
         {
@@ -2759,7 +2759,7 @@
         "garch",
         "risk-overlay"
       ],
-      "matchingFiles": 144,
+      "matchingFiles": 145,
       "shown": 30,
       "files": [
         {

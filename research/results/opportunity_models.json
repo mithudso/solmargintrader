@@ -1,0 +1,169 @@
+{
+  "barriers": {
+    "ambiguous": 28,
+    "opportunities": 387,
+    "setup": "Next open, -2% stop vs +4% target, 5 bars on trend candidates. Expiry counts as no stop. Both touched without clear order count toward duration only. Dependent overlapping windows.",
+    "stop_first_on_resolved": {
+      "brier_base_probability": 0.22705,
+      "brier_probability": 0.229493,
+      "brier_raw_probability": 0.223796,
+      "calibrated_decisions": 329,
+      "observed_positive_rate": 0.662614,
+      "predicted_positive_rate": 0.5973
+    },
+    "survival_by_day": {
+      "1": 0.294574,
+      "2": 0.082687,
+      "3": 0.036176,
+      "4": 0.015504,
+      "5": 0.005168
+    }
+  },
+  "bars": 1109,
+  "buy_hold_net_pct": -61.926432,
+  "cash_net_pct": 0,
+  "daily_round_trips": {
+    "exit_drawdown_pct": 99.615741,
+    "mean_trade_bp": -57.2458,
+    "net_pct": -99.613449,
+    "trades": 851
+  },
+  "fee_bp_per_side": 25,
+  "first_entry_open_utc": "2024-07-28T00:00:00+00:00",
+  "implementation_sha256": {
+    "model_trial.py": "64bd336c7bada9cb8358391bc7505700d249b460ce49cc544944bcaa77a66cc1",
+    "models.py": "240813b0e875591012539f0da97a83cb08a6a0c0831741e5398c292b75eb442d"
+  },
+  "input": "research/json/hype-structure-20261127/SOL_1d.csv",
+  "last_exit_open_utc": "2026-11-26T00:00:00+00:00",
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "torch": "2.15.0"
+  },
+  "policy": {
+    "linucb": {
+      "actions": {
+        "cash": 357,
+        "dip_half": 7,
+        "trend": 62
+      },
+      "exit_drawdown_pct": 33.96874,
+      "mean_trade_bp": 4.1767,
+      "net_pct": -2.579707,
+      "trades": 69
+    },
+    "q_learning": {
+      "actions": {
+        "cash": 395,
+        "dip_half": 20,
+        "trend": 11
+      },
+      "exit_drawdown_pct": 24.833562,
+      "mean_trade_bp": -89.5298,
+      "net_pct": -24.833562,
+      "trades": 31
+    },
+    "unfiltered_trend": {
+      "exit_drawdown_pct": 57.380294,
+      "mean_trade_bp": -10.4617,
+      "net_pct": -29.213511,
+      "trades": 196
+    }
+  },
+  "policy_setup": "Every second decision, choose cash, full exposure on positive 20-day momentum or half exposure after a down day. Each policy observes only its chosen reward. Both start cold.",
+  "replay": "At close t take positive 20-day momentum candidates only if calibrated expected net > 0. Buy t+1 open, sell t+2 open. Repeated daily entries pay both legs again. Drawdowns at exits only.",
+  "scope": "Exploratory walk-forward. Hyperliquid SOL perpetual prices proxy spot. No leverage or funding. No untouched test set.",
+  "scoring": "Lower Brier is better. Compare to the pooled past out-of-sample win frequency with identical smoothing. Score only rows where the model has calibration support. Model coverage varies.",
+  "selection": {
+    "boost": {
+      "brier_base_probability": 0.241432,
+      "brier_probability": 0.242137,
+      "brier_raw_probability": 0.242599,
+      "calibrated_decisions": 375,
+      "covered_unfiltered": {
+        "exit_drawdown_pct": 87.488174,
+        "mean_trade_bp": -49.029,
+        "net_pct": -87.488174,
+        "trades": 375
+      },
+      "filtered": {
+        "exit_drawdown_pct": 57.948284,
+        "mean_trade_bp": -115.5508,
+        "net_pct": -57.948284,
+        "trades": 70
+      },
+      "observed_positive_rate": 0.389333,
+      "predicted_positive_rate": 0.437207,
+      "q10_to_q90_coverage": 0.853333
+    },
+    "online": {
+      "brier_base_probability": 0.242254,
+      "brier_probability": 0.242676,
+      "brier_raw_probability": 0.244737,
+      "calibrated_decisions": 364,
+      "covered_unfiltered": {
+        "exit_drawdown_pct": 89.978174,
+        "mean_trade_bp": -57.1312,
+        "net_pct": -89.978174,
+        "trades": 364
+      },
+      "filtered": {
+        "exit_drawdown_pct": 66.885928,
+        "mean_trade_bp": -72.8945,
+        "net_pct": -66.885928,
+        "trades": 141
+      },
+      "observed_positive_rate": 0.387363,
+      "predicted_positive_rate": 0.442557
+    },
+    "tcn": {
+      "brier_base_probability": 0.241481,
+      "brier_probability": 0.241497,
+      "brier_raw_probability": 0.24482,
+      "calibrated_decisions": 385,
+      "covered_unfiltered": {
+        "exit_drawdown_pct": 89.491699,
+        "mean_trade_bp": -52.249,
+        "net_pct": -89.491699,
+        "trades": 385
+      },
+      "filtered": {
+        "exit_drawdown_pct": 4.109014,
+        "mean_trade_bp": -138.4053,
+        "net_pct": -4.109014,
+        "trades": 3
+      },
+      "observed_positive_rate": 0.392208,
+      "predicted_positive_rate": 0.422417
+    },
+    "transformer": {
+      "brier_base_probability": 0.241191,
+      "brier_probability": 0.245044,
+      "brier_raw_probability": 0.243641,
+      "calibrated_decisions": 370,
+      "covered_unfiltered": {
+        "exit_drawdown_pct": 87.185214,
+        "mean_trade_bp": -49.2104,
+        "net_pct": -87.185214,
+        "trades": 370
+      },
+      "filtered": {
+        "exit_drawdown_pct": 35.578283,
+        "mean_trade_bp": -27.988,
+        "net_pct": -23.174055,
+        "trades": 77
+      },
+      "observed_positive_rate": 0.391892,
+      "predicted_positive_rate": 0.437787
+    }
+  },
+  "sha256": "e1382d807878d7e419dd0d525df42246ca15fb45d42c195cb4f6f8ad6e413285",
+  "slippage_bp_per_side": 2,
+  "unfiltered_trend": {
+    "exit_drawdown_pct": 88.529366,
+    "mean_trade_bp": -49.6644,
+    "net_pct": -88.529366,
+    "trades": 387
+  }
+}

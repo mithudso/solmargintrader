@@ -1,5 +1,23 @@
 # Prompt history
 
+## SKaaS connectivity
+
+Version: 409
+Delta: v408 to v409. Enable SKaaS integration.
+
+```text
+enable the skaas mcp servers
+```
+
+## Strategy research and implementation
+
+Version: 408
+Delta: v407 to v408. Implement the trading brainstorm.
+
+```text
+Implement all suggestions and research all the recommended concepts.
+```
+
 ## Repository optimizer
 
 Version: 407
