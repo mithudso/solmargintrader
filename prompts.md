@@ -1,5 +1,22 @@
 # Prompt history
 
+## ZEC Sniper learning
+
+Version: 412
+Delta: v411 to v412. Capture the request and executable prompt.
+
+```text
+run the deep prompt optimizer on this prompt and then run it: Design an ideal
+  progressively learning and self-improving machine learning agent whose job it is
+  to predict the price of ZEC, We're going to try a per coin learning model.
+  Incorporate that machine learning into the sniper and The goal of the agent is to
+  learn from the behavior of the market what the price is going to do next.
+```
+
+Optimized prompt (structural review, no prompt training set)
+
+Design and implement a ZEC-first, per-coin online price forecaster in Jupiter 1000x Scalp’s Sniper readout. Predict the Jupiter oracle close 30 seconds ahead from completed one-second bars. Isolate learned state by instrument, horizon and model version. Score each forecast against its realized close and an unchanged-price baseline before updating. Reject stale, missing or synthetic observations and prevent duplicate learning on restart. Display the estimate, maturity, sample count and comparative error. Keep this advisory and preserve all existing trading behavior. Test causality, isolation, recovery and integration. Replay available ZEC ticks chronologically, report limitations and distinguish learning from demonstrated improvement.
+
 ## Confirmed Sniper target
 
 Version: 411

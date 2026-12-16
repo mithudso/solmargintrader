@@ -1,5 +1,8 @@
 # Work continuation
 
+Version: 816
+Delta: v815 to v816. Extension 0.52.1 adds ZEC-only online regression for the next 30-second Jupiter oracle close. Independent Chrome checks confirmed maturity, persistence and Perps exclusion with mock data, including a temporary build with the concurrent Sniper panel. Combined with the delivered panel. Initial extension tests passed (1077), docs count passed, optimizer self-check 8/8. The 173 archived outcomes had 9.73 bp MAE versus 9.02 unchanged. Keep advisory only. Additional prospective evidence needed before claiming improvement. Verify PR checks and remote merge.
+
 Version: 815
 Delta: v814 to v815. Integrated 25 rules into Jupiter 1000x Scalp in extension 0.52.0. The Sniper tab calls the read-only scalp.sniper bridge with closed Coinbase spot bars. It adds independent stopped paper copies of A, with fresh Long and strong up required for entry. No Auto promotion, order changes or changes to the registered SOL trial. Chrome for Testing exercised real SOL data against the installed Python wrapper pointed at the working copy. Four rules evaluated on five-minute bars, ten on hourly and seven on daily, 14 unique. Nine require additional feeds and two require hedged legs. Tests passed for 15 scan cases, the SolTUI bridge, 1081 extension tests, the Scalp and general Chrome checks, offline dry-run and doc counts. The cached environment with CPU PyTorch passed all 79 opportunity tests, including the optional sequence models. The separate informational keyless Jupiter Trigger probe returned HTTP 200 where the existing check expects 401 or 403. Recheck that venue contract separately. Finish with offline indexes, PR checks and verification against the merged checkout.
 
