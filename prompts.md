@@ -1,5 +1,14 @@
 # Prompt history
 
+## Repository optimizer
+
+Version: 407
+Delta: v406 to v407. Request a repository optimization pass.
+
+```text
+run the optimizer agent on this repo
+```
+
 ## Reliability question
 
 Version: 406
