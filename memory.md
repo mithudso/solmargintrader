@@ -1,5 +1,15 @@
 # Work continuation
 
+## Opportunity confirmation tests
+
+Version: 824
+Delta: v823 to v824. Implemented regime, exposure, magnitude and sequential depth pilots plus shared diagnostics. Added 20 Python and five Node regressions. Bundled results reproduced, prior native spot digests matched, and a separate day replay scored 960 ZEC forecasts. The full synthetic book check covered 14 evaluation days. No qualifying real multiweek event tape was available. Keep independent confirmation pending and existing trials sealed. Commands and limitations are in /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-FOLLOWUPS.md version 1.2.0.
+
+Version: 823
+Delta: v822 to v823. Record the four recommended test families.
+
+Implement reproducible offline tests for market regimes, dynamic sizing, volatility and multiweek order books with controls from the follow-up protocol. Pending implementation, checks and delivery. Leave protected trials and live behavior untouched.
+
 ## Historical spot cross-check
 
 Version: 822

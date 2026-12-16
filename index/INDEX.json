@@ -1,19 +1,19 @@
 {
-  "generatedAt": "2026-12-16T15:58:16+00:00",
+  "generatedAt": "2026-12-16T17:23:23+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "3471876",
+  "commit": "fd217f7",
   "counts": {
-    "files": 8400,
-    "bytes": 307849220,
+    "files": 8411,
+    "bytes": 307996556,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1478,
-      "test": 669,
-      "code-python": 633,
-      "result": 452,
+      "test": 672,
+      "code-python": 637,
+      "result": 454,
       "config": 278,
-      "code-js": 217,
+      "code-js": 219,
       "other": 151,
       "data": 33,
       "code-web": 26,
@@ -22,7 +22,7 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4959,
+      "research": 4970,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7735
+    "withSummary": 7745
   },
   "files": [
     {
@@ -3335,9 +3335,9 @@
       "title": "Read-only by default; nothing here needs write access to the repo.",
       "summary": "",
       "summarySource": "none",
-      "bytes": 25887,
+      "bytes": 25891,
       "lines": 546,
-      "sha1": "5bfd01c6b12ea983bdcc1d76ca720679e32d12c1",
+      "sha1": "5527e47c7989c8bea4b773fc5b64135a0f508910",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -64609,11 +64609,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Which trading ideas deserve another test?",
-      "summary": "Version 1.1.0 \u00b7 December 16, 2026 \u00b7 Added earlier spot periods, a later oracle day and a split-day quote test The first two comparisons use public Coinbase Exchange candles, retrieved separately from the original histories. They test the same rule numbers and thresholds on earlier periods. Prior exposure to these dates in unrelated work cannot be excluded.",
+      "summary": "Version 1.2.0 \u00b7 December 16, 2026 \u00b7 Added regime, sizing, magnitude and sequential book tests with paired pilot diagnostics These are development replays on previously inspected periods. The primary comparisons below are new hypotheses. They leave the separate forward experiments and their decision rules unchanged.",
       "summarySource": "opening-prose",
-      "bytes": 18405,
-      "lines": 143,
-      "sha1": "c73e8343d45c77e6871330f38177d2d2f2996590",
+      "bytes": 27170,
+      "lines": 197,
+      "sha1": "a46528da14e36fc1f2a2df17d01409d90e371b7e",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -82848,11 +82848,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 822 Delta: v821 to v822. Historical spot cross-check reversed both timing gains. Later ZEC day favored unchanged price. Quote-change improvement under 0.001 bp on inspected day. See /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-FOLLOWUPS.md v1.1.0 for data, controls and limitations.",
+      "summary": "Version: 824 Delta: v823 to v824. Implemented regime, exposure, magnitude and sequential depth pilots plus shared diagnostics. Added 20 Python and five Node regressions. Bundled results reproduced, prior native spot digests matched, and a separate day replay scored 960 ZEC forecasts. The full synthetic book check covered 14 evaluation days. No qualifying real multiweek event tape was available.",
       "summarySource": "opening-prose",
-      "bytes": 1115076,
-      "lines": 6337,
-      "sha1": "e710f44fb3c1fdd7cd77776412d60deba57c5537",
+      "bytes": 1116015,
+      "lines": 6347,
+      "sha1": "f5e1d52581c89c829b05558567dcfbac0b94f59f",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87526,11 +87526,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 415 Delta: v414 to v415. Continue the four opportunity studies. Version: 414",
+      "summary": "Version: 416 Delta: v415 to v416. Record the four recommended test families. Version: 415",
       "summarySource": "opening-prose",
-      "bytes": 363014,
-      "lines": 5968,
-      "sha1": "b7657de9f0a61a9e141f2fce58c830ceacd94c7e",
+      "bytes": 363178,
+      "lines": 5975,
+      "sha1": "d01cf58d503cffc2118f6661cb4009ab109a9e70",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -97578,6 +97578,48 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/book_tests.py",
+      "path": "research/opportunities/book_tests.py",
+      "dir": "research/opportunities",
+      "name": "book_tests.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "book_tests",
+      "summary": "Offline replay of normalized, sequential Coinbase ZEC-USD depth and prints. All JSONL rows carry market=\"Coinbase ZEC-USD\", seq, venue_ms, receipt_ms and kind. Sequence numbers cover the combined stream, including heartbeats. A snapshot supplies full bids and asks as [price, size] pairs.",
+      "summarySource": "docstring",
+      "bytes": 12560,
+      "lines": 333,
+      "sha1": "23dba82948be132639864621b97c9f3352f91c80",
+      "symbols": [
+        "MARKET",
+        "DAY",
+        "STRIDE",
+        "WAIT",
+        "SIZES",
+        "MODELS",
+        "_number()",
+        "_levels()",
+        "_walk()",
+        "class Window",
+        "_decision()",
+        "_replay()",
+        "_stress()",
+        "run()"
+      ],
+      "imports": [
+        "__future__",
+        "collections",
+        "dataclasses",
+        "hashlib",
+        "json",
+        "math",
+        "numpy",
+        "pathlib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/breakout_study.py",
       "path": "research/opportunities/breakout_study.py",
       "dir": "research/opportunities",
@@ -98184,6 +98226,84 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/portfolio_tests.py",
+      "path": "research/opportunities/portfolio_tests.py",
+      "dir": "research/opportunities",
+      "name": "portfolio_tests.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "portfolio_tests",
+      "summary": "Costed, offline opportunity pilots on uninterrupted histories. The portfolio primaries compare (a) compression at breakout onset and (b) a trailing exposure multiplier with the corresponding unmodified rule. All deterministic policies decide at closes and execute at the next open. Random timing controls condition on realized monthly budgets and cannot trade.",
+      "summarySource": "docstring",
+      "bytes": 10690,
+      "lines": 271,
+      "sha1": "6f011fe29e555333e009a2260b664bc2defeb058",
+      "symbols": [
+        "RANDOM_DRAWS",
+        "_compression()",
+        "_sol_controls()",
+        "_age_attribution()",
+        "_by_entry_state()",
+        "_random_extensions()",
+        "_extension_test()",
+        "_blocks()",
+        "_summary()",
+        "study()",
+        "run()"
+      ],
+      "imports": [
+        "__future__",
+        "__main__",
+        "breakout_study",
+        "collections",
+        "numpy",
+        "paired_study",
+        "pandas",
+        "replay",
+        "signals",
+        "validation"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/recommended.py",
+      "path": "research/opportunities/recommended.py",
+      "dir": "research/opportunities",
+      "name": "recommended.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "recommended",
+      "summary": "Run the four opportunity pilots. Only --historical-spot fetches public data.",
+      "summarySource": "docstring",
+      "bytes": 6077,
+      "lines": 186,
+      "sha1": "5b11fee75916c178bdad423fae907fb972694709",
+      "symbols": [
+        "MODULE",
+        "ROOT",
+        "RESULTS",
+        "REPORT",
+        "_sources()",
+        "_spot()",
+        "_checks()",
+        "_compact()",
+        "run()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "hashlib",
+        "json",
+        "pathlib",
+        "study_design",
+        "subprocess"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/replay.py",
       "path": "research/opportunities/replay.py",
       "dir": "research/opportunities",
@@ -98487,6 +98607,39 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/study_design.py",
+      "path": "research/opportunities/study_design.py",
+      "dir": "research/opportunities",
+      "name": "study_design.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Positive is always favorable. Portfolio units are annualized log bp.",
+      "summary": "Paired development diagnostics for the four opportunity tests. The independent unit is a block of calendar time, never a bar, fill or asset. An inspected pilot can size a future study but cannot pass it.",
+      "summarySource": "docstring",
+      "bytes": 4032,
+      "lines": 106,
+      "sha1": "7a3d7dc132eaa50be9979c1bde6204d4b04ec37d",
+      "symbols": [
+        "ENDPOINTS",
+        "MIN_BLOCKS",
+        "DRAWS",
+        "ALPHA",
+        "SEED",
+        "_means()",
+        "_plan()",
+        "diagnostics()"
+      ],
+      "imports": [
+        "__future__",
+        "numpy",
+        "research"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/validation.py",
       "path": "research/opportunities/validation.py",
       "dir": "research/opportunities",
@@ -98513,6 +98666,52 @@
       "internalImports": [
         "backtester"
       ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/volatility_tests.mjs",
+      "path": "research/opportunities/volatility_tests.mjs",
+      "dir": "research/opportunities",
+      "name": "volatility_tests.mjs",
+      "ext": ".mjs",
+      "kind": "code-js",
+      "title": "volatility_tests",
+      "summary": "Offline Jupiter ZEC pilot. Every test session restarts from the same training coefficients. Bar histories, pending labels and paper positions never carry.",
+      "summarySource": "docstring",
+      "bytes": 11211,
+      "lines": 245,
+      "sha1": "6bb6369f53876443343d3801b1ee8cf1e469006a",
+      "symbols": [
+        "frozen",
+        "load",
+        "observe",
+        "paper",
+        "run",
+        "score",
+        "train",
+        "variation",
+        "vetoStudy"
+      ],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/volatility_tests.test.mjs",
+      "path": "research/opportunities/volatility_tests.test.mjs",
+      "dir": "research/opportunities",
+      "name": "volatility_tests.test.mjs",
+      "ext": ".mjs",
+      "kind": "code-js",
+      "title": "volatility_tests.test",
+      "summary": "",
+      "summarySource": "none",
+      "bytes": 4010,
+      "lines": 84,
+      "sha1": "2401f362824e67a53280b4acec9e4d02bae49c38",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
       "frontmatter": {}
     },
     {
@@ -113201,6 +113400,42 @@
       "bytes": 1516,
       "lines": 22,
       "sha1": "42daefbe4136b2e0d3d3b39110dfcd89eed34789",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/recommended_crosscheck.json",
+      "path": "research/results/recommended_crosscheck.json",
+      "dir": "research/results",
+      "name": "recommended_crosscheck.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "recommended_crosscheck",
+      "summary": "Generated JSON object, 7 keys (forecasts, order_book, paired_diagnostics, portfolios, scope, sha256...).",
+      "summarySource": "derived",
+      "bytes": 30609,
+      "lines": 946,
+      "sha1": "f9e1d4b6a97e4614ab9c61e2950bbf12d48556dc",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/recommended_pilots.json",
+      "path": "research/results/recommended_pilots.json",
+      "dir": "research/results",
+      "name": "recommended_pilots.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "recommended_pilots",
+      "summary": "Generated JSON object, 7 keys (forecasts, order_book, paired_diagnostics, portfolios, scope, sha256...).",
+      "summarySource": "derived",
+      "bytes": 40676,
+      "lines": 1272,
+      "sha1": "66e1ea269b960939eda768f358039b8896650110",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -241229,6 +241464,38 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_book_tests.py",
+      "path": "research/tests/test_opportunity_book_tests.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_book_tests.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_book_tests",
+      "summary": "Synthetic sequential books, with no private data or forward trial access.",
+      "summarySource": "docstring",
+      "bytes": 6878,
+      "lines": 179,
+      "sha1": "3e753c7f1e1b960f99740bae1d50759c5ac62d24",
+      "symbols": [
+        "tape()",
+        "replay()",
+        "class SequentialBookTests"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "pathlib",
+        "research",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_breakout_study.py",
       "path": "research/tests/test_opportunity_breakout_study.py",
       "dir": "research/tests",
@@ -241531,6 +241798,67 @@
         "pathlib",
         "research",
         "torch",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_portfolio_tests.py",
+      "path": "research/tests/test_opportunity_portfolio_tests.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_portfolio_tests.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_portfolio_tests",
+      "summary": "Causal portfolio tests on synthetic, UTC, unlevered samples.",
+      "summarySource": "docstring",
+      "bytes": 6098,
+      "lines": 146,
+      "sha1": "d1af2a23b9fe51996838523499affb5123da165e",
+      "symbols": [
+        "bars()",
+        "class PortfolioTest"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_recommended.py",
+      "path": "research/tests/test_opportunity_recommended.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_recommended.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_recommended",
+      "summary": "Shared pilot design, data binding and reporting contracts.",
+      "summarySource": "docstring",
+      "bytes": 4623,
+      "lines": 109,
+      "sha1": "a12ce73388a33bc7255aac6a1d7450aef9e288bc",
+      "symbols": [
+        "class StudyDesignTest",
+        "class PilotReportTest"
+      ],
+      "imports": [
+        "__future__",
+        "io",
+        "json",
+        "numpy",
+        "pandas",
+        "research",
         "unittest"
       ],
       "internalImports": [
@@ -258347,5 +258675,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "60d902da339d3d5cb7aecd7a77deeb596e46ed05c36e5aa27f088ea12ed9d10d"
+  "textSha256": "4c52d161035f3ef9a238ae4b3bad6ec5be05c555474969157b6cde07abce32ab"
 }

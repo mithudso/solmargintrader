@@ -1,8 +1,62 @@
 # Which trading ideas deserve another test?
 
-Version 1.1.0 · December 16, 2026 · Added earlier spot periods, a later oracle day and a split-day quote test
+Version 1.2.0 · December 16, 2026 · Added regime, sizing, magnitude and sequential book tests with paired pilot diagnostics
 
 **Keep all four studies on paper.** Earlier spot data reversed both apparent timing benefits. A longer forecast replay still favored unchanged price. A five-second book signal barely changed forecast error. No protected trial was opened or amended.
+
+## Four recommended tests
+
+These are development replays on previously inspected periods. The primary comparisons below are new hypotheses. They leave the separate forward experiments and their decision rules unchanged.
+
+| Test at 27 bp per side | Original net | Candidate net | Candidate trips |
+|---|---:|---:|---:|
+| ZEC compression filter, 2022 spot | −26.22% | −12.11% | 10 |
+| ZEC compression filter, February to May 2026 spot | +21.97% | +21.27% | 6 |
+| ZEC compression filter, May to November 2026 spot | +14.91% | +0.41% | 5 |
+| SOL dynamic exposure, August 2021 to July 2023 spot | −12.78% | −10.62% | 31 |
+| SOL dynamic exposure, November 2023 to November 2026 perpetual price proxy | +46.91% | +26.26% | 36 |
+
+**Regime.** Enter Coinbase ZEC-USD rule 2 only if the state at the first active hourly close is Compression. A rejected spell stays rejected until reset. We chose this condition after inspecting available entry states. Report the original trades by entry state. At the next open, pay 25 bp fees plus 2 bp slippage each way, and charge a terminal sale. Also test double and triple costs, passive holding, cash and removing the two best positive episodes. The compression filter reduced losses in 2022 but missed most of the later gain. All three samples have too few filtered trades for confirmation.
+
+The third-flat exit and appending two unconditional hours coincide when adjacent active spells merge. To check whether those specific hours matter, redistribute the same additional hours within each execution month in 199 seeded draws. Sample without replacement among the first four flat hours after each exit and pack allocated hours against that exit. Keep cross-month runs fixed. These hindsight controls preserve monthly exposure. On the longer 2026 segment the fifth to 95th percentiles of the annualized log return difference span −875 to +2,136 bp. Zero remains plausible. The output includes added hours, gross gains, recoveries, liquidation and drawdown.
+
+**Exposure.** Scale each SOL rule 15 target by the sum of the prior 60 daily targets under the 12-day cap divided by the corresponding uncapped sum. Use one before 60 rows or for a zero denominator. Compare the original, fixed 74% scale, cap, cash and passive SOL. The net log contributions by holding age include the final sale and any exit gap. On the perpetual price proxy without funding, maximum drawdown fell from 22.93% to 19.20%. The fixed scale did better on both net return (+34.09%) and drawdown (17.35%). On earlier Coinbase SOL-USD, the fixed scale also lost less (−9.15%). The proxy and spot histories measure different markets.
+
+**Magnitude and direction.** Use the pinned first Jupiter ZEC session for training. Measure volatility as the square root of the sum of squared one-second returns over 30 seconds. Predict the absolute next 30-second move with the training median for the current low or high volatility group, split at the training median volatility. Compare against the unconditional training median on identical outcomes. Report persistence and realized volatility separately.
+
+| ZEC session | Issued / settled | Conditional MAE | Median MAE | Adaptive signed MAE | Unchanged MAE |
+|---|---:|---:|---:|---:|---:|
+| Short test | 89 / 88 | 4.739 bp | 4.558 bp | 7.974 bp | 7.505 bp |
+| Later 24 hours | 1,147 / 960 | 4.512 bp | 4.887 bp | 7.265 bp | 6.925 bp |
+
+One short-session forecast remained pending. The later session had 187 cancellations. This replay resets the bar history on stale ticks and filled seconds, which changes the sample from the older replay below. The 0.375 bp magnitude improvement on the longer day reversed the short result. Both sessions favor unchanged price over adaptive direction. The production learner restarts from the same training state for each session. Its directional gain uses the weaker improvement over frozen and unchanged forecasts. Pooled and momentum comparisons use the same settled rows.
+
+For the paper control A, replay fixed tile votes, simulated 1000x payouts and delays. The clone accepts a strong onset only when an active forecast agrees. Compare 99 random veto masks matched by direction and acceptance count before cooldown. Include abstentions in the per-onset result and charge a full stake loss per unresolved intent. On the later day, the clone lost 1.56% of one stake per onset under that assumption, against losses of 2.46% for A and 1.70% for random vetoes. These are simulated, noncompounded outcomes. Venue costs and timing would require independent measurement.
+
+**Sequential order book.** No qualifying multiweek Coinbase ZEC-USD stream was available. A 21-day generated fixture exercised 1,814,400 events, 15,120 training windows, 30,240 test windows and 36 execution scenarios. It checks the implementation only. Never assign cancellation causes from snapshot differences.
+
+Supply normalized JSONL with market `Coinbase ZEC-USD`, integer `seq`, UTC millisecond `venue_ms` and `receipt_ms`, and `kind`. A full `snapshot` contains bids and asks as [price, size] pairs. An `update` contains side (bid or ask), price, absolute new size and cause (add, cancel or fill). A `trade` has aggressor side (buy or sell) and size. A `heartbeat` confirms the book. A `gap`, sequence loss or more than two seconds without quote confirmation requires a fresh snapshot. Measured order delays use `latency_ms` and `latency_source` equal to `order`.
+
+Fit zero-intercept regressions on the first seven UTC dates. Every 40 seconds, use five seconds of past activity and score the 30-second midpoint change. Compare static imbalance against imbalance plus net additions and cancellations within 10 bp. Add signed trades or bid refill after a sale of at least one ZEC separately. Match the same windows within eight-hour UTC sessions, spread, price range and depth groups. Require 14 complete test days, identified flow and signed trades in both periods. Walk the book for hypothetical 0.1 ZEC longs after one second, also testing 0.01 and 1 ZEC and measured training p90 and p99 delays when available. Charge 25 bp fees plus 2 bp slippage each way and bound unresolved round trips at total loss. No maker fills or liquidation labels are inferred.
+
+### Interpreting the paired diagnostics
+
+Use the longest uninterrupted segment per asset, complete Monday UTC weeks for ZEC, consecutive 60-day blocks for SOL, one block per forecast session and complete UTC dates for depth. Differences are annualized net log growth gains (minimum 200 bp) or reductions in absolute error (minimum 0.25 bp). Resample paired block differences 4,999 times with seed 20261216. Use Holm across all four one-sided tests in each run, retaining missing hypotheses at p = 1. Report separate one-sided Bonferroni bounds. At least 14 varying blocks are needed to estimate dispersion. Start at 14 and double the planned block count until empirical power reaches 80% for twice the minimum against the minimum at 0.05/4. These rough grid estimates assume comparable independent blocks. Sparse trades and regime shifts make extrapolation unreliable. Flag fewer than 30 round trips in either portfolio arm, larger drawdown and inadequate sample size. The comparisons do not adjust for earlier searches or qualify any strategy for funding.
+
+### Run the pilots
+
+The first verification checks the bundled histories and implementation fingerprints against /Users/mitch/dev/solmargintrader/research/results/recommended_pilots.json. The last command refetches public spot candles, verifies their prior digests and needs the private oracle archive.
+
+```sh
+cd /Users/mitch/dev/solmargintrader
+set -o pipefail
+/Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.recommended --check
+/Users/mitch/.venvs/solmargin-research/bin/python -m unittest discover -s /Users/mitch/dev/solmargintrader/research/tests -p 'test_opportunity_*.py'
+node --test /Users/mitch/dev/solmargintrader/research/opportunities/*.test.mjs
+/Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.recommended --historical-spot --session /Users/mitch/.local/share/solmargintrader/research/scalp-1s-coins-20261128/ticks.jsonl.gz | cmp - /Users/mitch/dev/solmargintrader/research/results/recommended_crosscheck.json
+```
+
+Omit `--check` to print JSON. Supply `--book` with a sequential tape to include the fourth test. An insufficient supplied tape yields diagnostics and a nonzero exit. Repeat `--session` for strictly disjoint oracle JSONL or gzip files in time order. Each tick carries a (asset), e (exchange ms), r (receipt ms) and p (price). Run `node /Users/mitch/dev/solmargintrader/research/opportunities/volatility_tests.mjs` with positional session paths for every issued prediction and its status.
 
 ## Historical cross-check
 
