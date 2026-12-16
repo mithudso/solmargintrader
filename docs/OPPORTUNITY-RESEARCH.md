@@ -1,6 +1,8 @@
 # Trading research results
 
-Version 1.0.0 · 15 December 2026 (New York) · First paper implementation and historical comparison
+Version 1.0.1 · 16 December 2026 · Added follow-up studies without changing the original comparisons.
+
+For the ZEC breakout, order-book, adaptive learning and SOL holding-period experiments see /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-FOLLOWUPS.md
 
 **Keep capital in cash for this experiment.** Of 68 directional replays, 13 made money after modeled costs. Removing each replay’s two biggest positive episode contributions left just one above zero. With doubled costs that count fell to zero. No strategy has passed a prospective test. These results do not justify leverage, deployment or a change to trading defaults.
 

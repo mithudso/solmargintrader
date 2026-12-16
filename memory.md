@@ -1,5 +1,13 @@
 # Work continuation
 
+## Opportunity follow-up studies
+
+Version: 820
+Delta: v819 to v820. Three parallel studies and SOL duration reproduced in the offline follow-up runner. ZEC delayed exit beat delayed entry on both histories but its interval includes zero. Microprice and adaptive models trailed simple baselines. No promotion, protected windows or new forward registrations. Verified 92 Python and four JS tests, private tape omission and full replay. For continuation use the four independent-data plans in /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-FOLLOWUPS.md. Shared research MCP connections disabled. Pending remote checks and merge verification.
+
+Version: 819
+Delta: v818 to v819. Implement and run exploratory breakout timing, microstructure, per-coin adaptation and SOL duration research. Preserve protected and forward data. Verify and ship.
+
 ## Deposit sizing comparison
 
 Version: 818

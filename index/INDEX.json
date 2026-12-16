@@ -1,19 +1,19 @@
 {
-  "generatedAt": "2026-12-16T06:17:43+00:00",
+  "generatedAt": "2026-12-16T06:28:03+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "a287f50",
+  "commit": "af6338d",
   "counts": {
-    "files": 8381,
-    "bytes": 307615623,
+    "files": 8393,
+    "bytes": 307828088,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1477,
-      "test": 665,
-      "code-python": 626,
-      "result": 448,
+      "doc": 1478,
+      "test": 668,
+      "code-python": 631,
+      "result": 449,
       "config": 278,
-      "code-js": 214,
+      "code-js": 216,
       "other": 151,
       "data": 33,
       "code-web": 26,
@@ -22,11 +22,11 @@
       "code-shell": 5
     },
     "byTopDir": {
-      "research": 4941,
+      "research": 4952,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
-      "docs": 181,
+      "docs": 182,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7718
+    "withSummary": 7728
   },
   "files": [
     {
@@ -3335,9 +3335,9 @@
       "title": "Read-only by default; nothing here needs write access to the repo.",
       "summary": "",
       "summarySource": "none",
-      "bytes": 25766,
-      "lines": 543,
-      "sha1": "8cc67a7dd403f4e34b5e352b8ae3017ebb08eb43",
+      "bytes": 25887,
+      "lines": 546,
+      "sha1": "5bfd01c6b12ea983bdcc1d76ca720679e32d12c1",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -64602,6 +64602,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/OPPORTUNITY-FOLLOWUPS.md",
+      "path": "docs/OPPORTUNITY-FOLLOWUPS.md",
+      "dir": "docs",
+      "name": "OPPORTUNITY-FOLLOWUPS.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Which trading ideas deserve another test?",
+      "summary": "Version 1.0.0 \u00b7 December 16, 2026 \u00b7 Four exploratory studies and proposed confirmation plans On Coinbase ZEC-USD, the May outage separates 2,210 and 4,865 hourly bars. Recompute rule 2 on each uninterrupted history with synchronized BTC data. Score next-open long or cash targets, liquidate at the end and deduct 25 bp fees plus 2 bp slippage per side. The following figures are cumulative returns.",
+      "summarySource": "opening-prose",
+      "bytes": 14675,
+      "lines": 112,
+      "sha1": "5c8b483c390d5badba3dbaa05ed92cf57f093295",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/OPPORTUNITY-RESEARCH.md",
       "path": "docs/OPPORTUNITY-RESEARCH.md",
       "dir": "docs",
@@ -64609,11 +64627,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Trading research results",
-      "summary": "Version 1.0.0 \u00b7 15 December 2026 (New York) \u00b7 First paper implementation and historical comparison The most informative case was **SOL volatility-adjusted trend**. Across 1,109 daily bars it gained 46.91% with 22.93% maximum drawdown. Holding gained 24.19% with 76.29% drawdown.",
+      "summary": "Version 1.0.1 \u00b7 16 December 2026 \u00b7 Added follow-up studies without changing the original comparisons. For the ZEC breakout, order-book, adaptive learning and SOL holding-period experiments see /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-FOLLOWUPS.md The most informative case was **SOL volatility-adjusted trend**. Across 1,109 daily bars it gained 46.91% with 22.93% maximum drawdown.",
       "summarySource": "opening-prose",
-      "bytes": 25763,
-      "lines": 195,
-      "sha1": "1a666e22418901a857e44495ff7826b457c9a39a",
+      "bytes": 25921,
+      "lines": 197,
+      "sha1": "e019ccfaa112aa11f47a21ba14670004bdef10a3",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -82830,11 +82848,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 818 Delta: v817 to v818. Completed offline sizing study after v817 planning. Replay fixed, 2x, 1.5x, adaptive and reverse deposits on repository leaders. 108 rows reproduced byte for byte. Five tests and Ruff passed. ZEC Channel 15m capped doubling led but missed 39 streak recoveries out of 106. Keep paper-only pending independent data.",
+      "summary": "Version: 820 Delta: v819 to v820. Three parallel studies and SOL duration reproduced in the offline follow-up runner. ZEC delayed exit beat delayed entry on both histories but its interval includes zero. Microprice and adaptive models trailed simple baselines. No promotion, protected windows or new forward registrations. Verified 92 Python and four JS tests, private tape omission and full replay.",
       "summarySource": "opening-prose",
-      "bytes": 1113462,
-      "lines": 6321,
-      "sha1": "65c7d5c4fc5bf599c98e88fc83d2908be0f704dd",
+      "bytes": 1114304,
+      "lines": 6329,
+      "sha1": "8c176ae9c24ecff080fbf5985778dcb90f3e5ef5",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87508,11 +87526,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 413 Delta: v412 to v413. Record sizing study. Design and run the tests you recommended. Test all 5 with the mot successful strategies currently known.",
+      "summary": "Version: 414 Delta: v413 to v414. Design, implement and start the studies. Design and implement research plans for the projects you recommended",
       "summarySource": "opening-prose",
-      "bytes": 362585,
-      "lines": 5948,
-      "sha1": "e5c3ac50da37f4eaa35c9c1d3f3e6c47870fb836",
+      "bytes": 362860,
+      "lines": 5961,
+      "sha1": "8bb6d93313114a4777824fca075e83e9f22ebb3b",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -97516,6 +97534,82 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/adaptive_study.mjs",
+      "path": "research/opportunities/adaptive_study.mjs",
+      "dir": "research/opportunities",
+      "name": "adaptive_study.mjs",
+      "ext": ".mjs",
+      "kind": "code-js",
+      "title": "adaptive_study",
+      "summary": "Offline only. Session one supplies coefficients, never bars or pending labels, to session two. No changes to the extension's saved state or policy.",
+      "summarySource": "docstring",
+      "bytes": 6400,
+      "lines": 151,
+      "sha1": "a38fa60a6e4e8d04d4d0584d0c6cf625bfbdcb22",
+      "symbols": [
+        "costScreen",
+        "load",
+        "predict",
+        "replay",
+        "run",
+        "summarize",
+        "validate"
+      ],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/adaptive_study.test.mjs",
+      "path": "research/opportunities/adaptive_study.test.mjs",
+      "dir": "research/opportunities",
+      "name": "adaptive_study.test.mjs",
+      "ext": ".mjs",
+      "kind": "code-js",
+      "title": "adaptive_study.test",
+      "summary": "",
+      "summarySource": "none",
+      "bytes": 2836,
+      "lines": 62,
+      "sha1": "edb558ab2ad6030d811f891597f67c8c4f56e392",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/breakout_study.py",
+      "path": "research/opportunities/breakout_study.py",
+      "dir": "research/opportunities",
+      "name": "breakout_study.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "breakout_study",
+      "summary": "Exploratory Coinbase ZEC-USD rule 2 timing tests on inspected hourly bars.",
+      "summarySource": "docstring",
+      "bytes": 5098,
+      "lines": 144,
+      "sha1": "c57de1172a533399547d22108714d3db403ea7d7",
+      "symbols": [
+        "timing()",
+        "_results()",
+        "run()"
+      ],
+      "imports": [
+        "__future__",
+        "__main__",
+        "itertools",
+        "numpy",
+        "paired_study",
+        "pandas",
+        "replay",
+        "signals",
+        "validation"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/decisions.py",
       "path": "research/opportunities/decisions.py",
       "dir": "research/opportunities",
@@ -97593,6 +97687,37 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/duration_study.py",
+      "path": "research/opportunities/duration_study.py",
+      "dir": "research/opportunities",
+      "name": "duration_study.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "duration_study",
+      "summary": "Daily rule 15 holding limits, using already inspected public histories.",
+      "summarySource": "docstring",
+      "bytes": 2557,
+      "lines": 81,
+      "sha1": "efe265149e5d4036e1d116490c03b0e1b1c1aaf1",
+      "symbols": [
+        "LIMITS",
+        "BLOCK",
+        "_row()",
+        "run()"
+      ],
+      "imports": [
+        "__main__",
+        "numpy",
+        "paired_study",
+        "pandas",
+        "replay",
+        "signals",
+        "validation"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/flow_trial.py",
       "path": "research/opportunities/flow_trial.py",
       "dir": "research/opportunities",
@@ -97619,6 +97744,38 @@
         "pandas",
         "pathlib",
         "sys"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/followups.py",
+      "path": "research/opportunities/followups.py",
+      "dir": "research/opportunities",
+      "name": "followups.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Include the native production predictor and the data manifests checked at load.",
+      "summary": "Run four offline exploratory studies. No forward ledger access or order path.",
+      "summarySource": "docstring",
+      "bytes": 3281,
+      "lines": 105,
+      "sha1": "d698372b6906c157f5f9e74503d0682b1ba82f96",
+      "symbols": [
+        "ROOT",
+        "REPORT",
+        "MODULE",
+        "FILES",
+        "_normalize()",
+        "run()",
+        "main()"
+      ],
+      "imports": [
+        "argparse",
+        "hashlib",
+        "json",
+        "pathlib",
+        "subprocess"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -97837,6 +97994,42 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/microstructure_study.py",
+      "path": "research/opportunities/microstructure_study.py",
+      "dir": "research/opportunities",
+      "name": "microstructure_study.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "microstructure_study",
+      "summary": "Read-only ZEC-USD touch imbalance study on the pinned Coinbase depth tape. Every 40 seconds take the first received quote within two seconds. Forecast the midpoint at 1, 5 and 30 seconds with the current midpoint and microprice. For the 30-second endpoint compare long event markouts on strong bid pressure with strong ask pressure. Both sides use the same delayed long fill policy.",
+      "summarySource": "docstring",
+      "bytes": 7407,
+      "lines": 222,
+      "sha1": "c9d7d2dbabf212c031e2bfae848d1579ec3569c6",
+      "symbols": [
+        "MANIFEST",
+        "ARCHIVE",
+        "NS",
+        "QUANTITY",
+        "HORIZONS",
+        "_verified()",
+        "_cross()",
+        "_mean()",
+        "_score()",
+        "run()"
+      ],
+      "imports": [
+        "collections",
+        "hashlib",
+        "io",
+        "json",
+        "numpy",
+        "pathlib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/model_trial.py",
       "path": "research/opportunities/model_trial.py",
       "dir": "research/opportunities",
@@ -97916,6 +98109,34 @@
         "torch"
       ],
       "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/paired_study.py",
+      "path": "research/opportunities/paired_study.py",
+      "dir": "research/opportunities",
+      "name": "paired_study.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "paired_study",
+      "summary": "Shared exploratory sensitivity diagnostics for long-only portfolio paths.",
+      "summarySource": "docstring",
+      "bytes": 1379,
+      "lines": 43,
+      "sha1": "9f8b42711ed27ddc45f6efedacfbab7fda106add",
+      "symbols": [
+        "DRAWS",
+        "SEED",
+        "omit_best()",
+        "bands()"
+      ],
+      "imports": [
+        "backtester",
+        "numpy"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
       "frontmatter": {}
     },
     {
@@ -112086,6 +112307,24 @@
         "simultaneous_high_pp"
       ],
       "csvRows": 150
+    },
+    {
+      "id": "research/results/opportunity_followups.json",
+      "path": "research/results/opportunity_followups.json",
+      "dir": "research/results",
+      "name": "opportunity_followups.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "opportunity_followups",
+      "summary": "Generated JSON object, 7 keys (adaptive, breakout, duration, microstructure, scope, sha256...).",
+      "summarySource": "derived",
+      "bytes": 160599,
+      "lines": 4860,
+      "sha1": "795ee6cad6605eb84ab7d070e39ddbe1602cea68",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
     },
     {
       "id": "research/results/opportunity_indicators.csv",
@@ -240857,6 +241096,33 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_breakout_study.py",
+      "path": "research/tests/test_opportunity_breakout_study.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_breakout_study.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_breakout_study",
+      "summary": "Lifecycle, invalidation and historical controls for hourly ZEC.",
+      "summarySource": "docstring",
+      "bytes": 2262,
+      "lines": 57,
+      "sha1": "b41bedb4f6477d9076e77d332a3818aa7b3a68a7",
+      "symbols": [
+        "class BreakoutStudyTests"
+      ],
+      "imports": [
+        "json",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_derivatives.py",
       "path": "research/tests/test_opportunity_derivatives.py",
       "dir": "research/tests",
@@ -240884,6 +241150,33 @@
         "tempfile",
         "unittest",
         "zipfile"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_duration_study.py",
+      "path": "research/tests/test_opportunity_duration_study.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_duration_study.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_duration_study",
+      "summary": "",
+      "summarySource": "none",
+      "bytes": 1407,
+      "lines": 36,
+      "sha1": "433b4f42b18b5dea2556aae98a29de25e8402920",
+      "symbols": [
+        "class DurationStudy"
+      ],
+      "imports": [
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
       ],
       "internalImports": [
         "research"
@@ -241015,6 +241308,34 @@
       ],
       "internalImports": [
         "backtester",
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_microstructure_study.py",
+      "path": "research/tests/test_opportunity_microstructure_study.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_microstructure_study.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_microstructure_study",
+      "summary": "Controlled depth tests independent of private capture availability.",
+      "summarySource": "docstring",
+      "bytes": 3168,
+      "lines": 80,
+      "sha1": "5b10e7e005a02d99b090b9bd08fadceb6966141b",
+      "symbols": [
+        "class DepthStudyTests"
+      ],
+      "imports": [
+        "numpy",
+        "pathlib",
+        "research",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
         "research"
       ],
       "frontmatter": {}
@@ -257864,5 +258185,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "4922282f4a42d68045eda7756ad35e5e47d567d7afc4f8c4d7bc64496ba57607"
+  "textSha256": "7ed9b5215e62684447828206d04456834258918add40400466cc1e358b456af1"
 }
