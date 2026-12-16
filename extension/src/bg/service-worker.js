@@ -495,6 +495,14 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   return true; // keep the channel open for the async reply
 });
 
+async function askAstra(snapshot) {
+  try {
+    return await chrome.runtime.sendNativeMessage('com.mitchhudson.solmargintrader_astra', { op: 'ask', snapshot });
+  } catch {
+    return { ok: false, error: 'Astra unavailable. Check the local native host and Codex login.' };
+  }
+}
+
 export async function handleMessage(msg, { openStore, soltui, sender } = {}) {
   const requested = msg?.type;
   const name = ALIASES[requested] ?? requested;
@@ -518,7 +526,7 @@ export async function handleMessage(msg, { openStore, soltui, sender } = {}) {
   // The PiP gesture crosses the synchronous message→Port relay. Opening the
   // order store first would discard it; UI commands never receive trading deps.
   const deps = COMMANDS[name].zec ? { ...zecDeps, setZecEnabled }
-    : COMMANDS[name].browserUi ? { store: browserUiStore, liveWindows, jupiterIndicatorWindows, jupiterScalpWindows, sender }
+    : COMMANDS[name].browserUi ? { store: browserUiStore, askAstra, liveWindows, jupiterIndicatorWindows, jupiterScalpWindows, sender }
       : await chromeDeps({ passphrase, openStore, ...(soltui ? { soltui } : {}) });
 
   try {

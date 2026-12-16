@@ -20,6 +20,7 @@
  * Pure. Callers pass the clock and the data.
  */
 
+import { AGENT_BUST_BP, AGENT_PAYOUT, agentNet } from './agent-terms.js';
 import { payoutPercent, bustFraction, SCORE_HORIZONS } from './scalp-model.js';
 import { resolveLevels, crossed } from './exit-guard.js';
 
@@ -327,6 +328,7 @@ export class AutoTrader {
   // because the window's own watch (exit-guard.js) acts on the live trade.
   #levels = cleanLevels(null);
   #random;
+  #agentTerms;
   // After a close on a strong call the other way, with Swing on: { direction } of that call, until it stops showing.
   #swing = null;
   #seq = 0;
@@ -342,7 +344,8 @@ export class AutoTrader {
   #stopped = '';
 
   /** `random` returns a number in [0, 1) and picks each paper close delay; tests pass a fixed one. */
-  constructor({ random = Math.random } = {}) {
+  constructor({ random = Math.random, agentTerms = false } = {}) {
+    this.#agentTerms = agentTerms;
     this.#random = random;
   }
 
@@ -355,6 +358,9 @@ export class AutoTrader {
   start({ mode, options, call, nowMs, timing = PAPER_TIMING, payout = PAYOUT_DEFAULT, levels = null }) {
     if (mode !== 'paper' && mode !== 'live') return { ok: false, errors: ['Unknown auto mode.'] };
     if (this.#mode !== 'off') return { ok: false, errors: ['Auto is already running.'] };
+    if (this.#agentTerms && (mode !== 'paper' || !Object.entries(AGENT_PAYOUT).every(([k, v]) => payout?.[k] === v))) {
+      return { ok: false, errors: ['The agent requires its 500× paper terms.'] };
+    }
     const lv = cleanLevels(levels);
     // In Paper the stop that counts as a way out is the one this run plays, not what the box claims.
     const opts = mode === 'paper' ? { ...options, hasStop: lv.stopLossBps !== null } : options;
@@ -551,7 +557,7 @@ export class AutoTrader {
     const vote = slopeVote(slopes, this.#options.takeSlopeS);
     if (vote === null || vote === sign(position.side)) return false;
     const terms = this.#mode === 'paper' ? this.#payout : Number.isInteger(position.leverage) ? { model: '1000x', leverage: position.leverage } : null;
-    const net = terms ? paperNet({ payout: terms, side: position.side, entry: position.entry, exit: price }) : null;
+    const net = terms ? (this.#agentTerms ? agentNet : paperNet)({ payout: terms, side: position.side, entry: position.entry, exit: price }) : null;
     return net !== null && !net.liquidated && net.percent > 0;
   }
 
@@ -570,7 +576,7 @@ export class AutoTrader {
       leverage: Number.isInteger(leverage) && leverage > 0 ? leverage : null, counting: false, lastOpposite: false, oppositeCalls: 0, callTier: from?.callTier ?? null, callNet: from?.callNet ?? null, swing: from?.swing === true,
       context: from?.context ?? null,
       // Paper only: how far the price has gone for and against the trade while open, and where it is liquidated.
-      bestBp: paper ? 0 : null, worstBp: paper ? 0 : null, liqBps: paper ? liquidationBps(this.#payout) : null,
+      bestBp: paper ? 0 : null, worstBp: paper ? 0 : null, liqBps: paper ? (this.#agentTerms ? AGENT_BUST_BP : liquidationBps(this.#payout)) : null,
       // Paper only: Auto's levels as prices from this entry, resolved exactly as the live watch resolves them.
       levels: paper ? this.#paperLevels(side, price) : null };
     this.#trades += 1;
@@ -599,9 +605,14 @@ export class AutoTrader {
       const move = moveBp(position.side, position.entry, price);
       position.bestBp = Math.max(position.bestBp, move);
       position.worstBp = Math.min(position.worstBp, move);
-      if (position.liqBps !== null && -move >= position.liqBps) {
+      const estimate = this.#agentTerms ? agentNet({ side: position.side, entry: position.entry, exit: price }) : null;
+      if (this.#agentTerms ? estimate?.liquidated : position.liqBps !== null && -move >= position.liqBps) {
         this.closed({ price, nowMs, reason: 'liquidated' });
         return 'liquidated';
+      }
+      if (this.#agentTerms && (estimate?.capped || nowMs - position.atMs >= 86_400_000)) {
+        this.closed({ price, nowMs, reason: estimate?.capped ? 'profit cap' : '24h' });
+        return 'closed';
       }
     }
     // Auto's take profit and stop loss, as the live watch plays them: the first fresh price past a level presses Close,
@@ -656,7 +667,7 @@ export class AutoTrader {
     const bp = priced ? moveBp(position.side, position.entry, price) : null;
     if (paper && priced) { position.bestBp = Math.max(position.bestBp, bp); position.worstBp = Math.min(position.worstBp, bp); }
     // A paper trade is paid by its terms; a live one is left to the page, so only its price move is estimated here.
-    const net = paper && priced ? (reason === 'liquidated' ? { percent: -100, liquidated: true } : paperNet({ payout: this.#payout, side: position.side, entry: position.entry, exit: price })) : null;
+    const net = paper && priced ? (reason === 'liquidated' ? { percent: -100, liquidated: true } : (this.#agentTerms ? agentNet : paperNet)({ payout: this.#payout, side: position.side, entry: position.entry, exit: price })) : null;
     const terms = paper ? this.#payout : { model: null, leverage: null, feeBps: null, bufferBps: null };
     // heldMs: from the open landing to the close; tookMs: from the entry press (the call) to the close.
     const result = { id: ++this.#seq, side: position.side, entry: position.entry, exit: priced ? price : null, bp, reason, paper, atMs: nowMs,

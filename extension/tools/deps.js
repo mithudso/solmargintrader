@@ -51,6 +51,7 @@ export async function createNodeDeps(opts = {}) {
     store,
     configStore,
     budget,
+    askAstra: async snapshot => (await import('./astra-native-host.mjs')).askAstra(snapshot),
     zecRequest,
     soltui: soltui ?? createNodeSoltuiTransport(),
     // Market reads (holdings, pools, swapQuote, scanAlerts) use the platform fetch.

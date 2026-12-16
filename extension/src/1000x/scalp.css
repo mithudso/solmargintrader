@@ -286,3 +286,13 @@ header #move input{width:44px;min-height:18px}
 header #move[data-phase=open] #move-text{font-size:12px}
 header #call .call-reads{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
 header #very-strong,header #turn{display:block;margin:0;padding:0 6px;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+
+#agent{background:#152337;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin:6px 0}
+.agent-bar{display:flex;gap:6px 9px;align-items:center;flex-wrap:wrap}
+.agent-bar .tag{color:#ffe9b8;background:#493719}
+#agent-decision{flex:1 1 190px;font-size:12px}
+#agent-run[aria-pressed=true]{border-color:var(--up)}
+#ask-astra{border-color:#8ac8fa;color:#cbecff;background:#183653;font-weight:600}
+#ask-astra:hover:not(:disabled){background:#295174}
+#agent>div:not(:first-child):not(:empty){margin-top:4px;overflow-wrap:anywhere}
+#astra-result{color:#bde8ff}

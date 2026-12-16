@@ -52,6 +52,8 @@ export const FORBIDDEN_MESSAGES = Object.freeze([
   'jupiterIndicatorWindow',
   // Opens a window and can relay one Close click to a page; tools/1000x-scalp-e2e.mjs is its own gate.
   'jupiterScalpWindow',
+  // A real request invokes the local Codex host and consumes the owner's allowance.
+  'askAstra',
   // Delegated controls require the separate isolated paper-manager gate.
   'browserManagerSnapshot',
   'browserManagerPoll',

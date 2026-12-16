@@ -10,6 +10,7 @@
  * press one position's own Close button, and press the order form's own size
  * and Long or Short buttons. See exit-guard.js, entry-plan.js and page-bridge.js.
  */
+import { advisorySnapshot, agentPrice, askOpinion, evaluateAgent, evidenceText, paperAgent, startAgent } from './scalp-agent.js';
 import { JupiterFeed, JUPITER_ENDPOINTS } from './feed.js';
 import { SecondBars, realizedVolBps, slopeBps, vote } from './scalp-indicators.js';
 import { SCALP_MODEL, HORIZON_S, readSlopes, SlopeHistory, SlopeScore, SCORE_HORIZONS, cone, ScoreBook, payoutPercent, bustFraction } from './scalp-model.js';
@@ -167,6 +168,8 @@ let openNow = [], lastPress = null;
 const liveTrades = new Map();
 // Paper bots (paper-bots.js): the backtest suite and any added from the Auto settings, each on its own paper engine.
 const bots = new PaperBots();
+const agent = paperAgent();
+let agentNote = '', astraBusy = false, pageReadMs = 0;
 // Paper Blitz (blitz-paper.js): 1000x's fixed-timer mode on paper, beside Auto and the bots.
 const blitz = new BlitzPaper();
 let blitzKey = '', blitzNote = '';
@@ -803,7 +806,9 @@ async function pollPositions() {
   if (polling || !attached || disposed) return;
   polling = true; lastPollMs = Date.now();
   try {
+    const started = Date.now();
     pageState = await send('positions');
+    pageReadMs = started;
     const readable = pageState?.ok && pageState.recognized;
     const listed = readable ? pageState.positions : null;
     positions = readable ? listed.filter(position => position.coin === SYMBOL) : positions;
@@ -2110,6 +2115,7 @@ function chime() {
 /** Change the timeframe: the call, its session score and the move timer all take the new length at once. */
 function setTimeframe(next) {
   if (!TIMEFRAMES.includes(next) || (auto.mode !== 'off' && next !== timeframe)) return false;
+  if (agent.mode === 'paper' && next !== timeframe) stopAgent('Paper stopped on timeframe change');
   timeframe = next;
   for (const { horizon, row, history } of ribbons) {
     if (horizon === 10 || horizon === 20) {
@@ -2162,10 +2168,12 @@ function onClosed(count) {
     const call = timeframe !== HORIZON_S ? weightedCall(tiles, experiments, { inverse: inverseVotes, horizon: timeframe, measured: null }) : inverseVotes ? inverse : sitout;
     tally.observe(bar, { sitout, inverse });
     book.observe(bar, call);
+    const forecasts = {};
     for (const { horizon, row, history } of ribbons) {
       if (row.hidden) continue;
       const prediction = horizon === timeframe ? call : horizon === HORIZON_S ? (inverseVotes ? inverse : sitout)
         : weightedCall(tiles, experiments, { inverse: inverseVotes, horizon, measured: null });
+      forecasts[horizon] = prediction.direction;
       history.observe(bar, prediction);
     }
     slopeHistory.observe(slopes);
@@ -2182,12 +2190,18 @@ function onClosed(count) {
     // Only the newest bar is acted on; an older one that closed in the same batch is still counted against an open trade.
     if (k > 1 && auto.mode !== 'off') auto.noteCall({ call, nowMs: now });
     if (k > 1 && bots.running) bots.noteCall({ call, nowMs: now });
-    if (k === 1) { view = { tiles, call, slopes, shapes, sigma: realizedVolBps(bars, 30) }; very = verdict; turn = turning; }
+    if (k === 1) { view = { tiles, call, slopes, shapes, forecasts, timeframe, sigma: realizedVolBps(bars, 30) }; very = verdict; turn = turning; }
   }
   barsVersion++;
   // Each has its own guard: a fault in either must not touch the read-outs or the guard.
   try { if (mover.onBars(bars, Date.now()) === 'triggered') note('big-move', { ...mover.snapshot(Date.now()).trigger }); }
   catch (error) { mover.reset(); note('move-timer-error', { error: String(error?.message ?? error).slice(0, 80) }); }
+  if (agent.mode === 'paper' && view) {
+    try {
+      const now = Date.now(), decision = agentDecision(now);
+      agent.onCall({ call: view.call, nowMs: now, block: decision.reason, price: decision.price, slopes: view.slopes, context: callContext(now) });
+    } catch { stopAgent('Agent data unavailable'); }
+  }
   try { autoStep(); }
   catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
   // The paper bots read the same call, independently of Auto and of each other.
@@ -2209,6 +2223,18 @@ function onUpdate(snapshot) {
     handleGuard(guard.onQuote(quote, Date.now()));
     handleGuard(autoGuard.onQuote(quote, Date.now()), autoGuard);
     // Paper plays Auto's levels on every quote too, as the live watch does, not only on the 250 ms clock.
+    // Settle the previous signal at tick receipt, before acting on a newly closed bar.
+    if (agent.mode === 'paper') {
+      try {
+        const nowMs = Date.now();
+        const event = agent.paperStep({ nowMs, price: agentPrice(snapshot, SYMBOL, nowMs) });
+        if (event === 'closed' || event === 'liquidated') {
+          const result = agent.snapshot().results.at(-1);
+          void addTrade({ ...result, bot: 'Scalper agent · 500× · 1 bp' });
+          agentNote = 'Last paper ' + result.side + ' · ' + signed(result.netPct, 2) + '%';
+        } else if (event === 'failed') agentNote = 'Paper stopped · Missing fill quote';
+      } catch { stopAgent('Paper settlement unavailable'); }
+    }
     try { paperTick(Date.now()); }
     catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
     try {
@@ -2272,6 +2298,61 @@ function tick() {
   }
 }
 
+function agentDecision(now) {
+  const freshPage = now >= pageReadMs && now - pageReadMs <= 3000;
+  return evaluateAgent({ market: SYMBOL, feed: latest, now, bar: seconds.bars.at(-1), view, timeframe, inverse: inverseVotes,
+    pageOk: freshPage && !entryBlock() && Array.isArray(pageState.positions) && !readoutError,
+    occupied: positions.length > 0 || anyLive() || auto.mode === 'live' || entry.snapshot().state === 'unseen' });
+}
+
+function stopAgent(reason) {
+  const dropped = agent.stop(reason, Date.now());
+  agentNote = reason + (dropped ? ' · Unfinished simulation excluded' : '');
+}
+
+function drawAgent() {
+  if (PERPS) return;
+  const now = Date.now(), decision = agentDecision(now), running = agent.mode === 'paper';
+  $('agent-decision').textContent = decision.reason ? 'WAIT · ' + decision.reason
+    : 'Paper signal · ' + decision.side + ' · expires ' + clock(decision.expiry);
+  $('agent-evidence').textContent = evidenceText(decision);
+  $('agent-evidence').title = 'Earlier grid used historical terms. Replay uses 10 JupUSD at 500×, 1 bp close fee and 15 bp to liquidation. No network fees. Live orders blocked.';
+  $('agent-run').textContent = running ? 'Stop paper' : 'Start paper';
+  $('agent-run').setAttribute('aria-pressed', String(running));
+  $('agent-paper').textContent = [running ? agent.status(now) : '', agentNote].filter(Boolean).join(' · ');
+  $('ask-astra').disabled = astraBusy;
+}
+
+$('agent').hidden = PERPS;
+$('agent-run').addEventListener('click', event => {
+  if (!event.isTrusted || PERPS) return;
+  if (agent.mode === 'paper') stopAgent('Paper stopped');
+  else if (timeframe !== 30 || inverseVotes) agentNote = 'Select 30s with inverse votes off first.';
+  else {
+    const result = startAgent(agent, view?.call, Date.now());
+    agentNote = result.ok ? '500× · 10 JupUSD simulated · 15 bp to liquidation' : result.errors.join(' ');
+  }
+  drawAgent();
+});
+
+$('ask-astra').addEventListener('click', async event => {
+  if (!event.isTrusted || astraBusy || PERPS) return;
+  const now = Date.now(), decision = agentDecision(now), line = $('astra-result');
+  if (!decision.price || !SYMBOL_OK) { line.textContent = 'WAIT · No fresh matching quote. Nothing sent.'; return; }
+  astraBusy = true;
+  $('ask-astra').disabled = true;
+  line.textContent = 'Asking Astra about the ' + clock(now) + ' snapshot…';
+  try {
+    const snapshot = advisorySnapshot({ market: SYMBOL, now, feed: latest, bar: seconds.bars.at(-1), timeframe,
+      inverse: inverseVotes, view, context: callContext(now), decision, fills: fillSummary(settings.fills),
+      positions: pageState.ok && pageState.recognized && !pageState.unreadable ? positions.length : null,
+      totals: tradeTotals(trades), bots: bots.list(now), stats: book.stats().all, histories: ribbons.filter(row => !row.row.hidden) });
+    const opinion = await askOpinion(snapshot, message => chrome.runtime.sendMessage(message));
+    line.textContent = SYMBOL + ' · Snapshot ' + clock(now) + ' · ' + opinion;
+  } catch { line.textContent = 'Astra snapshot unavailable.'; }
+  finally { astraBusy = false; $('ask-astra').disabled = false; }
+});
+
 function draw() {
   drawQueued = false;
   if (disposed) return;
@@ -2295,6 +2376,7 @@ function draw() {
   }
   drawGuard();
   drawMove(); drawAuto();
+  try { drawAgent(); } catch { $('agent-decision').textContent = 'WAIT · Agent unavailable'; }
 }
 function queueDraw() {
   if (drawQueued || disposed) return;
@@ -2382,7 +2464,9 @@ for (const tab of ['live', 'experiments']) {
 }
 $('exp-rule').addEventListener('change', () => { switchRule = RULES.includes($('exp-rule').value) ? $('exp-rule').value : PROMOTION.rule; void saveExperiments(); drawExperiments(); });
 // The call changes with this choice, so the session score starts again: it must not mix the two.
-$('exp-inverse').addEventListener('change', () => { inverseVotes = $('exp-inverse').value === 'on'; resetCalls(); void saveExperiments(); drawExperiments(); queueDraw(); });
+$('exp-inverse').addEventListener('change', () => {
+  if (agent.mode === 'paper') stopAgent('Paper stopped on vote change');
+  inverseVotes = $('exp-inverse').value === 'on'; resetCalls(); void saveExperiments(); drawExperiments(); queueDraw(); });
 $('exp-kind').addEventListener('change', () => { kindFilter = KINDS.some(row => row.kind === $('exp-kind').value) ? $('exp-kind').value : ''; drawExperiments(); });
 $('exp-horizon').addEventListener('change', () => { rankHorizon = HORIZONS.includes(Number($('exp-horizon').value)) ? Number($('exp-horizon').value) : HORIZON_S; drawExperiments(); });
 $('exp-defaults').addEventListener('click', () => {
