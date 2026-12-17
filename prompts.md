@@ -1,5 +1,12 @@
 # Prompt history
 
+## November market study snapshots
+
+Version: 421
+Delta: v420 to v421. Record the research archive request.
+
+> Commit all the research that's been done so far
+
 ## Coinbase replay with Kraken and Jupiter fees
 
 Version: 420

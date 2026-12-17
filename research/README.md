@@ -37,3 +37,15 @@ The study behind it is [HYPE: strategies, patterns and price levels](papers/HYPE
 Read the [6,048-configuration walk-forward report](papers/results/zec_gum_25x_5m_walk_forward.md) and the [three strategy cards](papers/results/zec_gum_25x_5m_card_1.md). The report links to the other two cards, rankings, frozen selection and complete compressed replay. The [earlier 25×/50× sweep](papers/results/zec_gum_5m_10m_replay.md) covers the 5m and 10m comparison and the decoded archive leaders.
 
 The [matched direction replay](papers/results/zec_gum_25x_5m_directions.md) compares long-only, short-only and two-sided entries on the three frozen profiles. It reproduces the original results for the two-sided accounts.
+
+## Additional November 2026 runs
+
+These archives preserve separate exploratory windows. Each contains the original report, inputs, outputs and SHA-256 manifest. End times are exclusive and in UTC. The runs overlap earlier studies and do not provide independent validation.
+
+| Market | Window | Files | Archive |
+| --- | --- | ---: | --- |
+| Binance ETH/USDT | Nov 10–17 ending at 19:08 | 79 | https://github.com/mithudso/solmargintrader/blob/master/research/json/eth-20261117T1908Z.zip |
+| Coinbase native pairs | Nov 10–17 ending at 20:47, subject to availability | 338 | https://github.com/mithudso/solmargintrader/blob/master/research/json/native-pairs-20261117T2047Z.zip |
+| Binance HYPE/USDT | Oct 27–Nov 27 ending at 08:49 | 81 | https://github.com/mithudso/solmargintrader/blob/master/research/json/hype-20261127T0849Z-31d.zip |
+
+The Coinbase batch tested four of fifteen combinations. Eleven lacked an available market or sufficient history. The 31-day HYPE run predates the volatility-targeting cadence fix. Treat affected rows as historical only. The corrected seven-day HYPE study covers a different window.

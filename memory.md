@@ -1,5 +1,10 @@
 # Work continuation
 
+## November market study snapshots
+
+Version: 834
+Delta: v833 to v834. Archived 498 files from the ETH, native-pair and HYPE runs documented in /Users/mitch/dev/solmargintrader/research/README.md. All three passed study verification, archive read-back and manifest comparisons. Preserved the original local directories, empty runtime locks and separate draft PR 461. The older HYPE volatility-targeting results remain historical. No strategy rerun or library write. Remaining delivery checks are CI and remote content verification.
+
 ## Coinbase replay with Kraken and Jupiter fees
 
 Version: 832
