@@ -195,11 +195,16 @@ See [the window, its rails and its limits](../docs/JUPITER-1000X-SCALP.md) and
 [the study](../research/papers/SCALP-1S-STUDY.md). Run `npm run e2e:scalp` for
 the real-browser gate.
 
-**Sniper** (0.52.0) appears only in Jupiter 1000x Scalp. Open the tab to
-read 25 research rules through SolTUI. Choose **Add bot** on a supported
-reading and start the stopped row under **Paper bots**. The filter lets a
-new strong up call through only while the latest closed spot bar says Long.
-The reading never arms Auto, changes a live setting or presses a page button.
+**Paper bots** (0.53.1) start On. The six built-ins, custom bots and any
+added Sniper rules resume when you reopen Scalp unless you switched them
+off for that market. Keep the window open to collect trades. Closed trades
+persist across restarts. Open simulations and session tallies reset.
+
+**Sniper** appears only in Jupiter 1000x Scalp. Open the tab to read 25
+research rules through SolTUI. Choose **Add bot** on a supported reading to
+start it. Choose **On · View** to find its row under **Paper bots**. The
+filter admits a new strong up call only while the latest closed spot bar
+says Long. It never arms Auto, changes a live setting or presses a page button.
 
 ## Market recorder
 

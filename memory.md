@@ -1,5 +1,15 @@
 # Work continuation
 
+## Automatic Scalp paper bots
+
+Version: 859
+Delta: v858 to v859. Extension 0.53.1 starts the six built-ins, saved custom bots and added Snipers in paper mode. The old shared cap rejected Snipers with six custom bots. Otherwise Add created a stopped row below the visible rows that disappeared on close. Each eligible Sniper now has its own slot per interval. Add shows On · View and restores the definition for this market. Explicit stops survive reloads. The window requests fresh scans before the Sniper tab opens and retains closed trades. Keep Scalp open to collect. Open simulations and session totals reset.
+
+Verified 1,086 extension tests, module syntax and manifest, the offline round trip, public endpoint checks, 28 general Chrome checks and 25 Scalp checks including a saved paper trade and 13 running bots after reload. Two isolated Chrome processes using the same temporary profile restored seven running bots and one intentional stop. Auto remained off and the guard idle in that restart test. No personal browser session or funded order was used. Delivery remaining at this checkpoint is the documentation check, PR checks, merge and default-branch verification.
+
+Version: 858
+Delta: v857 to v858. Diagnose Add bot on the Scalp window, start paper bots by default, persist their settings through restarts and verify collection in Chrome. Preserve user data, explicit stops and separation from funded trading.
+
 ## Sniper v2
 
 Version: 857

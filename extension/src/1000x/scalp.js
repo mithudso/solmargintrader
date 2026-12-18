@@ -25,7 +25,7 @@ import { CROWD_ENDPOINT, CROWD_STALE_MS, readCrowd, crowdLean, CrowdHistory } fr
 import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
 import { HISTORY_URL, MATCH_WINDOW_MS, RECONCILE_MS, walletOk, openPositions, matchOpened, closedResult } from './live-results.js';
 import { sniperPanel } from './sniper.js';
-import { PaperBots, MAX_BOTS } from './paper-bots.js';
+import { PaperBots } from './paper-bots.js';
 import { BlitzPaper, BLITZ_DEFAULTS, blitzErrors, rv60 } from './blitz-paper.js';
 import { TickTape, measureFill, fillSummary, cleanFills, newRowFor } from './fill-delay.js';
 import { SCALP_BOT_SUITE } from './scalp-bots-data.js';
@@ -170,9 +170,13 @@ let openNow = [], lastPress = null;
 const liveTrades = new Map();
 // Paper bots (paper-bots.js): the backtest suite and any added from the Auto settings, each on its own paper engine.
 const bots = new PaperBots();
+const paperBotKey = `${STORAGE}.paperBots.${PERPS ? 'perps' : '1000x'}.${SYMBOL}`;
+const pausedBots = new Set();
+const sniperId = (id, step) => `sniper-${step}-${id}`;
 const sniper = !PERPS && SYMBOL_OK ? sniperPanel({
   asset: SYMBOL, addBot: addSniperBot,
-  runningSteps: () => bots.list().filter(bot => bot.running && bot.sniper).map(bot => bot.sniper.step),
+  runningSteps: () => bots.runningSteps(),
+  botState: (id, step) => bots.runningState(sniperId(id, step)),
 }) : null;
 const readoutTabs = sniper ? ['live', 'experiments', 'sniper'] : ['live', 'experiments'];
 $('tab-sniper').hidden = !sniper;
@@ -1811,26 +1815,82 @@ function drawShapes() {
 const botOptions = () => { const { hasStop, maxTrades, forever, ...options } = autoOptions(); return options; };
 const sign2 = value => value > 0 ? 'up' : value < 0 ? 'down' : '';
 
-/** Filter a separate copy of control A. Never save it in Auto or custom settings. */
-function addSniperBot(row, step, label) {
-  const control = SCALP_BOT_SUITE.bots.find(bot => bot.id === 'suite-1');
-  const id = `sniper-${step}-${row.id}`, name = `Sniper ${row.id} · ${label} · ${row.name}`;
-  if (bots.list().some(bot => bot.id === id)) return 'This rule and interval already have a paper bot.';
-  const result = bots.add({ id, name, options: control.options, payout: control.payout, origin: 'sniper',
-    sniper: { step, id: row.id, asset: SYMBOL }, note: row.id === 'v2'
-      ? 'Paper A with BTC trend, daily breadth and local signal checks. This window only.'
-      : 'Paper bot A with a long-only spot filter. This window only.' });
-  if (!result.ok) return result.errors.join(' ');
-  $('paper-bots').open = true;
-  botsNote = `${name} added. Press Off in its row to start it.`;
+// Save only explicit stops and filter identities. Never restore a market
+// reading, pending entry, open position, Auto mode or page permission.
+function saveBots(customChanged = false) {
+  const snipers = bots.list().filter(bot => bot.sniper).map(({ sniper, name }) => ({ id: sniper.id, step: sniper.step, name }));
+  const state = { version: 1, off: [...pausedBots], snipers };
+  const changes = { [paperBotKey]: state };
+  if (customChanged) changes[STORAGE] = settings;
+  void chrome.storage.local.set(changes).catch(() => {
+    botsNote = 'Could not save paper bots. Changes may be lost on reload.';
+    $('sniper-note').textContent = botsNote;
+    drawBots();
+  });
   drawBots();
+}
+
+function startBots() {
+  const args = { call: view?.call ?? null, nowMs: Date.now() };
+  const failed = bots.list().filter(bot => !pausedBots.has(bot.id)).map(bot => bots.start(bot.id, args)).filter(r => !r.ok);
+  botsNote = failed.length ? `${failed.length} did not start. ${failed[0].errors.join(' ')}` : '';
+}
+
+function startAddedBot(id, name, custom = false) {
+  pausedBots.delete(id);
+  const result = bots.start(id, { call: view?.call ?? null, nowMs: Date.now() });
+  botsNote = result.ok ? `${name} is On and waiting for a new signal.` : `${name} did not start. ${result.errors.join(' ')}`;
+  $('paper-bots').open = true;
+  saveBots(custom);
   return botsNote;
 }
 
-function loadBots() {
+/** Always rebuild a Sniper from control A and this window's symbol. */
+function registerSniper(id, step, name) {
+  const control = SCALP_BOT_SUITE.bots.find(bot => bot.id === 'suite-1');
+  return bots.add({ id: sniperId(id, step), name, options: control.options, payout: control.payout, origin: 'sniper',
+    sniper: { step, id, asset: SYMBOL }, note: id === 'v2'
+      ? 'Paper A with BTC trend, daily breadth and local signal checks.'
+      : 'Paper bot A with a long-only spot filter.' });
+}
+
+function addSniperBot(row, step, label) {
+  const id = sniperId(row.id, step), name = `Sniper ${row.id} · ${label} · ${row.name}`;
+  const running = bots.runningState(id);
+  if (running) {
+    $('paper-bots').open = true;
+    const tr = $('bots-table').querySelector(`[data-bot-id="${id}"]`);
+    tr.scrollIntoView({ block: 'center' });
+    tr.focus({ preventScroll: true });
+    return `${name} is On in Paper bots.`;
+  }
+  if (running === null) {
+    const result = registerSniper(row.id, step, name);
+    if (!result.ok) return result.errors.join(' ');
+  }
+  return startAddedBot(id, name);
+}
+
+function loadBots(saved) {
+  if (!SYMBOL_OK || VIEW_ONLY) return;
   for (const bot of SCALP_BOT_SUITE.bots) bots.add({ id: bot.id, name: bot.name, options: bot.options, payout: bot.payout, origin: 'suite', note: bot.why });
   // Perps leverage is capped per coin, so a custom bot takes this coin's cap when it loads.
-  for (const bot of settings.bots) bots.add({ ...bot, payout: { ...bot.payout, maxLeverage: PERPS_MARKET?.max ?? null }, origin: 'custom' });
+  for (const { id, name, options, timing, payout } of settings.bots) {
+    bots.add({ id, name, options, timing, payout: { ...payout, maxLeverage: PERPS_MARKET?.max ?? null }, origin: 'custom' });
+  }
+  if (saved?.version === 1) {
+    if (sniper && Array.isArray(saved.snipers)) {
+      for (const rule of saved.snipers) {
+        if (rule && ['number', 'string'].includes(typeof rule.id) && Number.isInteger(rule.step)) {
+          registerSniper(rule.id, rule.step, rule.name);
+        }
+      }
+    }
+    if (Array.isArray(saved.off)) {
+      for (const id of saved.off) if (bots.runningState(id) !== null) pausedBots.add(id);
+    }
+  }
+  startBots();
 }
 
 // Bots whose settings row is open. The owner, 2026-11-30: "I can't expand it to see what the actual settings are".
@@ -1937,10 +1997,13 @@ function drawBots() {
   const key = JSON.stringify(list.map(bot => [bot.id, bot.running, bot.tally.trades, bot.error, openBots.has(bot.id)])) + botsNote;
   if (key === botsKey) return;
   botsKey = key;
+  sniper?.sync();
   $('bots-count').textContent = `${bots.running} of ${bots.size} running`;
-  $('bots-note').textContent = botsNote || 'Paper only: the bots press nothing on the Jupiter page. None of them won the backtest; they run here to be tested on live prices.';
+  $('bots-note').textContent = botsNote || 'Paper only. Bots start On and remember your choices for this market. Keep Scalp open to collect trades. The suite is unproven.';
   $('bots-table').tBodies[0].replaceChildren(...list.flatMap(bot => {
     const tr = document.createElement('tr'), suite = SCALP_BOT_SUITE.bots.find(row => row.id === bot.id), open = openBots.has(bot.id);
+    tr.dataset.botId = bot.id;
+    tr.tabIndex = -1;
     tr.dataset.running = String(bot.running);
     const name = document.createElement('td'), expand = document.createElement('button');
     expand.type = 'button'; expand.className = 'bot-expand'; expand.textContent = open ? '▾' : '▸';
@@ -2015,23 +2078,30 @@ function copyBotToAuto(id) {
 }
 
 function toggleBot(id) {
-  const bot = bots.list().find(row => row.id === id);
-  if (!bot) return;
-  if (bot.running) bots.stop(id, Date.now());
-  else {
+  const running = bots.runningState(id);
+  if (running === null) return;
+  botsNote = '';
+  $('sniper-note').textContent = '';
+  if (running) {
+    bots.stop(id, Date.now());
+    pausedBots.add(id);
+  } else {
+    pausedBots.delete(id);
     const result = bots.start(id, { call: view?.call ?? null, nowMs: Date.now() });
-    botsNote = result.ok ? '' : `${bot.name} did not start: ${result.errors.join(' ')}`;
+    if (!result.ok) botsNote = result.errors.join(' ');
   }
-  botsKey = ''; drawBots();
+  saveBots();
 }
 
 function removeBot(id) {
-  bots.remove(id, Date.now());
-  if (id.startsWith('sniper-')) {
-    openBots.delete(id); botsNote = ''; $('sniper-note').textContent = ''; drawBots(); return;
-  }
-  settings = { ...settings, bots: settings.bots.filter(bot => bot.id !== id) };
-  void persist(); botsKey = ''; drawBots();
+  if (!bots.remove(id, Date.now())) return;
+  pausedBots.delete(id);
+  openBots.delete(id);
+  botsNote = '';
+  $('sniper-note').textContent = '';
+  const custom = id.startsWith('custom-');
+  if (custom) settings = { ...settings, bots: settings.bots.filter(bot => bot.id !== id) };
+  saveBots(custom);
 }
 
 function addBotFromAuto() {
@@ -2048,9 +2118,7 @@ function addBotFromAuto() {
   const result = bots.add({ id, name, options, timing, payout, origin: 'custom' });
   if (!result.ok) { botsNote = result.errors.join(' '); botsKey = ''; drawBots(); return; }
   settings = { ...settings, bots: [...settings.bots, { id, name, options, timing, payout: storedPayout(payout) }] };
-  void persist();
-  botsNote = `${name} added. Press its Off to start it.`;
-  botsKey = ''; drawBots();
+  startAddedBot(id, name, true);
 }
 
 /* -------------------------------------------------------------- fill delay -- */
@@ -2441,8 +2509,11 @@ $('exp-forget').addEventListener('click', event => {
   experiments.clear(); tally.clear(); assignments = { ...DEFAULT_ASSIGNMENTS }; slotLocks = {}; tuneLog = [];
   view = null; barsVersion++; void saveExperiments(); drawExperiments(); queueDraw();
 });
+let savedPaperBots, paperReadFailed = false;
 try {
-  const stored = moveToDefaults((await chrome.storage.local.get(STORAGE))[STORAGE]);
+  const local = await chrome.storage.local.get([STORAGE, paperBotKey]);
+  savedPaperBots = local[paperBotKey];
+  const stored = moveToDefaults(local[STORAGE]);
   if (stored && typeof stored === 'object') {
     settings = { mode: ['alert', 'close'].includes(stored.mode) ? stored.mode : 'alert', unit: ['bp', 'price'].includes(stored.unit) ? stored.unit : 'bp',
       takeProfit: typeof stored.takeProfit === 'string' ? stored.takeProfit.slice(0, 24) : '', stopLoss: typeof stored.stopLoss === 'string' ? stored.stopLoss.slice(0, 24) : '',
@@ -2456,7 +2527,7 @@ try {
       bots: Array.isArray(stored.bots) ? stored.bots.filter(bot => bot && typeof bot === 'object' && typeof bot.id === 'string' && /^custom-\d+$/.test(bot.id)).slice(0, MAX_CUSTOM_BOTS) : [],
       defaults: DEFAULTS_VERSION, blitz: cleanBlitz(stored.blitz), fills: cleanFills(stored.fills) };
   }
-} catch { /* defaults: alert only */ }
+} catch { paperReadFailed = true; /* defaults: alert only */ }
 try { if (SYMBOL_OK) trades = cleanRecords((await chrome.storage.local.get(tradesStorageKey()))[tradesStorageKey()]); } catch { /* an empty table */ }
 document.querySelector(`input[name="guard-mode"][value="${settings.mode}"]`).checked = true;
 setTimeframe(settings.timeframe);
@@ -2539,8 +2610,19 @@ $('blitz-start').addEventListener('click', startBlitz);
 $('blitz-stop').addEventListener('click', () => { blitz.stop('you stopped it'); blitzNote = ''; blitzKey = ''; drawBlitz(); });
 for (const el of document.querySelectorAll('#paper-blitz select, #paper-blitz input')) el.addEventListener('change', () => { blitzNote = ''; saveSettings(); blitzKey = ''; drawBlitz(); });
 $('sides-run').addEventListener('click', event => { void runSides(event); });
-$('bots-start').addEventListener('click', () => { const results = bots.startAll({ call: view?.call ?? null, nowMs: Date.now() }); const failed = results.filter(r => !r.ok); botsNote = failed.length ? `${failed.length} did not start: ${failed[0].errors.join(' ')}` : ''; botsKey = ''; drawBots(); });
-$('bots-stop').addEventListener('click', () => { bots.stopAll(Date.now(), 'you stopped it'); botsKey = ''; drawBots(); });
+$('bots-start').addEventListener('click', () => {
+  pausedBots.clear();
+  $('sniper-note').textContent = '';
+  startBots();
+  saveBots();
+});
+$('bots-stop').addEventListener('click', () => {
+  bots.stopAll(Date.now(), 'you stopped it');
+  for (const bot of bots.list()) pausedBots.add(bot.id);
+  $('sniper-note').textContent = '';
+  botsNote = 'All paper bots stopped. Start all to resume.';
+  saveBots();
+});
 $('bots-add').addEventListener('click', addBotFromAuto);
 $('trades-wallet-forget').addEventListener('click', () => { settings = { ...settings, resultsWallet: null }; void persist(); tradesKey = ''; drawTrades(); });
 for (const input of document.querySelectorAll('input[name="auto-afterhold"]')) input.addEventListener('change', saveSettings);
@@ -2596,7 +2678,8 @@ if (PERPS_BETA) {
   for (const button of document.querySelectorAll('.chips button[data-sl]')) button.textContent = button.textContent.replace('bust', 'liq.');
   for (const side of ['long', 'short']) $(`entry-${side}`).title = $(`entry-${side}`).title.replace('at the leverage the page shows', 'at the leverage chosen above');
 }
-loadBots();
+loadBots(savedPaperBots);
+if (paperReadFailed) botsNote = 'Could not read saved paper bots. Using defaults for this window.';
 {
   // Paper Blitz starts on the settings last used.
   const b = settings.blitz ?? BLITZ_DEFAULTS;

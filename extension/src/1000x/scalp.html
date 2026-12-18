@@ -143,7 +143,7 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
         <section id="sniper-v2" aria-label="Sniper v2 market filter">
           <div class="exp-controls">
             <h2>Sniper v2 · Market filter</h2>
-            <button type="button" disabled title="Add a stopped paper bot using the market filter at the selected interval.">Add v2 paper bot</button>
+            <button type="button" disabled title="Start a paper bot using the market filter at the selected interval.">Add v2 paper bot</button>
             <button type="button" data-btc disabled title="Compare the same paper bot with just the daily BTC 200-day average filter.">Add BTC 200 control</button>
           </div>
           <div class="market-body"></div>
@@ -154,12 +154,12 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
             <p>RSI, ATR and volume use the selected interval. Volume is relative to the prior 20-bar median. Volatility and the spot allocation use daily bars. The paper bot still needs a fresh strong up call and retains its own exit and payout settings.</p>
           </details>
         </section>
-        <p>Add a stopped copy of paper bot A for this window. Start it under Paper bots. It needs both a fresh strong up call and a Long reading. Cash and missing data block new entries.</p>
+        <p>Add bot starts a paper copy of A. Choose On · View to find it under Paper bots. It needs both a fresh strong up call and a Long reading. Cash and missing data block new entries.</p>
         <details><summary>How to read the spot replay</summary>
           <p>Each percentage beside Long is the next spot allocation. The paper bot keeps A’s simulated 1000× payout, reversal exit and 60 s cooldown. Spot weights never size its trades.</p>
           <p>Spot net replays this coin against cash at the next open, charging 25 bp fees and 2 bp slippage each way. Open positions are marked at the last close. This measures historical spot performance only. Jupiter returns and liquidation risk differ.</p>
           <p>Daily rotation uses a fixed BTC, ETH, SOL, LTC and LINK sample. Rankings depend on this selection. Peer comparisons use BTC, or ETH for BTC. History and warm-up vary by rule.</p>
-          <p>The selected scan and running bots refresh after each bar closes. Stale readings block entry. Leaving the tab keeps running bots active. Closing the window removes Sniper bots.</p>
+          <p>The selected scan and running bots refresh after each bar closes. Stale readings block entry. Keep Scalp open to collect trades. When you reopen this market, saved bots resume with fresh readings even if you leave this tab closed.</p>
         </details>
         <p id="sniper-note" role="status"></p>
         <h3>Individual filters</h3>
@@ -276,13 +276,13 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
         <div class="actions">
           <button id="bots-start" type="button" title="Start every bot. Each waits for the next strong call, as Auto does, and runs until stopped.">Start all</button>
           <button id="bots-stop" type="button" title="Stop every bot. A paper trade under way is dropped uncounted, as Paper does.">Stop all</button>
-          <button id="bots-add" type="button" title="Add a bot with the Auto box's current settings: closing rules, after-hold reading, entry, cooldown, swing, paper timing and paper payout. Kept between windows.">Add from Auto settings</button>
+          <button id="bots-add" type="button" title="Start a paper bot with the Auto box's current settings including closing rules, after-hold reading, entry, cooldown, swing, paper timing and paper payout. Kept between windows.">Add from Auto settings</button>
         </div>
         <p id="bots-note" class="muted" role="status"></p>
         <div class="table-wrap"><table id="bots-table">
           <thead><tr>
             <th scope="col" title="The bot. A to F are the backtest suite; custom bots are added from the Auto settings. Hover for its settings and backtest.">Bot</th>
-            <th scope="col" title="On or off. Press to start or stop this bot.">Run</th>
+            <th scope="col" title="Press to start or stop. This market remembers your choice.">Run</th>
             <th scope="col" title="Paper trades closed since the window opened.">Trades</th>
             <th scope="col" title="Trades that made money after fees and the payout rules.">Ahead</th>
             <th scope="col" title="Average result per trade, % of the collateral, after fees and the payout rules.">Mean %</th>
