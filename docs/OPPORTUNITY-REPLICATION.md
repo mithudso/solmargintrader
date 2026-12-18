@@ -1,6 +1,10 @@
 # What survives realistic trading costs?
 
-Version 1.3.0 · December 17, 2026 · Verify Kraken+ terms, extend market history and compare fee schedules
+Version 1.4.0 · December 17, 2026 · Add BTC timing and concentration tests on ten Kraken markets
+
+## Does BTC improve the trend rule?
+
+In 2022–25, the BTC condition moved the original four-asset return from −11.70% to +5.38% after costs. The same rule lost 19.05% across six additional markets. Holding those six whenever BTC exceeded its 200-day average gained 17.15%, but delaying each trade one additional day turned that into an 11.21% loss. Keep both in paper research. See /Users/mitch/dev/solmargintrader/docs/BTC-FILTER.md
 
 ## Would Kraken+ eliminate these costs?
 

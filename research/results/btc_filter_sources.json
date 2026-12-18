@@ -1,0 +1,114 @@
+{
+  "ADAUSD_1440.csv": {
+    "compressed_sha256": "3e06e152064abb69ac731f08cdeea948a60e8e7b44b24e507cab89ad3cbf6073",
+    "length": 89056,
+    "sha256": "b8487515fd0a31147bf928b1eb2febb70813fe8db2f95e0fa69d14d570857590",
+    "size": 201605,
+    "start": 294728126,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part00"
+  },
+  "ADAUSD_60.csv": {
+    "compressed_sha256": "aafcf7a75f45d979802fe67ab19c4593185e4b52d4d1c332012477d0a66d7c22",
+    "length": 1861505,
+    "sha256": "c74aff3053bb67a74b5f49124ce547bcc3df71b979e98b82538a95ce86b11c5f",
+    "size": 4691423,
+    "start": 317787413,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part00"
+  },
+  "BCHUSD_1440.csv": {
+    "compressed_sha256": "b1c2ab273623062e37554a3487b64a92f5fd46b50858e9cf20a1cf6ca387b53c",
+    "length": 90172,
+    "sha256": "9feb40f5c8fd43e8d41a256d979a36f54829173123d9e039fabd62ecb309d1e0",
+    "size": 202683,
+    "start": 1134589750,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part00"
+  },
+  "BCHUSD_60.csv": {
+    "compressed_sha256": "bb79475f71a13cb27815e80493402c66faf3307101c0727c2db075829993e2f3",
+    "length": 1760955,
+    "sha256": "e97fb3cf3f7c0deccfa06da2f7bc0525b0a741558d3b391236d2ba10ccc3416e",
+    "size": 4615385,
+    "start": 1153633934,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part00"
+  },
+  "DOTUSD_1440.csv": {
+    "compressed_sha256": "6d9c21b13757c952f4649eec02693ef96d05665e5fbade2c6e9ed998ba6e93ca",
+    "length": 64233,
+    "sha256": "33cb153ba06cf70811a880780368c97a74eb44e6dd2aa9c2597c22c2016aeaa2",
+    "size": 139480,
+    "start": 1904927781,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part00"
+  },
+  "DOTUSD_60.csv": {
+    "compressed_sha256": "4785d0c219ecb2bddbec0503d9248ebcbe372288f81487a7b09bf187414443b7",
+    "length": 1327407,
+    "sha256": "770d1361ccf76f54798bb3b8164e3e2eb7b0458e16d0dae1395a2c7415dc4d90",
+    "size": 3246151,
+    "start": 1922444023,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part00"
+  },
+  "ETHUSD_60.csv": {
+    "compressed_sha256": "e30b56834e0915d302bb84733cdc0d37dc0bee8f82e663f566aea36045cb33bd",
+    "length": 2362224,
+    "sha256": "2d01e67714b628bde75a15eef88013e9f360671d65e01c82f7205c32673d06eb",
+    "size": 5897039,
+    "start": 570792861,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part01"
+  },
+  "LINKUSD_1440.csv": {
+    "compressed_sha256": "a6c06006b4847d139858b40220acdf6dedfb490272eea0f1fc0b5e1866d0abc9",
+    "length": 79555,
+    "sha256": "eade8ae89b763e953b5a3275e82eb036d241e2501b5b1f808d85654228d01f70",
+    "size": 172251,
+    "start": 2034013356,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part01"
+  },
+  "LINKUSD_60.csv": {
+    "compressed_sha256": "2806e46d2e7ae2a11ae2fbb5addcdfad62994836501307c9aab7ac7489b7371c",
+    "length": 1636707,
+    "sha256": "5bf7f3085d561e982d47e70f8e835564b57860aababd2c33e41b373d93635119",
+    "size": 3978039,
+    "start": 2054166319,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part01"
+  },
+  "LTCUSD_1440.csv": {
+    "compressed_sha256": "37e0d75bfc5c9157f4962b02a42387a04ba983f75bb9e97c49cc00bd90e15c13",
+    "length": 116755,
+    "sha256": "64f31cd10d75a048bc95666f3e5cbc5d83fba5eca7e126c235bea32cb88afcce",
+    "size": 266380,
+    "start": 263473316,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part02"
+  },
+  "LTCUSD_60.csv": {
+    "compressed_sha256": "8554fb570d2ed4249d0bc45464cf8959fe31186de59f8cec193d164e043572cb",
+    "length": 1978093,
+    "sha256": "21cc09d7b36ac3cb5a209c308b37fc0d27d4c0a0b396d8821fad9afd55018aa8",
+    "size": 5162212,
+    "start": 286952848,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part02"
+  },
+  "SOLUSD_60.csv": {
+    "compressed_sha256": "8d4b4bcdb067364846cfdd0bdf6204cfe58ce2a0412ea46f7ccae95ea3e98f17",
+    "length": 1085978,
+    "sha256": "53dd64334b8dec66103548ac02426b662f07b4fa224d4005234f8f3e66648c2a",
+    "size": 2714011,
+    "start": 107551503,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part03"
+  },
+  "XRPUSD_1440.csv": {
+    "compressed_sha256": "078936a5ec231a4d7cc3d463013236deaf6c4cee94f5284abb5d456378e291ae",
+    "length": 98989,
+    "sha256": "479cd9e37cd8de2eb4a3ad3de8ed1a224c6d8139dc5ac6cea1a02f061ff48c26",
+    "size": 223745,
+    "start": 806044074,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part04"
+  },
+  "XRPUSD_60.csv": {
+    "compressed_sha256": "f1867fc86940a811d85eedcc929655ac1c8fee936530b90eb19bb095784b7c8f",
+    "length": 2093230,
+    "sha256": "85e49f87c996af7494510976477cf458621b2ed6d14fee0af64e8e901f059b7e",
+    "size": 5235350,
+    "start": 833701892,
+    "url": "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part04"
+  }
+}

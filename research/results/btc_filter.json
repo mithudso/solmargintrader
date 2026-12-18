@@ -1,0 +1,5358 @@
+{
+  "input_sha256": {
+    "btc_filter_sources.json": "366e100c489d67e212a657fb9ea45e598309a145abe98ae99f42564207871bfe",
+    "kraken_plus.json": "38c87ad48dea393d27229ffffb5d72e19ce386edb39ce7b08b9130c2aca16ed8",
+    "kraken_sources.json": "f706563683fbf70d2582901ad687e30c862d767206dfa74c7c7828dd99c6d8e7"
+  },
+  "panels": {
+    "early": {
+      "annual_cost_drag_bp": {
+        "both": 1172.48404676,
+        "breadth": 1044.66484535,
+        "btc_plain": 491.3379621,
+        "btc_sigma": 573.45745627,
+        "clearance": 1172.48404676,
+        "entry": 1068.07389338,
+        "exception": 1201.84598036,
+        "matched": 1093.52319497,
+        "own": 1144.80340102,
+        "passive": 81.88966035,
+        "sigma": 691.93095622,
+        "stagger": 667.90567767,
+        "trailing": 870.97079043,
+        "trend": 1565.33637468,
+        "veto": 1067.20713729
+      },
+      "annual_gain_bands_bp": {
+        "both_minus_btc_sigma": [
+          -1428.88780526,
+          -4952.82594565,
+          2095.05033513
+        ],
+        "both_minus_cash": [
+          1085.84243193,
+          -2766.48720041,
+          4938.17206427
+        ],
+        "both_minus_matched": [
+          -707.55515471,
+          -2908.11096477,
+          1493.00065534
+        ],
+        "both_minus_own": [
+          -343.27448488,
+          -1277.48444971,
+          590.93547994
+        ],
+        "both_minus_passive": [
+          -6749.40645451,
+          -20047.5177363,
+          6548.70482728
+        ],
+        "both_minus_trailing": [
+          -299.83990839,
+          -2222.40484548,
+          1622.7250287
+        ],
+        "both_minus_trend": [
+          -1395.60015977,
+          -3938.07824949,
+          1146.87792995
+        ],
+        "breadth_minus_both": [
+          -399.51085499,
+          -3136.4090303,
+          2337.38732032
+        ],
+        "breadth_minus_cash": [
+          686.33157694,
+          -2025.38130352,
+          3398.04445741
+        ],
+        "btc_plain_minus_cash": [
+          4777.29156483,
+          -8521.65791405,
+          18076.2410437
+        ],
+        "btc_sigma_minus_cash": [
+          2514.73023719,
+          -4051.30320463,
+          9080.76367901
+        ],
+        "clearance_minus_both": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "clearance_minus_cash": [
+          1085.84243193,
+          -2766.48720041,
+          4938.17206427
+        ],
+        "entry_minus_both": [
+          -183.15692908,
+          -1203.28174294,
+          836.96788478
+        ],
+        "entry_minus_cash": [
+          902.68550285,
+          -2899.40527336,
+          4704.77627906
+        ],
+        "exception_minus_both": [
+          -31.39620964,
+          -210.85601779,
+          148.06359851
+        ],
+        "exception_minus_cash": [
+          1054.44622229,
+          -2829.44279191,
+          4938.33523649
+        ],
+        "own_minus_cash": [
+          1429.11691681,
+          -2047.69583768,
+          4905.92967131
+        ],
+        "passive_minus_cash": [
+          7835.24888644,
+          -7671.86740563,
+          23342.36517852
+        ],
+        "sigma_minus_cash": [
+          3748.32986547,
+          -4431.26321174,
+          11927.92294267
+        ],
+        "stagger_minus_both": [
+          191.05370884,
+          -871.68752563,
+          1253.79494331
+        ],
+        "stagger_minus_cash": [
+          1276.89614077,
+          -1840.6605013,
+          4394.45278285
+        ],
+        "trailing_minus_cash": [
+          1385.68234032,
+          -1661.5485331,
+          4432.91321374
+        ],
+        "trend_minus_cash": [
+          2481.4425917,
+          -2014.25222247,
+          6977.13740588
+        ],
+        "veto_minus_both": [
+          -185.68493339,
+          -1205.91962591,
+          834.54975914
+        ],
+        "veto_minus_cash": [
+          900.15749854,
+          -2905.61657146,
+          4705.93156855
+        ]
+      },
+      "annual_log_bp": {
+        "both": 1085.84243193,
+        "breadth": 686.33157694,
+        "btc_plain": 4777.29156483,
+        "btc_sigma": 2514.73023719,
+        "clearance": 1085.84243193,
+        "entry": 902.68550285,
+        "exception": 1054.44622229,
+        "matched": 1793.39758665,
+        "own": 1429.11691681,
+        "passive": 7835.24888644,
+        "sigma": 3748.32986547,
+        "stagger": 1276.89614077,
+        "trailing": 1385.68234032,
+        "trend": 2481.4425917,
+        "veto": 900.15749854
+      },
+      "assets": [
+        "BTC",
+        "ETH",
+        "ZEC"
+      ],
+      "by_asset_pct": {
+        "BTC": {
+          "both": 56.36668288,
+          "breadth": 12.10449236,
+          "btc_plain": 287.61550179,
+          "btc_sigma": 109.93747165,
+          "clearance": 56.36668288,
+          "entry": 53.70779969,
+          "exception": 56.36668288,
+          "matched": 66.31167829,
+          "own": 56.36668288,
+          "passive": 671.8478387,
+          "sigma": 189.72731894,
+          "stagger": 66.92390531,
+          "trailing": 50.03342363,
+          "trend": 105.87125799,
+          "veto": 53.70779969
+        },
+        "ETH": {
+          "both": 24.85353123,
+          "breadth": 34.26240565,
+          "btc_plain": 247.00922547,
+          "btc_sigma": 105.86031744,
+          "clearance": 24.85353123,
+          "entry": 11.52901911,
+          "exception": 25.15080467,
+          "matched": 48.59955688,
+          "own": 36.5174534,
+          "passive": 454.7558199,
+          "sigma": 138.41984966,
+          "stagger": 16.77039958,
+          "trailing": 34.17734917,
+          "trend": 65.70594749,
+          "veto": 11.34707947
+        },
+        "ZEC": {
+          "both": -8.34327169,
+          "breadth": -2.16209903,
+          "btc_plain": -53.64465438,
+          "btc_sigma": -19.38019837,
+          "clearance": -8.34327169,
+          "entry": -5.78976596,
+          "exception": -10.97778124,
+          "matched": 14.73120737,
+          "own": 6.52943394,
+          "passive": 14.23250826,
+          "sigma": 7.39305779,
+          "stagger": 3.72653252,
+          "trailing": 11.74344055,
+          "trend": 21.54195038,
+          "veto": -5.78976596
+        }
+      },
+      "drawdown_pct": {
+        "both": 27.18239235,
+        "breadth": 13.71189629,
+        "btc_plain": 62.54928307,
+        "btc_sigma": 35.97541309,
+        "clearance": 27.18239235,
+        "entry": 29.81943476,
+        "exception": 27.72203006,
+        "matched": 16.71461053,
+        "own": 21.92671855,
+        "passive": 67.82179577,
+        "sigma": 43.16606718,
+        "stagger": 19.11762301,
+        "trailing": 15.54550761,
+        "trend": 22.76891605,
+        "veto": 29.85343032
+      },
+      "exploratory_altcoins": {
+        "annual_cost_drag_bp": {
+          "btc_plain": 491.3379621,
+          "confirm": 435.32374891,
+          "ramp": 436.91826858,
+          "scaled_gate": 493.27895266,
+          "weekly_raw": 908.21875193,
+          "weekly_residual": 533.9416758
+        },
+        "annual_gain_bands_bp": {
+          "confirm_minus_btc_plain": [
+            -228.20400389,
+            -830.09699,
+            373.68898222
+          ],
+          "confirm_minus_cash": [
+            3149.26670943,
+            -9956.38189255,
+            16254.91531142
+          ],
+          "confirm_minus_ramp": [
+            -468.8881806,
+            -1144.79045538,
+            207.01409418
+          ],
+          "confirm_minus_scaled_gate": [
+            -163.60182234,
+            -824.95369267,
+            497.75004799
+          ],
+          "weekly_residual_minus_btc_plain": [
+            -2474.20604624,
+            -13657.36442843,
+            8708.95233595
+          ],
+          "weekly_residual_minus_cash": [
+            903.26466708,
+            -6236.96199408,
+            8043.49132825
+          ],
+          "weekly_residual_minus_weekly_raw": [
+            -985.62647497,
+            -7611.51269828,
+            5640.25974834
+          ]
+        },
+        "annual_log_bp": {
+          "btc_plain": 3377.47071332,
+          "confirm": 3149.26670943,
+          "ramp": 3618.15489003,
+          "scaled_gate": 3312.86853177,
+          "weekly_raw": 1888.89114206,
+          "weekly_residual": 903.26466708
+        },
+        "assets": [
+          "ETH",
+          "ZEC"
+        ],
+        "by_asset_pct": {
+          "ETH": {
+            "btc_plain": 247.00922547,
+            "confirm": 235.07865967,
+            "ramp": 267.64077958,
+            "scaled_gate": 240.72089527,
+            "weekly_raw": 101.95031925,
+            "weekly_residual": 24.19393173
+          },
+          "ZEC": {
+            "btc_plain": -53.64465438,
+            "confirm": -59.28751558,
+            "ramp": -54.85051919,
+            "scaled_gate": -52.41294615,
+            "weekly_raw": -9.99140161,
+            "weekly_residual": 15.46523365
+          }
+        },
+        "drawdown_pct": {
+          "btc_plain": 67.43200592,
+          "confirm": 68.47841297,
+          "ramp": 66.88711409,
+          "scaled_gate": 66.66774975,
+          "weekly_raw": 40.42752137,
+          "weekly_residual": 26.9914622
+        },
+        "first": "2019-01-01",
+        "last": "2020-12-31",
+        "leave_one_asset_out_pct": {
+          "ETH": {
+            "btc_plain": -53.64465438,
+            "confirm": -59.28751558,
+            "ramp": -54.85051919,
+            "scaled_gate": -52.41294615,
+            "weekly_raw": -9.99140161,
+            "weekly_residual": 15.46523365
+          },
+          "ZEC": {
+            "btc_plain": 247.00922547,
+            "confirm": 235.07865967,
+            "ramp": 267.64077958,
+            "scaled_gate": 240.72089527,
+            "weekly_raw": 101.95031925,
+            "weekly_residual": 24.19393173
+          }
+        },
+        "mean_asset_turnover_per_year": {
+          "btc_plain": 5.96742552,
+          "confirm": 5.29580506,
+          "ramp": 5.30723245,
+          "scaled_gate": 6.00288823,
+          "weekly_raw": 10.44299467,
+          "weekly_residual": 6.46471098
+        },
+        "mean_entries_per_sleeve": {
+          "btc_plain": 6.0,
+          "confirm": 6.0,
+          "ramp": 6.0,
+          "scaled_gate": 6.0,
+          "weekly_raw": 10.5,
+          "weekly_residual": 6.5
+        },
+        "mean_target_pct": {
+          "btc_plain": 64.56908345,
+          "confirm": 63.24669403,
+          "ramp": 63.79388965,
+          "scaled_gate": 63.24669403,
+          "weekly_raw": 36.5253078,
+          "weekly_residual": 23.25581395
+        },
+        "omit_spell_by_entry_pct": {
+          "2019-04-03": {
+            "btc_plain": 121.74537724,
+            "confirm": 115.01934702,
+            "ramp": 126.12616105,
+            "scaled_gate": 118.49783382,
+            "weekly_raw": 82.22033761,
+            "weekly_residual": 53.01541576
+          },
+          "2019-10-27": {
+            "btc_plain": 96.72073366,
+            "confirm": 90.55558275,
+            "ramp": 109.06339177,
+            "scaled_gate": 94.19454062,
+            "weekly_raw": 52.04162709,
+            "weekly_residual": 19.82958269
+          },
+          "2020-01-29": {
+            "btc_plain": 65.33801923,
+            "confirm": 60.8827438,
+            "ramp": 76.22527473,
+            "scaled_gate": 63.94438394,
+            "weekly_raw": 33.82603355,
+            "weekly_residual": 17.80657474
+          },
+          "2020-02-28": {
+            "btc_plain": 100.64148466,
+            "confirm": 89.13475932,
+            "ramp": 107.75756917,
+            "scaled_gate": 97.99881548,
+            "weekly_raw": 45.97945882,
+            "weekly_residual": 19.82958269
+          },
+          "2020-03-03": {
+            "btc_plain": 132.84500224,
+            "confirm": 125.04761344,
+            "ramp": 139.02259889,
+            "scaled_gate": 129.00411298,
+            "weekly_raw": 45.97945882,
+            "weekly_residual": 19.82958269
+          },
+          "2020-04-30": {
+            "btc_plain": -31.10227133,
+            "confirm": -35.56518242,
+            "ramp": -30.04587071,
+            "scaled_gate": -30.48096015,
+            "weekly_raw": -18.60467532,
+            "weekly_residual": -19.46480826
+          }
+        },
+        "omit_year_pct": {
+          "2019": {
+            "btc_plain": 165.4473662,
+            "confirm": 165.35671995,
+            "ramp": 177.5870899,
+            "scaled_gate": 159.9750212,
+            "weekly_raw": 89.88595503,
+            "weekly_residual": 52.42212224
+          },
+          "2020": {
+            "btc_plain": -25.90535429,
+            "confirm": -29.19132702,
+            "ramp": -25.64671135,
+            "scaled_gate": -25.31821955,
+            "weekly_raw": -23.12256123,
+            "weekly_residual": -21.38307686
+          }
+        },
+        "scenarios": {
+          "0bp_delay1": {
+            "btc_plain": 117.02051075,
+            "confirm": 105.01237788,
+            "ramp": 125.26912457,
+            "scaled_gate": 114.31405008,
+            "weekly_raw": 75.1002201,
+            "weekly_residual": 33.3537284
+          },
+          "110bp_delay1": {
+            "btc_plain": 90.18295773,
+            "confirm": 82.38382507,
+            "ramp": 100.31901744,
+            "scaled_gate": 87.71320133,
+            "weekly_raw": 37.20410451,
+            "weekly_residual": 15.53449428
+          },
+          "40bp_delay1": {
+            "btc_plain": 106.84952833,
+            "confirm": 96.47647407,
+            "ramp": 115.85609566,
+            "scaled_gate": 104.23122241,
+            "weekly_raw": 60.22323406,
+            "weekly_residual": 26.57493251
+          },
+          "82bp_delay1": {
+            "btc_plain": 96.68228554,
+            "confirm": 87.89557205,
+            "ramp": 106.39513019,
+            "scaled_gate": 94.15397456,
+            "weekly_raw": 45.97945882,
+            "weekly_residual": 19.82958269
+          },
+          "82bp_delay2": {
+            "btc_plain": 123.05120639,
+            "confirm": 100.02811054,
+            "ramp": 116.05897805,
+            "scaled_gate": 119.45466951,
+            "weekly_raw": 42.63483765,
+            "weekly_residual": 18.60474211
+          }
+        }
+      },
+      "exploratory_btc_plain": {
+        "equal_trip_rank": {
+          "actual_log_bp_day": -1.94127795,
+          "rotations": 264,
+          "shifted_p05_p50_p95": [
+            -12.06612105,
+            -4.17367294,
+            11.11337887
+          ],
+          "shifts_matching_or_beating": 108
+        },
+        "fixed_target_pct": 200.01868743,
+        "omit_spell_by_entry_pct": {
+          "2019-04-03": 127.63867091,
+          "2019-10-27": 169.91750116,
+          "2020-01-29": 150.71409329,
+          "2020-02-28": 166.72729017,
+          "2020-03-03": 200.92484239,
+          "2020-04-30": -14.24779348
+        },
+        "timing_rank": {
+          "actual_log_bp_day": -1.94127795,
+          "rotations": 730,
+          "shifted_p05_p50_p95": [
+            -11.71930827,
+            -4.1432796,
+            9.4414656
+          ],
+          "shifts_matching_or_beating": 278
+        }
+      },
+      "first": "2019-01-01",
+      "last": "2020-12-31",
+      "leave_one_asset_out_pct": {
+        "BTC": {
+          "both": 8.25512977,
+          "breadth": 16.05015331,
+          "btc_plain": 96.68228554,
+          "btc_sigma": 43.24005954,
+          "clearance": 8.25512977,
+          "entry": 2.86962657,
+          "exception": 7.08651171,
+          "matched": 31.66538212,
+          "own": 21.52344367,
+          "passive": 234.49416408,
+          "sigma": 72.90645373,
+          "stagger": 10.24846605,
+          "trailing": 22.96039486,
+          "trend": 43.62394893,
+          "veto": 2.77865676
+        },
+        "ETH": {
+          "both": 24.01170559,
+          "breadth": 4.97119667,
+          "btc_plain": 116.9854237,
+          "btc_sigma": 45.27863664,
+          "clearance": 24.01170559,
+          "entry": 23.95901687,
+          "exception": 22.69445082,
+          "matched": 40.52144283,
+          "own": 31.44805841,
+          "passive": 343.04017348,
+          "sigma": 98.56018837,
+          "stagger": 35.32521892,
+          "trailing": 30.88843209,
+          "trend": 63.70660418,
+          "veto": 23.95901687
+        },
+        "ZEC": {
+          "both": 40.61010705,
+          "breadth": 23.18344901,
+          "btc_plain": 267.31236363,
+          "btc_sigma": 107.89889454,
+          "clearance": 40.61010705,
+          "entry": 32.6184094,
+          "exception": 40.75874377,
+          "matched": 57.45561758,
+          "own": 46.44206814,
+          "passive": 563.3018293,
+          "sigma": 164.0735843,
+          "stagger": 41.84715244,
+          "trailing": 42.1053864,
+          "trend": 85.78860274,
+          "veto": 32.52743958
+        }
+      },
+      "mean_asset_turnover_per_year": {
+        "both": 13.40706174,
+        "breadth": 12.49741847,
+        "btc_plain": 5.96742552,
+        "btc_sigma": 6.71532757,
+        "clearance": 13.40706174,
+        "entry": 12.29886309,
+        "exception": 13.74824711,
+        "matched": 12.73112427,
+        "own": 13.16641032,
+        "passive": 0.99457092,
+        "sigma": 8.10164023,
+        "stagger": 7.80634513,
+        "trailing": 10.18381907,
+        "trend": 17.92336724,
+        "veto": 12.28745208
+      },
+      "mean_entries_per_sleeve": {
+        "both": 27.0,
+        "breadth": 26.33333333,
+        "btc_plain": 6.0,
+        "btc_sigma": 6.0,
+        "clearance": 27.0,
+        "entry": 25.0,
+        "exception": 28.33333333,
+        "matched": 35.33333333,
+        "own": 27.0,
+        "passive": 1.0,
+        "sigma": 1.0,
+        "stagger": 15.0,
+        "trailing": 29.66666667,
+        "trend": 35.33333333,
+        "veto": 25.0
+      },
+      "mean_target_pct": {
+        "both": 11.40897158,
+        "breadth": 9.2153039,
+        "btc_plain": 64.56908345,
+        "btc_sigma": 27.73435242,
+        "clearance": 11.40897158,
+        "entry": 9.5883999,
+        "exception": 11.55242459,
+        "matched": 11.40897158,
+        "own": 11.19168497,
+        "passive": 100.0,
+        "sigma": 42.98013205,
+        "stagger": 7.9091339,
+        "trailing": 8.95448762,
+        "trend": 16.12747256,
+        "veto": 9.47159745
+      },
+      "omit_year_pct": {
+        "2019": {
+          "both": 30.33750273,
+          "breadth": 15.01017094,
+          "btc_plain": 161.26341704,
+          "btc_sigma": 72.48853533,
+          "clearance": 30.33750273,
+          "entry": 25.19357835,
+          "exception": 29.52053208,
+          "matched": 41.6084904,
+          "own": 29.160026,
+          "passive": 324.29681842,
+          "sigma": 109.06064608,
+          "stagger": 32.34901851,
+          "trailing": 46.47458645,
+          "trend": 61.95255105,
+          "veto": 25.19290196
+        },
+        "2020": {
+          "both": -4.63810374,
+          "breadth": -0.23931618,
+          "btc_plain": -0.35853703,
+          "btc_sigma": -4.06751966,
+          "clearance": -4.63810374,
+          "entry": -4.29566288,
+          "exception": -4.63810374,
+          "matched": 1.13387065,
+          "own": 3.07976923,
+          "passive": 13.19404281,
+          "sigma": 1.33267361,
+          "stagger": -2.42445272,
+          "trailing": -9.89239773,
+          "trend": 1.49457411,
+          "veto": -4.34358828
+        }
+      },
+      "scenarios": {
+        "0bp_delay1": {
+          "both": 57.18983284,
+          "breadth": 41.43549056,
+          "btc_plain": 187.24616087,
+          "btc_sigma": 85.61113321,
+          "clearance": 57.18983284,
+          "entry": 48.3926794,
+          "exception": 57.12580477,
+          "matched": 78.27820499,
+          "own": 67.44575251,
+          "passive": 388.22041521,
+          "sigma": 143.33494291,
+          "stagger": 47.62324291,
+          "trailing": 57.13716294,
+          "trend": 124.89523821,
+          "veto": 48.29182415
+        },
+        "110bp_delay1": {
+          "both": 14.80008746,
+          "breadth": 6.87747872,
+          "btc_plain": 151.72424617,
+          "btc_sigma": 59.11771804,
+          "clearance": 14.80008746,
+          "entry": 11.44302498,
+          "exception": 13.84758884,
+          "matched": 32.97916455,
+          "own": 23.23326023,
+          "passive": 377.59642992,
+          "sigma": 102.06468505,
+          "stagger": 23.4183105,
+          "trailing": 24.4171535,
+          "trend": 47.87026129,
+          "veto": 11.39326299
+        },
+        "40bp_delay1": {
+          "both": 40.12173262,
+          "breadth": 27.67822894,
+          "btc_plain": 173.78395104,
+          "btc_sigma": 75.49303167,
+          "clearance": 40.12173262,
+          "entry": 33.6456707,
+          "exception": 39.66629796,
+          "matched": 60.15978969,
+          "own": 49.64875396,
+          "passive": 384.3302127,
+          "sigma": 127.42413795,
+          "stagger": 38.27150514,
+          "trailing": 44.27919735,
+          "trend": 92.87360571,
+          "veto": 33.56611276
+        },
+        "82bp_delay1": {
+          "both": 24.29231414,
+          "breadth": 14.73493299,
+          "btc_plain": 160.32669096,
+          "btc_sigma": 65.47253024,
+          "clearance": 24.29231414,
+          "entry": 19.81568428,
+          "exception": 23.51323543,
+          "matched": 43.21414751,
+          "own": 33.13785674,
+          "passive": 380.27872229,
+          "sigma": 111.84674213,
+          "stagger": 29.14027914,
+          "trailing": 31.98473778,
+          "trend": 64.37305195,
+          "veto": 19.75503774
+        },
+        "82bp_delay2": {
+          "both": 29.57234083,
+          "breadth": 20.63763692,
+          "btc_plain": 178.53926875,
+          "btc_sigma": 67.63448849,
+          "clearance": 29.57234083,
+          "entry": 21.50235397,
+          "exception": 29.77076494,
+          "matched": 49.16680344,
+          "own": 35.94652326,
+          "passive": 356.47826603,
+          "sigma": 113.4054754,
+          "stagger": 29.54513663,
+          "trailing": 38.97831684,
+          "trend": 76.19603287,
+          "veto": 21.97552066
+        }
+      },
+      "screen": {
+        "cost": false,
+        "delay": false,
+        "drawdown_no_worse": false,
+        "every_year_omission": false,
+        "positive_and_beats_controls": false,
+        "simultaneous_lower_above_200bp": false
+      }
+    },
+    "extended": {
+      "annual_cost_drag_bp": {
+        "both": 361.64254538,
+        "breadth": 361.64254538,
+        "btc_plain": 170.54513309,
+        "btc_sigma": 263.59428495,
+        "clearance": 326.96177683,
+        "entry": 317.12101531,
+        "exception": 461.11985444,
+        "matched": 300.78189994,
+        "own": 476.49800943,
+        "passive": 170.54513309,
+        "sigma": 710.01879023,
+        "stagger": 203.08476008,
+        "trailing": 232.27363589,
+        "trend": 1424.19463381,
+        "veto": 317.12101531
+      },
+      "annual_gain_bands_bp": {
+        "both_minus_btc_sigma": [
+          279.5628478,
+          -3873.13767813,
+          4432.26337374
+        ],
+        "both_minus_cash": [
+          136.05978717,
+          -1629.22665865,
+          1901.34623299
+        ],
+        "both_minus_matched": [
+          322.05340394,
+          -1013.26443437,
+          1657.37124225
+        ],
+        "both_minus_own": [
+          15.76719588,
+          -616.94272228,
+          648.47711403
+        ],
+        "both_minus_passive": [
+          4287.04286771,
+          -21490.55884042,
+          30064.64457584
+        ],
+        "both_minus_trailing": [
+          648.5610224,
+          -1031.72318036,
+          2328.84522516
+        ],
+        "both_minus_trend": [
+          1093.3704361,
+          -1108.61344057,
+          3295.35431278
+        ],
+        "breadth_minus_both": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "breadth_minus_cash": [
+          136.05978717,
+          -1629.22665865,
+          1901.34623299
+        ],
+        "btc_plain_minus_cash": [
+          1225.4202444,
+          -11238.57455554,
+          13689.41504434
+        ],
+        "btc_sigma_minus_cash": [
+          -143.50306063,
+          -5739.0091145,
+          5452.00299323
+        ],
+        "clearance_minus_both": [
+          -126.86910418,
+          -434.00053158,
+          180.26232321
+        ],
+        "clearance_minus_cash": [
+          9.19068298,
+          -1512.69366727,
+          1531.07503324
+        ],
+        "entry_minus_both": [
+          -557.42996721,
+          -1952.05982267,
+          837.19988825
+        ],
+        "entry_minus_cash": [
+          -421.37018004,
+          -1394.39030205,
+          551.64994196
+        ],
+        "exception_minus_both": [
+          -72.32101525,
+          -699.22466812,
+          554.58263762
+        ],
+        "exception_minus_cash": [
+          63.73877192,
+          -1766.50171075,
+          1893.97925458
+        ],
+        "own_minus_cash": [
+          120.29259129,
+          -1991.89292976,
+          2232.47811234
+        ],
+        "passive_minus_cash": [
+          -4150.98308054,
+          -31007.34880657,
+          22705.38264549
+        ],
+        "sigma_minus_cash": [
+          -2213.35428786,
+          -14408.09660886,
+          9981.38803315
+        ],
+        "stagger_minus_both": [
+          -304.23059619,
+          -1373.14910927,
+          764.68791689
+        ],
+        "stagger_minus_cash": [
+          -168.17080902,
+          -1093.65990117,
+          757.31828313
+        ],
+        "trailing_minus_cash": [
+          -512.50123524,
+          -1227.36947299,
+          202.36700252
+        ],
+        "trend_minus_cash": [
+          -957.31064894,
+          -4121.72717161,
+          2207.10587373
+        ],
+        "veto_minus_both": [
+          -557.42996721,
+          -1952.05982267,
+          837.19988825
+        ],
+        "veto_minus_cash": [
+          -421.37018004,
+          -1394.39030205,
+          551.64994196
+        ]
+      },
+      "annual_log_bp": {
+        "both": 136.05978717,
+        "breadth": 136.05978717,
+        "btc_plain": 1225.4202444,
+        "btc_sigma": -143.50306063,
+        "clearance": 9.19068298,
+        "entry": -421.37018004,
+        "exception": 63.73877192,
+        "matched": -185.99361677,
+        "own": 120.29259129,
+        "passive": -4150.98308054,
+        "sigma": -2213.35428786,
+        "stagger": -168.17080902,
+        "trailing": -512.50123524,
+        "trend": -957.31064894,
+        "veto": -421.37018004
+      },
+      "assets": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "ZEC"
+      ],
+      "by_asset_pct": {
+        "BTC": {
+          "both": 2.52968934,
+          "breadth": 2.52968934,
+          "btc_plain": 1.33469061,
+          "btc_sigma": -0.66707789,
+          "clearance": -0.42374703,
+          "entry": 2.52968934,
+          "exception": 2.52968934,
+          "matched": -3.56892646,
+          "own": 2.52968934,
+          "passive": -49.66152206,
+          "sigma": -39.89163211,
+          "stagger": -1.89998039,
+          "trailing": -7.32921245,
+          "trend": -21.07430195,
+          "veto": 2.52968934
+        },
+        "ETH": {
+          "both": -9.52526587,
+          "breadth": -9.52526587,
+          "btc_plain": -11.86552799,
+          "btc_sigma": -11.54719211,
+          "clearance": -9.52526587,
+          "entry": -9.52526587,
+          "exception": -9.52526587,
+          "matched": -6.71516548,
+          "own": -9.52526587,
+          "passive": -52.40954804,
+          "sigma": -36.05125281,
+          "stagger": -7.51589843,
+          "trailing": -5.51026558,
+          "trend": -25.85772769,
+          "veto": -9.52526587
+        },
+        "SOL": {
+          "both": 5.7783143,
+          "breadth": 5.7783143,
+          "btc_plain": -5.9147891,
+          "btc_sigma": -9.37057289,
+          "clearance": 4.16738433,
+          "entry": -3.3554354,
+          "exception": 5.7783143,
+          "matched": -0.12540773,
+          "own": 5.7783143,
+          "passive": -55.70235519,
+          "sigma": -37.7998699,
+          "stagger": 2.2797984,
+          "trailing": -2.52394966,
+          "trend": -1.79484002,
+          "veto": -3.3554354
+        },
+        "ZEC": {
+          "both": 6.48529304,
+          "breadth": 6.48529304,
+          "btc_plain": 66.47206329,
+          "btc_sigma": 16.1028023,
+          "clearance": 6.13531139,
+          "entry": -5.53331334,
+          "exception": 3.6765514,
+          "matched": 3.31871683,
+          "own": 5.87127397,
+          "passive": 26.12227658,
+          "sigma": 37.05504423,
+          "stagger": 0.7192897,
+          "trailing": -3.87241196,
+          "trend": 13.54733569,
+          "veto": -5.53331334
+        }
+      },
+      "drawdown_pct": {
+        "both": 5.28696134,
+        "breadth": 5.28696134,
+        "btc_plain": 32.92653994,
+        "btc_sigma": 18.02262893,
+        "clearance": 5.30994237,
+        "entry": 5.22429702,
+        "exception": 5.25611186,
+        "matched": 3.439827,
+        "own": 5.28025562,
+        "passive": 56.95562625,
+        "sigma": 29.78055644,
+        "stagger": 3.8593328,
+        "trailing": 5.92242198,
+        "trend": 16.38807286,
+        "veto": 5.22429702
+      },
+      "exploratory_altcoins": {
+        "annual_cost_drag_bp": {
+          "btc_plain": 170.54513309,
+          "confirm": 167.3198107,
+          "ramp": 167.3198107,
+          "scaled_gate": 171.47011685,
+          "weekly_raw": 280.29447029,
+          "weekly_residual": 283.64584286
+        },
+        "annual_gain_bands_bp": {
+          "confirm_minus_btc_plain": [
+            -640.80511318,
+            -2033.19270165,
+            751.5824753
+          ],
+          "confirm_minus_cash": [
+            923.24389316,
+            -10680.6060006,
+            12527.09378693
+          ],
+          "confirm_minus_ramp": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "confirm_minus_scaled_gate": [
+            -627.49052782,
+            -1904.42439599,
+            649.44334035
+          ],
+          "weekly_residual_minus_btc_plain": [
+            -305.23449738,
+            -7704.00634872,
+            7093.53735396
+          ],
+          "weekly_residual_minus_cash": [
+            1258.81450895,
+            -5260.64088632,
+            7778.26990423
+          ],
+          "weekly_residual_minus_weekly_raw": [
+            587.96947458,
+            -852.32112896,
+            2028.26007812
+          ]
+        },
+        "annual_log_bp": {
+          "btc_plain": 1564.04900634,
+          "confirm": 923.24389316,
+          "ramp": 923.24389316,
+          "scaled_gate": 1550.73442099,
+          "weekly_raw": 670.84503437,
+          "weekly_residual": 1258.81450895
+        },
+        "assets": [
+          "ETH",
+          "SOL",
+          "ZEC"
+        ],
+        "by_asset_pct": {
+          "ETH": {
+            "btc_plain": -11.86552799,
+            "confirm": -15.90157908,
+            "ramp": -15.90157908,
+            "scaled_gate": -11.71888133,
+            "weekly_raw": -6.77077594,
+            "weekly_residual": 3.0949635
+          },
+          "SOL": {
+            "btc_plain": -5.9147891,
+            "confirm": -9.55376651,
+            "ramp": -9.55376651,
+            "scaled_gate": -5.82141206,
+            "weekly_raw": 14.67267297,
+            "weekly_residual": 14.67267297
+          },
+          "ZEC": {
+            "btc_plain": 66.47206329,
+            "confirm": 53.30844962,
+            "ramp": 53.30844962,
+            "scaled_gate": 65.78586426,
+            "weekly_raw": 12.08942407,
+            "weekly_residual": 20.83782391
+          }
+        },
+        "drawdown_pct": {
+          "btc_plain": 36.6110049,
+          "confirm": 36.49153911,
+          "ramp": 36.49153911,
+          "scaled_gate": 36.2275055,
+          "weekly_raw": 23.48461346,
+          "weekly_residual": 19.84994322
+        },
+        "first": "2026-01-01",
+        "last": "2026-12-17",
+        "leave_one_asset_out_pct": {
+          "ETH": {
+            "btc_plain": 30.2786371,
+            "confirm": 21.87734156,
+            "ramp": 21.87734156,
+            "scaled_gate": 29.9822261,
+            "weekly_raw": 13.38104852,
+            "weekly_residual": 17.75524844
+          },
+          "SOL": {
+            "btc_plain": 27.30326765,
+            "confirm": 18.70343527,
+            "ramp": 18.70343527,
+            "scaled_gate": 27.03349146,
+            "weekly_raw": 2.65932406,
+            "weekly_residual": 11.96639371
+          },
+          "ZEC": {
+            "btc_plain": -8.89015854,
+            "confirm": -12.72767279,
+            "ramp": -12.72767279,
+            "scaled_gate": -8.77014669,
+            "weekly_raw": 3.95094851,
+            "weekly_residual": 8.88381824
+          }
+        },
+        "mean_asset_turnover_per_year": {
+          "btc_plain": 2.07131437,
+          "confirm": 2.03942926,
+          "ramp": 2.03942926,
+          "scaled_gate": 2.07801021,
+          "weekly_raw": 3.45219061,
+          "weekly_residual": 3.45219061
+        },
+        "mean_entries_per_sleeve": {
+          "btc_plain": 1.0,
+          "confirm": 1.0,
+          "ramp": 1.0,
+          "scaled_gate": 1.0,
+          "weekly_raw": 1.66666667,
+          "weekly_residual": 1.66666667
+        },
+        "mean_target_pct": {
+          "btc_plain": 24.21652422,
+          "confirm": 23.93162393,
+          "ramp": 23.93162393,
+          "scaled_gate": 23.93162393,
+          "weekly_raw": 14.33998101,
+          "weekly_residual": 12.34567901
+        },
+        "omit_spell_by_entry_pct": {
+          "2026-08-20": {
+            "btc_plain": 0.0,
+            "confirm": 0.0,
+            "ramp": 0.0,
+            "scaled_gate": 0.0,
+            "weekly_raw": 0.0,
+            "weekly_residual": 0.0
+          }
+        },
+        "omit_year_pct": {},
+        "scenarios": {
+          "0bp_delay1": {
+            "btc_plain": 18.15252353,
+            "confirm": 11.05699881,
+            "ramp": 11.05699881,
+            "scaled_gate": 18.01183591,
+            "weekly_raw": 9.57792392,
+            "weekly_residual": 15.98953075
+          },
+          "110bp_delay1": {
+            "btc_plain": 15.58144983,
+            "confirm": 8.68545844,
+            "ramp": 8.68545844,
+            "scaled_gate": 15.4300448,
+            "weekly_raw": 5.68797976,
+            "weekly_residual": 11.8235814
+          },
+          "40bp_delay1": {
+            "btc_plain": 17.21106916,
+            "confirm": 10.18879765,
+            "ramp": 10.18879765,
+            "scaled_gate": 17.06642521,
+            "weekly_raw": 8.1457642,
+            "weekly_residual": 14.45560111
+          },
+          "82bp_delay1": {
+            "btc_plain": 16.23058207,
+            "confirm": 9.28436801,
+            "ramp": 9.28436801,
+            "scaled_gate": 16.08185696,
+            "weekly_raw": 6.6637737,
+            "weekly_residual": 12.8684868
+          },
+          "82bp_delay2": {
+            "btc_plain": 10.19758167,
+            "confirm": -1.44884911,
+            "ramp": -1.44884911,
+            "scaled_gate": 10.11976525,
+            "weekly_raw": 1.06738482,
+            "weekly_residual": 8.65121731
+          }
+        }
+      },
+      "exploratory_btc_plain": {
+        "equal_trip_rank": {
+          "actual_log_bp_day": 5.20112438,
+          "rotations": 266,
+          "shifted_p05_p50_p95": [
+            -12.48757394,
+            3.67305011,
+            18.53229674
+          ],
+          "shifts_matching_or_beating": 125
+        },
+        "fixed_target_pct": -6.26679496,
+        "omit_spell_by_entry_pct": {
+          "2026-08-20": 0.0
+        },
+        "timing_rank": {
+          "actual_log_bp_day": 5.20112438,
+          "rotations": 350,
+          "shifted_p05_p50_p95": [
+            -22.41361226,
+            -0.30689153,
+            18.00324093
+          ],
+          "shifts_matching_or_beating": 125
+        }
+      },
+      "first": "2026-01-01",
+      "last": "2026-12-17",
+      "leave_one_asset_out_pct": {
+        "BTC": {
+          "both": 0.91278049,
+          "breadth": 0.91278049,
+          "btc_plain": 16.23058207,
+          "btc_sigma": -1.60498757,
+          "clearance": 0.25914328,
+          "entry": -6.13800487,
+          "exception": -0.02346672,
+          "matched": -1.17395213,
+          "own": 0.70810747,
+          "passive": -27.32987555,
+          "sigma": -12.26535949,
+          "stagger": -1.50560344,
+          "trailing": -3.96887573,
+          "trend": -4.70174401,
+          "veto": -6.13800487
+        },
+        "ETH": {
+          "both": 4.93109889,
+          "breadth": 4.93109889,
+          "btc_plain": 20.63065493,
+          "btc_sigma": 2.02171717,
+          "clearance": 3.29298289,
+          "entry": -2.11968647,
+          "exception": 3.99485168,
+          "matched": -0.12520579,
+          "own": 4.72642587,
+          "passive": -26.41386689,
+          "sigma": -13.54548593,
+          "stagger": 0.36636924,
+          "trailing": -4.57519136,
+          "trend": -3.10726876,
+          "veto": -2.11968647
+        },
+        "SOL": {
+          "both": -0.1700945,
+          "breadth": -0.1700945,
+          "btc_plain": 18.6470753,
+          "btc_sigma": 1.29617743,
+          "clearance": -1.27123384,
+          "entry": -4.17629662,
+          "exception": -1.10634171,
+          "matched": -2.3217917,
+          "own": -0.37476752,
+          "passive": -25.3162645,
+          "sigma": -12.96261356,
+          "stagger": -2.89886304,
+          "trailing": -5.57063,
+          "trend": -11.12823132,
+          "veto": -4.17629662
+        },
+        "ZEC": {
+          "both": -0.40575408,
+          "breadth": -0.40575408,
+          "btc_plain": -5.48187549,
+          "btc_sigma": -7.19494763,
+          "clearance": -1.92720952,
+          "entry": -3.45033731,
+          "exception": -0.40575408,
+          "matched": -3.46983322,
+          "own": -0.40575408,
+          "passive": -52.59114176,
+          "sigma": -37.91425161,
+          "stagger": -2.37869347,
+          "trailing": -5.12114256,
+          "trend": -16.24228989,
+          "veto": -3.45033731
+        }
+      },
+      "mean_asset_turnover_per_year": {
+        "both": 4.40719285,
+        "breadth": 4.40719285,
+        "btc_plain": 2.07131437,
+        "btc_sigma": 3.27369616,
+        "clearance": 3.98677784,
+        "entry": 3.84301169,
+        "exception": 5.57027008,
+        "matched": 3.68182665,
+        "own": 5.73373711,
+        "passive": 2.07131437,
+        "sigma": 9.2520235,
+        "stagger": 2.47076378,
+        "trailing": 2.83665401,
+        "trend": 17.74563249,
+        "veto": 3.84301169
+      },
+      "mean_entries_per_sleeve": {
+        "both": 4.0,
+        "breadth": 4.0,
+        "btc_plain": 1.0,
+        "btc_sigma": 1.0,
+        "clearance": 3.75,
+        "entry": 3.5,
+        "exception": 6.0,
+        "matched": 14.5,
+        "own": 6.0,
+        "passive": 1.0,
+        "sigma": 1.0,
+        "stagger": 2.35714286,
+        "trailing": 8.75,
+        "trend": 14.5,
+        "veto": 3.5
+      },
+      "mean_target_pct": {
+        "both": 3.34441007,
+        "breadth": 3.34441007,
+        "btc_plain": 24.21652422,
+        "btc_sigma": 13.51124104,
+        "clearance": 3.21429419,
+        "entry": 3.00999808,
+        "exception": 4.1994015,
+        "matched": 3.34441007,
+        "own": 4.41184103,
+        "passive": 100.0,
+        "sigma": 54.24980984,
+        "stagger": 2.17471912,
+        "trailing": 3.06689448,
+        "trend": 16.32778307,
+        "veto": 3.00999808
+      },
+      "omit_year_pct": {},
+      "scenarios": {
+        "0bp_delay1": {
+          "both": 4.90250804,
+          "breadth": 4.90250804,
+          "btc_plain": 14.36697257,
+          "btc_sigma": 1.16154399,
+          "clearance": 3.28540515,
+          "entry": -0.99749733,
+          "exception": 5.17681563,
+          "matched": 1.1099694,
+          "own": 5.90687669,
+          "passive": -31.80346041,
+          "sigma": -13.46033579,
+          "stagger": 0.33631212,
+          "trailing": -2.6588059,
+          "trend": 4.59207632,
+          "veto": -0.99749733
+        },
+        "110bp_delay1": {
+          "both": 0.12160731,
+          "breadth": 0.12160731,
+          "btc_plain": 11.87827485,
+          "btc_sigma": -2.21991554,
+          "clearance": -0.97941838,
+          "entry": -4.96461148,
+          "exception": -0.89454068,
+          "matched": -2.73748634,
+          "own": -0.4031313,
+          "passive": -33.28746028,
+          "sigma": -21.03096116,
+          "stagger": -2.25717996,
+          "trailing": -5.53110189,
+          "trend": -12.94047594,
+          "veto": -4.96461148
+        },
+        "40bp_delay1": {
+          "both": 3.1375411,
+          "breadth": 3.1375411,
+          "btc_plain": 13.45568196,
+          "btc_sigma": -0.08197089,
+          "clearance": 1.71277901,
+          "entry": -2.46005888,
+          "exception": 2.92467489,
+          "matched": -0.3069569,
+          "own": 3.56364544,
+          "passive": -32.34685913,
+          "sigma": -16.29733956,
+          "stagger": -0.61556983,
+          "trailing": -3.71429135,
+          "trend": -2.18039684,
+          "veto": -2.46005888
+        },
+        "82bp_delay1": {
+          "both": 1.3170077,
+          "breadth": 1.3170077,
+          "btc_plain": 12.5066092,
+          "btc_sigma": -1.37051015,
+          "clearance": 0.0884207,
+          "entry": -3.97108132,
+          "exception": 0.61482229,
+          "matched": -1.77269571,
+          "own": 1.16350294,
+          "passive": -32.91278718,
+          "sigma": -19.17192765,
+          "stagger": -1.60419768,
+          "trailing": -4.80895991,
+          "trend": -8.79488349,
+          "veto": -3.97108132
+        },
+        "82bp_delay2": {
+          "both": 0.47407399,
+          "breadth": 0.47407399,
+          "btc_plain": 5.63664691,
+          "btc_sigma": -4.59236111,
+          "clearance": -4.7578841,
+          "entry": -6.2425629,
+          "exception": -0.63229739,
+          "matched": -2.57089885,
+          "own": -0.06057423,
+          "passive": -34.23535589,
+          "sigma": -17.77707537,
+          "stagger": -2.29801333,
+          "trailing": -7.44892187,
+          "trend": -12.0156098,
+          "veto": -6.2425629
+        }
+      },
+      "screen": {
+        "cost": true,
+        "delay": true,
+        "drawdown_no_worse": true,
+        "every_year_omission": null,
+        "positive_and_beats_controls": true,
+        "simultaneous_lower_above_200bp": false
+      }
+    },
+    "main": {
+      "annual_cost_drag_bp": {
+        "both": 933.82128101,
+        "breadth": 584.22068882,
+        "btc_plain": 655.56568615,
+        "btc_sigma": 677.50253537,
+        "clearance": 902.36337402,
+        "entry": 826.35299021,
+        "exception": 938.96381821,
+        "matched": 919.50958158,
+        "own": 838.51973762,
+        "passive": 40.97285538,
+        "sigma": 657.17185024,
+        "stagger": 589.56936079,
+        "trailing": 817.47879173,
+        "trend": 1233.38383905,
+        "veto": 831.2376757
+      },
+      "annual_gain_bands_bp": {
+        "both_minus_btc_sigma": [
+          -629.36310414,
+          -3640.64375121,
+          2381.91754294
+        ],
+        "both_minus_cash": [
+          131.02854079,
+          -2079.10189867,
+          2341.15898025
+        ],
+        "both_minus_matched": [
+          338.29591615,
+          -699.12125091,
+          1375.71308321
+        ],
+        "both_minus_own": [
+          52.71210042,
+          -769.74014102,
+          875.16434187
+        ],
+        "both_minus_passive": [
+          -1199.62565826,
+          -10817.36667182,
+          8418.1153553
+        ],
+        "both_minus_trailing": [
+          106.21838533,
+          -650.23678338,
+          862.67355404
+        ],
+        "both_minus_trend": [
+          441.93731811,
+          -716.01273923,
+          1599.88737545
+        ],
+        "breadth_minus_both": [
+          -184.05822227,
+          -1381.5104158,
+          1013.39397127
+        ],
+        "breadth_minus_cash": [
+          -53.02968148,
+          -1567.10993685,
+          1461.0505739
+        ],
+        "btc_plain_minus_cash": [
+          2274.4057056,
+          -6029.39992392,
+          10578.21133512
+        ],
+        "btc_sigma_minus_cash": [
+          760.39164492,
+          -3243.65690603,
+          4764.44019588
+        ],
+        "clearance_minus_both": [
+          74.31816283,
+          -146.04007516,
+          294.67640082
+        ],
+        "clearance_minus_cash": [
+          205.34670362,
+          -1971.45449034,
+          2382.14789758
+        ],
+        "entry_minus_both": [
+          -85.69710001,
+          -759.69476677,
+          588.30056675
+        ],
+        "entry_minus_cash": [
+          45.33144078,
+          -2080.15302255,
+          2170.81590411
+        ],
+        "exception_minus_both": [
+          157.35093122,
+          -125.65432069,
+          440.35618312
+        ],
+        "exception_minus_cash": [
+          288.379472,
+          -1935.04836913,
+          2511.80731314
+        ],
+        "own_minus_cash": [
+          78.31644037,
+          -1843.23931002,
+          1999.87219075
+        ],
+        "passive_minus_cash": [
+          1330.65419905,
+          -8929.30921781,
+          11590.61761591
+        ],
+        "sigma_minus_cash": [
+          247.97928736,
+          -4889.86560882,
+          5385.82418354
+        ],
+        "stagger_minus_both": [
+          88.65992035,
+          -719.39599108,
+          896.71583179
+        ],
+        "stagger_minus_cash": [
+          219.68846114,
+          -1567.45560699,
+          2006.83252928
+        ],
+        "trailing_minus_cash": [
+          24.81015546,
+          -1732.10026814,
+          1781.72057906
+        ],
+        "trend_minus_cash": [
+          -310.90877732,
+          -2799.60951137,
+          2177.79195673
+        ],
+        "veto_minus_both": [
+          -139.98349965,
+          -784.34109095,
+          504.37409165
+        ],
+        "veto_minus_cash": [
+          -8.95495886,
+          -2104.09791117,
+          2086.18799344
+        ]
+      },
+      "annual_log_bp": {
+        "both": 131.02854079,
+        "breadth": -53.02968148,
+        "btc_plain": 2274.4057056,
+        "btc_sigma": 760.39164492,
+        "clearance": 205.34670362,
+        "entry": 45.33144078,
+        "exception": 288.379472,
+        "matched": -207.26737536,
+        "own": 78.31644037,
+        "passive": 1330.65419905,
+        "sigma": 247.97928736,
+        "stagger": 219.68846114,
+        "trailing": 24.81015546,
+        "trend": -310.90877732,
+        "veto": -8.95495886
+      },
+      "assets": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "ZEC"
+      ],
+      "by_asset_pct": {
+        "BTC": {
+          "both": -19.84810196,
+          "breadth": -44.33739245,
+          "btc_plain": 131.91787057,
+          "btc_sigma": 52.15556387,
+          "clearance": -16.43715352,
+          "entry": -28.88537577,
+          "exception": -19.84810196,
+          "matched": -31.81073586,
+          "own": -19.84810196,
+          "passive": 86.51521055,
+          "sigma": 30.69064821,
+          "stagger": -14.1789998,
+          "trailing": -32.46743274,
+          "trend": -41.00974302,
+          "veto": -27.16466854
+        },
+        "ETH": {
+          "both": -0.08546375,
+          "breadth": -3.14720018,
+          "btc_plain": 85.78654793,
+          "btc_sigma": 48.67158825,
+          "clearance": 2.49263421,
+          "entry": -1.7329299,
+          "exception": 2.39915096,
+          "matched": -10.32456218,
+          "own": 10.42679121,
+          "passive": -20.59563263,
+          "sigma": 11.48191412,
+          "stagger": 14.28723333,
+          "trailing": -14.87742944,
+          "trend": -15.66688032,
+          "veto": -1.7329299
+        },
+        "SOL": {
+          "both": 40.65821971,
+          "breadth": 41.91003164,
+          "btc_plain": 208.48069789,
+          "btc_sigma": 54.48780036,
+          "clearance": 45.49368116,
+          "entry": 23.83703707,
+          "exception": 43.14401448,
+          "matched": 9.00269803,
+          "own": 14.54109822,
+          "passive": -27.96684208,
+          "sigma": 12.3393977,
+          "stagger": 41.51377999,
+          "trailing": 34.04778927,
+          "trend": 9.97716496,
+          "veto": 26.93401285
+        },
+        "ZEC": {
+          "both": 0.81416129,
+          "breadth": -2.82652171,
+          "btc_plain": 167.92696099,
+          "btc_sigma": -13.00943307,
+          "clearance": 2.71781019,
+          "entry": 14.10551521,
+          "exception": 23.24767303,
+          "matched": 1.28640948,
+          "own": 7.61803536,
+          "passive": 243.40725646,
+          "sigma": -12.77075502,
+          "stagger": -4.85490517,
+          "trailing": 17.28920656,
+          "trend": -0.10711569,
+          "veto": 0.53237738
+        }
+      },
+      "drawdown_pct": {
+        "both": 23.18442512,
+        "breadth": 17.73827804,
+        "btc_plain": 56.00499744,
+        "btc_sigma": 29.84671063,
+        "clearance": 23.18442512,
+        "entry": 21.28663857,
+        "exception": 23.02568915,
+        "matched": 26.12767386,
+        "own": 18.90960702,
+        "passive": 76.84080958,
+        "sigma": 47.04812305,
+        "stagger": 19.46496695,
+        "trailing": 19.44297567,
+        "trend": 34.12604209,
+        "veto": 21.28663857
+      },
+      "exploratory_altcoins": {
+        "annual_cost_drag_bp": {
+          "btc_plain": 655.56568615,
+          "confirm": 497.35853101,
+          "ramp": 530.27305558,
+          "scaled_gate": 652.55195426,
+          "weekly_raw": 843.75804681,
+          "weekly_residual": 933.30145076
+        },
+        "annual_gain_bands_bp": {
+          "confirm_minus_btc_plain": [
+            -170.75434559,
+            -1011.08834417,
+            669.57965299
+          ],
+          "confirm_minus_cash": [
+            2158.69742233,
+            -6079.44080816,
+            10396.83565283
+          ],
+          "confirm_minus_ramp": [
+            121.61905158,
+            -169.80783531,
+            413.04593847
+          ],
+          "confirm_minus_scaled_gate": [
+            -155.7408459,
+            -960.79898054,
+            649.31728875
+          ],
+          "weekly_residual_minus_btc_plain": [
+            -2337.48903932,
+            -8826.04947261,
+            4151.07139397
+          ],
+          "weekly_residual_minus_cash": [
+            -8.0372714,
+            -5188.09330113,
+            5172.01875834
+          ],
+          "weekly_residual_minus_weekly_raw": [
+            -2117.44309679,
+            -6042.86148633,
+            1807.97529275
+          ]
+        },
+        "annual_log_bp": {
+          "btc_plain": 2329.45176792,
+          "confirm": 2158.69742233,
+          "ramp": 2037.07837076,
+          "scaled_gate": 2314.43826823,
+          "weekly_raw": 2109.4058254,
+          "weekly_residual": -8.0372714
+        },
+        "assets": [
+          "ETH",
+          "SOL",
+          "ZEC"
+        ],
+        "by_asset_pct": {
+          "ETH": {
+            "btc_plain": 85.78654793,
+            "confirm": 88.15600435,
+            "ramp": 85.96573071,
+            "scaled_gate": 84.52948858,
+            "weekly_raw": 68.25859522,
+            "weekly_residual": -31.85300054
+          },
+          "SOL": {
+            "btc_plain": 208.48069789,
+            "confirm": 183.1429353,
+            "ramp": 174.91582899,
+            "scaled_gate": 205.74386316,
+            "weekly_raw": 198.49958927,
+            "weekly_residual": -17.5949999
+          },
+          "ZEC": {
+            "btc_plain": 167.92696099,
+            "confirm": 140.54084714,
+            "ramp": 117.13514553,
+            "scaled_gate": 167.35417446,
+            "weekly_raw": 131.17454653,
+            "weekly_residual": 48.48441808
+          }
+        },
+        "drawdown_pct": {
+          "btc_plain": 63.381189,
+          "confirm": 62.21048401,
+          "ramp": 63.14605885,
+          "scaled_gate": 62.33692998,
+          "weekly_raw": 41.65023763,
+          "weekly_residual": 58.02881396
+        },
+        "first": "2022-01-01",
+        "last": "2025-12-31",
+        "leave_one_asset_out_pct": {
+          "ETH": {
+            "btc_plain": 188.20382944,
+            "confirm": 161.84189122,
+            "ramp": 146.02548726,
+            "scaled_gate": 186.54901881,
+            "weekly_raw": 164.8370679,
+            "weekly_residual": 15.44470909
+          },
+          "SOL": {
+            "btc_plain": 126.85675446,
+            "confirm": 114.34842575,
+            "ramp": 101.55043812,
+            "scaled_gate": 125.94183152,
+            "weekly_raw": 99.71657087,
+            "weekly_residual": 8.31570877
+          },
+          "ZEC": {
+            "btc_plain": 147.13362291,
+            "confirm": 135.64946982,
+            "ramp": 130.44077985,
+            "scaled_gate": 145.13667587,
+            "weekly_raw": 133.37909225,
+            "weekly_residual": -24.72400022
+          }
+        },
+        "mean_asset_turnover_per_year": {
+          "btc_plain": 7.96201334,
+          "confirm": 6.06242803,
+          "ramp": 6.45162788,
+          "scaled_gate": 7.92208904,
+          "weekly_raw": 10.11839195,
+          "weekly_residual": 11.11364362
+        },
+        "mean_entries_per_sleeve": {
+          "btc_plain": 16.0,
+          "confirm": 16.0,
+          "ramp": 16.0,
+          "scaled_gate": 16.0,
+          "weekly_raw": 20.33333333,
+          "weekly_residual": 22.33333333
+        },
+        "mean_target_pct": {
+          "btc_plain": 58.45311431,
+          "confirm": 57.16024032,
+          "ramp": 57.44923568,
+          "scaled_gate": 57.16024032,
+          "weekly_raw": 33.58430299,
+          "weekly_residual": 24.11590235
+        },
+        "omit_spell_by_entry_pct": {
+          "2023-01-14": {
+            "btc_plain": 211.56754607,
+            "confirm": 202.30260992,
+            "ramp": 186.8479137,
+            "scaled_gate": 207.20018495,
+            "weekly_raw": 304.82880786,
+            "weekly_residual": 61.59892403
+          },
+          "2023-08-30": {
+            "btc_plain": 164.97715474,
+            "confirm": 140.5725121,
+            "ramp": 129.16553861,
+            "scaled_gate": 163.13135314,
+            "weekly_raw": 132.64424367,
+            "weekly_residual": -0.32119412
+          },
+          "2023-10-17": {
+            "btc_plain": 79.30078592,
+            "confirm": 63.74441874,
+            "ramp": 50.23822687,
+            "scaled_gate": 78.17338956,
+            "weekly_raw": 53.31916353,
+            "weekly_residual": 5.85362826
+          },
+          "2024-07-14": {
+            "btc_plain": 150.04164904,
+            "confirm": 145.53292199,
+            "ramp": 134.7143373,
+            "scaled_gate": 148.50150959,
+            "weekly_raw": 147.43528546,
+            "weekly_residual": -1.37420583
+          },
+          "2024-08-24": {
+            "btc_plain": 171.82953281,
+            "confirm": 149.53366708,
+            "ramp": 141.79497908,
+            "scaled_gate": 169.80207145,
+            "weekly_raw": 145.6777455,
+            "weekly_residual": 4.74134115
+          },
+          "2024-09-25": {
+            "btc_plain": 167.02773543,
+            "confirm": 141.18980158,
+            "ramp": 129.71662327,
+            "scaled_gate": 165.13224405,
+            "weekly_raw": 132.64424367,
+            "weekly_residual": -0.32119412
+          },
+          "2024-09-27": {
+            "btc_plain": 169.33236087,
+            "confirm": 150.35732436,
+            "ramp": 140.08204942,
+            "scaled_gate": 167.37792839,
+            "weekly_raw": 140.45320973,
+            "weekly_residual": -0.32119412
+          },
+          "2024-10-15": {
+            "btc_plain": 222.01709456,
+            "confirm": 200.22926989,
+            "ramp": 186.85928862,
+            "scaled_gate": 217.31916134,
+            "weekly_raw": 130.7221636,
+            "weekly_residual": 44.63302874
+          },
+          "2025-03-13": {
+            "btc_plain": 160.70063606,
+            "confirm": 139.34264537,
+            "ramp": 128.03124056,
+            "scaled_gate": 158.97660044,
+            "weekly_raw": 132.64424367,
+            "weekly_residual": -0.32119412
+          },
+          "2025-03-15": {
+            "btc_plain": 163.65698905,
+            "confirm": 144.01229095,
+            "ramp": 132.56833392,
+            "scaled_gate": 161.83354623,
+            "weekly_raw": 132.64424367,
+            "weekly_residual": -0.32119412
+          },
+          "2025-03-20": {
+            "btc_plain": 168.40340548,
+            "confirm": 141.59644952,
+            "ramp": 130.16157274,
+            "scaled_gate": 166.45166602,
+            "weekly_raw": 132.64424367,
+            "weekly_residual": -0.32119412
+          },
+          "2025-03-24": {
+            "btc_plain": 150.13927457,
+            "confirm": 145.22592889,
+            "ramp": 134.3060079,
+            "scaled_gate": 148.62487261,
+            "weekly_raw": 132.64424367,
+            "weekly_residual": -0.32119412
+          },
+          "2025-04-23": {
+            "btc_plain": 28.10847272,
+            "confirm": 21.31741556,
+            "ramp": 17.77433866,
+            "scaled_gate": 28.20834016,
+            "weekly_raw": 26.58453072,
+            "weekly_residual": -46.88889306
+          },
+          "2025-10-20": {
+            "btc_plain": 164.99918885,
+            "confirm": 147.57648944,
+            "ramp": 141.02710189,
+            "scaled_gate": 163.12529476,
+            "weekly_raw": 133.28186444,
+            "weekly_residual": 1.54860225
+          },
+          "2025-10-24": {
+            "btc_plain": 136.24689557,
+            "confirm": 127.77340155,
+            "ramp": 118.0742073,
+            "scaled_gate": 135.01151676,
+            "weekly_raw": 129.34985037,
+            "weekly_residual": 2.88051314
+          },
+          "2025-11-01": {
+            "btc_plain": 169.79510391,
+            "confirm": 154.0716681,
+            "ramp": 142.60287114,
+            "scaled_gate": 167.73132235,
+            "weekly_raw": 131.08693732,
+            "weekly_residual": -1.32145877
+          }
+        },
+        "omit_year_pct": {
+          "2022": {
+            "btc_plain": 154.0647356,
+            "confirm": 137.27992893,
+            "ramp": 126.00556841,
+            "scaled_gate": 152.54250873,
+            "weekly_raw": 132.64424367,
+            "weekly_residual": -0.32119412
+          },
+          "2023": {
+            "btc_plain": 13.34213587,
+            "confirm": 15.06227065,
+            "ramp": 8.45185768,
+            "scaled_gate": 14.78981267,
+            "weekly_raw": 105.89080903,
+            "weekly_residual": -13.39655877
+          },
+          "2024": {
+            "btc_plain": 93.70110678,
+            "confirm": 83.47432656,
+            "ramp": 78.50010503,
+            "scaled_gate": 93.15043246,
+            "weekly_raw": 69.23029967,
+            "weekly_residual": 45.30153644
+          },
+          "2025": {
+            "btc_plain": 194.01215341,
+            "confirm": 166.69431904,
+            "ramp": 163.85346859,
+            "scaled_gate": 187.65368952,
+            "weekly_raw": 55.33507765,
+            "weekly_residual": -21.041244
+          }
+        },
+        "scenarios": {
+          "0bp_delay1": {
+            "btc_plain": 230.29790201,
+            "confirm": 189.54775895,
+            "ramp": 179.44741643,
+            "scaled_gate": 227.92310634,
+            "weekly_raw": 226.11328495,
+            "weekly_residual": 44.82546891
+          },
+          "110bp_delay1": {
+            "btc_plain": 132.28865067,
+            "confirm": 121.68560824,
+            "ramp": 110.20379447,
+            "scaled_gate": 130.99201836,
+            "weekly_raw": 107.43887127,
+            "weekly_residual": -12.25089258
+          },
+          "40bp_delay1": {
+            "btc_plain": 190.61352682,
+            "confirm": 162.75144809,
+            "ramp": 151.96172219,
+            "scaled_gate": 188.69389691,
+            "weekly_raw": 176.47969172,
+            "weekly_residual": 20.69244629
+          },
+          "82bp_delay1": {
+            "btc_plain": 154.0647356,
+            "confirm": 137.27992893,
+            "ramp": 126.00556841,
+            "scaled_gate": 152.54250873,
+            "weekly_raw": 132.64424367,
+            "weekly_residual": -0.32119412
+          },
+          "82bp_delay2": {
+            "btc_plain": 70.2721207,
+            "confirm": 88.77542855,
+            "ramp": 84.54184745,
+            "scaled_gate": 70.71675134,
+            "weekly_raw": 86.65637208,
+            "weekly_residual": 6.19410814
+          }
+        }
+      },
+      "exploratory_btc_plain": {
+        "equal_trip_rank": {
+          "actual_log_bp_day": 2.55920453,
+          "rotations": 622,
+          "shifted_p05_p50_p95": [
+            -7.11715484,
+            -1.334767,
+            11.29547261
+          ],
+          "shifts_matching_or_beating": 165
+        },
+        "fixed_target_pct": 70.99867569,
+        "omit_spell_by_entry_pct": {
+          "2023-01-14": 177.78032891,
+          "2023-08-30": 158.59121905,
+          "2023-10-17": 63.94582244,
+          "2024-07-14": 145.04590649,
+          "2024-08-24": 163.96976777,
+          "2024-09-25": 160.2663291,
+          "2024-09-27": 162.66330741,
+          "2024-10-15": 189.72784187,
+          "2025-03-13": 156.32462776,
+          "2025-03-15": 157.67824552,
+          "2025-03-20": 162.13186922,
+          "2025-03-24": 147.73197549,
+          "2025-04-23": 47.83352902,
+          "2025-10-20": 158.24918388,
+          "2025-10-24": 137.09056855,
+          "2025-11-01": 162.95212056
+        },
+        "timing_rank": {
+          "actual_log_bp_day": 2.55920453,
+          "rotations": 1460,
+          "shifted_p05_p50_p95": [
+            -10.43566716,
+            -2.18265506,
+            8.33750389
+          ],
+          "shifts_matching_or_beating": 281
+        }
+      },
+      "exploratory_hourly": {
+        "net_pct": {
+          "0h_buy_0h_sell": 148.52801934,
+          "0h_buy_1h_sell": 163.06724017,
+          "12h_buy_12h_sell": 119.28136165,
+          "1h_buy_0h_sell": 135.83618354,
+          "1h_buy_1h_sell": 149.59554264,
+          "24h_buy_24h_sell": 72.88869344,
+          "4h_buy_4h_sell": 136.40002577
+        },
+        "trades_by_asset": {
+          "BTC": {
+            "0h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 131.91787057
+            },
+            "0h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 140.93769947
+            },
+            "12h_buy_12h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 132.97938721
+            },
+            "1h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 126.03924973
+            },
+            "1h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 134.8304453
+            },
+            "24h_buy_24h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 80.73841167
+            },
+            "4h_buy_4h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 129.68865937
+            }
+          },
+          "ETH": {
+            "0h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 85.78654793
+            },
+            "0h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 98.61912213
+            },
+            "12h_buy_12h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 77.40443513
+            },
+            "1h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 81.90432826
+            },
+            "1h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 94.46875134
+            },
+            "24h_buy_24h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 13.9506577
+            },
+            "4h_buy_4h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 81.87413352
+            }
+          },
+          "SOL": {
+            "0h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 208.48069789
+            },
+            "0h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 236.05977552
+            },
+            "12h_buy_12h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 178.37291458
+            },
+            "1h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 185.83277598
+            },
+            "1h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 211.38706307
+            },
+            "24h_buy_24h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 107.96997585
+            },
+            "4h_buy_4h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 166.40797885
+            }
+          },
+          "ZEC": {
+            "0h_buy_0h_sell": {
+              "extra_wait_hours": {
+                "2023-08-31 00:00:00+00:00": 1
+              },
+              "net_pct": 167.92696099
+            },
+            "0h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 176.65236359
+            },
+            "12h_buy_12h_sell": {
+              "extra_wait_hours": {
+                "2024-10-01 12:00:00+00:00": 1
+              },
+              "net_pct": 88.36870967
+            },
+            "1h_buy_0h_sell": {
+              "extra_wait_hours": {
+                "2023-08-31 00:00:00+00:00": 1
+              },
+              "net_pct": 149.56838018
+            },
+            "1h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 157.69591085
+            },
+            "24h_buy_24h_sell": {
+              "extra_wait_hours": {
+                "2023-08-31 00:00:00+00:00": 1
+              },
+              "net_pct": 88.89572854
+            },
+            "4h_buy_4h_sell": {
+              "extra_wait_hours": {
+                "2023-08-30 04:00:00+00:00": 1,
+                "2023-08-31 04:00:00+00:00": 1
+              },
+              "net_pct": 167.62933136
+            }
+          }
+        }
+      },
+      "first": "2022-01-01",
+      "last": "2025-12-31",
+      "leave_one_asset_out_pct": {
+        "BTC": {
+          "both": 13.79563908,
+          "breadth": 11.97876992,
+          "btc_plain": 154.0647356,
+          "btc_sigma": 30.04998518,
+          "clearance": 16.90137519,
+          "entry": 12.06987413,
+          "exception": 22.93027949,
+          "matched": -0.01181822,
+          "own": 10.86197493,
+          "passive": 64.94826058,
+          "sigma": 3.68351893,
+          "stagger": 16.98203605,
+          "trailing": 12.1531888,
+          "trend": -1.93227701,
+          "veto": 8.57782011
+        },
+        "ETH": {
+          "both": 7.20809301,
+          "breadth": -1.75129417,
+          "btc_plain": 169.44184315,
+          "btc_sigma": 31.21131038,
+          "clearance": 10.59144594,
+          "entry": 3.01905884,
+          "exception": 15.51452851,
+          "matched": -7.17387612,
+          "own": 0.77034387,
+          "passive": 100.65187497,
+          "sigma": 10.0864303,
+          "stagger": 7.49329167,
+          "trailing": 6.28985436,
+          "trend": -10.37989792,
+          "veto": 0.1005739
+        },
+        "SOL": {
+          "both": -6.37313481,
+          "breadth": -16.77037145,
+          "btc_plain": 128.54379316,
+          "btc_sigma": 29.27257301,
+          "clearance": -3.74223637,
+          "entry": -5.50426349,
+          "exception": 1.93290734,
+          "matched": -13.61629619,
+          "own": -0.6010918,
+          "passive": 103.10894479,
+          "sigma": 9.80060244,
+          "stagger": -1.58222388,
+          "trailing": -10.01855187,
+          "trend": -18.92791301,
+          "veto": -9.45507369
+        },
+        "ZEC": {
+          "both": 6.908218,
+          "breadth": -1.858187,
+          "btc_plain": 142.06170546,
+          "btc_sigma": 51.77165082,
+          "clearance": 10.51638728,
+          "entry": -2.26042287,
+          "exception": 8.56502116,
+          "matched": -11.0442,
+          "own": 1.70659582,
+          "passive": 12.65091195,
+          "sigma": 18.17065334,
+          "stagger": 13.87400451,
+          "trailing": -4.43235764,
+          "trend": -15.56648613,
+          "veto": -0.65452853
+        }
+      },
+      "mean_asset_turnover_per_year": {
+        "both": 11.75154541,
+        "breadth": 8.1215874,
+        "btc_plain": 7.96201334,
+        "btc_sigma": 8.07906484,
+        "clearance": 11.35077839,
+        "entry": 10.56924156,
+        "exception": 11.96079953,
+        "matched": 11.56867166,
+        "own": 10.41974925,
+        "passive": 0.49762583,
+        "sigma": 7.87816522,
+        "stagger": 7.42999881,
+        "trailing": 10.62269519,
+        "trend": 15.71290179,
+        "veto": 10.53303157
+      },
+      "mean_entries_per_sleeve": {
+        "both": 39.75,
+        "breadth": 26.5,
+        "btc_plain": 16.0,
+        "btc_sigma": 16.0,
+        "clearance": 37.75,
+        "entry": 36.0,
+        "exception": 40.25,
+        "matched": 53.75,
+        "own": 34.0,
+        "passive": 1.0,
+        "sigma": 1.0,
+        "stagger": 23.82142857,
+        "trailing": 45.25,
+        "trend": 53.75,
+        "veto": 36.0
+      },
+      "mean_target_pct": {
+        "both": 11.13078028,
+        "breadth": 6.4623648,
+        "btc_plain": 58.45311431,
+        "btc_sigma": 30.00285724,
+        "clearance": 11.06135764,
+        "entry": 9.81295162,
+        "exception": 11.42338216,
+        "matched": 11.13078028,
+        "own": 9.82871231,
+        "passive": 100.0,
+        "sigma": 48.88189373,
+        "stagger": 8.03365368,
+        "trailing": 10.31559286,
+        "trend": 15.21896039,
+        "veto": 9.65493357
+      },
+      "omit_year_pct": {
+        "2022": {
+          "both": 5.38470382,
+          "breadth": -0.49888362,
+          "btc_plain": 148.52801934,
+          "btc_sigma": 35.57637985,
+          "clearance": 8.56674301,
+          "entry": 1.83106165,
+          "exception": 12.91561634,
+          "matched": 10.72290958,
+          "own": 4.63983503,
+          "passive": 589.61053886,
+          "sigma": 105.77724653,
+          "stagger": 9.19177709,
+          "trailing": 2.65777375,
+          "trend": 13.81186146,
+          "veto": -0.35780205
+        },
+        "2023": {
+          "both": 14.85268198,
+          "breadth": 1.7242885,
+          "btc_plain": 15.65469591,
+          "btc_sigma": 9.59447953,
+          "clearance": 18.32060211,
+          "entry": 16.90018027,
+          "exception": 20.83727515,
+          "matched": -7.01420968,
+          "own": 10.47742261,
+          "passive": -26.85068109,
+          "sigma": -29.32443772,
+          "stagger": 9.86494246,
+          "trailing": 11.69485204,
+          "trend": -9.05925855,
+          "veto": 14.38740511
+        },
+        "2024": {
+          "both": 6.42014875,
+          "breadth": -1.47390377,
+          "btc_plain": 78.36418243,
+          "btc_sigma": 18.26004898,
+          "clearance": 6.10344528,
+          "entry": -0.10849907,
+          "exception": 11.10502024,
+          "matched": -7.67935991,
+          "own": 1.41700997,
+          "passive": -10.71087684,
+          "sigma": -16.97992297,
+          "stagger": 11.10762305,
+          "trailing": 3.49021768,
+          "trend": -10.95228898,
+          "veto": -3.81830466
+        },
+        "2025": {
+          "both": -9.13635472,
+          "breadth": -5.91062512,
+          "btc_plain": 199.41930562,
+          "btc_sigma": 41.821258,
+          "clearance": -6.11336768,
+          "entry": -11.1992112,
+          "exception": -6.73810007,
+          "matched": -17.97333796,
+          "own": -6.29528362,
+          "passive": 9.73298146,
+          "sigma": 11.55113786,
+          "stagger": -2.32647107,
+          "trailing": -13.18106522,
+          "trend": -25.30542123,
+          "veto": -9.75649356
+        }
+      },
+      "scenarios": {
+        "0bp_delay1": {
+          "both": 53.14755285,
+          "breadth": 23.69169275,
+          "btc_plain": 223.09987132,
+          "btc_sigma": 77.81110905,
+          "clearance": 55.79759537,
+          "entry": 41.75252791,
+          "exception": 63.43964207,
+          "matched": 32.98843949,
+          "own": 44.33772198,
+          "passive": 73.15667076,
+          "sigma": 43.66419939,
+          "stagger": 38.25433957,
+          "trailing": 40.09440671,
+          "trend": 44.66387436,
+          "veto": 38.97701443
+        },
+        "110bp_delay1": {
+          "both": -6.88997439,
+          "breadth": -9.26490515,
+          "btc_plain": 127.22649065,
+          "btc_sigma": 23.65464982,
+          "clearance": -3.67510708,
+          "entry": -8.78434811,
+          "exception": -0.94986903,
+          "matched": -18.50474865,
+          "own": -7.51848983,
+          "passive": 69.38867199,
+          "sigma": 0.97925671,
+          "stagger": 0.96512747,
+          "trailing": -9.41867569,
+          "trend": -24.96218804,
+          "veto": -10.79439994
+        },
+        "40bp_delay1": {
+          "both": 27.34872061,
+          "breadth": 10.11108346,
+          "btc_plain": 184.28031951,
+          "btc_sigma": 55.73110429,
+          "clearance": 30.35861683,
+          "entry": 20.43720564,
+          "exception": 35.80333882,
+          "matched": 10.88326019,
+          "own": 22.18562458,
+          "passive": 71.77693633,
+          "sigma": 26.34214567,
+          "stagger": 23.06551666,
+          "trailing": 19.23440047,
+          "trend": 13.32400446,
+          "veto": 17.95919418
+        },
+        "82bp_delay1": {
+          "both": 5.38470382,
+          "breadth": -2.10027068,
+          "btc_plain": 148.52801934,
+          "btc_sigma": 35.57637985,
+          "clearance": 8.56674301,
+          "entry": 1.83106165,
+          "exception": 12.23568413,
+          "matched": -7.96154763,
+          "own": 3.18445571,
+          "passive": 70.33999807,
+          "sigma": 10.43530125,
+          "stagger": 9.19177709,
+          "trailing": 0.99803341,
+          "trend": -11.70164352,
+          "veto": -0.35780205
+        },
+        "82bp_delay2": {
+          "both": 3.21215189,
+          "breadth": -3.25972156,
+          "btc_plain": 72.88869344,
+          "btc_sigma": 13.39550596,
+          "clearance": 5.05569109,
+          "entry": 7.43023449,
+          "exception": 8.26377582,
+          "matched": -10.29171736,
+          "own": -0.87430999,
+          "passive": 65.21782535,
+          "sigma": 3.83407002,
+          "stagger": 6.18887549,
+          "trailing": 0.54038485,
+          "trend": -14.69182473,
+          "veto": 3.89652207
+        }
+      },
+      "screen": {
+        "cost": false,
+        "delay": true,
+        "drawdown_no_worse": false,
+        "every_year_omission": false,
+        "positive_and_beats_controls": true,
+        "simultaneous_lower_above_200bp": false
+      },
+      "timing_rank": {
+        "actual_log_bp_day": 0.92683813,
+        "rotations": 1460,
+        "shifted_p05_p50_p95": [
+          -2.06827532,
+          -0.23294264,
+          1.43181863
+        ],
+        "shifts_matching_or_beating": 227
+      }
+    },
+    "main_extra": {
+      "annual_cost_drag_bp": {
+        "both": 784.75312876,
+        "breadth": 610.37247394,
+        "btc_plain": 655.56568615,
+        "btc_sigma": 665.76907524,
+        "clearance": 739.65845168,
+        "entry": 694.52096443,
+        "exception": 877.7098445,
+        "matched": 727.79587035,
+        "own": 630.33081843,
+        "passive": 40.97285538,
+        "sigma": 688.19963134,
+        "stagger": 449.16091921,
+        "trailing": 689.44712003,
+        "trend": 1055.17518168,
+        "veto": 693.42913451
+      },
+      "annual_gain_bands_bp": {
+        "both_minus_btc_sigma": [
+          -756.49893919,
+          -4217.1436559,
+          2704.14577752
+        ],
+        "both_minus_cash": [
+          -527.95903308,
+          -2329.97493861,
+          1274.05687244
+        ],
+        "both_minus_matched": [
+          107.34291109,
+          -786.16681486,
+          1000.85263705
+        ],
+        "both_minus_own": [
+          74.02059446,
+          -732.01474862,
+          880.05593754
+        ],
+        "both_minus_passive": [
+          -69.24071889,
+          -10687.0236435,
+          10548.54220573
+        ],
+        "both_minus_trailing": [
+          38.1300039,
+          -491.50635971,
+          567.76636751
+        ],
+        "both_minus_trend": [
+          436.87928199,
+          -549.50901873,
+          1423.2675827
+        ],
+        "breadth_minus_both": [
+          -6.95760211,
+          -1090.82227156,
+          1076.90706734
+        ],
+        "breadth_minus_cash": [
+          -534.91663519,
+          -2044.66406002,
+          974.83078963
+        ],
+        "btc_plain_minus_cash": [
+          395.42503624,
+          -9154.64838984,
+          9945.49846231
+        ],
+        "btc_sigma_minus_cash": [
+          228.53990611,
+          -3940.09492762,
+          4397.17473983
+        ],
+        "clearance_minus_both": [
+          101.33346749,
+          -111.37725292,
+          314.0441879
+        ],
+        "clearance_minus_cash": [
+          -426.62556559,
+          -2191.19994452,
+          1337.94881333
+        ],
+        "entry_minus_both": [
+          -26.9773245,
+          -512.20104593,
+          458.24639693
+        ],
+        "entry_minus_cash": [
+          -554.93635758,
+          -2348.0970284,
+          1238.22431323
+        ],
+        "exception_minus_both": [
+          -222.42037273,
+          -640.70257049,
+          195.86182504
+        ],
+        "exception_minus_cash": [
+          -750.37940581,
+          -2616.07373144,
+          1115.31491982
+        ],
+        "own_minus_cash": [
+          -601.97962755,
+          -2184.31695541,
+          980.35770032
+        ],
+        "passive_minus_cash": [
+          -458.7183142,
+          -11468.71450494,
+          10551.27787655
+        ],
+        "sigma_minus_cash": [
+          -309.85613973,
+          -4966.62215603,
+          4346.90987658
+        ],
+        "stagger_minus_both": [
+          390.42524349,
+          -217.34074999,
+          998.19123697
+        ],
+        "stagger_minus_cash": [
+          -137.5337896,
+          -1534.07627821,
+          1259.00869902
+        ],
+        "trailing_minus_cash": [
+          -566.08903699,
+          -2089.50525063,
+          957.32717666
+        ],
+        "trend_minus_cash": [
+          -964.83831507,
+          -2977.70894885,
+          1048.03231871
+        ],
+        "veto_minus_both": [
+          9.45130173,
+          -507.42712553,
+          526.32972899
+        ],
+        "veto_minus_cash": [
+          -518.50773135,
+          -2299.96820329,
+          1262.95274059
+        ]
+      },
+      "annual_log_bp": {
+        "both": -527.95903308,
+        "breadth": -534.91663519,
+        "btc_plain": 395.42503624,
+        "btc_sigma": 228.53990611,
+        "clearance": -426.62556559,
+        "entry": -554.93635758,
+        "exception": -750.37940581,
+        "matched": -635.30194418,
+        "own": -601.97962755,
+        "passive": -458.7183142,
+        "sigma": -309.85613973,
+        "stagger": -137.5337896,
+        "trailing": -566.08903699,
+        "trend": -964.83831507,
+        "veto": -518.50773135
+      },
+      "assets": [
+        "ADA",
+        "BCH",
+        "DOT",
+        "LINK",
+        "LTC",
+        "XRP"
+      ],
+      "by_asset_pct": {
+        "ADA": {
+          "both": -23.39013826,
+          "breadth": -5.82695945,
+          "btc_plain": -27.45441638,
+          "btc_sigma": -3.53306852,
+          "clearance": -18.89098009,
+          "entry": -19.84306985,
+          "exception": -23.39013826,
+          "matched": -27.0064117,
+          "own": -19.67604232,
+          "passive": -74.9747033,
+          "sigma": -37.4934012,
+          "stagger": -2.29342699,
+          "trailing": -26.73844365,
+          "trend": -36.65570117,
+          "veto": -18.28622299
+        },
+        "BCH": {
+          "both": -15.1336864,
+          "breadth": -20.93653817,
+          "btc_plain": 51.80964823,
+          "btc_sigma": 19.44413788,
+          "clearance": -8.84832801,
+          "entry": -14.77277158,
+          "exception": -19.48163243,
+          "matched": -11.50662291,
+          "own": -17.92796882,
+          "passive": 37.0015531,
+          "sigma": 19.70572788,
+          "stagger": 4.99933647,
+          "trailing": -6.90843979,
+          "trend": -18.43552989,
+          "veto": -14.77277158
+        },
+        "DOT": {
+          "both": -20.60130423,
+          "breadth": -14.67477797,
+          "btc_plain": -67.67115984,
+          "btc_sigma": -37.44065069,
+          "clearance": -19.75084724,
+          "entry": -23.52140167,
+          "exception": -20.60130423,
+          "matched": -15.00031463,
+          "own": 5.92896299,
+          "passive": -93.40190525,
+          "sigma": -61.59315658,
+          "stagger": -11.15261609,
+          "trailing": -22.70102707,
+          "trend": -20.6860558,
+          "veto": -23.52140167
+        },
+        "LINK": {
+          "both": -24.79237072,
+          "breadth": -15.81590719,
+          "btc_plain": 2.49144585,
+          "btc_sigma": -9.26656931,
+          "clearance": -23.13643883,
+          "entry": -27.45067723,
+          "exception": -36.85579545,
+          "matched": -25.16041141,
+          "own": -32.88813549,
+          "passive": -38.59163163,
+          "sigma": -16.89669739,
+          "stagger": -14.02841116,
+          "trailing": -16.5015699,
+          "trend": -38.14455285,
+          "veto": -23.1145695
+        },
+        "LTC": {
+          "both": -38.67594187,
+          "breadth": -42.66234986,
+          "btc_plain": -38.04961776,
+          "btc_sigma": -18.46263275,
+          "clearance": -36.41992996,
+          "entry": -38.68050742,
+          "exception": -38.6550096,
+          "matched": -37.78631048,
+          "own": -44.65995955,
+          "passive": -48.37788078,
+          "sigma": -27.91646919,
+          "stagger": -15.17392438,
+          "trailing": -43.76919806,
+          "trend": -51.078869,
+          "veto": -38.68050742
+        },
+        "XRP": {
+          "both": 8.29841815,
+          "breadth": -15.72927154,
+          "btc_plain": 181.7694405,
+          "btc_sigma": 106.73476357,
+          "clearance": 12.85725279,
+          "entry": 4.75682208,
+          "exception": -16.68399617,
+          "matched": -18.26204714,
+          "own": -19.25150064,
+          "passive": 117.69926207,
+          "sigma": 54.20740603,
+          "stagger": 5.51105773,
+          "trailing": -5.03310797,
+          "trend": -27.21840372,
+          "veto": 5.92140528
+        }
+      },
+      "drawdown_pct": {
+        "both": 26.15786796,
+        "breadth": 19.2743007,
+        "btc_plain": 60.00706936,
+        "btc_sigma": 38.39305976,
+        "clearance": 23.81120968,
+        "entry": 23.48987126,
+        "exception": 28.04043135,
+        "matched": 24.60672543,
+        "own": 21.67898131,
+        "passive": 73.16775654,
+        "sigma": 42.63860309,
+        "stagger": 17.56599594,
+        "trailing": 23.66829641,
+        "trend": 34.64870587,
+        "veto": 22.41323705
+      },
+      "exploratory_altcoins": {
+        "annual_cost_drag_bp": {
+          "btc_plain": 655.56568615,
+          "confirm": 481.95593828,
+          "ramp": 531.22282716,
+          "scaled_gate": 651.22525164,
+          "weekly_raw": 826.71309579,
+          "weekly_residual": 680.57191551
+        },
+        "annual_gain_bands_bp": {
+          "confirm_minus_btc_plain": [
+            198.2272881,
+            -380.36312826,
+            776.81770446
+          ],
+          "confirm_minus_cash": [
+            593.65232434,
+            -7839.25111269,
+            9026.55576136
+          ],
+          "confirm_minus_ramp": [
+            115.04000659,
+            -254.803609,
+            484.88362219
+          ],
+          "confirm_minus_scaled_gate": [
+            183.34133356,
+            -367.8346439,
+            734.51731102
+          ],
+          "weekly_residual_minus_btc_plain": [
+            -1041.5884777,
+            -6933.8972901,
+            4850.7203347
+          ],
+          "weekly_residual_minus_cash": [
+            -646.16344146,
+            -4323.51469047,
+            3031.18780754
+          ],
+          "weekly_residual_minus_weekly_raw": [
+            -497.79256361,
+            -3629.93904877,
+            2634.35392154
+          ]
+        },
+        "annual_log_bp": {
+          "btc_plain": 395.42503624,
+          "confirm": 593.65232434,
+          "ramp": 478.61231774,
+          "scaled_gate": 410.31099078,
+          "weekly_raw": -148.37087785,
+          "weekly_residual": -646.16344146
+        },
+        "assets": [
+          "ADA",
+          "BCH",
+          "DOT",
+          "LINK",
+          "LTC",
+          "XRP"
+        ],
+        "by_asset_pct": {
+          "ADA": {
+            "btc_plain": -27.45441638,
+            "confirm": -13.86189218,
+            "ramp": -19.04130553,
+            "scaled_gate": -25.80989134,
+            "weekly_raw": -43.37041652,
+            "weekly_residual": -18.03846407
+          },
+          "BCH": {
+            "btc_plain": 51.80964823,
+            "confirm": 73.06439264,
+            "ramp": 67.12551758,
+            "scaled_gate": 52.44268683,
+            "weekly_raw": -5.0862073,
+            "weekly_residual": -28.38407869
+          },
+          "DOT": {
+            "btc_plain": -67.67115984,
+            "confirm": -66.76729539,
+            "ramp": -70.27938157,
+            "scaled_gate": -66.32085644,
+            "weekly_raw": -48.54380331,
+            "weekly_residual": -54.76352194
+          },
+          "LINK": {
+            "btc_plain": 2.49144585,
+            "confirm": 6.15681106,
+            "ramp": -3.69545512,
+            "scaled_gate": 4.10778764,
+            "weekly_raw": -17.87318023,
+            "weekly_residual": 60.27756747
+          },
+          "LTC": {
+            "btc_plain": -38.04961776,
+            "confirm": -39.76120669,
+            "ramp": -39.80559349,
+            "scaled_gate": -36.58633986,
+            "weekly_raw": -46.4369762,
+            "weekly_residual": -82.39249178
+          },
+          "XRP": {
+            "btc_plain": 181.7694405,
+            "confirm": 202.10821526,
+            "ramp": 192.39038374,
+            "scaled_gate": 179.26263001,
+            "weekly_raw": 126.71465969,
+            "weekly_residual": -13.43956875
+          }
+        },
+        "drawdown_pct": {
+          "btc_plain": 60.00706936,
+          "confirm": 58.73327389,
+          "ramp": 60.08314678,
+          "scaled_gate": 59.08463368,
+          "weekly_raw": 51.8097577,
+          "weekly_residual": 44.49668145
+        },
+        "first": "2022-01-01",
+        "last": "2025-12-31",
+        "leave_one_asset_out_pct": {
+          "ADA": {
+            "btc_plain": 26.0699514,
+            "confirm": 34.96018338,
+            "ramp": 29.14709423,
+            "scaled_gate": 26.58118163,
+            "weekly_raw": 1.75489853,
+            "weekly_residual": -23.74041874
+          },
+          "BCH": {
+            "btc_plain": 10.21713848,
+            "confirm": 17.57492641,
+            "ramp": 11.91372961,
+            "scaled_gate": 10.930666,
+            "weekly_raw": -5.90194331,
+            "weekly_residual": -21.67129581
+          },
+          "DOT": {
+            "btc_plain": 34.11330009,
+            "confirm": 45.54126402,
+            "ramp": 39.39470944,
+            "scaled_gate": 34.68337466,
+            "weekly_raw": 2.78957589,
+            "weekly_residual": -16.39540716
+          },
+          "LINK": {
+            "btc_plain": 20.08077895,
+            "confirm": 30.95644273,
+            "ramp": 26.07792414,
+            "scaled_gate": 20.59764584,
+            "weekly_raw": -3.34454873,
+            "weekly_residual": -39.40362505
+          },
+          "LTC": {
+            "btc_plain": 28.18899167,
+            "confirm": 40.14004628,
+            "ramp": 33.29995182,
+            "scaled_gate": 28.73647134,
+            "weekly_raw": 2.36821047,
+            "weekly_residual": -10.8696132
+          },
+          "XRP": {
+            "btc_plain": -15.77481998,
+            "confirm": -8.23383811,
+            "ramp": -13.13924363,
+            "scaled_gate": -14.43332263,
+            "weekly_raw": -32.26211671,
+            "weekly_residual": -24.6601978
+          }
+        },
+        "mean_asset_turnover_per_year": {
+          "btc_plain": 7.96201334,
+          "confirm": 5.87469363,
+          "ramp": 6.46092546,
+          "scaled_gate": 7.91382618,
+          "weekly_raw": 10.20132959,
+          "weekly_residual": 8.95726501
+        },
+        "mean_entries_per_sleeve": {
+          "btc_plain": 16.0,
+          "confirm": 16.0,
+          "ramp": 16.0,
+          "scaled_gate": 16.0,
+          "weekly_raw": 20.5,
+          "weekly_residual": 18.0
+        },
+        "mean_target_pct": {
+          "btc_plain": 58.45311431,
+          "confirm": 57.11080691,
+          "ramp": 57.44923568,
+          "scaled_gate": 57.11080691,
+          "weekly_raw": 30.6525211,
+          "weekly_residual": 20.73921971
+        },
+        "omit_spell_by_entry_pct": {
+          "2023-01-14": {
+            "btc_plain": 9.5069661,
+            "confirm": 19.70479634,
+            "ramp": 13.99424829,
+            "scaled_gate": 10.23686371,
+            "weekly_raw": 15.03246932,
+            "weekly_residual": -8.06918785
+          },
+          "2023-08-30": {
+            "btc_plain": 22.69416462,
+            "confirm": 28.7772746,
+            "ramp": 22.97563038,
+            "scaled_gate": 23.30160176,
+            "weekly_raw": -5.76598731,
+            "weekly_residual": -22.79009296
+          },
+          "2023-10-17": {
+            "btc_plain": 5.72301463,
+            "confirm": 15.37704853,
+            "ramp": 7.86648588,
+            "scaled_gate": 5.93312353,
+            "weekly_raw": -19.97560826,
+            "weekly_residual": -27.38950574
+          },
+          "2024-07-14": {
+            "btc_plain": 24.1405555,
+            "confirm": 36.375856,
+            "ramp": 29.98973382,
+            "scaled_gate": 24.83423332,
+            "weekly_raw": 0.90295111,
+            "weekly_residual": -21.10226346
+          },
+          "2024-08-24": {
+            "btc_plain": 24.78544754,
+            "confirm": 32.5082453,
+            "ramp": 28.59413772,
+            "scaled_gate": 25.35957425,
+            "weekly_raw": -1.14635264,
+            "weekly_residual": -20.28133515
+          },
+          "2024-09-25": {
+            "btc_plain": 20.38172755,
+            "confirm": 27.98310422,
+            "ramp": 22.22576982,
+            "scaled_gate": 21.02081217,
+            "weekly_raw": -5.76598731,
+            "weekly_residual": -22.79009296
+          },
+          "2024-09-27": {
+            "btc_plain": 21.45169224,
+            "confirm": 30.16703668,
+            "ramp": 26.62520333,
+            "scaled_gate": 22.13521314,
+            "weekly_raw": 0.76125286,
+            "weekly_residual": -20.54381302
+          },
+          "2024-10-15": {
+            "btc_plain": -27.35303204,
+            "confirm": -21.12820364,
+            "ramp": -25.4232201,
+            "scaled_gate": -26.33607893,
+            "weekly_raw": -22.53635535,
+            "weekly_residual": -28.78705672
+          },
+          "2025-03-13": {
+            "btc_plain": 22.6398306,
+            "confirm": 28.75746079,
+            "ramp": 22.96323089,
+            "scaled_gate": 23.26308416,
+            "weekly_raw": -5.76598731,
+            "weekly_residual": -22.79009296
+          },
+          "2025-03-15": {
+            "btc_plain": 21.09387294,
+            "confirm": 30.5247258,
+            "ramp": 24.64780155,
+            "scaled_gate": 21.71407362,
+            "weekly_raw": -5.76598731,
+            "weekly_residual": -22.79009296
+          },
+          "2025-03-20": {
+            "btc_plain": 23.97231672,
+            "confirm": 29.20536856,
+            "ramp": 23.38367461,
+            "scaled_gate": 24.54170816,
+            "weekly_raw": -5.76598731,
+            "weekly_residual": -22.79009296
+          },
+          "2025-03-24": {
+            "btc_plain": 26.68005509,
+            "confirm": 39.20930733,
+            "ramp": 32.99402569,
+            "scaled_gate": 27.15023165,
+            "weekly_raw": 1.09725565,
+            "weekly_residual": -18.7599399
+          },
+          "2025-04-23": {
+            "btc_plain": 11.39255858,
+            "confirm": 21.55499675,
+            "ramp": 15.8817176,
+            "scaled_gate": 12.02091039,
+            "weekly_raw": -8.89926723,
+            "weekly_residual": -22.00779475
+          },
+          "2025-10-20": {
+            "btc_plain": 20.56745442,
+            "confirm": 30.72611988,
+            "ramp": 26.45703341,
+            "scaled_gate": 21.21697617,
+            "weekly_raw": -5.76598731,
+            "weekly_residual": -22.79009296
+          },
+          "2025-10-24": {
+            "btc_plain": 17.21569777,
+            "confirm": 30.68567935,
+            "ramp": 24.71547579,
+            "scaled_gate": 17.94656827,
+            "weekly_raw": -5.76598731,
+            "weekly_residual": -20.70028529
+          },
+          "2025-11-01": {
+            "btc_plain": 29.78835576,
+            "confirm": 38.12418954,
+            "ramp": 35.15837664,
+            "scaled_gate": 30.25844952,
+            "weekly_raw": -5.76598731,
+            "weekly_residual": -19.77185582
+          }
+        },
+        "omit_year_pct": {
+          "2022": {
+            "btc_plain": 17.14922343,
+            "confirm": 26.82317078,
+            "ramp": 21.11569427,
+            "scaled_gate": 17.84933614,
+            "weekly_raw": -5.76598731,
+            "weekly_residual": -22.79009296
+          },
+          "2023": {
+            "btc_plain": -20.73096298,
+            "confirm": -15.24307406,
+            "ramp": -20.31299789,
+            "scaled_gate": -19.79858838,
+            "weekly_raw": -10.50268547,
+            "weekly_residual": -23.3425897
+          },
+          "2024": {
+            "btc_plain": -6.44966331,
+            "confirm": -1.93372017,
+            "ramp": -3.67801243,
+            "scaled_gate": -5.75087816,
+            "weekly_raw": -28.37026908,
+            "weekly_residual": -27.86088354
+          },
+          "2025": {
+            "btc_plain": 85.06738606,
+            "confirm": 93.50951155,
+            "ramp": 91.11198437,
+            "scaled_gate": 83.73629562,
+            "weekly_raw": 38.51986056,
+            "weekly_residual": 7.80057982
+          }
+        },
+        "scenarios": {
+          "0bp_delay1": {
+            "btc_plain": 52.30032862,
+            "confirm": 53.80847787,
+            "ramp": 49.81196051,
+            "scaled_gate": 52.94456184,
+            "weekly_raw": 31.19606981,
+            "weekly_residual": 1.38680988
+          },
+          "110bp_delay1": {
+            "btc_plain": 7.10827291,
+            "confirm": 18.73799009,
+            "ramp": 12.63300264,
+            "scaled_gate": 7.81234681,
+            "weekly_raw": -15.82431715,
+            "weekly_residual": -29.59791992
+          },
+          "40bp_delay1": {
+            "btc_plain": 34.0018673,
+            "confirm": 39.99455993,
+            "ramp": 35.05177792,
+            "scaled_gate": 34.68277649,
+            "weekly_raw": 11.63180293,
+            "weekly_residual": -11.2636948
+          },
+          "82bp_delay1": {
+            "btc_plain": 17.14922343,
+            "confirm": 26.82317078,
+            "ramp": 21.11569427,
+            "scaled_gate": 17.84933614,
+            "weekly_raw": -5.76598731,
+            "weekly_residual": -22.79009296
+          },
+          "82bp_delay2": {
+            "btc_plain": -11.20679472,
+            "confirm": 0.17986869,
+            "ramp": -4.0609685,
+            "scaled_gate": -10.19675626,
+            "weekly_raw": -7.20956119,
+            "weekly_residual": -26.81932407
+          }
+        }
+      },
+      "exploratory_btc_plain": {
+        "equal_trip_rank": {
+          "actual_log_bp_day": 0.79907241,
+          "rotations": 622,
+          "shifted_p05_p50_p95": [
+            -7.20843815,
+            -0.08413694,
+            9.37645569
+          ],
+          "shifts_matching_or_beating": 259
+        },
+        "fixed_target_pct": 4.24084691,
+        "omit_spell_by_entry_pct": {
+          "2023-01-14": 9.5069661,
+          "2023-08-30": 22.69416462,
+          "2023-10-17": 5.72301463,
+          "2024-07-14": 24.1405555,
+          "2024-08-24": 24.78544754,
+          "2024-09-25": 20.38172755,
+          "2024-09-27": 21.45169224,
+          "2024-10-15": -27.35303204,
+          "2025-03-13": 22.6398306,
+          "2025-03-15": 21.09387294,
+          "2025-03-20": 23.97231672,
+          "2025-03-24": 26.68005509,
+          "2025-04-23": 11.39255858,
+          "2025-10-20": 20.56745442,
+          "2025-10-24": 17.21569777,
+          "2025-11-01": 29.78835576
+        },
+        "timing_rank": {
+          "actual_log_bp_day": 0.79907241,
+          "rotations": 1460,
+          "shifted_p05_p50_p95": [
+            -10.79594473,
+            -3.27174247,
+            6.69625784
+          ],
+          "shifts_matching_or_beating": 331
+        }
+      },
+      "exploratory_hourly": {
+        "net_pct": {
+          "0h_buy_0h_sell": 17.14922343,
+          "0h_buy_1h_sell": 23.19640332,
+          "12h_buy_12h_sell": 16.16369418,
+          "1h_buy_0h_sell": 17.94341756,
+          "1h_buy_1h_sell": 24.05963921,
+          "24h_buy_24h_sell": -11.20679472,
+          "4h_buy_4h_sell": 13.29414619
+        },
+        "trades_by_asset": {
+          "ADA": {
+            "0h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -27.45441638
+            },
+            "0h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -23.20292137
+            },
+            "12h_buy_12h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -18.46620129
+            },
+            "1h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -26.27645812
+            },
+            "1h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -21.9559295
+            },
+            "24h_buy_24h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -39.0281029
+            },
+            "4h_buy_4h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -27.52438174
+            }
+          },
+          "BCH": {
+            "0h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 51.80964823
+            },
+            "0h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 58.17493291
+            },
+            "12h_buy_12h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 56.90755875
+            },
+            "1h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 46.89656782
+            },
+            "1h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 53.05585009
+            },
+            "24h_buy_24h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 13.40006558
+            },
+            "4h_buy_4h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 44.75064761
+            }
+          },
+          "DOT": {
+            "0h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -67.67115984
+            },
+            "0h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -65.11082745
+            },
+            "12h_buy_12h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -71.09793646
+            },
+            "1h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -67.91869293
+            },
+            "1h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -65.37796431
+            },
+            "24h_buy_24h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -77.6857179
+            },
+            "4h_buy_4h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -68.2876449
+            }
+          },
+          "LINK": {
+            "0h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 2.49144585
+            },
+            "0h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 6.24087034
+            },
+            "12h_buy_12h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -9.32692516
+            },
+            "1h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 2.90461929
+            },
+            "1h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 6.66915882
+            },
+            "24h_buy_24h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -33.26974099
+            },
+            "4h_buy_4h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -3.06197612
+            }
+          },
+          "LTC": {
+            "0h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -38.04961776
+            },
+            "0h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -35.96670468
+            },
+            "12h_buy_12h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -39.34053652
+            },
+            "1h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -39.66655735
+            },
+            "1h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -37.63800946
+            },
+            "24h_buy_24h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -59.81022259
+            },
+            "4h_buy_4h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": -42.37736559
+            }
+          },
+          "XRP": {
+            "0h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 181.7694405
+            },
+            "0h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 199.0430702
+            },
+            "12h_buy_12h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 178.30620575
+            },
+            "1h_buy_0h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 191.72102664
+            },
+            "1h_buy_1h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 209.60472964
+            },
+            "24h_buy_24h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 129.15295049
+            },
+            "4h_buy_4h_sell": {
+              "extra_wait_hours": {},
+              "net_pct": 176.26559785
+            }
+          }
+        }
+      },
+      "first": "2022-01-01",
+      "last": "2025-12-31",
+      "leave_one_asset_out_pct": {
+        "ADA": {
+          "both": -18.18097701,
+          "breadth": -21.96376894,
+          "btc_plain": 26.0699514,
+          "btc_sigma": 12.20180974,
+          "clearance": -15.05965825,
+          "entry": -19.93370716,
+          "exception": -26.45554758,
+          "matched": -21.54314131,
+          "own": -21.7597203,
+          "passive": -5.1341205,
+          "sigma": -6.49863785,
+          "stagger": -5.96891149,
+          "trailing": -18.98266856,
+          "trend": -31.11268225,
+          "veto": -18.83356898
+        },
+        "BCH": {
+          "both": -19.83226739,
+          "breadth": -18.9418532,
+          "btc_plain": 10.21713848,
+          "btc_sigma": 7.60636846,
+          "clearance": -17.06818867,
+          "entry": -20.94776682,
+          "exception": -27.23724874,
+          "matched": -24.64309907,
+          "own": -22.109335,
+          "passive": -27.52937178,
+          "sigma": -17.93846367,
+          "stagger": -7.42746418,
+          "trailing": -22.94866933,
+          "trend": -34.7567165,
+          "veto": -19.53625926
+        },
+        "DOT": {
+          "both": -18.73874382,
+          "breadth": -20.19420524,
+          "btc_plain": 34.11330009,
+          "btc_sigma": 18.98332617,
+          "clearance": -14.88768482,
+          "entry": -19.1980408,
+          "exception": -27.01331438,
+          "matched": -23.94436073,
+          "own": -26.88072137,
+          "passive": -1.44868011,
+          "sigma": -1.67868678,
+          "stagger": -4.19707367,
+          "trailing": -19.79015187,
+          "trend": -34.30661132,
+          "veto": -17.78653324
+        },
+        "LINK": {
+          "both": -17.90053052,
+          "breadth": -19.9659794,
+          "btc_plain": 20.08077895,
+          "btc_sigma": 13.3485099,
+          "clearance": -14.2105665,
+          "entry": -18.41218568,
+          "exception": -23.76241614,
+          "matched": -21.91234137,
+          "own": -19.11730167,
+          "passive": -12.41073483,
+          "sigma": -10.61797861,
+          "stagger": -3.62191465,
+          "trailing": -21.03004331,
+          "trend": -30.81491191,
+          "veto": -17.86789967
+        },
+        "LTC": {
+          "both": -15.12381629,
+          "breadth": -14.59669086,
+          "btc_plain": 28.18899167,
+          "btc_sigma": 15.18772259,
+          "clearance": -11.55386828,
+          "entry": -16.16621965,
+          "exception": -23.40257331,
+          "matched": -19.38716156,
+          "own": -16.76293686,
+          "passive": -10.453485,
+          "sigma": -8.41402426,
+          "stagger": -3.39281201,
+          "trailing": -15.57651768,
+          "trend": -28.22804868,
+          "veto": -14.75471209
+        },
+        "XRP": {
+          "both": -24.5186883,
+          "breadth": -19.98330653,
+          "btc_plain": -15.77481998,
+          "btc_sigma": -9.85175668,
+          "clearance": -21.40930483,
+          "entry": -24.85368555,
+          "exception": -27.79677599,
+          "matched": -23.29201423,
+          "own": -21.84462864,
+          "passive": -43.66891357,
+          "sigma": -24.8387993,
+          "stagger": -7.52980843,
+          "trailing": -23.32373569,
+          "trend": -33.00014174,
+          "veto": -23.67509463
+        }
+      },
+      "mean_asset_turnover_per_year": {
+        "both": 9.64985219,
+        "breadth": 7.50339612,
+        "btc_plain": 7.96201334,
+        "btc_sigma": 7.93056089,
+        "clearance": 9.10440767,
+        "entry": 8.54678209,
+        "exception": 10.71236521,
+        "matched": 8.93012013,
+        "own": 7.86801885,
+        "passive": 0.49762583,
+        "sigma": 8.10020274,
+        "stagger": 5.4707796,
+        "trailing": 8.57001878,
+        "trend": 13.00252596,
+        "veto": 8.53458483
+      },
+      "mean_entries_per_sleeve": {
+        "both": 36.5,
+        "breadth": 29.0,
+        "btc_plain": 16.0,
+        "btc_sigma": 16.0,
+        "clearance": 34.33333333,
+        "entry": 33.16666667,
+        "exception": 40.66666667,
+        "matched": 49.66666667,
+        "own": 30.66666667,
+        "passive": 1.0,
+        "sigma": 1.0,
+        "stagger": 19.64285714,
+        "trailing": 42.16666667,
+        "trend": 49.66666667,
+        "veto": 33.16666667
+      },
+      "mean_target_pct": {
+        "both": 7.31710982,
+        "breadth": 4.84096564,
+        "btc_plain": 58.45311431,
+        "btc_sigma": 27.13591565,
+        "clearance": 7.22577206,
+        "entry": 6.37787,
+        "exception": 7.85961871,
+        "matched": 7.31710982,
+        "own": 5.67513857,
+        "passive": 100.0,
+        "sigma": 45.19173412,
+        "stagger": 4.84942286,
+        "trailing": 6.84572186,
+        "trend": 10.6632632,
+        "veto": 6.3408251
+      },
+      "omit_year_pct": {
+        "2022": {
+          "both": -19.04917056,
+          "breadth": -16.38497618,
+          "btc_plain": 17.14922343,
+          "btc_sigma": 9.57933003,
+          "clearance": -15.69821189,
+          "entry": -19.91860094,
+          "exception": -21.26992047,
+          "matched": -11.11472402,
+          "own": -16.94613774,
+          "passive": 188.38910352,
+          "sigma": 50.78514696,
+          "stagger": -5.35633074,
+          "trailing": -18.96728777,
+          "trend": -16.75159601,
+          "veto": -18.74234464
+        },
+        "2023": {
+          "both": -10.14440555,
+          "breadth": -6.52976787,
+          "btc_plain": -20.73096298,
+          "btc_sigma": -6.95867982,
+          "clearance": -6.5151975,
+          "entry": -7.56516269,
+          "exception": -17.85516701,
+          "matched": -19.67196423,
+          "own": -8.5510778,
+          "passive": -56.84704304,
+          "sigma": -36.92793902,
+          "stagger": -2.72200369,
+          "trailing": -13.56943519,
+          "trend": -28.05746587,
+          "veto": -6.2074559
+        },
+        "2024": {
+          "both": -13.91936145,
+          "breadth": -25.37709681,
+          "btc_plain": -6.44966331,
+          "btc_sigma": 9.2831858,
+          "clearance": -13.04342086,
+          "entry": -18.08356882,
+          "exception": -20.67465824,
+          "matched": -19.41503047,
+          "own": -25.12827088,
+          "passive": -54.30894456,
+          "sigma": -22.91486509,
+          "stagger": -5.35659935,
+          "trailing": -13.29486067,
+          "trend": -27.77739652,
+          "veto": -18.04955454
+        },
+        "2025": {
+          "both": -15.27881836,
+          "breadth": -9.80018072,
+          "btc_plain": 85.06738606,
+          "btc_sigma": 18.09406462,
+          "clearance": -12.57611305,
+          "entry": -15.30522878,
+          "exception": -20.83440259,
+          "matched": -18.95383805,
+          "own": -14.64968731,
+          "passive": 1.38018095,
+          "sigma": -5.97559397,
+          "stagger": -2.70776387,
+          "trailing": -16.55387941,
+          "trend": -27.42416154,
+          "veto": -14.09687976
+        }
+      },
+      "scenarios": {
+        "0bp_delay1": {
+          "both": 10.82564258,
+          "breadth": 3.0663746,
+          "btc_plain": 52.30032862,
+          "btc_sigma": 43.0420717,
+          "clearance": 13.34872209,
+          "entry": 5.74624099,
+          "exception": 5.22882309,
+          "matched": 3.7716796,
+          "own": 1.14128794,
+          "passive": -15.39803006,
+          "sigma": 16.35097137,
+          "stagger": 13.28496009,
+          "trailing": 5.06163899,
+          "trend": 3.68212026,
+          "veto": 7.25258616
+        },
+        "110bp_delay1": {
+          "both": -27.25877369,
+          "breadth": -25.71739753,
+          "btc_plain": 7.10827291,
+          "btc_sigma": 0.05985627,
+          "clearance": -23.78262881,
+          "entry": -27.14818799,
+          "exception": -34.27887733,
+          "matched": -29.7697681,
+          "own": -27.77087123,
+          "passive": -17.23902248,
+          "sigma": -19.57711584,
+          "stagger": -10.97289972,
+          "trailing": -27.41169974,
+          "trend": -41.10920655,
+          "veto": -26.06733745
+        },
+        "40bp_delay1": {
+          "both": -4.93596322,
+          "breadth": -8.52555904,
+          "btc_plain": 34.0018673,
+          "btc_sigma": 25.59712714,
+          "clearance": -1.90951629,
+          "entry": -7.6798982,
+          "exception": -11.37186319,
+          "matched": -9.99382149,
+          "own": -10.65745968,
+          "passive": -16.07214935,
+          "sigma": 1.7090289,
+          "stagger": 3.76079434,
+          "trailing": -8.19448075,
+          "trend": -15.66581675,
+          "veto": -6.34467529
+        },
+        "82bp_delay1": {
+          "both": -19.04917056,
+          "breadth": -19.2743007,
+          "btc_plain": 17.14922343,
+          "btc_sigma": 9.57933003,
+          "clearance": -15.69821189,
+          "entry": -19.91860094,
+          "exception": -25.94464602,
+          "matched": -22.45368638,
+          "own": -21.41244064,
+          "passive": -16.77421763,
+          "sigma": -11.66443174,
+          "stagger": -5.35633074,
+          "trailing": -20.27529774,
+          "trend": -32.03651874,
+          "veto": -18.74234464
+        },
+        "82bp_delay2": {
+          "both": -24.96286532,
+          "breadth": -24.6975429,
+          "btc_plain": -11.20679472,
+          "btc_sigma": -8.67212839,
+          "clearance": -23.43251933,
+          "entry": -22.09360435,
+          "exception": -29.66386808,
+          "matched": -27.06868036,
+          "own": -25.94298667,
+          "passive": -19.53138034,
+          "sigma": -18.55971886,
+          "stagger": -7.36297565,
+          "trailing": -25.10040873,
+          "trend": -37.76176808,
+          "veto": -21.95915756
+        }
+      },
+      "screen": {
+        "cost": false,
+        "delay": false,
+        "drawdown_no_worse": false,
+        "every_year_omission": false,
+        "positive_and_beats_controls": false,
+        "simultaneous_lower_above_200bp": false
+      },
+      "timing_rank": {
+        "actual_log_bp_day": 0.29409017,
+        "rotations": 1460,
+        "shifted_p05_p50_p95": [
+          -1.502793,
+          -0.19812564,
+          1.29654076
+        ],
+        "shifts_matching_or_beating": 381
+      }
+    },
+    "recent": {
+      "annual_cost_drag_bp": {
+        "both": 408.27119178,
+        "breadth": 408.27119178,
+        "btc_plain": 219.27231398,
+        "btc_sigma": 210.42568485,
+        "clearance": 364.4853439,
+        "entry": 352.64126388,
+        "exception": 542.29267776,
+        "matched": 270.77174636,
+        "own": 562.37356387,
+        "passive": 219.27231398,
+        "sigma": 767.2225029,
+        "stagger": 214.95934931,
+        "trailing": 274.53950124,
+        "trend": 1758.10488285,
+        "veto": 352.64126388
+      },
+      "annual_gain_bands_bp": {
+        "both_minus_btc_sigma": [
+          -1590.63388645,
+          -5053.17069279,
+          1871.90291989
+        ],
+        "both_minus_cash": [
+          627.46835877,
+          -1330.06928321,
+          2585.00600075
+        ],
+        "both_minus_matched": [
+          744.12610432,
+          -660.76123236,
+          2149.013441
+        ],
+        "both_minus_own": [
+          21.27866349,
+          -875.3708615,
+          917.92818848
+        ],
+        "both_minus_passive": [
+          -3694.63165028,
+          -31546.43556344,
+          24157.17226288
+        ],
+        "both_minus_trailing": [
+          1137.20002524,
+          -615.57861238,
+          2889.97866286
+        ],
+        "both_minus_trend": [
+          1362.79594329,
+          -1567.50164684,
+          4293.09353342
+        ],
+        "breadth_minus_both": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "breadth_minus_cash": [
+          627.46835877,
+          -1330.06928321,
+          2585.00600075
+        ],
+        "btc_plain_minus_cash": [
+          5912.81127905,
+          -7434.31152748,
+          19259.93408557
+        ],
+        "btc_sigma_minus_cash": [
+          2218.10224522,
+          -2682.10576551,
+          7118.31025596
+        ],
+        "clearance_minus_both": [
+          -159.5879167,
+          -578.18925061,
+          259.01341721
+        ],
+        "clearance_minus_cash": [
+          467.88044207,
+          -1092.18564455,
+          2027.94652868
+        ],
+        "entry_minus_both": [
+          -729.85195651,
+          -2611.3123487,
+          1151.60843567
+        ],
+        "entry_minus_cash": [
+          -102.38359774,
+          -614.92877619,
+          410.16158071
+        ],
+        "exception_minus_both": [
+          -97.61423697,
+          -1018.70147216,
+          823.47299822
+        ],
+        "exception_minus_cash": [
+          529.85412181,
+          -1605.90706947,
+          2665.61531309
+        ],
+        "own_minus_cash": [
+          606.18969528,
+          -1955.36928685,
+          3167.74867741
+        ],
+        "passive_minus_cash": [
+          4322.10000905,
+          -24914.63627189,
+          33558.83629
+        ],
+        "sigma_minus_cash": [
+          1512.3209047,
+          -12700.76652778,
+          15725.40833717
+        ],
+        "stagger_minus_both": [
+          -515.05191635,
+          -1847.06573686,
+          816.96190417
+        ],
+        "stagger_minus_cash": [
+          112.41644243,
+          -596.34393181,
+          821.17681666
+        ],
+        "trailing_minus_cash": [
+          -509.73166646,
+          -1532.33096234,
+          512.86762941
+        ],
+        "trend_minus_cash": [
+          -735.32758452,
+          -5219.15356874,
+          3748.49839969
+        ],
+        "veto_minus_both": [
+          -729.85195651,
+          -2611.3123487,
+          1151.60843567
+        ],
+        "veto_minus_cash": [
+          -102.38359774,
+          -614.92877619,
+          410.16158071
+        ]
+      },
+      "annual_log_bp": {
+        "both": 627.46835877,
+        "breadth": 627.46835877,
+        "btc_plain": 5912.81127905,
+        "btc_sigma": 2218.10224522,
+        "clearance": 467.88044207,
+        "entry": -102.38359774,
+        "exception": 529.85412181,
+        "matched": -116.65774555,
+        "own": 606.18969528,
+        "passive": 4322.10000905,
+        "sigma": 1512.3209047,
+        "stagger": 112.41644243,
+        "trailing": -509.73166646,
+        "trend": -735.32758452,
+        "veto": -102.38359774
+      },
+      "assets": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "ZEC"
+      ],
+      "by_asset_pct": {
+        "BTC": {
+          "both": 3.02385064,
+          "breadth": 3.02385064,
+          "btc_plain": 18.64817103,
+          "btc_sigma": 14.5379102,
+          "clearance": 0.05617962,
+          "entry": 3.02385064,
+          "exception": 3.02385064,
+          "matched": -2.31401644,
+          "own": 3.02385064,
+          "passive": -6.05120297,
+          "sigma": -8.40998065,
+          "stagger": -1.42716872,
+          "trailing": -7.08474054,
+          "trend": -20.69390457,
+          "veto": 3.02385064
+        },
+        "ETH": {
+          "both": -6.22248658,
+          "breadth": -6.22248658,
+          "btc_plain": 17.27508858,
+          "btc_sigma": 8.31931045,
+          "clearance": -6.22248658,
+          "entry": -6.22248658,
+          "exception": -6.22248658,
+          "matched": -4.52237221,
+          "own": -6.22248658,
+          "passive": -11.01001239,
+          "sigma": -7.15858607,
+          "stagger": -4.1397672,
+          "trailing": -4.31722777,
+          "trend": -23.15116476,
+          "veto": -6.22248658
+        },
+        "SOL": {
+          "both": 6.80249694,
+          "breadth": 6.80249694,
+          "btc_plain": 36.090419,
+          "btc_sigma": 18.81276487,
+          "clearance": 5.17596939,
+          "entry": -2.41968892,
+          "exception": 6.80249694,
+          "matched": 0.07570208,
+          "own": 6.80249694,
+          "passive": -6.67773115,
+          "sigma": -2.28594827,
+          "stagger": 3.6224624,
+          "trailing": -2.14790351,
+          "trend": -0.8439833,
+          "veto": -2.41968892
+        },
+        "ZEC": {
+          "both": 15.61609722,
+          "breadth": 15.61609722,
+          "btc_plain": 150.46565689,
+          "btc_sigma": 30.5129289,
+          "clearance": 15.23610566,
+          "entry": 2.5669303,
+          "exception": 12.56651416,
+          "matched": 3.28572471,
+          "own": 14.94942781,
+          "passive": 176.39395094,
+          "sigma": 65.75804038,
+          "stagger": 5.32190614,
+          "trailing": -1.41313667,
+          "trend": 23.2836895,
+          "veto": 2.5669303
+        }
+      },
+      "drawdown_pct": {
+        "both": 2.7287864,
+        "breadth": 2.7287864,
+        "btc_plain": 7.84172519,
+        "btc_sigma": 3.19575624,
+        "clearance": 2.73677457,
+        "entry": 2.86109131,
+        "exception": 3.52840692,
+        "matched": 2.56651522,
+        "own": 3.44608528,
+        "passive": 45.03908043,
+        "sigma": 27.89412672,
+        "stagger": 1.46689546,
+        "trailing": 5.16850513,
+        "trend": 16.38807286,
+        "veto": 2.86109131
+      },
+      "exploratory_altcoins": {
+        "annual_cost_drag_bp": {
+          "btc_plain": 219.27231398,
+          "confirm": 215.05892055,
+          "ramp": 215.05892055,
+          "scaled_gate": 218.51609076,
+          "weekly_raw": 275.67877015,
+          "weekly_residual": 277.50660324
+        },
+        "annual_gain_bands_bp": {
+          "confirm_minus_btc_plain": [
+            -833.19056677,
+            -2782.75460123,
+            1116.37346768
+          ],
+          "confirm_minus_cash": [
+            6098.58387834,
+            -6562.13638874,
+            18759.30414542
+          ],
+          "confirm_minus_ramp": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "confirm_minus_scaled_gate": [
+            -669.90485661,
+            -2335.36131946,
+            995.55160625
+          ],
+          "weekly_residual_minus_btc_plain": [
+            -3405.56802445,
+            -11116.80370461,
+            4305.66765572
+          ],
+          "weekly_residual_minus_cash": [
+            3526.20642066,
+            -4509.11616446,
+            11561.52900579
+          ],
+          "weekly_residual_minus_weekly_raw": [
+            149.98652659,
+            -416.07037106,
+            716.04342424
+          ]
+        },
+        "annual_log_bp": {
+          "btc_plain": 6931.77444511,
+          "confirm": 6098.58387834,
+          "ramp": 6098.58387834,
+          "scaled_gate": 6768.48873494,
+          "weekly_raw": 3376.21989407,
+          "weekly_residual": 3526.20642066
+        },
+        "assets": [
+          "ETH",
+          "SOL",
+          "ZEC"
+        ],
+        "by_asset_pct": {
+          "ETH": {
+            "btc_plain": 17.27508858,
+            "confirm": 11.90456512,
+            "ramp": 11.90456512,
+            "scaled_gate": 16.85043326,
+            "weekly_raw": -1.26166765,
+            "weekly_residual": 3.0949635
+          },
+          "SOL": {
+            "btc_plain": 36.090419,
+            "confirm": 30.82678664,
+            "ramp": 30.82678664,
+            "scaled_gate": 35.14686363,
+            "weekly_raw": 21.71406789,
+            "weekly_residual": 21.71406789
+          },
+          "ZEC": {
+            "btc_plain": 150.46565689,
+            "confirm": 130.66033293,
+            "ramp": 130.66033293,
+            "scaled_gate": 145.71806164,
+            "weekly_raw": 65.72823344,
+            "weekly_residual": 65.72823344
+          }
+        },
+        "drawdown_pct": {
+          "btc_plain": 8.72138215,
+          "confirm": 8.63650575,
+          "ramp": 8.63650575,
+          "scaled_gate": 8.479395,
+          "weekly_raw": 8.04795762,
+          "weekly_residual": 7.89148925
+        },
+        "first": "2026-01-01",
+        "last": "2026-09-30",
+        "leave_one_asset_out_pct": {
+          "ETH": {
+            "btc_plain": 93.27803795,
+            "confirm": 80.74355979,
+            "ramp": 80.74355979,
+            "scaled_gate": 90.43246264,
+            "weekly_raw": 43.72115067,
+            "weekly_residual": 43.72115067
+          },
+          "SOL": {
+            "btc_plain": 83.87037273,
+            "confirm": 71.28244903,
+            "ramp": 71.28244903,
+            "scaled_gate": 81.28424745,
+            "weekly_raw": 32.23328289,
+            "weekly_residual": 34.41159847
+          },
+          "ZEC": {
+            "btc_plain": 26.68275379,
+            "confirm": 21.36567588,
+            "ramp": 21.36567588,
+            "scaled_gate": 25.99864845,
+            "weekly_raw": 10.22620012,
+            "weekly_residual": 12.4045157
+          }
+        },
+        "mean_asset_turnover_per_year": {
+          "btc_plain": 2.66311847,
+          "confirm": 2.62212333,
+          "ramp": 2.62212333,
+          "scaled_gate": 2.64605198,
+          "weekly_raw": 3.55082463,
+          "weekly_residual": 3.55082463
+        },
+        "mean_entries_per_sleeve": {
+          "btc_plain": 1.0,
+          "confirm": 1.0,
+          "ramp": 1.0,
+          "scaled_gate": 1.0,
+          "weekly_raw": 1.33333333,
+          "weekly_residual": 1.33333333
+        },
+        "mean_target_pct": {
+          "btc_plain": 15.38461538,
+          "confirm": 15.01831502,
+          "ramp": 15.01831502,
+          "scaled_gate": 15.01831502,
+          "weekly_raw": 13.06471306,
+          "weekly_residual": 11.84371184
+        },
+        "omit_spell_by_entry_pct": {
+          "2026-08-20": {
+            "btc_plain": 0.0,
+            "confirm": 0.0,
+            "ramp": 0.0,
+            "scaled_gate": 0.0,
+            "weekly_raw": 0.0,
+            "weekly_residual": 0.0
+          }
+        },
+        "omit_year_pct": {},
+        "scenarios": {
+          "0bp_delay1": {
+            "btc_plain": 70.72077032,
+            "confirm": 60.35595646,
+            "ramp": 60.35595646,
+            "scaled_gate": 68.63892014,
+            "weekly_raw": 31.40868446,
+            "weekly_residual": 32.90931824
+          },
+          "110bp_delay1": {
+            "btc_plain": 67.00577829,
+            "confirm": 56.93271882,
+            "ramp": 56.93271882,
+            "scaled_gate": 64.98168996,
+            "weekly_raw": 27.82516863,
+            "weekly_residual": 29.26120351
+          },
+          "40bp_delay1": {
+            "btc_plain": 69.36044546,
+            "confirm": 59.10274246,
+            "ramp": 59.10274246,
+            "scaled_gate": 67.29983186,
+            "weekly_raw": 30.09276472,
+            "weekly_residual": 31.56957929
+          },
+          "82bp_delay1": {
+            "btc_plain": 67.94372149,
+            "confirm": 57.79722823,
+            "ramp": 57.79722823,
+            "scaled_gate": 65.90511951,
+            "weekly_raw": 28.72687789,
+            "weekly_residual": 30.17908828
+          },
+          "82bp_delay2": {
+            "btc_plain": 64.8844504,
+            "confirm": 47.13007353,
+            "ramp": 47.13007353,
+            "scaled_gate": 62.94134195,
+            "weekly_raw": 27.51718397,
+            "weekly_residual": 30.16321492
+          }
+        }
+      },
+      "exploratory_btc_plain": {
+        "equal_trip_rank": {
+          "actual_log_bp_day": 13.9912944,
+          "rotations": 231,
+          "shifted_p05_p50_p95": [
+            -18.97532005,
+            0.04062652,
+            17.10070955
+          ],
+          "shifts_matching_or_beating": 21
+        },
+        "fixed_target_pct": 6.21376704,
+        "omit_spell_by_entry_pct": {
+          "2026-08-20": 0.0
+        },
+        "timing_rank": {
+          "actual_log_bp_day": 13.9912944,
+          "rotations": 272,
+          "shifted_p05_p50_p95": [
+            -19.2479354,
+            0.00394112,
+            15.23732568
+          ],
+          "shifts_matching_or_beating": 21
+        }
+      },
+      "first": "2026-01-01",
+      "last": "2026-09-30",
+      "leave_one_asset_out_pct": {
+        "BTC": {
+          "both": 5.39870253,
+          "breadth": 5.39870253,
+          "btc_plain": 67.94372149,
+          "btc_sigma": 19.21500141,
+          "clearance": 4.72986283,
+          "entry": -2.02508173,
+          "exception": 4.38217484,
+          "matched": -0.38698181,
+          "own": 5.17647939,
+          "passive": 52.90206913,
+          "sigma": 18.77116868,
+          "stagger": 1.60153378,
+          "trailing": -2.62608932,
+          "trend": -0.23715285,
+          "veto": -2.02508173
+        },
+        "ETH": {
+          "both": 8.48081494,
+          "breadth": 8.48081494,
+          "btc_plain": 68.40141564,
+          "btc_sigma": 21.28786799,
+          "clearance": 6.82275156,
+          "entry": 1.05703068,
+          "exception": 7.46428725,
+          "matched": 0.34913678,
+          "own": 8.2585918,
+          "passive": 54.55500561,
+          "sigma": 18.35403715,
+          "stagger": 2.50573327,
+          "trailing": -3.54859357,
+          "trend": 0.58193388,
+          "veto": 1.05703068
+        },
+        "SOL": {
+          "both": 4.13915376,
+          "breadth": 4.13915376,
+          "btc_plain": 62.12963883,
+          "btc_sigma": 17.79004985,
+          "clearance": 3.02326624,
+          "entry": -0.21056854,
+          "exception": 3.12262608,
+          "matched": -1.18355465,
+          "own": 3.91693063,
+          "passive": 53.11091186,
+          "sigma": 16.72982455,
+          "stagger": -0.08167659,
+          "trailing": -4.27170166,
+          "trend": -6.85379328,
+          "veto": -0.21056854
+        },
+        "ZEC": {
+          "both": 1.201287,
+          "breadth": 1.201287,
+          "btc_plain": 24.00455954,
+          "btc_sigma": 13.88999517,
+          "clearance": -0.33011252,
+          "entry": -1.87277495,
+          "exception": 1.201287,
+          "matched": -2.25356219,
+          "own": 1.201287,
+          "passive": -7.91298217,
+          "sigma": -5.951505,
+          "stagger": -0.64815784,
+          "trailing": -4.51662394,
+          "trend": -14.89635088,
+          "veto": -1.87277495
+        }
+      },
+      "mean_asset_turnover_per_year": {
+        "both": 5.03351817,
+        "breadth": 5.03351817,
+        "btc_plain": 2.66311847,
+        "btc_sigma": 2.58909633,
+        "clearance": 4.49298458,
+        "entry": 4.30814239,
+        "exception": 6.52890318,
+        "matched": 3.31637059,
+        "own": 6.73907508,
+        "passive": 2.66311847,
+        "sigma": 9.78750186,
+        "stagger": 2.62687451,
+        "trailing": 3.36432755,
+        "trend": 22.18294056,
+        "veto": 4.30814239
+      },
+      "mean_entries_per_sleeve": {
+        "both": 3.5,
+        "breadth": 3.5,
+        "btc_plain": 1.0,
+        "btc_sigma": 1.0,
+        "clearance": 3.25,
+        "entry": 3.0,
+        "exception": 5.5,
+        "matched": 14.0,
+        "own": 5.5,
+        "passive": 1.0,
+        "sigma": 1.0,
+        "stagger": 1.96428571,
+        "trailing": 8.25,
+        "trend": 14.0,
+        "veto": 3.0
+      },
+      "mean_target_pct": {
+        "both": 2.9016195,
+        "breadth": 2.9016195,
+        "btc_plain": 15.38461538,
+        "btc_sigma": 7.09442578,
+        "clearance": 2.73432766,
+        "entry": 2.47166122,
+        "exception": 4.00089419,
+        "matched": 2.9016195,
+        "own": 4.27403073,
+        "passive": 100.0,
+        "sigma": 54.3108066,
+        "stagger": 1.55029855,
+        "trailing": 3.56366795,
+        "trend": 19.59452764,
+        "veto": 2.47166122
+      },
+      "omit_year_pct": {},
+      "scenarios": {
+        "0bp_delay1": {
+          "both": 8.05472687,
+          "breadth": 8.05472687,
+          "btc_plain": 58.19309993,
+          "btc_sigma": 19.91831086,
+          "clearance": 6.42351795,
+          "entry": 1.88941802,
+          "exception": 8.34936765,
+          "matched": 1.15935733,
+          "own": 9.13354488,
+          "passive": 40.4483705,
+          "sigma": 18.58945167,
+          "stagger": 2.47881573,
+          "trailing": -1.74372654,
+          "trend": 7.95001799,
+          "veto": 1.88941802
+        },
+        "110bp_delay1": {
+          "both": 3.72000185,
+          "breadth": 3.72000185,
+          "btc_plain": 54.75071794,
+          "btc_sigma": 17.41334463,
+          "clearance": 2.60393171,
+          "entry": -1.64961544,
+          "exception": 2.61266097,
+          "matched": -1.55115533,
+          "own": 3.14817125,
+          "passive": 37.39212505,
+          "sigma": 9.8059261,
+          "stagger": 0.29328372,
+          "trailing": -4.41183693,
+          "trend": -9.47864552,
+          "veto": -1.64961544
+        },
+        "40bp_delay1": {
+          "both": 6.45588717,
+          "breadth": 6.45588717,
+          "btc_plain": 56.93259715,
+          "btc_sigma": 19.00099423,
+          "clearance": 5.01648597,
+          "entry": 0.58522651,
+          "exception": 6.22603867,
+          "matched": 0.16449237,
+          "own": 6.91598578,
+          "passive": 39.32925998,
+          "sigma": 15.31426366,
+          "stagger": 1.67765755,
+          "trailing": -2.7238379,
+          "trend": 1.22562025,
+          "veto": 0.58522651
+        },
+        "82bp_delay1": {
+          "both": 4.80498956,
+          "breadth": 4.80498956,
+          "btc_plain": 55.61983388,
+          "btc_sigma": 18.04572861,
+          "clearance": 3.56144203,
+          "entry": -0.76284864,
+          "exception": 4.04259379,
+          "matched": -0.86874047,
+          "own": 4.63832221,
+          "passive": 38.16375111,
+          "sigma": 11.97588134,
+          "stagger": 0.84435816,
+          "trailing": -3.74075212,
+          "trend": -5.35134078,
+          "veto": -0.76284864
+        },
+        "82bp_delay2": {
+          "both": 5.39132769,
+          "breadth": 5.39132769,
+          "btc_plain": 51.81540424,
+          "btc_sigma": 16.24183728,
+          "clearance": -0.11755911,
+          "entry": -1.70500363,
+          "exception": 4.20953455,
+          "matched": -1.2658141,
+          "own": 4.8202323,
+          "passive": 35.38160539,
+          "sigma": 13.82538086,
+          "stagger": 1.79434095,
+          "trailing": -6.00971254,
+          "trend": -7.5521677,
+          "veto": -1.70500363
+        }
+      },
+      "screen": {
+        "cost": true,
+        "delay": true,
+        "drawdown_no_worse": true,
+        "every_year_omission": null,
+        "positive_and_beats_controls": true,
+        "simultaneous_lower_above_200bp": false
+      }
+    },
+    "recent_extra": {
+      "annual_cost_drag_bp": {
+        "both": 257.21645626,
+        "breadth": 146.48534476,
+        "btc_plain": 219.27231398,
+        "btc_sigma": 224.44303707,
+        "clearance": 255.52159066,
+        "entry": 257.21645626,
+        "exception": 329.07794623,
+        "matched": 139.28756429,
+        "own": 222.70697006,
+        "passive": 219.27231398,
+        "sigma": 832.76537958,
+        "stagger": 98.77846689,
+        "trailing": 174.79623577,
+        "trend": 1536.21752069,
+        "veto": 257.21645626
+      },
+      "annual_gain_bands_bp": {
+        "both_minus_btc_sigma": [
+          -1818.66672689,
+          -5733.95537069,
+          2096.6219169
+        ],
+        "both_minus_cash": [
+          882.9968077,
+          -959.96936833,
+          2725.96298373
+        ],
+        "both_minus_matched": [
+          1029.31256733,
+          -547.05363419,
+          2605.67876884
+        ],
+        "both_minus_own": [
+          562.68543656,
+          -456.20542757,
+          1581.57630068
+        ],
+        "both_minus_passive": [
+          4085.15281822,
+          -16779.39157413,
+          24949.69721058
+        ],
+        "both_minus_trailing": [
+          1356.83887647,
+          -757.20511462,
+          3470.88286755
+        ],
+        "both_minus_trend": [
+          2421.82662428,
+          -475.10734775,
+          5318.76059632
+        ],
+        "breadth_minus_both": [
+          -562.38145235,
+          -1975.29877036,
+          850.53586565
+        ],
+        "breadth_minus_cash": [
+          320.61535535,
+          -588.42445798,
+          1229.65516869
+        ],
+        "btc_plain_minus_cash": [
+          4355.15082905,
+          -5087.48872419,
+          13797.7903823
+        ],
+        "btc_sigma_minus_cash": [
+          2701.6635346,
+          -3031.76828894,
+          8435.09535814
+        ],
+        "clearance_minus_both": [
+          -69.29219257,
+          -252.98295955,
+          114.39857441
+        ],
+        "clearance_minus_cash": [
+          813.70461513,
+          -881.75221778,
+          2509.16144805
+        ],
+        "entry_minus_both": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "entry_minus_cash": [
+          882.9968077,
+          -959.96936833,
+          2725.96298373
+        ],
+        "exception_minus_both": [
+          -146.86835895,
+          -388.41105777,
+          94.67433987
+        ],
+        "exception_minus_cash": [
+          736.12844876,
+          -1119.12918161,
+          2591.38607912
+        ],
+        "own_minus_cash": [
+          320.31137115,
+          -619.00909455,
+          1259.63183684
+        ],
+        "passive_minus_cash": [
+          -3202.15601052,
+          -25594.64992014,
+          19190.33789911
+        ],
+        "sigma_minus_cash": [
+          -1994.69347184,
+          -15951.85011393,
+          11962.46317024
+        ],
+        "stagger_minus_both": [
+          -777.30354268,
+          -2376.57181991,
+          821.96473455
+        ],
+        "stagger_minus_cash": [
+          105.69326502,
+          -162.84157567,
+          374.22810572
+        ],
+        "trailing_minus_cash": [
+          -473.84206876,
+          -1399.89770048,
+          452.21356296
+        ],
+        "trend_minus_cash": [
+          -1538.82981658,
+          -5780.96057049,
+          2703.30093733
+        ],
+        "veto_minus_both": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "veto_minus_cash": [
+          882.9968077,
+          -959.96936833,
+          2725.96298373
+        ]
+      },
+      "annual_log_bp": {
+        "both": 882.9968077,
+        "breadth": 320.61535535,
+        "btc_plain": 4355.15082905,
+        "btc_sigma": 2701.6635346,
+        "clearance": 813.70461513,
+        "entry": 882.9968077,
+        "exception": 736.12844876,
+        "matched": -146.31575962,
+        "own": 320.31137115,
+        "passive": -3202.15601052,
+        "sigma": -1994.69347184,
+        "stagger": 105.69326502,
+        "trailing": -473.84206876,
+        "trend": -1538.82981658,
+        "veto": 882.9968077
+      },
+      "assets": [
+        "ADA",
+        "BCH",
+        "DOT",
+        "LINK",
+        "LTC",
+        "XRP"
+      ],
+      "by_asset_pct": {
+        "ADA": {
+          "both": 10.5118639,
+          "breadth": 1.09174954,
+          "btc_plain": 29.67650416,
+          "btc_sigma": 13.48815686,
+          "clearance": 7.19854934,
+          "entry": 10.5118639,
+          "exception": 10.5118639,
+          "matched": -1.7942531,
+          "own": 1.09174954,
+          "passive": -27.17133487,
+          "sigma": -18.14934173,
+          "stagger": 2.12054748,
+          "trailing": -5.67382325,
+          "trend": -12.04248439,
+          "veto": 10.5118639
+        },
+        "BCH": {
+          "both": 9.80292236,
+          "breadth": 9.80292236,
+          "btc_plain": 41.10827695,
+          "btc_sigma": 41.27830149,
+          "clearance": 9.80292236,
+          "entry": 9.80292236,
+          "exception": 3.91360891,
+          "matched": -0.21683503,
+          "own": -3.45273844,
+          "passive": -49.71259023,
+          "sigma": -26.84658934,
+          "stagger": 1.40041748,
+          "trailing": -1.05876545,
+          "trend": -16.07558904,
+          "veto": 9.80292236
+        },
+        "DOT": {
+          "both": 5.75943617,
+          "breadth": 0.5528561,
+          "btc_plain": 52.41133003,
+          "btc_sigma": 22.14329132,
+          "clearance": 5.75943617,
+          "entry": 5.75943617,
+          "exception": 5.75943617,
+          "matched": -0.23471301,
+          "own": 0.5528561,
+          "passive": -32.75419111,
+          "sigma": -18.4526473,
+          "stagger": 0.85397344,
+          "trailing": -1.28676198,
+          "trend": -3.67627641,
+          "veto": 5.75943617
+        },
+        "LINK": {
+          "both": 4.88387108,
+          "breadth": 4.88387108,
+          "btc_plain": 33.95395015,
+          "btc_sigma": 14.34403256,
+          "clearance": 4.88387108,
+          "entry": 4.88387108,
+          "exception": 3.77076127,
+          "matched": 0.02718128,
+          "own": 15.91116829,
+          "passive": 15.98101634,
+          "sigma": 8.15266019,
+          "stagger": 1.60903498,
+          "trailing": -2.50379906,
+          "trend": -0.90050977,
+          "veto": 4.88387108
+        },
+        "LTC": {
+          "both": 12.60667369,
+          "breadth": 0.83163643,
+          "btc_plain": 41.35647333,
+          "btc_sigma": 28.00947647,
+          "clearance": 12.60667369,
+          "entry": 12.60667369,
+          "exception": 12.60667369,
+          "matched": -0.70236927,
+          "own": 3.04602728,
+          "passive": -13.75171746,
+          "sigma": -12.58740335,
+          "stagger": 0.62266189,
+          "trailing": -5.01540789,
+          "trend": -6.91757375,
+          "veto": 12.60667369
+        },
+        "XRP": {
+          "both": -2.60096911,
+          "breadth": -2.60096911,
+          "btc_plain": 32.52776855,
+          "btc_sigma": 15.09667695,
+          "clearance": -2.60096911,
+          "entry": -2.60096911,
+          "exception": -2.60096911,
+          "matched": -3.60938301,
+          "own": -2.60096911,
+          "passive": -20.38017695,
+          "sigma": -15.27452609,
+          "stagger": -1.84467149,
+          "trailing": -5.35351409,
+          "trend": -25.61924103,
+          "veto": -2.60096911
+        }
+      },
+      "drawdown_pct": {
+        "both": 1.21769806,
+        "breadth": 1.21223258,
+        "btc_plain": 13.7798813,
+        "btc_sigma": 4.73831137,
+        "clearance": 1.21268542,
+        "entry": 1.21769806,
+        "exception": 1.32967596,
+        "matched": 1.80271684,
+        "own": 1.1939364,
+        "passive": 58.82440798,
+        "sigma": 40.79330993,
+        "stagger": 0.52811444,
+        "trailing": 4.1470113,
+        "trend": 18.73965217,
+        "veto": 1.21769806
+      },
+      "exploratory_altcoins": {
+        "annual_cost_drag_bp": {
+          "btc_plain": 219.27231398,
+          "confirm": 214.53228588,
+          "ramp": 214.53228588,
+          "scaled_gate": 217.54320861,
+          "weekly_raw": 351.59804371,
+          "weekly_residual": 256.76429733
+        },
+        "annual_gain_bands_bp": {
+          "confirm_minus_btc_plain": [
+            -1102.61276808,
+            -3776.81984404,
+            1571.59430788
+          ],
+          "confirm_minus_cash": [
+            3252.53806097,
+            -3652.04758178,
+            10157.12370373
+          ],
+          "confirm_minus_ramp": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "confirm_minus_scaled_gate": [
+            -1010.39781458,
+            -3553.91713778,
+            1533.12150862
+          ],
+          "weekly_residual_minus_btc_plain": [
+            -3602.37965523,
+            -10660.59003564,
+            3455.83072518
+          ],
+          "weekly_residual_minus_cash": [
+            752.77117382,
+            -1571.22545262,
+            3076.76780026
+          ],
+          "weekly_residual_minus_weekly_raw": [
+            -159.3592377,
+            -1988.46782931,
+            1669.7493539
+          ]
+        },
+        "annual_log_bp": {
+          "btc_plain": 4355.15082905,
+          "confirm": 3252.53806097,
+          "ramp": 3252.53806097,
+          "scaled_gate": 4262.93587555,
+          "weekly_raw": 912.13041152,
+          "weekly_residual": 752.77117382
+        },
+        "assets": [
+          "ADA",
+          "BCH",
+          "DOT",
+          "LINK",
+          "LTC",
+          "XRP"
+        ],
+        "by_asset_pct": {
+          "ADA": {
+            "btc_plain": 29.67650416,
+            "confirm": 19.09885878,
+            "ramp": 19.09885878,
+            "scaled_gate": 28.96446975,
+            "weekly_raw": -6.01260858,
+            "weekly_residual": 6.40343657
+          },
+          "BCH": {
+            "btc_plain": 41.10827695,
+            "confirm": 26.80484942,
+            "ramp": 26.80484942,
+            "scaled_gate": 40.19409736,
+            "weekly_raw": -5.48357768,
+            "weekly_residual": -9.2656686
+          },
+          "DOT": {
+            "btc_plain": 52.41133003,
+            "confirm": 40.64934903,
+            "ramp": 40.64934903,
+            "scaled_gate": 51.04677858,
+            "weekly_raw": 29.53567194,
+            "weekly_residual": 22.8134203
+          },
+          "LINK": {
+            "btc_plain": 33.95395015,
+            "confirm": 27.9811972,
+            "ramp": 27.9811972,
+            "scaled_gate": 33.10833386,
+            "weekly_raw": 7.79557194,
+            "weekly_residual": 7.79557194
+          },
+          "LTC": {
+            "btc_plain": 41.35647333,
+            "confirm": 34.65967286,
+            "ramp": 34.65967286,
+            "scaled_gate": 40.26691489,
+            "weekly_raw": 26.43701381,
+            "weekly_residual": 20.2738418
+          },
+          "XRP": {
+            "btc_plain": 32.52776855,
+            "confirm": 16.05538569,
+            "ramp": 16.05538569,
+            "scaled_gate": 31.74164238,
+            "weekly_raw": -9.91006867,
+            "weekly_residual": -13.26959043
+          }
+        },
+        "drawdown_pct": {
+          "btc_plain": 13.7798813,
+          "confirm": 13.76550487,
+          "ramp": 13.76550487,
+          "scaled_gate": 13.45777671,
+          "weekly_raw": 12.38537293,
+          "weekly_residual": 8.62407799
+        },
+        "first": "2026-01-01",
+        "last": "2026-09-30",
+        "leave_one_asset_out_pct": {
+          "ADA": {
+            "btc_plain": 40.2715598,
+            "confirm": 29.23009084,
+            "ramp": 29.23009084,
+            "scaled_gate": 39.27155341,
+            "weekly_raw": 9.67492227,
+            "weekly_residual": 5.669515
+          },
+          "BCH": {
+            "btc_plain": 37.98520524,
+            "confirm": 27.68889271,
+            "ramp": 27.68889271,
+            "scaled_gate": 37.02562789,
+            "weekly_raw": 9.56911609,
+            "weekly_residual": 8.80333603
+          },
+          "DOT": {
+            "btc_plain": 35.72459463,
+            "confirm": 24.91999279,
+            "ramp": 24.91999279,
+            "scaled_gate": 34.85509165,
+            "weekly_raw": 2.56526617,
+            "weekly_residual": 2.38751826
+          },
+          "LINK": {
+            "btc_plain": 39.4160706,
+            "confirm": 27.45362316,
+            "ramp": 27.45362316,
+            "scaled_gate": 38.44278059,
+            "weekly_raw": 6.91328617,
+            "weekly_residual": 5.39108793
+          },
+          "LTC": {
+            "btc_plain": 37.93556597,
+            "confirm": 26.11792802,
+            "ramp": 26.11792802,
+            "scaled_gate": 37.01106439,
+            "weekly_raw": 3.18499779,
+            "weekly_residual": 2.89543395
+          },
+          "XRP": {
+            "btc_plain": 39.70130692,
+            "confirm": 29.83878546,
+            "ramp": 29.83878546,
+            "scaled_gate": 38.71611889,
+            "weekly_raw": 10.45441429,
+            "weekly_residual": 9.6041204
+          }
+        },
+        "mean_asset_turnover_per_year": {
+          "btc_plain": 2.66311847,
+          "confirm": 2.60837616,
+          "ramp": 2.60837616,
+          "scaled_gate": 2.6423746,
+          "weekly_raw": 4.43853079,
+          "weekly_residual": 3.10697155
+        },
+        "mean_entries_per_sleeve": {
+          "btc_plain": 1.0,
+          "confirm": 1.0,
+          "ramp": 1.0,
+          "scaled_gate": 1.0,
+          "weekly_raw": 1.66666667,
+          "weekly_residual": 1.16666667
+        },
+        "mean_target_pct": {
+          "btc_plain": 15.38461538,
+          "confirm": 15.01831502,
+          "ramp": 15.01831502,
+          "scaled_gate": 15.01831502,
+          "weekly_raw": 12.21001221,
+          "weekly_residual": 6.8986569
+        },
+        "omit_spell_by_entry_pct": {
+          "2026-08-20": {
+            "btc_plain": 0.0,
+            "confirm": 0.0,
+            "ramp": 0.0,
+            "scaled_gate": 0.0,
+            "weekly_raw": 0.0,
+            "weekly_residual": 0.0
+          }
+        },
+        "omit_year_pct": {},
+        "scenarios": {
+          "0bp_delay1": {
+            "btc_plain": 40.7959912,
+            "confirm": 29.6045706,
+            "ramp": 29.6045706,
+            "scaled_gate": 39.8101556,
+            "weekly_raw": 9.91311059,
+            "weekly_residual": 7.84315548
+          },
+          "110bp_delay1": {
+            "btc_plain": 37.73218131,
+            "confirm": 26.84450707,
+            "ramp": 26.84450707,
+            "scaled_gate": 36.7915007,
+            "weekly_raw": 6.10476936,
+            "weekly_residual": 5.10122509
+          },
+          "40bp_delay1": {
+            "btc_plain": 39.6741108,
+            "confirm": 28.59415609,
+            "ramp": 28.59415609,
+            "scaled_gate": 38.70489583,
+            "weekly_raw": 8.51129051,
+            "weekly_residual": 6.83709793
+          },
+          "82bp_delay1": {
+            "btc_plain": 38.50571719,
+            "confirm": 27.54155216,
+            "ramp": 27.54155216,
+            "scaled_gate": 37.55370614,
+            "weekly_raw": 7.0603338,
+            "weekly_residual": 5.79183526
+          },
+          "82bp_delay2": {
+            "btc_plain": 30.74153893,
+            "confirm": 20.09302596,
+            "ramp": 20.09302596,
+            "scaled_gate": 30.01237085,
+            "weekly_raw": 6.53263574,
+            "weekly_residual": 4.67791411
+          }
+        }
+      },
+      "exploratory_btc_plain": {
+        "equal_trip_rank": {
+          "actual_log_bp_day": 12.8216132,
+          "rotations": 231,
+          "shifted_p05_p50_p95": [
+            -13.86216139,
+            -1.32106744,
+            10.42614886
+          ],
+          "shifts_matching_or_beating": 9
+        },
+        "fixed_target_pct": -2.39960274,
+        "omit_spell_by_entry_pct": {
+          "2026-08-20": 0.0
+        },
+        "timing_rank": {
+          "actual_log_bp_day": 12.8216132,
+          "rotations": 272,
+          "shifted_p05_p50_p95": [
+            -13.7663176,
+            -0.71012589,
+            12.17264712
+          ],
+          "shifts_matching_or_beating": 13
+        }
+      },
+      "first": "2026-01-01",
+      "last": "2026-09-30",
+      "leave_one_asset_out_pct": {
+        "ADA": {
+          "both": 6.09038684,
+          "breadth": 2.69406337,
+          "btc_plain": 40.2715598,
+          "btc_sigma": 24.17435576,
+          "clearance": 6.09038684,
+          "entry": 6.09038684,
+          "exception": 4.68990219,
+          "matched": -0.94722381,
+          "own": 2.69126882,
+          "passive": -20.12353188,
+          "sigma": -13.00170118,
+          "stagger": 0.52828326,
+          "trailing": -3.04364969,
+          "trend": -10.637838,
+          "veto": 6.09038684
+        },
+        "BCH": {
+          "both": 6.23217515,
+          "breadth": 0.95182881,
+          "btc_plain": 37.98520524,
+          "btc_sigma": 18.61632683,
+          "clearance": 5.56951223,
+          "entry": 6.23217515,
+          "exception": 6.00955319,
+          "matched": -1.26270742,
+          "own": 3.60016642,
+          "passive": -15.61528081,
+          "sigma": -11.26225166,
+          "stagger": 0.67230926,
+          "trailing": -3.96666125,
+          "trend": -9.83121707,
+          "veto": 6.23217515
+        },
+        "DOT": {
+          "both": 7.04087239,
+          "breadth": 2.80184206,
+          "btc_plain": 35.72459463,
+          "btc_sigma": 22.44332887,
+          "clearance": 6.37820947,
+          "entry": 7.04087239,
+          "exception": 5.64038773,
+          "matched": -1.25913182,
+          "own": 2.79904751,
+          "passive": -19.00696064,
+          "sigma": -12.94104006,
+          "stagger": 0.78159807,
+          "trailing": -3.92106194,
+          "trend": -12.31107959,
+          "veto": 7.04087239
+        },
+        "LINK": {
+          "both": 7.2159854,
+          "breadth": 1.93563906,
+          "btc_plain": 39.4160706,
+          "btc_sigma": 24.00318062,
+          "clearance": 6.55332249,
+          "entry": 7.2159854,
+          "exception": 6.03812271,
+          "matched": -1.31151068,
+          "own": -0.27261493,
+          "passive": -28.75400213,
+          "sigma": -18.26210156,
+          "stagger": 0.63058576,
+          "trailing": -3.67765453,
+          "trend": -12.86623292,
+          "veto": 7.2159854
+        },
+        "LTC": {
+          "both": 5.67142488,
+          "breadth": 2.74608599,
+          "btc_plain": 37.93556597,
+          "btc_sigma": 21.27009184,
+          "clearance": 5.00876197,
+          "entry": 5.67142488,
+          "exception": 4.27094023,
+          "matched": -1.16560057,
+          "own": 2.30041328,
+          "passive": -22.80745537,
+          "sigma": -14.11408885,
+          "stagger": 0.82786038,
+          "trailing": -3.17533276,
+          "trend": -11.66282013,
+          "veto": 5.67142488
+        },
+        "XRP": {
+          "both": 8.71295344,
+          "breadth": 3.4326071,
+          "btc_plain": 39.70130692,
+          "btc_sigma": 23.85265174,
+          "clearance": 8.05029053,
+          "entry": 8.71295344,
+          "exception": 7.31246879,
+          "matched": -0.58419782,
+          "own": 3.42981255,
+          "passive": -21.48176347,
+          "sigma": -13.57666431,
+          "stagger": 1.32132705,
+          "trailing": -3.10771152,
+          "trend": -7.92248667,
+          "veto": 8.71295344
+        }
+      },
+      "mean_asset_turnover_per_year": {
+        "both": 3.06165029,
+        "breadth": 1.78994509,
+        "btc_plain": 2.66311847,
+        "btc_sigma": 2.6936804,
+        "clearance": 3.04301903,
+        "entry": 3.06165029,
+        "exception": 3.93394533,
+        "matched": 1.70073569,
+        "own": 2.65676722,
+        "passive": 2.66311847,
+        "sigma": 10.18019816,
+        "stagger": 1.17659879,
+        "trailing": 2.1379233,
+        "trend": 18.5272698,
+        "veto": 3.06165029
+      },
+      "mean_entries_per_sleeve": {
+        "both": 2.33333333,
+        "breadth": 1.66666667,
+        "btc_plain": 1.0,
+        "btc_sigma": 1.0,
+        "clearance": 2.33333333,
+        "entry": 2.33333333,
+        "exception": 3.0,
+        "matched": 11.33333333,
+        "own": 2.16666667,
+        "passive": 1.0,
+        "sigma": 1.0,
+        "stagger": 0.95238095,
+        "trailing": 5.5,
+        "trend": 11.33333333,
+        "veto": 2.33333333
+      },
+      "mean_target_pct": {
+        "both": 1.22032474,
+        "breadth": 0.83498272,
+        "btc_plain": 15.38461538,
+        "btc_sigma": 5.8675984,
+        "clearance": 1.19024937,
+        "entry": 1.22032474,
+        "exception": 1.66198379,
+        "matched": 1.22032474,
+        "own": 1.70112796,
+        "passive": 100.0,
+        "sigma": 54.54709612,
+        "stagger": 0.55108064,
+        "trailing": 1.79300694,
+        "trend": 13.16009729,
+        "veto": 1.22032474
+      },
+      "omit_year_pct": {},
+      "scenarios": {
+        "0bp_delay1": {
+          "both": 8.90238063,
+          "breadth": 3.55540245,
+          "btc_plain": 40.7959912,
+          "btc_sigma": 24.46529526,
+          "clearance": 8.32570192,
+          "entry": 8.90238063,
+          "exception": 8.29313763,
+          "matched": -0.05255324,
+          "own": 4.14508577,
+          "passive": -19.9967843,
+          "sigma": -8.32365993,
+          "stagger": 1.54109071,
+          "trailing": -2.21187032,
+          "trend": -0.01953663,
+          "veto": 8.90238063
+        },
+        "110bp_delay1": {
+          "both": 6.13187971,
+          "breadth": 2.04486316,
+          "btc_plain": 37.73218131,
+          "btc_sigma": 21.69388637,
+          "clearance": 5.58784065,
+          "entry": 6.13187971,
+          "exception": 4.77886395,
+          "matched": -1.43854442,
+          "own": 1.84531334,
+          "passive": -21.73770492,
+          "sigma": -15.67182458,
+          "stagger": 0.54102624,
+          "trailing": -3.91145188,
+          "trend": -14.2740527,
+          "veto": 6.13187971
+        },
+        "40bp_delay1": {
+          "both": 7.88289873,
+          "breadth": 3.00323849,
+          "btc_plain": 39.6741108,
+          "btc_sigma": 23.45014919,
+          "clearance": 7.31824616,
+          "entry": 7.88289873,
+          "exception": 6.99905132,
+          "matched": -0.55978964,
+          "own": 3.30142229,
+          "passive": -20.63426013,
+          "sigma": -11.06756625,
+          "stagger": 1.17507056,
+          "trailing": -2.83379088,
+          "trend": -5.48544726,
+          "veto": 7.88289873
+        },
+        "82bp_delay1": {
+          "both": 6.82729968,
+          "breadth": 2.42701107,
+          "btc_plain": 38.50571719,
+          "btc_sigma": 22.39332261,
+          "clearance": 6.27508059,
+          "entry": 6.82729968,
+          "exception": 5.66022914,
+          "matched": -1.08839536,
+          "own": 2.42468228,
+          "passive": -21.29816571,
+          "sigma": -13.85964127,
+          "stagger": 0.79366063,
+          "trailing": -3.48201195,
+          "trend": -10.87194573,
+          "veto": 6.82729968
+        },
+        "82bp_delay2": {
+          "both": 1.19578237,
+          "breadth": 1.64406478,
+          "btc_plain": 30.74153893,
+          "btc_sigma": 17.75188925,
+          "clearance": -0.00226926,
+          "entry": 1.19578237,
+          "exception": 0.71551206,
+          "matched": -1.93267537,
+          "own": 2.24732689,
+          "passive": -24.6748202,
+          "sigma": -13.58747546,
+          "stagger": -0.16946798,
+          "trailing": -4.09130081,
+          "trend": -18.47619595,
+          "veto": 1.19578237
+        }
+      },
+      "screen": {
+        "cost": true,
+        "delay": true,
+        "drawdown_no_worse": true,
+        "every_year_omission": null,
+        "positive_and_beats_controls": true,
+        "simultaneous_lower_above_200bp": false
+      }
+    }
+  },
+  "scope": "Kraken USD paper only. Equal starting sleeves. Static one-way all-in costs. Calendar shifts and matched target are hindsight diagnostics. BTC-only stress, hourly delays and altcoin follow-ups are post hoc. No sealed or prospective outcomes."
+}

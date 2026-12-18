@@ -1,5 +1,12 @@
 # Prompt history
 
+## BTC filter attribution and alternatives
+
+Version: 424
+Delta: v423 to v424. Investigate BTC timing and new strategies.
+
+> Continue researching any concepts you think would be helpful in designing a profitable strategy, including the btc filtering strategy. Design and implement any new tests. And brainstorm novel ways of creating a profitable trading strategy.
+
 ## Kraken+ economics and available history
 
 Version: 423

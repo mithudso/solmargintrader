@@ -1,5 +1,17 @@
 # Work continuation
 
+## BTC filter attribution and alternatives
+
+Version: 840
+Delta: v839 to v840. Completed the historical comparison in /Users/mitch/dev/solmargintrader/docs/BTC-FILTER.md with six extra daily and eight extra hourly archive members. All 243 opportunity tests, including 20 new checks, passed. Reproduced five panels from the archive and six with the pinned public extension. The joint rule failed all six screens. The full BTC switch earned +148.53% on the original four and +17.15% on the six added markets in 2022–25, but the added set lost 27.35% without the strongest holding period. After seeing the first results, tested missed holding periods, hourly delays, staged peer confirmation and weekly momentum adjusted for BTC. Keep these exploratory. Next evidence needed is executable depth and independent BTC holding periods. No live changes or access to protected trials.
+
+Version: 839
+Delta: v838 to v839. Freeze a historical BTC timing comparison before computing new outcomes.
+
+Primary test is the joint rule versus trend alone and the trailing retained-exposure control. Require positive returns, simultaneous lower bounds above 200 annual log bp vs both, no worse drawdown, stability to delay, 110 bp and year removal across original and extra markets. Compare against passive, constant exposure, BTC only, local long trend and the same 20-day volatility sizing alone. Separate entry approval from mandatory exit and re-entry. Test one round-trip entry buffer, peer breadth excluding BTC and self, a local trend exception and seven staggered weekday entries with daily exits. Fixed 0, 40, 82 and 110 bp, 82 bp primary. No tuning.
+
+Use Kraken USD with equal starting capital per asset. Original BTC ETH SOL ZEC and incremental ADA BCH DOT LINK LTC XRP in 2022–25 and 2026 through September. Separate original panel through December 17 and a preperiod 2019–20 BTC ETH ZEC. Respect sealed trials. No live changes.
+
 ## Kraken+ economics and available history
 
 Version: 838
