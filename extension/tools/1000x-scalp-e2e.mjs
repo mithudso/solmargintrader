@@ -313,8 +313,26 @@ try {
     let last; const result = await browser.waitFor(async () => { try { return await fn(); } catch (error) { last = error; return null; } }, ms, 100);
     assert(result, `timed out: ${what}${last ? ` (${last.message})` : ''}`); return result;
   };
-  async function trustedClick(page, expression) {
-    const point = await ev(page, `(() => { const el = ${expression}; if (!el) return null; el.scrollIntoView?.({ block: 'center' }); const box = el.getBoundingClientRect(); return box.width && box.height ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null; })()`);
+  async function trustedClick(page, expression, { stable = false } = {}) {
+    const locate = () => ev(page, `(() => {
+      const el = ${expression};
+      if (!el) return null;
+      el.scrollIntoView?.({ block: 'center' });
+      const box = el.getBoundingClientRect();
+      if (!box.width || !box.height) return null;
+      const x = box.left + box.width / 2, y = box.top + box.height / 2;
+      if (${stable} && !el.contains(document.elementFromPoint(x, y))) return null;
+      return { x, y };
+    })()`);
+    // A tab change can move the order panel on the next redraw. Only poll
+    // the coordinates, never dispatch a second click to compensate for a miss.
+    let previous;
+    const point = stable ? await until(async () => {
+      const next = await locate();
+      const settled = next && next.x === previous?.x && next.y === previous?.y;
+      previous = next;
+      return settled && next;
+    }, `stable click target: ${expression}`) : await locate();
     assert(point, `no visible element: ${expression}`);
     await browser.call('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 }, page.sessionId);
     await browser.call('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 }, page.sessionId);
@@ -1060,16 +1078,20 @@ try {
     s['jupiter1000xScalpTrades.SOL']?.some(r => r.bot?.startsWith('A · ') && r.mode === 'paper' && r.closeAt && Number.isFinite(r.netPct)))`);
   await check('Paper closes at Auto’s own stop loss and bot A independently records a paper trade without touching the page', async () => {
     try {
+      const before = await clicks();
+      await openTab('bots');
+      await toggleBot('suite-1');
+      await until(async () => await state(`${botRow('suite-1')}.dataset.running === 'true'`)
+        && (await savedPaper())?.off.includes('suite-1') === false, 'bot A running and saved');
+      await openTab('live');
+      assert(await state(`document.getElementById('auto').dataset.state === 'off'`), 'bot A changed Auto mode');
       for (const name of ['reversal', 'opposite', 'second', 'take']) await trustedClick(scalp, `document.querySelector('input[name="auto-${name}"][value="off"]')`);
       await setInput(scalp, 'auto-tp', '10'); await setInput(scalp, 'auto-sl', '4.95');
       const exitsLine = await text(scalp, 'auto-exits');
       assert(/Auto’s stop loss 4\.95 bp · Auto’s take profit 10 bp/.test(exitsLine) && !/live only/.test(exitsLine), `exits: ${exitsLine}`);
-      const before = await clicks();
-      await openTab('bots');
-      await toggleBot('suite-1');
-      await openTab('live');
-      await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="paper"]')`);
-      await until(() => state(`document.getElementById('auto').dataset.state === 'paper'`), 'paper started on Auto’s stop loss alone');
+      await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="paper"]')`, { stable: true });
+      assert(await state(`document.getElementById('auto').dataset.state === 'paper'`),
+        `Paper did not start on Auto’s stop loss: ${await text(scalp, 'auto-status')}`);
       assert(await state(`document.getElementById('auto-tp').disabled && document.getElementById('auto-sl').disabled`), 'Auto’s levels can change under a paper run');
       for (const end = Date.now() + 150_000; !/Paper: long (pressed|open)/.test(await text(scalp, 'auto-status')) && Date.now() < end;) { fixture.state.price += 0.03; await sleep(1000); }
       await until(async () => /Paper: long open from/.test(await text(scalp, 'auto-status')), 'the paper long started', 20_000);

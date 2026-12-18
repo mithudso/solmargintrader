@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-18T11:29:10+00:00",
+  "generatedAt": "2026-12-18T11:38:25+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "d2b0181",
+  "commit": "b5c9e9f",
   "counts": {
     "files": 8542,
-    "bytes": 438641511,
+    "bytes": 438643140,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1490,
@@ -78727,9 +78727,9 @@
       "title": "1000x-scalp-e2e",
       "summary": "Real-browser gate for the 1s scalp window and its take-profit / stop-loss guard. Loads the unpacked extension into Chrome for Testing and serves a local stand-in for https://jup.ag/1000x whose positions table copies the markup of the public bundle. Oracle quotes come from a loopback WebSocket that the test steers.",
       "summarySource": "docstring",
-      "bytes": 137625,
-      "lines": 1435,
-      "sha1": "ed141498265e732b70d532ac7e0f902e0c42f432",
+      "bytes": 138622,
+      "lines": 1457,
+      "sha1": "558e8ddc2df4258617c4cd002f4dba7f8126a93d",
       "symbols": [
         "CATALOG",
         "EXT",
@@ -83167,11 +83167,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 864 Delta: v863 to v864. The second browser run reached the popup before navigation finished and failed reading getURL. The harness now checks the expected URL, document state, extension ID and runtime API before interacting with a new page. Fixtures cover a blank page, an unfinished document, a missing API and another extension.",
+      "summary": "Version: 865 Delta: v864 to v865. The browser job passed the install and popup checks. The Scalp fixture timed out starting Paper after changing tabs, before the price ramp could produce the trade for the history and reload checks. The test now confirms A is running and saved while Auto remains off.",
       "summarySource": "opening-prose",
-      "bytes": 1142388,
-      "lines": 6534,
-      "sha1": "ced43237144151346b14da79274d33eda8a8ee11",
+      "bytes": 1143020,
+      "lines": 6537,
+      "sha1": "b630fa0fd9d0a3d5b1f53ab8d1ec9782168785fe",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -262401,5 +262401,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "df15bc92ed7e5b9ca4e5173fe22dd11daa8592cac2726bec1ef8ef7f44c4cdfd"
+  "textSha256": "a7d9e0e067058553d4e1ee1471125c4bd66ec9b8ee8342c7fbb551193a981f59"
 }

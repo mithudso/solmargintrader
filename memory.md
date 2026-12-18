@@ -2,6 +2,9 @@
 
 ## Scalp paper bot outcomes
 
+Version: 865
+Delta: v864 to v865. The browser job passed the install and popup checks. The Scalp fixture timed out starting Paper after changing tabs, before the price ramp could produce the trade for the history and reload checks. The test now confirms A is running and saved while Auto remains off. It checks the Paper radio under the pointer at two stable positions before one trusted click and reports the Auto status on failure. Repeat Scalp and the generated checks, verify all GitHub jobs on the final revision and sync the merged tree. Delivery record and checks are on https://github.com/mithudso/solmargintrader/pull/488
+
 Version: 864
 Delta: v863 to v864. The second browser run reached the popup before navigation finished and failed reading getURL. The harness now checks the expected URL, document state, extension ID and runtime API before interacting with a new page. Fixtures cover a blank page, an unfinished document, a missing API and another extension. The 1,087 extension tests, seven isolation cases and 28 general Chrome checks passed locally. The Scalp runtime is unchanged from the verified 0.54.0 build. Finish CI, merge and verify the shared checkout through https://github.com/mithudso/solmargintrader/pull/488
 
