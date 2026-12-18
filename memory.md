@@ -1,5 +1,13 @@
 # Work continuation
 
+## Kraken+ economics and available history
+
+Version: 838
+Delta: v837 to v838. Saved the prior answer in /Users/mitch/Downloads/Kraken-previous-response-2026-12-17.md and public input snapshots in /Users/mitch/Downloads/Kraken-2026-12-17-inputs.zip. Reproduced 17 Pro tiers, 16 subscription scenarios, 72 daily paths plus the band through December 17, 720 hourly bars, 468 four-hour bars per intraday asset and four depth snapshots. All 223 opportunity tests passed. See /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-REPLICATION.md v1.3.0. No Pro/API waiver, subscription or live change. Outstanding inputs are 1,153 earlier hours, 69 quote market-days, labeled depth events and actual app fee and spread previews.
+
+Version: 837
+Delta: v836 to v837. Preserve the previous response, recheck Kraken app versus Pro fees, extend available spot history and calculate subscription savings. Keep app spreads, payment costs and actual volume eligibility separate from paper results.
+
 ## Kraken price replay and turnover
 
 Version: 836

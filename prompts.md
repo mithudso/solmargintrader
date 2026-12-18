@@ -1,5 +1,12 @@
 # Prompt history
 
+## Kraken+ economics and available history
+
+Version: 423
+Delta: v422 to v423. Verify Kraken fees and available data.
+
+> Download and use whatever data is available. Output your previous response to a markdown file. Read this page and verify that your fee assumptions are correct: https://www.kraken.com/app/fees investigate if the kraken+ is worth it for the no fees option.
+
 ## Kraken price replay and turnover
 
 Version: 422
