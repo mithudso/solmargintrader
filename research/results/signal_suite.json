@@ -1,0 +1,1280 @@
+{
+  "binance_2024": {
+    "events": {
+      "compression": 42,
+      "jump": 59,
+      "momentum": 6,
+      "retreat": 21,
+      "takeover": 6
+    },
+    "missing": {
+      "oi": 127,
+      "perp": 0,
+      "spot": 0
+    },
+    "portfolio": {
+      "arms": {
+        "compression": {
+          "best_spell": 0.07844907,
+          "deferred_switches": 0,
+          "drawdown": 0.37770132,
+          "exposure": 0.01912586,
+          "gross": 0.42858987,
+          "high_cost": -0.4329736,
+          "late": -0.27806118,
+          "missing_opens": 0,
+          "net": -0.28260421,
+          "trades": 42,
+          "turnover": 83.65840111,
+          "without_best": -0.33478937
+        },
+        "momentum": {
+          "best_spell": 0.06680494,
+          "deferred_switches": 0,
+          "drawdown": 0.12744169,
+          "exposure": 0.00273227,
+          "gross": 0.06423272,
+          "high_cost": -0.0673742,
+          "late": -0.01389128,
+          "missing_opens": 0,
+          "net": -0.03550257,
+          "trades": 6,
+          "turnover": 11.95120016,
+          "without_best": -0.09590086
+        },
+        "retreat": {
+          "best_spell": 0.03404432,
+          "deferred_switches": 0,
+          "drawdown": 0.13763363,
+          "exposure": 0.00956293,
+          "gross": 0.34092917,
+          "high_cost": -0.15520041,
+          "late": -0.07338279,
+          "missing_opens": 0,
+          "net": -0.04976403,
+          "trades": 21,
+          "turnover": 41.82920056,
+          "without_best": -0.08104909
+        },
+        "takeover": {
+          "best_spell": 0.06680494,
+          "deferred_switches": 0,
+          "drawdown": 0.12744169,
+          "exposure": 0.00273227,
+          "gross": 0.06423272,
+          "high_cost": -0.0673742,
+          "late": -0.01389128,
+          "missing_opens": 0,
+          "net": -0.03550257,
+          "trades": 6,
+          "turnover": 11.95120016,
+          "without_best": -0.09590086
+        }
+      },
+      "contrasts": {
+        "takeover": {
+          "cash": {
+            "adjusted_interval": [
+              -5240.68908399,
+              3264.61534258
+            ],
+            "annual_log_bp": -360.74038501,
+            "largest_fully_missed_gain": 0.0
+          },
+          "compression": {
+            "adjusted_interval": [
+              -3230.01048186,
+              13223.98088957
+            ],
+            "annual_log_bp": 2953.72958405,
+            "largest_fully_missed_gain": 0.07844907
+          },
+          "momentum": {
+            "adjusted_interval": null,
+            "annual_log_bp": 0.0,
+            "largest_fully_missed_gain": 0.0
+          },
+          "retreat": {
+            "adjusted_interval": [
+              -4269.52856384,
+              5339.21685525
+            ],
+            "annual_log_bp": 148.66296078,
+            "largest_fully_missed_gain": 0.03404432
+          }
+        }
+      }
+    },
+    "unusable": {
+      "oi": 165,
+      "perp": 0,
+      "spot": 0
+    }
+  },
+  "inventories": {
+    "btc_filter_sources.json": "366e100c489d67e212a657fb9ea45e598309a145abe98ae99f42564207871bfe",
+    "frontier_sources.json": "0f318eccd390cefe22c1273fe3995b17cd3ec6e6b0e55acbd7bc1f86e7969612",
+    "kraken_sources.json": "f706563683fbf70d2582901ad687e30c862d767206dfa74c7c7828dd99c6d8e7",
+    "opportunity_derivative_sources.csv": "5a5b8cb9160da9c25fadff1187cb48a01b8b7ff5f76fff6d276f88dc80f23555"
+  },
+  "kraken": {
+    "2022-01-01": {
+      "combination": {
+        "book_observations": 0,
+        "candidates": 0,
+        "during_durable": 4,
+        "fresh_round_trip": 7,
+        "missing_gate": 0
+      },
+      "daily": {
+        "arms": {
+          "btc": {
+            "best_spell": 0.52195843,
+            "deferred_switches": 0,
+            "drawdown": 0.54265303,
+            "exposure": 0.58493151,
+            "gross": 1.32255441,
+            "high_cost": 0.39168455,
+            "late": 0.11539351,
+            "missing_opens": 0,
+            "net": 0.58539754,
+            "trades": 16,
+            "turnover": 46.43255739,
+            "without_best": 0.04168255
+          },
+          "buffer": {
+            "best_spell": 0.52195843,
+            "deferred_switches": 0,
+            "drawdown": 0.54265303,
+            "exposure": 0.58493151,
+            "gross": 1.32255441,
+            "high_cost": 0.39168455,
+            "late": 0.11539351,
+            "missing_opens": 0,
+            "net": 0.58539754,
+            "trades": 16,
+            "turnover": 46.43255739,
+            "without_best": 0.04168255
+          },
+          "durable": {
+            "best_spell": 0.52195843,
+            "deferred_switches": 0,
+            "drawdown": 0.51088228,
+            "exposure": 0.56438356,
+            "gross": 1.77381864,
+            "high_cost": 0.86490612,
+            "late": 0.56469616,
+            "missing_opens": 0,
+            "net": 1.06312699,
+            "trades": 11,
+            "turnover": 36.00638004,
+            "without_best": 0.35557381
+          },
+          "persist": {
+            "best_spell": 0.1014949,
+            "deferred_switches": 0,
+            "drawdown": 0.15045153,
+            "exposure": 0.0239726,
+            "gross": 0.2824254,
+            "high_cost": 0.1429103,
+            "late": 0.20198459,
+            "missing_opens": 0,
+            "net": 0.17691347,
+            "trades": 5,
+            "turnover": 10.42949893,
+            "without_best": 0.06846928
+          },
+          "rotate": {
+            "best_spell": null,
+            "deferred_switches": 0,
+            "drawdown": 0.0,
+            "exposure": 0.0,
+            "gross": 0.0,
+            "high_cost": 0.0,
+            "late": 0.0,
+            "missing_opens": 0,
+            "net": 0.0,
+            "trades": 0,
+            "turnover": 0.0,
+            "without_best": 0.0
+          },
+          "six": {
+            "best_spell": 0.1014949,
+            "deferred_switches": 0,
+            "drawdown": 0.15045153,
+            "exposure": 0.0239726,
+            "gross": 0.2824254,
+            "high_cost": 0.1429103,
+            "late": 0.20198459,
+            "missing_opens": 0,
+            "net": 0.17691347,
+            "trades": 5,
+            "turnover": 10.42949893,
+            "without_best": 0.06846928
+          }
+        },
+        "contrasts": {
+          "durable": {
+            "btc": {
+              "adjusted_interval": [
+                -409.62744066,
+                2436.86577708
+              ],
+              "annual_log_bp": 658.46900409,
+              "largest_fully_missed_gain": 0.0
+            },
+            "buffer": {
+              "adjusted_interval": [
+                -409.62744066,
+                2436.86577708
+              ],
+              "annual_log_bp": 658.46900409,
+              "largest_fully_missed_gain": 0.0
+            },
+            "cash": {
+              "adjusted_interval": [
+                -5941.60343232,
+                11130.27733672
+              ],
+              "annual_log_bp": 1810.55697432,
+              "largest_fully_missed_gain": 0.0
+            }
+          },
+          "persist": {
+            "cash": {
+              "adjusted_interval": [
+                -545.74908852,
+                1732.0787627
+              ],
+              "annual_log_bp": 407.23826001,
+              "largest_fully_missed_gain": 0.0
+            },
+            "rotate": {
+              "adjusted_interval": [
+                -545.74908852,
+                1732.0787627
+              ],
+              "annual_log_bp": 407.23826001,
+              "largest_fully_missed_gain": 0.0
+            },
+            "six": {
+              "adjusted_interval": null,
+              "annual_log_bp": 0.0,
+              "largest_fully_missed_gain": 0.0
+            }
+          }
+        }
+      },
+      "day_events": {
+        "breadth": {
+          "before_cooldown": 8,
+          "complete_pairs": 0,
+          "events": 5,
+          "mean_gross_difference": null,
+          "pairs": [],
+          "persistence": 5,
+          "rotation": 0
+        },
+        "crossover": {
+          "buffer_cutoff": 0.0,
+          "buffer_entries": 16,
+          "calibration_2021_crossings": 8,
+          "calibration_buffer": 8,
+          "calibration_durable": 8,
+          "crossings": 16,
+          "durable_entries": 11,
+          "post_hoc_gap_overlap": {
+            "accepted": 11,
+            "also_in_largest_gaps": 10,
+            "only_in_durable": 1,
+            "share": 0.90909091
+          },
+          "rejected_spells": [
+            {
+              "basket_close_gross": -0.04430437,
+              "date": "2024-07-13",
+              "days_to_exit": 21,
+              "min_gap": -0.00785523
+            },
+            {
+              "basket_close_gross": -0.02359605,
+              "date": "2025-03-12",
+              "days_to_exit": 1,
+              "min_gap": -0.00824799
+            },
+            {
+              "basket_close_gross": -0.01256124,
+              "date": "2025-03-14",
+              "days_to_exit": 2,
+              "min_gap": -0.00738812
+            },
+            {
+              "basket_close_gross": -0.02025562,
+              "date": "2025-10-19",
+              "days_to_exit": 3,
+              "min_gap": -0.00055507
+            },
+            {
+              "basket_close_gross": -0.07084595,
+              "date": "2025-10-31",
+              "days_to_exit": 3,
+              "min_gap": -0.00726758
+            }
+          ]
+        }
+      },
+      "hour_events": {
+        "defense": {
+          "early_exits": 23,
+          "incomplete": 0,
+          "mean_nonpositive_move": -0.04671358,
+          "mean_rebound": 0.06040747,
+          "rebounds_missed": 8
+        },
+        "defense_first_pair_match": {
+          "calipers": [
+            0.0025,
+            0.0025
+          ],
+          "controls": 183,
+          "endpoint_missing_pairs": 0,
+          "hours": 12,
+          "mean_absolute_gap": null,
+          "mean_control_long": null,
+          "mean_difference": null,
+          "mean_selected_long": null,
+          "missing_covariates": 0,
+          "pairs": 0,
+          "selected": 2,
+          "unmatched_selected": 2
+        },
+        "matched_long_cost_bps_per_side": 82,
+        "price_proxy": "next_open",
+        "round_match": {
+          "calipers": [
+            0.0025,
+            0.005,
+            1,
+            0.005
+          ],
+          "controls": 23,
+          "endpoint_missing_pairs": 0,
+          "hours": 24,
+          "mean_absolute_gap": [
+            0.00115928,
+            0.00424686,
+            1.0,
+            9.095e-05
+          ],
+          "mean_control_long": -0.02153053,
+          "mean_difference": -0.0295585,
+          "mean_selected_long": -0.05108903,
+          "missing_covariates": 0,
+          "pairs": 1,
+          "selected": 7,
+          "unmatched_selected": 6
+        },
+        "round_trip": {
+          "expired": 577,
+          "incomplete": 0,
+          "interrupted": 1,
+          "missing_sol": 0,
+          "returned": 108,
+          "starts": 686,
+          "truncated_holds": 0
+        },
+        "second": {
+          "comparable": 127,
+          "expired": 233,
+          "incomplete": 0,
+          "interrupted": 2,
+          "missing_sol": 0,
+          "starts": 619,
+          "truncated_holds": 0,
+          "unequal": 257
+        },
+        "second_match": {
+          "calipers": [
+            0.0025,
+            0.005,
+            0.005
+          ],
+          "controls": 103,
+          "endpoint_missing_pairs": 0,
+          "hours": 12,
+          "mean_absolute_gap": [
+            0.00084011,
+            0.00178065,
+            0.00191444
+          ],
+          "mean_control_long": -0.01632221,
+          "mean_difference": -0.00160859,
+          "mean_selected_long": -0.0179308,
+          "missing_covariates": 1,
+          "pairs": 16,
+          "selected": 24,
+          "unmatched_selected": 8
+        },
+        "stop_calibration": {
+          "calibrated_hours": 829,
+          "defense_hours": 846,
+          "original_stop_hours": 647,
+          "possible_hours": 2207,
+          "post_hoc_exposure_control": true,
+          "stop_bp": 650,
+          "training": "2021 Q4 UTC"
+        }
+      },
+      "hourly": {
+        "arms": {
+          "calibrated_stop": {
+            "best_spell": 0.34517589,
+            "deferred_switches": 0,
+            "drawdown": 0.91321692,
+            "exposure": 0.37826199,
+            "gross": 2.64856009,
+            "high_cost": -0.97416092,
+            "late": -0.90971157,
+            "missing_opens": 23,
+            "net": -0.90889569,
+            "trades": 225,
+            "turnover": 448.17000595,
+            "without_best": -0.93227331
+          },
+          "defense": {
+            "best_spell": 0.63104163,
+            "deferred_switches": 0,
+            "drawdown": 0.85536332,
+            "exposure": 0.45652112,
+            "gross": 5.0808582,
+            "high_cost": -0.95693539,
+            "late": -0.90129801,
+            "missing_opens": 23,
+            "net": -0.84816136,
+            "trades": 225,
+            "turnover": 448.17000595,
+            "without_best": -0.90690695
+          },
+          "round_all": {
+            "best_spell": 0.16513103,
+            "deferred_switches": 0,
+            "drawdown": 0.88121945,
+            "exposure": 0.07392408,
+            "gross": -0.30179179,
+            "high_cost": -0.93512765,
+            "late": -0.9036112,
+            "missing_opens": 23,
+            "net": -0.88121945,
+            "trades": 108,
+            "turnover": 215.12160286,
+            "without_best": -0.89805391
+          },
+          "round_strength": {
+            "best_spell": 0.15579449,
+            "deferred_switches": 0,
+            "drawdown": 0.4303285,
+            "exposure": 0.02053447,
+            "gross": -0.00460129,
+            "high_cost": -0.48554054,
+            "late": -0.36708911,
+            "missing_opens": 23,
+            "net": -0.39141758,
+            "trades": 30,
+            "turnover": 59.75600079,
+            "without_best": -0.47345102
+          },
+          "round_trip": {
+            "best_spell": 0.08063916,
+            "deferred_switches": 0,
+            "drawdown": 0.26139073,
+            "exposure": 0.00479138,
+            "gross": -0.11331608,
+            "high_cost": -0.23987541,
+            "late": -0.14569474,
+            "missing_opens": 23,
+            "net": -0.20948392,
+            "trades": 7,
+            "turnover": 13.94306685,
+            "without_best": -0.2684736
+          },
+          "second": {
+            "best_spell": 0.08632565,
+            "deferred_switches": 0,
+            "drawdown": 0.33339616,
+            "exposure": 0.00821379,
+            "gross": 0.11324401,
+            "high_cost": -0.34344119,
+            "late": -0.35349343,
+            "missing_opens": 23,
+            "net": -0.24898567,
+            "trades": 24,
+            "turnover": 47.80480063,
+            "without_best": -0.30866556
+          },
+          "second_simple": {
+            "best_spell": 0.08632565,
+            "deferred_switches": 0,
+            "drawdown": 0.15664399,
+            "exposure": 0.00342241,
+            "gross": 0.29159882,
+            "high_cost": 0.03652313,
+            "late": -0.01295225,
+            "missing_opens": 23,
+            "net": 0.09623016,
+            "trades": 10,
+            "turnover": 19.91866693,
+            "without_best": 0.00911745
+          },
+          "stop": {
+            "best_spell": 0.30741969,
+            "deferred_switches": 0,
+            "drawdown": 0.87976721,
+            "exposure": 0.31834127,
+            "gross": 4.05486272,
+            "high_cost": -0.96420149,
+            "late": -0.88282714,
+            "missing_opens": 23,
+            "net": -0.8737804,
+            "trades": 225,
+            "turnover": 448.17000595,
+            "without_best": -0.903459
+          },
+          "trend": {
+            "best_spell": 0.63104163,
+            "deferred_switches": 0,
+            "drawdown": 0.89148202,
+            "exposure": 0.47645666,
+            "gross": 3.56234535,
+            "high_cost": -0.96768949,
+            "late": -0.91564518,
+            "missing_opens": 23,
+            "net": -0.88607853,
+            "trades": 225,
+            "turnover": 448.17000595,
+            "without_best": -0.93015416
+          },
+          "without_book": {
+            "best_spell": null,
+            "deferred_switches": 0,
+            "drawdown": 0.0,
+            "exposure": 0.0,
+            "gross": 0.0,
+            "high_cost": 0.0,
+            "late": 0.0,
+            "missing_opens": 23,
+            "net": 0.0,
+            "trades": 0,
+            "turnover": 0.0,
+            "without_best": 0.0
+          }
+        },
+        "contrasts": {
+          "defense": {
+            "calibrated_stop": {
+              "adjusted_interval": [
+                -3710.38907041,
+                7347.92772525
+              ],
+              "annual_log_bp": 1277.03311301,
+              "largest_fully_missed_gain": 0.0
+            },
+            "cash": {
+              "adjusted_interval": [
+                -15475.52189741,
+                7429.94027949
+              ],
+              "annual_log_bp": -4712.34217688,
+              "largest_fully_missed_gain": 0.0
+            },
+            "stop": {
+              "adjusted_interval": [
+                -5711.42756723,
+                6935.0495495
+              ],
+              "annual_log_bp": 461.98785984,
+              "largest_fully_missed_gain": 0.0
+            },
+            "trend": {
+              "adjusted_interval": [
+                -2883.1852157,
+                3559.89758828
+              ],
+              "annual_log_bp": 718.27253744,
+              "largest_fully_missed_gain": 0.0
+            }
+          },
+          "round_trip": {
+            "cash": {
+              "adjusted_interval": [
+                -2201.4691697,
+                728.65771016
+              ],
+              "annual_log_bp": -587.67320405,
+              "largest_fully_missed_gain": 0.0
+            },
+            "round_all": {
+              "adjusted_interval": [
+                163.86147539,
+                10082.36639151
+              ],
+              "annual_log_bp": 4738.52086714,
+              "largest_fully_missed_gain": 0.16513103
+            },
+            "round_strength": {
+              "adjusted_interval": [
+                -1197.83525538,
+                2807.94332513
+              ],
+              "annual_log_bp": 653.88412837,
+              "largest_fully_missed_gain": 0.15579449
+            }
+          },
+          "second": {
+            "cash": {
+              "adjusted_interval": [
+                -2887.22312222,
+                960.92108765
+              ],
+              "annual_log_bp": -715.8263509,
+              "largest_fully_missed_gain": 0.0
+            },
+            "second_simple": {
+              "adjusted_interval": [
+                -2377.70098759,
+                40.45154307
+              ],
+              "annual_log_bp": -945.51927444,
+              "largest_fully_missed_gain": 0.01542709
+            }
+          },
+          "without_book": {
+            "cash": {
+              "adjusted_interval": null,
+              "annual_log_bp": 0.0,
+              "largest_fully_missed_gain": 0.0
+            },
+            "round_trip": {
+              "adjusted_interval": [
+                -728.65771016,
+                2201.4691697
+              ],
+              "annual_log_bp": 587.67320405,
+              "largest_fully_missed_gain": 0.08063916
+            }
+          }
+        }
+      },
+      "last": "2025-12-31",
+      "missing_bars": {
+        "btc": 21,
+        "sol": 23,
+        "sol_open": 23
+      }
+    },
+    "2026-01-01": {
+      "combination": {
+        "book_observations": 0,
+        "candidates": 0,
+        "during_durable": 0,
+        "fresh_round_trip": 0,
+        "missing_gate": 0
+      },
+      "daily": {
+        "arms": {
+          "btc": {
+            "best_spell": 0.46721647,
+            "deferred_switches": 0,
+            "drawdown": 0.1058495,
+            "exposure": 0.15073529,
+            "gross": 0.50246902,
+            "high_cost": 0.45537717,
+            "late": 0.39972916,
+            "missing_opens": 0,
+            "net": 0.46721647,
+            "trades": 1,
+            "turnover": 2.88716847,
+            "without_best": 0.0
+          },
+          "buffer": {
+            "best_spell": 0.46721647,
+            "deferred_switches": 0,
+            "drawdown": 0.1058495,
+            "exposure": 0.15073529,
+            "gross": 0.50246902,
+            "high_cost": 0.45537717,
+            "late": 0.39972916,
+            "missing_opens": 0,
+            "net": 0.46721647,
+            "trades": 1,
+            "turnover": 2.88716847,
+            "without_best": 0.0
+          },
+          "durable": {
+            "best_spell": 0.46721647,
+            "deferred_switches": 0,
+            "drawdown": 0.1058495,
+            "exposure": 0.15073529,
+            "gross": 0.50246902,
+            "high_cost": 0.45537717,
+            "late": 0.39972916,
+            "missing_opens": 0,
+            "net": 0.46721647,
+            "trades": 1,
+            "turnover": 2.88716847,
+            "without_best": 0.0
+          },
+          "persist": {
+            "best_spell": -0.01795395,
+            "deferred_switches": 0,
+            "drawdown": 0.18019306,
+            "exposure": 0.07720588,
+            "gross": -0.13738735,
+            "high_cost": -0.19431835,
+            "late": -0.22451686,
+            "missing_opens": 0,
+            "net": -0.18019306,
+            "trades": 3,
+            "turnover": 6.18238898,
+            "without_best": -0.1652052
+          },
+          "rotate": {
+            "best_spell": null,
+            "deferred_switches": 0,
+            "drawdown": 0.0,
+            "exposure": 0.0,
+            "gross": 0.0,
+            "high_cost": 0.0,
+            "late": 0.0,
+            "missing_opens": 0,
+            "net": 0.0,
+            "trades": 0,
+            "turnover": 0.0,
+            "without_best": 0.0
+          },
+          "six": {
+            "best_spell": -0.01795395,
+            "deferred_switches": 0,
+            "drawdown": 0.18019306,
+            "exposure": 0.07720588,
+            "gross": -0.13738735,
+            "high_cost": -0.19431835,
+            "late": -0.22451686,
+            "missing_opens": 0,
+            "net": -0.18019306,
+            "trades": 3,
+            "turnover": 6.18238898,
+            "without_best": -0.1652052
+          }
+        },
+        "contrasts": {
+          "durable": {
+            "btc": {
+              "adjusted_interval": null,
+              "annual_log_bp": 0.0,
+              "largest_fully_missed_gain": 0.0
+            },
+            "buffer": {
+              "adjusted_interval": null,
+              "annual_log_bp": 0.0,
+              "largest_fully_missed_gain": 0.0
+            },
+            "cash": {
+              "adjusted_interval": [
+                -1265.28671635,
+                18118.87474922
+              ],
+              "annual_log_bp": 5129.11407026,
+              "largest_fully_missed_gain": 0.0
+            }
+          },
+          "persist": {
+            "cash": {
+              "adjusted_interval": [
+                -8800.9185834,
+                1736.56973146
+              ],
+              "annual_log_bp": -2658.24951089,
+              "largest_fully_missed_gain": 0.0
+            },
+            "rotate": {
+              "adjusted_interval": [
+                -8800.9185834,
+                1736.56973146
+              ],
+              "annual_log_bp": -2658.24951089,
+              "largest_fully_missed_gain": 0.0
+            },
+            "six": {
+              "adjusted_interval": null,
+              "annual_log_bp": 0.0,
+              "largest_fully_missed_gain": 0.0
+            }
+          }
+        }
+      },
+      "day_events": {
+        "breadth": {
+          "before_cooldown": 3,
+          "complete_pairs": 0,
+          "events": 3,
+          "mean_gross_difference": null,
+          "pairs": [],
+          "persistence": 3,
+          "rotation": 0
+        },
+        "crossover": {
+          "buffer_cutoff": 0.0,
+          "buffer_entries": 1,
+          "calibration_2021_crossings": 8,
+          "calibration_buffer": 8,
+          "calibration_durable": 8,
+          "crossings": 1,
+          "durable_entries": 1,
+          "post_hoc_gap_overlap": {
+            "accepted": 1,
+            "also_in_largest_gaps": 1,
+            "only_in_durable": 0,
+            "share": 1.0
+          },
+          "rejected_spells": []
+        }
+      },
+      "hour_events": {
+        "defense": {
+          "early_exits": 1,
+          "incomplete": 0,
+          "mean_nonpositive_move": -0.00864865,
+          "mean_rebound": null,
+          "rebounds_missed": 0
+        },
+        "defense_first_pair_match": {
+          "calipers": [
+            0.0025,
+            0.0025
+          ],
+          "controls": 34,
+          "endpoint_missing_pairs": 0,
+          "hours": 12,
+          "mean_absolute_gap": null,
+          "mean_control_long": null,
+          "mean_difference": null,
+          "mean_selected_long": null,
+          "missing_covariates": 0,
+          "pairs": 0,
+          "selected": 1,
+          "unmatched_selected": 1
+        },
+        "matched_long_cost_bps_per_side": 82,
+        "price_proxy": "next_open",
+        "round_match": {
+          "calipers": [
+            0.0025,
+            0.005,
+            1,
+            0.005
+          ],
+          "controls": 4,
+          "endpoint_missing_pairs": 0,
+          "hours": 24,
+          "mean_absolute_gap": null,
+          "mean_control_long": null,
+          "mean_difference": null,
+          "mean_selected_long": null,
+          "missing_covariates": 0,
+          "pairs": 0,
+          "selected": 0,
+          "unmatched_selected": 0
+        },
+        "round_trip": {
+          "expired": 82,
+          "incomplete": 0,
+          "interrupted": 0,
+          "missing_sol": 0,
+          "returned": 13,
+          "starts": 95,
+          "truncated_holds": 0
+        },
+        "second": {
+          "comparable": 20,
+          "expired": 37,
+          "incomplete": 0,
+          "interrupted": 0,
+          "missing_sol": 0,
+          "starts": 81,
+          "truncated_holds": 0,
+          "unequal": 24
+        },
+        "second_match": {
+          "calipers": [
+            0.0025,
+            0.005,
+            0.005
+          ],
+          "controls": 17,
+          "endpoint_missing_pairs": 0,
+          "hours": 12,
+          "mean_absolute_gap": null,
+          "mean_control_long": null,
+          "mean_difference": null,
+          "mean_selected_long": null,
+          "missing_covariates": 0,
+          "pairs": 0,
+          "selected": 3,
+          "unmatched_selected": 3
+        },
+        "stop_calibration": {
+          "calibrated_hours": 829,
+          "defense_hours": 846,
+          "original_stop_hours": 647,
+          "possible_hours": 2207,
+          "post_hoc_exposure_control": true,
+          "stop_bp": 650,
+          "training": "2021 Q4 UTC"
+        }
+      },
+      "hourly": {
+        "arms": {
+          "calibrated_stop": {
+            "best_spell": 0.20066852,
+            "deferred_switches": 0,
+            "drawdown": 0.66820049,
+            "exposure": 0.46084567,
+            "gross": -0.01562769,
+            "high_cost": -0.67234546,
+            "late": -0.60478944,
+            "missing_opens": 0,
+            "net": -0.56645924,
+            "trades": 50,
+            "turnover": 99.59333466,
+            "without_best": -0.6389172
+          },
+          "defense": {
+            "best_spell": 0.31614237,
+            "deferred_switches": 0,
+            "drawdown": 0.67481499,
+            "exposure": 0.49656541,
+            "gross": 0.05753297,
+            "high_cost": -0.64799347,
+            "late": -0.55695509,
+            "missing_opens": 0,
+            "net": -0.53423756,
+            "trades": 50,
+            "turnover": 99.59333466,
+            "without_best": -0.64611546
+          },
+          "round_all": {
+            "best_spell": 0.02188812,
+            "deferred_switches": 0,
+            "drawdown": 0.19819335,
+            "exposure": 0.04762632,
+            "gross": 0.06751944,
+            "high_cost": -0.1980218,
+            "late": -0.14595099,
+            "missing_opens": 0,
+            "net": -0.13745426,
+            "trades": 13,
+            "turnover": 25.89426701,
+            "without_best": -0.15592937
+          },
+          "round_strength": {
+            "best_spell": 0.02188812,
+            "deferred_switches": 0,
+            "drawdown": 0.03705977,
+            "exposure": 0.01465425,
+            "gross": 0.09951652,
+            "high_cost": 0.00689064,
+            "late": 0.03157369,
+            "missing_opens": 0,
+            "net": 0.02970163,
+            "trades": 4,
+            "turnover": 7.96746677,
+            "without_best": 0.00764616
+          },
+          "round_trip": {
+            "best_spell": null,
+            "deferred_switches": 0,
+            "drawdown": 0.0,
+            "exposure": 0.0,
+            "gross": 0.0,
+            "high_cost": 0.0,
+            "late": 0.0,
+            "missing_opens": 0,
+            "net": 0.0,
+            "trades": 0,
+            "turnover": 0.0,
+            "without_best": 0.0
+          },
+          "second": {
+            "best_spell": 0.08399383,
+            "deferred_switches": 0,
+            "drawdown": 0.06116585,
+            "exposure": 0.00549534,
+            "gross": 0.05391793,
+            "high_cost": -0.01339753,
+            "late": 0.00271637,
+            "missing_opens": 0,
+            "net": 0.00331897,
+            "trades": 3,
+            "turnover": 5.97560008,
+            "without_best": -0.07442373
+          },
+          "second_simple": {
+            "best_spell": 0.08399383,
+            "deferred_switches": 0,
+            "drawdown": 0.06116585,
+            "exposure": 0.00549534,
+            "gross": 0.05391793,
+            "high_cost": -0.01339753,
+            "late": 0.00271637,
+            "missing_opens": 0,
+            "net": 0.00331897,
+            "trades": 3,
+            "turnover": 5.97560008,
+            "without_best": -0.07442373
+          },
+          "stop": {
+            "best_spell": 0.22064939,
+            "deferred_switches": 0,
+            "drawdown": 0.69372373,
+            "exposure": 0.39230652,
+            "gross": -0.13315353,
+            "high_cost": -0.71146468,
+            "late": -0.62880954,
+            "missing_opens": 0,
+            "net": -0.61822039,
+            "trades": 50,
+            "turnover": 99.59333466,
+            "without_best": -0.68723238
+          },
+          "trend": {
+            "best_spell": 0.31614237,
+            "deferred_switches": 0,
+            "drawdown": 0.6776274,
+            "exposure": 0.4977866,
+            "gross": 0.04838674,
+            "high_cost": -0.65103785,
+            "late": -0.56251258,
+            "missing_opens": 0,
+            "net": -0.53826578,
+            "trades": 50,
+            "turnover": 99.59333466,
+            "without_best": -0.64917609
+          },
+          "without_book": {
+            "best_spell": null,
+            "deferred_switches": 0,
+            "drawdown": 0.0,
+            "exposure": 0.0,
+            "gross": 0.0,
+            "high_cost": 0.0,
+            "late": 0.0,
+            "missing_opens": 0,
+            "net": 0.0,
+            "trades": 0,
+            "turnover": 0.0,
+            "without_best": 0.0
+          }
+        },
+        "contrasts": {
+          "defense": {
+            "calibrated_stop": {
+              "adjusted_interval": [
+                -2558.76697131,
+                6897.80716774
+              ],
+              "annual_log_bp": 959.14777405,
+              "largest_fully_missed_gain": 0.0
+            },
+            "cash": {
+              "adjusted_interval": [
+                -30024.22478014,
+                10940.66694238
+              ],
+              "annual_log_bp": -10222.71293413,
+              "largest_fully_missed_gain": 0.0
+            },
+            "stop": {
+              "adjusted_interval": [
+                -3551.36880628,
+                9614.46647499
+              ],
+              "annual_log_bp": 2660.20010066,
+              "largest_fully_missed_gain": 0.0
+            },
+            "trend": {
+              "adjusted_interval": [
+                -110.16107141,
+                685.18354098
+              ],
+              "annual_log_bp": 116.21459285,
+              "largest_fully_missed_gain": 0.0
+            }
+          },
+          "round_trip": {
+            "cash": {
+              "adjusted_interval": null,
+              "annual_log_bp": 0.0,
+              "largest_fully_missed_gain": 0.0
+            },
+            "round_all": {
+              "adjusted_interval": [
+                -1307.02233583,
+                10012.56179364
+              ],
+              "annual_log_bp": 1978.33177402,
+              "largest_fully_missed_gain": 0.02188812
+            },
+            "round_strength": {
+              "adjusted_interval": [
+                -1533.66670235,
+                280.99970121
+              ],
+              "annual_log_bp": -391.59460906,
+              "largest_fully_missed_gain": 0.02188812
+            }
+          },
+          "second": {
+            "cash": {
+              "adjusted_interval": [
+                -1554.34075598,
+                1775.91737337
+              ],
+              "annual_log_bp": 44.33137987,
+              "largest_fully_missed_gain": 0.0
+            },
+            "second_simple": {
+              "adjusted_interval": null,
+              "annual_log_bp": 0.0,
+              "largest_fully_missed_gain": 0.0
+            }
+          },
+          "without_book": {
+            "cash": {
+              "adjusted_interval": null,
+              "annual_log_bp": 0.0,
+              "largest_fully_missed_gain": 0.0
+            },
+            "round_trip": {
+              "adjusted_interval": null,
+              "annual_log_bp": 0.0,
+              "largest_fully_missed_gain": 0.0
+            }
+          }
+        }
+      },
+      "last": "2026-09-30",
+      "missing_bars": {
+        "btc": 0,
+        "sol": 0,
+        "sol_open": 0
+      }
+    }
+  },
+  "receipt_sample": {
+    "days_sampled": 36,
+    "days_with_data": 34,
+    "delay_s": 300,
+    "events": {
+      "compression": 2,
+      "jump": 3,
+      "momentum": 0,
+      "retreat": 2,
+      "takeover": 0
+    },
+    "fee_bp": 10,
+    "hours": 4,
+    "limitations": [
+      "First UTC day of each month only. Overlaps the 2024 price study.",
+      "Ticker receipt does not prove individual open interest field freshness.",
+      "Displayed top sizes and an illustrative fee, not executed trades."
+    ],
+    "market": "Binance SOLUSDT spot midpoint vs USD-M perpetual mark proxy",
+    "missing": {
+      "oi": 0,
+      "perp": 0,
+      "spot": 1051
+    },
+    "rows": 10368,
+    "sha256": "83f597f86f2df26778d4117d03fac08c359737cc548fafb16d143b1da3b4ca6f",
+    "size_sol": 1.0,
+    "touch": {
+      "arms": {
+        "compression": {
+          "completed": 2,
+          "largest_skipped_win_bp": null,
+          "lower_per_opportunity_bp": 226.52923774,
+          "mean_exit_cost_bp": 10.82398505,
+          "mean_per_fill_bp": 226.52923774,
+          "missed_entry": 0,
+          "selected": 2,
+          "skipped_winners": 0,
+          "unresolved_exit": 0
+        },
+        "momentum": {
+          "completed": 0,
+          "largest_skipped_win_bp": 261.53100766,
+          "lower_per_opportunity_bp": 0.0,
+          "mean_exit_cost_bp": null,
+          "mean_per_fill_bp": null,
+          "missed_entry": 0,
+          "selected": 0,
+          "skipped_winners": 2,
+          "unresolved_exit": 0
+        },
+        "retreat": {
+          "completed": 2,
+          "largest_skipped_win_bp": null,
+          "lower_per_opportunity_bp": 226.52923774,
+          "mean_exit_cost_bp": 10.82398505,
+          "mean_per_fill_bp": 226.52923774,
+          "missed_entry": 0,
+          "selected": 2,
+          "skipped_winners": 0,
+          "unresolved_exit": 0
+        },
+        "takeover": {
+          "completed": 0,
+          "largest_skipped_win_bp": 261.53100766,
+          "lower_per_opportunity_bp": 0.0,
+          "mean_exit_cost_bp": null,
+          "mean_per_fill_bp": null,
+          "missed_entry": 0,
+          "selected": 0,
+          "skipped_winners": 2,
+          "unresolved_exit": 0
+        }
+      },
+      "candidates": 2,
+      "events": [
+        {
+          "arms": [
+            "compression",
+            "retreat"
+          ],
+          "at": "2023-11-01T08:10:00+00:00",
+          "entry_available": true,
+          "exit_cost_bp": 11.27962085,
+          "net_bp": 191.52746782
+        },
+        {
+          "arms": [
+            "compression",
+            "retreat"
+          ],
+          "at": "2024-03-01T01:10:00+00:00",
+          "entry_available": true,
+          "exit_cost_bp": 10.36834925,
+          "net_bp": 261.53100766
+        }
+      ],
+      "overlaps": 0
+    },
+    "usable": 9317
+  },
+  "unavailable": {
+    "6": "no continuous fixed-size two-way quotes",
+    "7": "no synchronized routes with pool identities",
+    "8": "no executable quote replay",
+    "combined": "missing liquidity gate"
+  }
+}
