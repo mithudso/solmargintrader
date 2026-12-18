@@ -5,10 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from . import signals
+from . import signals, sniper_v2
 from .replay import replay, validate
 from .rotation_trial import SECTORS
 from .sniper_market import PANEL, load_market
@@ -132,14 +133,28 @@ def scan(asset, step, market):
     }
 
 
+def current_scan(asset: str, step: int) -> dict:
+    """A failed daily peer disables v2 without losing the original 25 rows."""
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        extra = pool.submit(load_market, asset, 86400) if step != 86400 else None
+        market = load_market(asset, step)
+        report = scan(asset, step, market)
+        try:
+            daily = extra.result() if extra else market
+            report["v2"] = sniper_v2.snapshot(asset, step, market, daily, report["as_of"])
+        except (ValueError, OSError, ArithmeticError):
+            report["v2"] = None
+    if not report["as_of"] <= time.time() < report["expires_at"]:
+        raise ValueError("snapshot expired during evaluation")
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--asset", required=True)
     parser.add_argument("--step", type=int, choices=(300, 3600, 86400), required=True)
     args = parser.parse_args()
-    report = scan(args.asset, args.step, load_market(args.asset, args.step))
-    if not report["as_of"] <= time.time() < report["expires_at"]:
-        raise ValueError("snapshot expired during evaluation")
+    report = current_scan(args.asset, args.step)
     print(json.dumps(report, allow_nan=False))
 
 

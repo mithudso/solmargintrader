@@ -293,6 +293,18 @@ header #very-strong,header #turn{display:block;margin:0;padding:0 6px;height:16p
 #panel-sniper summary{color:#a9d8ff;font-size:12px}
 #sniper-status,#sniper-note{font-weight:600}
 #sniper-status[data-error=true]{color:var(--down)}
+#sniper-v2{border:1px solid var(--line);border-radius:10px;padding:10px;background:#151f31;font-variant-numeric:tabular-nums}
+#sniper-v2[data-state=long]{border-color:var(--up)}
+#sniper-v2[data-state=long] .market-body>strong,#sniper-v2 [data-sign="1"]{color:var(--up)}
+#sniper-v2 [data-sign="-1"]{color:var(--down)}
+#sniper-v2 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:5px}
+#sniper-v2 dl div{padding:6px;background:#202d42;border-radius:6px}
+#sniper-v2 dt{color:var(--muted);font-size:11px}
+#sniper-v2 dd{margin:3px 0 0;font-weight:600;overflow-wrap:anywhere}
+#sniper-v2 .market-body{overflow-x:auto}
+#sniper-v2 caption{text-align:left;color:#e6efff;font-weight:600;padding:6px 0}
+#sniper-v2 table{width:100%}
+#sniper-v2 th:first-child{text-align:left;color:#edf2ff}
 #sniper-rows{list-style:none;margin:10px 0;padding:0;font-variant-numeric:tabular-nums}
 #sniper-rows li{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;border-top:1px solid #35435d;padding:8px}
 #sniper-rows li[data-state=long]{background:#112e2b;border-left:2px solid var(--up)}

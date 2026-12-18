@@ -1,5 +1,7 @@
 /** Read-only closed spot bars. Each interval has its own expiry and request.
  * No persistence, order controls, page bridge, sizing or Auto state. */
+import { renderV2, validV2 } from './sniper-v2.js';
+
 const labels = { 300: '5m', 3600: '1h', 86400: '1d' };
 const fresh = (scan, now) => scan && scan.as_of * 1000 <= now && now < scan.expires_at * 1000;
 
@@ -49,10 +51,12 @@ export function sniperPanel({ asset, runningSteps, addBot }) {
   const rows = byId('rows'), status = byId('status'), meta = byId('meta'), note = byId('note');
   const select = byId('step'), refresh = byId('refresh'), selected = () => Number(select.value);
   const scans = new Map(), pending = new Set(), retry = new Map();
+  const market = byId('v2');
   let visible = false, disposed = false, timer;
 
   function draw() {
     const step = selected(), scan = scans.get(step);
+    renderV2(market, scan, asset, step, Date.now());
     const busy = pending.has(step);
     refresh.disabled = busy;
     status.dataset.error = String(!busy && !scan);
@@ -103,6 +107,14 @@ export function sniperPanel({ asset, runningSteps, addBot }) {
     draw();
   }
   select.addEventListener('change', showSelection);
+  market.addEventListener('click', event => {
+    if (!event.target.matches('button')) return;
+    const step = selected(), scan = scans.get(step);
+    if (!visible || !validV2(scan, asset, step, Date.now())) { showSelection(); return; }
+    const spec = event.target.hasAttribute('data-btc') ? { id: 'btc200', name: 'BTC 200 control' }
+      : { id: 'v2', name: 'Market filter' };
+    note.textContent = addBot({ ...spec, asset }, step, labels[step]);
+  });
   refresh.addEventListener('click', () => { note.textContent = ''; void load(selected(), true); });
   rows.addEventListener('click', event => {
     const id = Number(event.target.dataset.addRule);

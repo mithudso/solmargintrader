@@ -13,6 +13,51 @@ const bot = { id: 's', name: 'Sniper 17 · 5m', options, origin: 'sniper', snipe
 const row = { id: 17, status: 'long', weight: 0.4 };
 const scan = { as_of: boundary, expires_at: boundary + 300, step: 300, rows: [row] };
 
+const market = { ...scan, asset: 'SOL', version: 1, source: 'Coinbase spot', v2: {
+  asset: 'SOL', version: 2, step: 300, as_of: boundary, day: boundary - boundary % 86400,
+  trend: true, switch: false, breakout: false, pulse: true, status: 'long', reason: 'Confirmed',
+  weight: 0.5, btc: 1, breadth: 3, regime: 'Strong uptrend',
+  metrics: { rsi: 62, atr: 3, volume: 1, volatility: 60, gap: 5, stress: 3, price: 100 },
+  leaders: ['ETH', 'SOL', 'BTC', 'LINK', 'LTC'].map((asset, i) =>
+    ({ asset, above: i < 3, day: 0, week: 4 - i, month: -3 })),
+} };
+const composite = { ...bot, sniper: { id: 'v2', step: 300, asset: 'SOL' } };
+
+test('Sniper v2 requires a matching, complete market and an independent strong call', () => {
+  const accepted = (patch, signal = up, time = at(0)) => {
+    const bots = running(composite);
+    const data = { ...market, v2: { ...market.v2, ...patch } };
+    bots.onCall({ call: signal, price: 100, nowMs: time, scans: new Map([[300, data]]) });
+    return bots.list(time)[0].status.includes('pressed');
+  };
+  assert.ok(accepted({}));
+  assert.ok(!accepted({}, mixed));
+  assert.ok(!accepted({}, up, at(300)));
+  const control = { ...composite, id: 'control', sniper: { ...composite.sniper, id: 'btc200' } };
+  const bots = running(composite, control);
+  const neutral = { ...market, v2: { ...market.v2, btc: 0, status: 'cash', weight: 0 } };
+  bots.onCall({ call: up, price: 100, nowMs: at(1), scans: new Map([[300, neutral]]) });
+  assert.deepEqual(bots.list(at(1)).map(b => b.status.includes('pressed')), [false, true]);
+  const { leaders } = market.v2;
+  for (const patch of [{ asset: 'BTC' }, { step: 3600 }, { btc: 0 }, { regime: 'Distribution' },
+    { trend: false }, { weight: 1 }, { pulse: false }, { breadth: 4 }, { breakout: true },
+    { day: boundary }, { leaders: leaders.slice(1) }, { leaders: [...leaders].reverse() },
+    { leaders: [...leaders.slice(0, 4), leaders[3]] }, { metrics: { ...market.v2.metrics, gap: NaN } }]) {
+    assert.ok(!accepted(patch));
+  }
+});
+
+test('A v2 position still receives exit calls after its market data expires', () => {
+  const bots = running(composite);
+  bots.onCall({ call: up, price: 100, nowMs: at(299), scans: new Map([[300, market]]) });
+  bots.paperStep({ price: 100, nowMs: at(301) });
+  assert.match(bots.list(at(301))[0].status, /long open/);
+  bots.onCall({ call: down, price: 100, nowMs: at(318), scans: null });
+  const result = bots.paperStep({ price: 100, nowMs: at(323) });
+  assert.equal(result.length, 1);
+  assert.equal(result[0].result.side, 'long');
+});
+
 function running(...specs) {
   const bots = new PaperBots({ random: () => 0 });
   for (const spec of specs) assert.equal(bots.add(spec).ok, true);

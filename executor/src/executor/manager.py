@@ -40,7 +40,7 @@ def capabilities(engine):
     authority = WalletAuthority(engine.cfg, engine.root)
     return {
         **identity(engine.cfg),
-        "canonical_strategies": sorted(STRATEGIES - {"path-validation"}),
+        "canonical_strategies": sorted(STRATEGIES - {"path-validation", "sniper-v2"}),
         "manager_entry_strategies": ["momentum", "trend"],
         "manager_live_delegation": False,
         "registered": authority.policy_path.is_file(),
@@ -125,7 +125,7 @@ def validate(engine, request):
         raise Refused(
             "manager live authorization is unavailable; use explicit executor recovery policy for tracked exits"
         )
-    if scope["strategy"] not in STRATEGIES - {"path-validation"}:
+    if scope["strategy"] not in STRATEGIES - {"path-validation", "sniper-v2"}:
         raise Refused("unsupported manager strategy; canonical spot families only")
     if scope["owner_identity"] != identity(engine.cfg):
         raise Refused("executor installed source, wallet or configuration identity changed")

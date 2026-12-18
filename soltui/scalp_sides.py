@@ -77,11 +77,43 @@ def run_sides(error: type[Exception]) -> dict[str, Any]:
     return report
 
 
+def _valid_v2(v: Any, asset: str, step: int, end: int) -> bool:
+    # Never forward arbitrary native fields into the extension.
+    if v is None:
+        return True
+    numbers = {"price", "rsi", "atr", "volume", "volatility", "gap", "stress"}
+    flags = {"trend", "switch", "breakout", "pulse"}
+    fields = {"version", "asset", "step", "as_of", "day", "btc", "breadth", "regime",
+              "status", "weight", "reason", "leaders", "metrics"} | flags
+    if not (isinstance(v, dict) and v.keys() == fields and v["version"] == 2
+            and v["asset"] == asset and v["step"] == step and v["as_of"] == end
+            and v["day"] == end // 86400 * 86400 and v["btc"] in (-1, 0, 1)
+            and type(v["breadth"]) is int and 0 <= v["breadth"] <= 5
+            and all(type(v[key]) is bool for key in flags)
+            and all(isinstance(v[key], str) and 0 < len(v[key]) <= 256 for key in ("reason", "regime"))
+            and type(v["weight"]) in (int, float) and 0 <= v["weight"] <= 1
+            and v["status"] == ("long" if v["weight"] else "cash")
+            and isinstance(v["metrics"], dict) and v["metrics"].keys() == numbers
+            and all(type(x) in (int, float) for x in v["metrics"].values())
+            and isinstance(v["leaders"], list) and len(v["leaders"]) == 5):
+        return False
+    seen = set()
+    for row in v["leaders"]:
+        if not (isinstance(row, dict) and row.keys() == {"asset", "day", "week", "month", "above"}
+                and row["asset"] in ("BTC", "ETH", "SOL", "LTC", "LINK")
+                and type(row["above"]) is bool
+                and all(type(row[key]) in (int, float) for key in ("day", "week", "month"))):
+            return False
+        seen.add(row["asset"])
+    return len(seen) == 5 and sum(row["above"] for row in v["leaders"]) == v["breadth"]
+
+
 def _valid_scan(report: Any, asset: str, step: int) -> bool:
     # A close that rolls over during evaluation must never grant a fresh bar.
     end = int(time.time()) // step * step
     if not (
-        isinstance(report, dict) and report.keys() == _SCAN_FIELDS
+        isinstance(report, dict) and report.keys() in (_SCAN_FIELDS, _SCAN_FIELDS | {"v2"})
+        and _valid_v2(report.get("v2"), asset, step, end)
         and all(type(report.get(k)) is int for k in ("version", "step", "as_of", "expires_at", "bars"))
         and report["version"] == 1 and report["asset"] == asset and report["step"] == step
         and report["as_of"] == end and report["expires_at"] == end + step

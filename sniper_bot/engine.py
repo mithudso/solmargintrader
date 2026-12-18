@@ -1,0 +1,416 @@
+"""One locked decision at a time. Uncertain sends can only transition through settlement."""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import sqlite3
+import stat
+import time
+import tomllib
+import uuid
+from contextlib import closing, contextmanager
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import ROUND_DOWN, Decimal
+from http.client import HTTPSConnection
+
+from . import STRATEGY
+
+D = Decimal
+DAY = 86400
+MAX_ORDER = D("10")
+LOSS_STOP = D("10")
+
+
+class Blocked(Exception):
+    """Reasons are fixed strings. Never surface a server reply or configuration value."""
+
+
+def require(condition, message):
+    if not condition:
+        raise Blocked(message)
+
+
+def number(raw, *, positive=True):
+    value = D(str(raw))
+    require(
+        value.is_finite() and (value > 0 if positive else value >= 0), "Invalid amount"
+    )
+    return value
+
+
+def private(path):
+    directory = path.parent.lstat()
+    require(
+        stat.S_ISDIR(directory.st_mode)
+        and directory.st_uid == os.getuid()
+        and directory.st_mode & 0o077 == 0,
+        "Unsafe settings directory",
+    )
+    with os.fdopen(
+        os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb"
+    ) as stream:
+        meta = os.fstat(stream.fileno())
+        require(
+            stat.S_ISREG(meta.st_mode)
+            and meta.st_uid == os.getuid()
+            and meta.st_nlink == 1
+            and meta.st_mode & 0o077 == 0
+            and meta.st_size <= 8192,
+            "Unsafe private settings",
+        )
+        return tomllib.load(stream)
+
+
+def request(host, path, body=None, headers=None):
+    with closing(HTTPSConnection(host, timeout=5)) as conn:
+        conn.request(
+            "GET" if body is None else "POST",
+            path,
+            body=body,
+            headers={"User-Agent": "Sniper-spot/2", **(headers or {})},
+        )
+        with conn.getresponse() as reply:
+            require(reply.status == 200, "Venue unavailable")
+            data = reply.read(1024 * 1024 + 1)
+    require(len(data) <= 1024 * 1024, "Oversized venue reply")
+    return json.loads(data, parse_float=D)
+
+
+def ticker(asset, now=time.time):
+    start = now()
+    data = request("api.exchange.coinbase.com", f"/products/{asset}-USD/ticker")
+    stamp = datetime.fromisoformat(data["time"])
+    bid, ask = number(data["bid"]), number(data["ask"])
+    end = now()
+    require(
+        stamp.utcoffset() is not None
+        and 0 <= end - stamp.timestamp() <= 30
+        and 0 <= end - start <= 5
+        and bid <= ask <= bid * D("1.005"),
+        "Stale or wide reference",
+    )
+    return bid, ask
+
+
+@dataclass(frozen=True)
+class Scope:
+    venue: str
+    asset: str
+    step: int
+    mode: str = "paper"
+    usd: Decimal = MAX_ORDER
+    control: str | None = None
+
+    def __post_init__(self):
+        assets = {
+            "jupiter": ("SOL",),
+            "kraken": ("SOL", "ETH", "BTC", "LTC", "LINK", "ZEC"),
+        }
+        require(
+            self.control is None
+            or (
+                self.control in ("btc200", "trend", "switch")
+                and self.mode == "paper"
+                and self.step == DAY
+            ),
+            "Controls are daily paper only",
+        )
+        require(
+            self.mode in ("paper", "preview", "live")
+            and self.asset in assets.get(self.venue, ())
+            and self.step in (300, 3600, DAY)
+            and 0 < number(self.usd) <= MAX_ORDER,
+            "Unsupported venue, asset, interval or budget",
+        )
+
+    @property
+    def name(self):
+        suffix = f"-{self.asset}-{self.step}" if self.mode == "paper" else ""
+        return f"{self.mode}-{self.venue}{suffix}" + (
+            f"-{self.control}" if self.control else ""
+        )
+
+    def binding(self, account):
+        return {
+            "strategy": self.control or STRATEGY,
+            "venue": self.venue,
+            "asset": self.asset,
+            "step": self.step,
+            "mode": self.mode,
+            "account": account,
+        }
+
+
+@contextmanager
+def journal(root, scope):
+    root.mkdir(mode=0o700, exist_ok=True)
+    meta = root.lstat()
+    require(
+        stat.S_ISDIR(meta.st_mode)
+        and meta.st_uid == os.getuid()
+        and meta.st_mode & 0o077 == 0,
+        "Unsafe state directory",
+    )
+
+    @contextmanager
+    def private_file(path):
+        flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
+        fd = os.open(path, flags, 0o600)
+        try:
+            info = os.fstat(fd)
+            require(
+                stat.S_ISREG(info.st_mode)
+                and info.st_nlink == 1
+                and info.st_mode & 0o077 == 0
+                and info.st_uid == os.getuid(),
+                "Unsafe ledger or lock",
+            )
+            yield fd
+        finally:
+            os.close(fd)
+
+    # On macOS, flock on the database conflicts with SQLite's own byte-range locks.
+    path = root / (scope.name + ".sqlite")
+    # Preview and live may use the same account and Kraken nonce sequence.
+    lock_name = scope.name if scope.mode == "paper" else scope.venue
+    with private_file(root / (lock_name + ".lock")) as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with private_file(path):
+            pass  # Create or validate the database before letting SQLite open it.
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("PRAGMA synchronous=FULL")
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS events(at REAL, event TEXT, state TEXT)"
+            )
+            row = db.execute(
+                "SELECT state FROM events ORDER BY rowid DESC LIMIT 1"
+            ).fetchone()
+            state = (
+                json.loads(row[0])
+                if row
+                else {
+                    "bar": 0,
+                    "qty": "0",
+                    "basis": "0",
+                    "pnl": "0",
+                    "loss": "0",
+                    "day": 0,
+                    "pending": None,
+                    "binding": None,
+                }
+            )
+
+            def record(event):
+                with db:
+                    db.execute(
+                        "INSERT INTO events VALUES (?, ?, ?)",
+                        (time.time(), event, json.dumps(state, allow_nan=False)),
+                    )
+
+            yield state, record
+
+
+class Paper:
+    """Forward observations at the public touch. Model 82 bp each side, no credentials."""
+
+    account = "paper"
+
+    def reconcile(self, qty, pending):
+        if pending:
+            return pending["plan"]["fill"]
+
+    def plan(self, scope, side, size, clock):
+        bid, ask = ticker(scope.asset, clock)
+        fee = D("0.0082")
+        qty = size / (ask * (1 + fee)) if side == "buy" else size
+        cost = qty * (ask if side == "buy" else bid)
+        return {"fill": [str(qty), str(cost), str(cost * fee)]}
+
+    def send(self, pending, live, admit):
+        require(not live, "Paper adapter is isolated")
+        admit()
+
+
+def settle(state, fill, record):
+    require(fill is not None, "Unresolved order. No resubmission")
+    units, cash, fee = [number(v, positive=False) for v in fill]
+    qty, basis, pnl, loss = (D(state[k]) for k in ("qty", "basis", "pnl", "loss"))
+    pending = state["pending"]
+    require((units > 0) == (cash > 0), "Incomplete fill")
+    change = -fee
+    if pending["side"] == "buy":
+        require(qty == 0 and cash <= D(pending["size"]), "Unexpected purchase")
+        qty, basis = units, cash
+    elif units:
+        require(0 < units <= qty, "Sale exceeds owned quantity")
+        used = basis if units == qty else basis * units / qty
+        qty, basis = qty - units, basis - used
+        change += cash - used
+    state.update(
+        qty=str(qty),
+        basis=str(basis),
+        pnl=str(pnl + change),
+        loss=str(loss + max(-change, D(0))),
+        pending=None,
+        last={
+            "id": pending["id"],
+            "side": pending["side"],
+            "units": str(units),
+            "cash": str(cash),
+            "fee": str(fee),
+        },
+    )
+    record("filled" if units else "no-fill")
+    return "filled" if units else "no-fill"
+
+
+def read_signal(asset, step):
+    from research.opportunities.sniper import current_scan
+
+    return current_scan(asset, step)["v2"]
+
+
+def tick(root, scope, adapter, *, exit_only=False, read=read_signal, clock=time.time):
+    live = scope.mode == "live"
+    require(
+        (scope.mode == "paper") == isinstance(adapter, Paper), "Adapter mode mismatch"
+    )
+    with journal(root, scope) as (state, record):
+        binding = scope.binding(adapter.account)
+        require(state["binding"] in (None, binding), "Ledger is bound to another scope")
+        state["binding"] = binding
+        qty = number(state["qty"], positive=False)
+        now = int(clock())
+        require(
+            state["day"] <= now // DAY and state["bar"] <= now, "Clock moved backwards"
+        )
+        if state["day"] < now // DAY:
+            state.update(day=now // DAY, loss="0")
+
+        def result(action, signal=None):
+            return {
+                "action": action,
+                "venue": scope.venue,
+                "mode": scope.mode,
+                "asset": scope.asset,
+                "strategy": binding["strategy"],
+                "units": state["qty"],
+                "realized_less_fees": state["pnl"],
+                "signal": signal,
+            }
+
+        # Read-only recovery takes precedence over market data, even after disarming.
+        fill = adapter.reconcile(qty, state["pending"])
+        if state["pending"]:
+            action = settle(state, fill, record)
+            return {
+                **result("reconciled-" + action),
+                "settlement": state["last"],
+                "new_order": False,
+                "exit_still_needed": exit_only and D(state["qty"]) > 0,
+            }
+        bar = int(clock()) // scope.step * scope.step
+        if not exit_only and state["bar"] >= bar:
+            return result("already-processed", state.get("reading"))
+        signal = None if exit_only else read(scope.asset, scope.step)
+        weight = D(0)
+        if not exit_only:
+            require(
+                signal
+                and signal["version"] == 2
+                and signal["asset"] == scope.asset
+                and signal["step"] == scope.step
+                and signal["as_of"] == bar
+                and signal["status"] in ("long", "cash"),
+                "Missing or stale signal",
+            )
+            weight = number(signal["weight"], positive=False)
+            require(
+                weight <= 1 and (weight > 0) == (signal["status"] == "long"),
+                "Invalid weight",
+            )
+            if scope.control == "btc200":
+                gap = D(str(signal["metrics"]["gap"]))
+                require(gap.is_finite(), "Invalid BTC gap")
+                weight = D(int(gap > 0))
+                signal = {
+                    **signal,
+                    "weight": int(weight),
+                    "status": "long" if weight else "cash",
+                    "reason": "Daily BTC above SMA 200"
+                    if weight
+                    else "Daily BTC at or below SMA 200",
+                }
+            elif scope.control:
+                active = signal[scope.control]
+                require(type(active) is bool, "Missing rule reading")
+                cap = min(D(1), D(30) / number(signal["metrics"]["volatility"]))
+                weight = (cap if scope.control == "trend" else D(1)) if active else D(0)
+                signal = {
+                    **signal,
+                    "weight": float(weight),
+                    "status": "long" if active else "cash",
+                    "reason": f"Daily {scope.control} control",
+                }
+        state["reading"] = signal
+        side = "sell" if exit_only or not weight else "buy"
+        if (side == "sell" and not qty) or (side == "buy" and qty):
+            state["bar"] = bar
+            record("hold")
+            return result("hold" if qty else "flat", signal)
+        size = (
+            qty
+            if side == "sell"
+            else (scope.usd * weight).quantize(D("0.000001"), rounding=ROUND_DOWN)
+        )
+        require(size > 0, "Below precision")
+
+        def admit():
+            stamp = clock()
+            require(bar <= stamp < bar + scope.step, "Expired decision")
+            if live:
+                policy = private(root / f"live-{scope.venue}.toml")
+                require(
+                    all(policy.get(k) == v for k, v in binding.items())
+                    and number(policy["order_usd"]) == scope.usd,
+                    "Approval scope changed",
+                )
+                if side == "buy":
+                    require(
+                        policy.get("research_approved") is True
+                        and type(policy.get("valid_until")) is int
+                        and stamp < policy["valid_until"],
+                        "No current research approval",
+                    )
+            if side == "buy":
+                require(
+                    not os.path.lexists(root / "KILL") and D(state["loss"]) < LOSS_STOP,
+                    "Entries stopped",
+                )
+
+        admit()
+        plan = adapter.plan(scope, side, size, clock)
+        admit()
+        pending = {
+            "id": str(uuid.uuid4()),
+            "side": side,
+            "size": str(size),
+            "plan": plan,
+            "bar": bar,
+        }
+        if scope.mode == "preview":
+            adapter.send(pending, False, admit)
+            record("validated")
+            return result("validated", signal)
+        state.update(pending=pending, bar=bar)
+        record("intent")
+        admit()
+        receipt = adapter.send(pending, live, admit)
+        if receipt:
+            pending["receipt"] = receipt
+            record("received")
+        action = settle(state, adapter.reconcile(qty, pending), record)
+        return {**result(action, signal), "settlement": state["last"]}
