@@ -1,5 +1,12 @@
 # Prompt history
 
+## Kraken price replay and turnover
+
+Version: 422
+Delta: v421 to v422. Test the strategy on Kraken history.
+
+> Continue researching the recommended topics, and design and implement any recommended tests. Also review the current implementation and make any changes that you have reason to believe would make it more profitable, either through timing, strateguy, or any other mechanism you can find to increase the profitability. Also rerun the tests using Kraken's prices.
+
 ## November market study snapshots
 
 Version: 421

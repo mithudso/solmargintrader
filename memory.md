@@ -1,5 +1,17 @@
 # Work continuation
 
+## Kraken price replay and turnover
+
+Version: 836
+Delta: v835 to v836. Native Kraken USD tests and evidence are in /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-REPLICATION.md v1.2.0. At 82 bp, 50/81 matched paths beat cash versus 46/81 Coinbase. Four ZEC paths reset across 301 absent hours and four end September 30. The five-point band beat daily 10/11 and slow 3/11. Paper only. Replays, independent arithmetic, 218 Python tests including optional models and 20 Node tests passed. No sealed trial or runtime change.
+
+Remaining evidence requires the next Kraken release through November 26, 69 Tardis market-days after the transfer quota resets (quote module --resume), and labeled depth with measured order delays. The connected research library exposes document and wiki reads only. Resume formal discovery, owned leases, checkpoints and trusted finalization when research tools are available.
+
+Version: 835
+Delta: v834 to v835. Recover #474 and #475, rebuild spot signals from Kraken prices and test turnover reduction.
+
+Before observing Kraken performance, fix a five percentage point tolerance around the 30% EWMA allocation. Hold actual units inside it, always honor exits, and compare with daily rebalancing and its slow control after costs and a one-bar delay. Preserve the sealed and future trials. Verify candle and quote coverage independently and report any unsupported comparisons.
+
 ## November market study snapshots
 
 Version: 834
