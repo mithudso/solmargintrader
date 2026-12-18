@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T11:38:25+00:00",
+  "generatedAt": "2026-12-18T13:38:04+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "b5c9e9f",
+  "commit": "6182f15",
   "counts": {
-    "files": 8542,
-    "bytes": 438643140,
+    "files": 8548,
+    "bytes": 438797295,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1490,
-      "test": 703,
-      "code-python": 682,
-      "result": 492,
+      "doc": 1491,
+      "test": 704,
+      "code-python": 685,
+      "result": 493,
       "config": 278,
       "code-js": 223,
       "other": 151,
@@ -22,11 +22,11 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5081,
+      "research": 5086,
       "backtester": 1683,
       "extension": 299,
       "soltui": 217,
-      "docs": 194,
+      "docs": 195,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -61,7 +61,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7869
+    "withSummary": 7875
   },
   "files": [
     {
@@ -64459,6 +64459,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/KRAKEN-TURNOVER.md",
+      "path": "docs/KRAKEN-TURNOVER.md",
+      "dir": "docs",
+      "name": "KRAKEN-TURNOVER.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "How much trading can a $2,500 Kraken spot account afford?",
+      "summary": "Version 1.1.0 \u00b7 December 18, 2026 \u00b7 Add historical results, the subscription comparison and 90-day fee path Kraken+ waives transaction fees on the first $10,000 of eligible app and web Buy, Sell and Convert volume each subscription month. The excess portion is chargeable, even when a trade straddles the cap. Bid and offer differences, quoted spreads and payment processing can still cost money.",
+      "summarySource": "opening-prose",
+      "bytes": 17403,
+      "lines": 164,
+      "sha1": "1760975f547278be9d45339d2c01b20657d29e39",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/LIVE-PREDICTION-SCORE.md",
       "path": "docs/LIVE-PREDICTION-SCORE.md",
       "dir": "docs",
@@ -83167,11 +83185,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 865 Delta: v864 to v865. The browser job passed the install and popup checks. The Scalp fixture timed out starting Paper after changing tabs, before the price ramp could produce the trade for the history and reload checks. The test now confirms A is running and saved while Auto remains off.",
+      "summary": "Version: 867 Delta: v866 to v867. Replayed eight fixed and six exploratory rules on Kraken USD prices through December 17. The later window found no profitable rule. The model prices every side on current spot volume and assets or on a separate Kraken+ monthly allowance. See /Users/mitch/dev/solmargintrader/docs/KRAKEN-TURNOVER.md for reproduction, fee assumptions and limitations.",
       "summarySource": "opening-prose",
-      "bytes": 1143020,
-      "lines": 6537,
-      "sha1": "b630fa0fd9d0a3d5b1f53ab8d1ec9782168785fe",
+      "bytes": 1144104,
+      "lines": 6547,
+      "sha1": "7d8486aeb95704157c3c73c720087d627876893d",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87845,11 +87863,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 433 Delta: v432 to v433. Add a dedicated paper bot tab for management and readable outcomes. Version: 432",
+      "summary": "Version: 434 Delta: v433 to v434. Backtest new Kraken spot ideas with the Kraken CLI and official docs as references. Simulate fees and rolling tiers for a hypothetical $2,500 balance trading several times a day. Distinguish Kraken+ from Pro. The verbatim request stays private. Version: 433",
       "summarySource": "opening-prose",
-      "bytes": 367830,
-      "lines": 6096,
-      "sha1": "f35ea7fcdb8381d5d461f58f9fafa1b911b5c8ac",
+      "bytes": 368141,
+      "lines": 6101,
+      "sha1": "217efd6acd044684747bd3cb127b0672b0f2a17d",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -98828,6 +98846,31 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/kraken_allowance.py",
+      "path": "research/opportunities/kraken_allowance.py",
+      "dir": "research/opportunities",
+      "name": "kraken_allowance.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_allowance",
+      "summary": "Retrospective signal variants for manual Kraken+ trading, USD only.",
+      "summarySource": "docstring",
+      "bytes": 1967,
+      "lines": 53,
+      "sha1": "4cba162a42f1b717e75f21b7a426aa65865409f2",
+      "symbols": [
+        "RULES",
+        "targets()"
+      ],
+      "imports": [
+        "__future__",
+        "numpy",
+        "pandas"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/kraken_book.py",
       "path": "research/opportunities/kraken_book.py",
       "dir": "research/opportunities",
@@ -99026,6 +99069,95 @@
         "replay",
         "risk_objective",
         "timing_replication"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_report.py",
+      "path": "research/opportunities/kraken_report.py",
+      "dir": "research/opportunities",
+      "name": "kraken_report.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_report",
+      "summary": "Render a self-contained view from the same account model as the study.",
+      "summarySource": "docstring",
+      "bytes": 9920,
+      "lines": 142,
+      "sha1": "e28cb1aa6cd0b49461b4c5bc64744e17edaa8749",
+      "symbols": [
+        "write_report()",
+        "HTML"
+      ],
+      "imports": [
+        "__future__",
+        "collections",
+        "json",
+        "pathlib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_turnover.py",
+      "path": "research/opportunities/kraken_turnover.py",
+      "dir": "research/opportunities",
+      "name": "kraken_turnover.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_turnover",
+      "summary": "Offline Kraken spot study. No keys, network, live orders or paper workspace.",
+      "summarySource": "docstring",
+      "bytes": 27464,
+      "lines": 729,
+      "sha1": "7cc073f3a8436d174040d1803766a07845bc6434",
+      "symbols": [
+        "OUTPUT",
+        "ARCHIVE_SHA",
+        "COINS",
+        "MINIMUM",
+        "MAKER",
+        "ASSETS",
+        "START",
+        "SCALE",
+        "LOTS",
+        "CANDIDATES",
+        "CONTROLS",
+        "WINDOWS",
+        "inputs()",
+        "level()",
+        "class Volume",
+        "book()",
+        "plan()",
+        "class Account",
+        "replay()",
+        "cadence()",
+        "run_window()",
+        "score()",
+        "digest()",
+        "uncertainty()",
+        "follow_up()",
+        "experiment()",
+        "tidy()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "collections",
+        "csv",
+        "dataclasses",
+        "decimal",
+        "hashlib",
+        "io",
+        "json",
+        "kraken_report",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "venue_repricing",
+        "zipfile"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -114423,6 +114555,24 @@
       "bytes": 2168,
       "lines": 51,
       "sha1": "9e32d54a71761515cf39a113de48528ae8ccbfd8",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/kraken_turnover.json",
+      "path": "research/results/kraken_turnover.json",
+      "dir": "research/results",
+      "name": "kraken_turnover.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "kraken_turnover",
+      "summary": "Generated JSON object, 13 keys (archive_sha256, exploratory, flat_30_days, scenarios, schedule, selection...).",
+      "summarySource": "derived",
+      "bytes": 89979,
+      "lines": 3768,
+      "sha1": "87a0701b9ad5b3403d037f1b67d87d747fef605a",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -244716,6 +244866,36 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_kraken_turnover.py",
+      "path": "research/tests/test_opportunity_kraken_turnover.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_turnover.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_turnover",
+      "summary": "Synthetic market and ledger checks. No access to historical ZIPs or accounts.",
+      "summarySource": "docstring",
+      "bytes": 6027,
+      "lines": 142,
+      "sha1": "15b8bca25ca338b1e4fbdbf4cbae775bbcef0e6a",
+      "symbols": [
+        "class KrakenFees",
+        "class KrakenTiming"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_leadership_transfer.py",
       "path": "research/tests/test_opportunity_leadership_transfer.py",
       "dir": "research/tests",
@@ -262401,5 +262581,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "a7d9e0e067058553d4e1ee1471125c4bd66ec9b8ee8342c7fbb551193a981f59"
+  "textSha256": "0c1788c5c0b27ec7936a8a4080954484035d9f135f9c2382e9d2c461a261c616"
 }

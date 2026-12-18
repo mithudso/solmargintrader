@@ -1,5 +1,10 @@
 # Prompt history
 
+## Kraken spot turnover study
+
+Version: 434
+Delta: v433 to v434. Backtest new Kraken spot ideas with the Kraken CLI and official docs as references. Simulate fees and rolling tiers for a hypothetical $2,500 balance trading several times a day. Distinguish Kraken+ from Pro. The verbatim request stays private.
+
 ## Scalp paper bot outcomes
 
 Version: 433

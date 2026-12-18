@@ -1,0 +1,3767 @@
+{
+  "archive_sha256": "42139d5a1b9c5f435fd0d0cbd1b125cd4e8d47a7183524e88f0831c79b6da496",
+  "exploratory": {
+    "2025": {
+      "app50": {
+        "catch_up": {
+          "drawdown_pct": 13.052866,
+          "return_pct": -7.711572,
+          "trips": 2
+        },
+        "flush": {
+          "drawdown_pct": 10.240431,
+          "return_pct": 7.024884,
+          "trips": 8
+        },
+        "repair": {
+          "drawdown_pct": 19.392115,
+          "return_pct": 5.7354,
+          "trips": 5
+        },
+        "small_chase": {
+          "drawdown_pct": 19.65182,
+          "return_pct": -19.65182,
+          "trips": 1094
+        },
+        "small_fade": {
+          "drawdown_pct": 19.107732,
+          "return_pct": -19.107732,
+          "trips": 1094
+        },
+        "staircase": {
+          "drawdown_pct": 8.661881,
+          "return_pct": 5.341776,
+          "trips": 8
+        }
+      },
+      "pro": {
+        "catch_up": {
+          "drawdown_pct": 13.267557,
+          "return_pct": -8.395512,
+          "trips": 2
+        },
+        "flush": {
+          "drawdown_pct": 11.605844,
+          "return_pct": 4.404348,
+          "trips": 8
+        },
+        "repair": {
+          "drawdown_pct": 19.898263,
+          "return_pct": 4.333652,
+          "trips": 5
+        },
+        "small_chase": {
+          "drawdown_pct": 24.98256,
+          "return_pct": -24.98256,
+          "trips": 1094
+        },
+        "small_fade": {
+          "drawdown_pct": 24.473064,
+          "return_pct": -24.473064,
+          "trips": 1094
+        },
+        "staircase": {
+          "drawdown_pct": 9.736764,
+          "return_pct": 2.984992,
+          "trips": 8
+        }
+      }
+    },
+    "2026": {
+      "app50": {
+        "catch_up": {
+          "drawdown_pct": 3.782021,
+          "return_pct": 0.899664,
+          "trips": 1
+        },
+        "flush": {
+          "drawdown_pct": 18.974939,
+          "return_pct": -15.702308,
+          "trips": 4
+        },
+        "repair": {
+          "drawdown_pct": 12.463693,
+          "return_pct": -10.36074,
+          "trips": 5
+        },
+        "small_chase": {
+          "drawdown_pct": 19.048406,
+          "return_pct": -19.006848,
+          "trips": 1053
+        },
+        "small_fade": {
+          "drawdown_pct": 18.934313,
+          "return_pct": -18.876068,
+          "trips": 1053
+        },
+        "staircase": {
+          "drawdown_pct": 19.145732,
+          "return_pct": -15.227772,
+          "trips": 4
+        }
+      },
+      "pro": {
+        "catch_up": {
+          "drawdown_pct": 3.804914,
+          "return_pct": 0.548952,
+          "trips": 1
+        },
+        "flush": {
+          "drawdown_pct": 20.065372,
+          "return_pct": -16.871468,
+          "trips": 4
+        },
+        "repair": {
+          "drawdown_pct": 13.835231,
+          "return_pct": -11.87926,
+          "trips": 5
+        },
+        "small_chase": {
+          "drawdown_pct": 24.219316,
+          "return_pct": -24.191712,
+          "trips": 1053
+        },
+        "small_fade": {
+          "drawdown_pct": 24.107441,
+          "return_pct": -24.068768,
+          "trips": 1053
+        },
+        "staircase": {
+          "drawdown_pct": 20.054831,
+          "return_pct": -16.288,
+          "trips": 4
+        }
+      }
+    },
+    "continuous": {
+      "app50": {
+        "catch_up": {
+          "drawdown_pct": 14.769924,
+          "return_pct": 5.396736,
+          "trips": 12
+        },
+        "flush": {
+          "drawdown_pct": 38.611232,
+          "return_pct": -35.611336,
+          "trips": 35
+        },
+        "repair": {
+          "drawdown_pct": 40.179849,
+          "return_pct": -24.15168,
+          "trips": 30
+        },
+        "small_chase": {
+          "drawdown_pct": 65.272052,
+          "return_pct": -65.25216,
+          "trips": 5433
+        },
+        "small_fade": {
+          "drawdown_pct": 66.055912,
+          "return_pct": -66.028168,
+          "trips": 5433
+        },
+        "staircase": {
+          "drawdown_pct": 35.144127,
+          "return_pct": -31.598924,
+          "trips": 35
+        }
+      },
+      "pro": {
+        "catch_up": {
+          "drawdown_pct": 15.731981,
+          "return_pct": 1.043652,
+          "trips": 12
+        },
+        "flush": {
+          "drawdown_pct": 45.464923,
+          "return_pct": -42.973804,
+          "trips": 35
+        },
+        "repair": {
+          "drawdown_pct": 41.639553,
+          "return_pct": -31.25158,
+          "trips": 30
+        },
+        "small_chase": {
+          "drawdown_pct": 75.878197,
+          "return_pct": -75.87428,
+          "trips": 5433
+        },
+        "small_fade": {
+          "drawdown_pct": 76.589265,
+          "return_pct": -76.583956,
+          "trips": 5433
+        },
+        "staircase": {
+          "drawdown_pct": 41.794119,
+          "return_pct": -38.73958,
+          "trips": 35
+        }
+      }
+    },
+    "discovery": {
+      "app50": {
+        "catch_up": {
+          "drawdown_pct": 12.53089,
+          "return_pct": 13.18534,
+          "trips": 9
+        },
+        "flush": {
+          "drawdown_pct": 33.912535,
+          "return_pct": -28.631112,
+          "trips": 23
+        },
+        "repair": {
+          "drawdown_pct": 40.179849,
+          "return_pct": -16.589452,
+          "trips": 21
+        },
+        "small_chase": {
+          "drawdown_pct": 46.607878,
+          "return_pct": -46.604704,
+          "trips": 3286
+        },
+        "small_fade": {
+          "drawdown_pct": 48.241371,
+          "return_pct": -48.231876,
+          "trips": 3286
+        },
+        "staircase": {
+          "drawdown_pct": 30.325183,
+          "return_pct": -23.403548,
+          "trips": 23
+        }
+      },
+      "pro": {
+        "catch_up": {
+          "drawdown_pct": 13.049474,
+          "return_pct": 9.702044,
+          "trips": 9
+        },
+        "flush": {
+          "drawdown_pct": 38.360685,
+          "return_pct": -34.028352,
+          "trips": 23
+        },
+        "repair": {
+          "drawdown_pct": 41.639553,
+          "return_pct": -22.163696,
+          "trips": 21
+        },
+        "small_chase": {
+          "drawdown_pct": 56.371976,
+          "return_pct": -56.371976,
+          "trips": 3286
+        },
+        "small_fade": {
+          "drawdown_pct": 57.705444,
+          "return_pct": -57.705444,
+          "trips": 3286
+        },
+        "staircase": {
+          "drawdown_pct": 34.258348,
+          "return_pct": -28.777348,
+          "trips": 23
+        }
+      }
+    },
+    "evaluation": {
+      "app10": {
+        "catch_up": {
+          "drawdown_pct": 13.496192,
+          "return_pct": -5.78454,
+          "trips": 3
+        },
+        "flush": {
+          "drawdown_pct": 19.453489,
+          "return_pct": -5.379436,
+          "trips": 12
+        },
+        "repair": {
+          "drawdown_pct": 23.415848,
+          "return_pct": -1.367424,
+          "trips": 10
+        },
+        "small_chase": {
+          "drawdown_pct": 8.649616,
+          "return_pct": -8.43456,
+          "trips": 2147
+        },
+        "small_fade": {
+          "drawdown_pct": 7.965441,
+          "return_pct": -7.659576,
+          "trips": 2147
+        },
+        "staircase": {
+          "drawdown_pct": 19.877368,
+          "return_pct": -6.32168,
+          "trips": 12
+        }
+      },
+      "app100": {
+        "catch_up": {
+          "drawdown_pct": 14.164325,
+          "return_pct": -8.228184,
+          "trips": 3
+        },
+        "flush": {
+          "drawdown_pct": 22.203038,
+          "return_pct": -14.9724,
+          "trips": 12
+        },
+        "repair": {
+          "drawdown_pct": 28.556764,
+          "return_pct": -9.803832,
+          "trips": 10
+        },
+        "small_chase": {
+          "drawdown_pct": 57.379617,
+          "return_pct": -57.375576,
+          "trips": 2147
+        },
+        "small_fade": {
+          "drawdown_pct": 57.021686,
+          "return_pct": -57.021064,
+          "trips": 2147
+        },
+        "staircase": {
+          "drawdown_pct": 22.676768,
+          "return_pct": -15.877456,
+          "trips": 12
+        }
+      },
+      "app25": {
+        "catch_up": {
+          "drawdown_pct": 13.608373,
+          "return_pct": -6.197848,
+          "trips": 3
+        },
+        "flush": {
+          "drawdown_pct": 19.920138,
+          "return_pct": -7.056516,
+          "trips": 12
+        },
+        "repair": {
+          "drawdown_pct": 24.265941,
+          "return_pct": -2.831788,
+          "trips": 10
+        },
+        "small_chase": {
+          "drawdown_pct": 19.555384,
+          "return_pct": -19.46584,
+          "trips": 2147
+        },
+        "small_fade": {
+          "drawdown_pct": 18.947052,
+          "return_pct": -18.78628,
+          "trips": 2147
+        },
+        "staircase": {
+          "drawdown_pct": 20.3515,
+          "return_pct": -7.988632,
+          "trips": 12
+        }
+      },
+      "app50": {
+        "catch_up": {
+          "active_days": 6,
+          "best_day_pct": 2.468846,
+          "days": 716,
+          "drawdown_pct": 13.794606,
+          "end": 2327.9679,
+          "execution": 36.107324,
+          "fee_bp": 0.0,
+          "fees": 0.0,
+          "fills": 6,
+          "fills_day": 0.00838,
+          "gross": -135.924862,
+          "invested_pct": 2.11288,
+          "multi_days": 0,
+          "omit_best_pct": -10.011655,
+          "peak_month": 2327.9678,
+          "return_pct": -6.881284,
+          "skipped": 0,
+          "trips": 3,
+          "turnover": 7222.1445,
+          "uncovered": 0.0,
+          "winning": 2
+        },
+        "flush": {
+          "active_days": 24,
+          "best_day_pct": 5.354366,
+          "days": 716,
+          "drawdown_pct": 20.690356,
+          "end": 2255.4878,
+          "execution": 145.348492,
+          "fee_bp": 0.0,
+          "fees": 0.0,
+          "fills": 24,
+          "fills_day": 0.03352,
+          "gross": -99.164009,
+          "invested_pct": 2.511986,
+          "multi_days": 0,
+          "omit_best_pct": -14.760354,
+          "peak_month": 2675.6221,
+          "return_pct": -9.780488,
+          "skipped": 0,
+          "trips": 12,
+          "turnover": 29070.1938,
+          "uncovered": 0.0,
+          "winning": 5
+        },
+        "repair": {
+          "active_days": 20,
+          "best_day_pct": 12.729635,
+          "days": 716,
+          "drawdown_pct": 25.727754,
+          "end": 2369.5106,
+          "execution": 126.497214,
+          "fee_bp": 0.0,
+          "fees": 0.0,
+          "fills": 20,
+          "fills_day": 0.027933,
+          "gross": -3.992192,
+          "invested_pct": 3.505878,
+          "multi_days": 0,
+          "omit_best_pct": -10.684765,
+          "peak_month": 4041.6516,
+          "return_pct": -5.219576,
+          "skipped": 0,
+          "trips": 10,
+          "turnover": 25299.4626,
+          "uncovered": 0.0,
+          "winning": 5
+        },
+        "small_chase": {
+          "active_days": 716,
+          "best_day_pct": 0.16198,
+          "days": 716,
+          "drawdown_pct": 34.956872,
+          "end": 1626.9131,
+          "execution": 867.835386,
+          "fee_bp": 0.0,
+          "fees": 0.0,
+          "fills": 4294,
+          "fills_day": 5.997207,
+          "gross": -5.254186,
+          "invested_pct": 0.994656,
+          "multi_days": 716,
+          "omit_best_pct": -35.05856,
+          "peak_month": 9171.6944,
+          "return_pct": -34.923476,
+          "skipped": 0,
+          "trips": 2147,
+          "turnover": 173567.1039,
+          "uncovered": 0.0,
+          "winning": 313
+        },
+        "small_fade": {
+          "active_days": 716,
+          "best_day_pct": 0.097291,
+          "days": 716,
+          "drawdown_pct": 34.424132,
+          "end": 1640.5746,
+          "execution": 873.841695,
+          "fee_bp": 0.0,
+          "fees": 0.0,
+          "fills": 4294,
+          "fills_day": 5.997207,
+          "gross": 14.416123,
+          "invested_pct": 0.994657,
+          "multi_days": 716,
+          "omit_best_pct": -34.500445,
+          "peak_month": 9181.9047,
+          "return_pct": -34.377016,
+          "skipped": 0,
+          "trips": 2147,
+          "turnover": 174768.2676,
+          "uncovered": 0.0,
+          "winning": 321
+        },
+        "staircase": {
+          "active_days": 32,
+          "best_day_pct": 5.473298,
+          "days": 716,
+          "drawdown_pct": 21.134933,
+          "end": 2232.5142,
+          "execution": 145.81578,
+          "fee_bp": 0.0,
+          "fees": 0.0,
+          "fills": 72,
+          "fills_day": 0.100559,
+          "gross": -121.66997,
+          "invested_pct": 2.51964,
+          "multi_days": 24,
+          "omit_best_pct": -14.680404,
+          "peak_month": 2619.0705,
+          "return_pct": -10.699432,
+          "skipped": 0,
+          "trips": 12,
+          "turnover": 29163.7644,
+          "uncovered": 0.0,
+          "winning": 6
+        }
+      },
+      "late": {
+        "catch_up": {
+          "drawdown_pct": 12.88642,
+          "return_pct": -5.273332,
+          "trips": 3
+        },
+        "flush": {
+          "drawdown_pct": 20.068926,
+          "return_pct": -12.939576,
+          "trips": 12
+        },
+        "repair": {
+          "drawdown_pct": 23.379049,
+          "return_pct": -3.353496,
+          "trips": 10
+        },
+        "small_chase": {
+          "drawdown_pct": 35.304252,
+          "return_pct": -35.304252,
+          "trips": 2148
+        },
+        "small_fade": {
+          "drawdown_pct": 35.734064,
+          "return_pct": -35.734064,
+          "trips": 2148
+        },
+        "staircase": {
+          "drawdown_pct": 21.181959,
+          "return_pct": -11.679188,
+          "trips": 12
+        }
+      },
+      "pro": {
+        "catch_up": {
+          "active_days": 6,
+          "best_day_pct": 2.484252,
+          "days": 716,
+          "drawdown_pct": 14.162676,
+          "end": 2302.6838,
+          "end_30d": 0.0,
+          "execution": 3.61441,
+          "fee_bp": 79.999998,
+          "fees": 57.8311,
+          "fills": 6,
+          "fills_day": 0.00838,
+          "gross": -135.870738,
+          "invested_pct": 2.125983,
+          "multi_days": 0,
+          "next_tier": 1,
+          "omit_best_pct": -10.688481,
+          "peak_30d": 2599.0531,
+          "return_pct": -7.892648,
+          "skipped": 0,
+          "tiers": {
+            "1": 6
+          },
+          "trips": 3,
+          "turnover": 7228.8877,
+          "winning": 2
+        },
+        "flush": {
+          "active_days": 24,
+          "best_day_pct": 5.388638,
+          "days": 716,
+          "drawdown_pct": 21.829973,
+          "end": 2169.745,
+          "end_30d": 2185.2205,
+          "execution": 14.3399,
+          "fee_bp": 76.628301,
+          "fees": 219.7688,
+          "fills": 24,
+          "fills_day": 0.03352,
+          "gross": -96.146406,
+          "invested_pct": 2.527703,
+          "multi_days": 0,
+          "next_tier": 1,
+          "omit_best_pct": -17.819667,
+          "peak_30d": 5117.2028,
+          "return_pct": -13.2102,
+          "skipped": 0,
+          "tiers": {
+            "1": 20,
+            "2": 4
+          },
+          "trips": 12,
+          "turnover": 28679.8478,
+          "winning": 5
+        },
+        "repair": {
+          "active_days": 20,
+          "best_day_pct": 12.806059,
+          "days": 716,
+          "drawdown_pct": 27.613605,
+          "end": 2298.4895,
+          "end_30d": 3402.8305,
+          "execution": 12.543548,
+          "fee_bp": 74.870721,
+          "fees": 187.8289,
+          "fills": 20,
+          "fills_day": 0.027933,
+          "gross": -1.138166,
+          "invested_pct": 3.527002,
+          "multi_days": 0,
+          "next_tier": 2,
+          "omit_best_pct": -13.078677,
+          "peak_30d": 5365.8475,
+          "return_pct": -8.06042,
+          "skipped": 0,
+          "tiers": {
+            "1": 15,
+            "2": 5
+          },
+          "trips": 10,
+          "turnover": 25087.0966,
+          "winning": 5
+        },
+        "small_chase": {
+          "active_days": 716,
+          "best_day_pct": 0.144356,
+          "days": 716,
+          "drawdown_pct": 43.035099,
+          "end": 1424.6411,
+          "end_30d": 5152.1169,
+          "execution": 81.931803,
+          "fee_bp": 60.311202,
+          "fees": 988.2811,
+          "fills": 4294,
+          "fills_day": 5.997207,
+          "gross": -5.148074,
+          "invested_pct": 0.999161,
+          "multi_days": 716,
+          "next_tier": 2,
+          "omit_best_pct": -43.129576,
+          "peak_30d": 8878.9863,
+          "return_pct": -43.014356,
+          "skipped": 0,
+          "tiers": {
+            "1": 51,
+            "2": 4243
+          },
+          "trips": 2147,
+          "turnover": 163863.606,
+          "winning": 223
+        },
+        "small_fade": {
+          "active_days": 716,
+          "best_day_pct": 0.079496,
+          "days": 716,
+          "drawdown_pct": 42.563535,
+          "end": 1436.6434,
+          "end_30d": 5197.4409,
+          "execution": 82.497949,
+          "fee_bp": 60.309149,
+          "fees": 995.0762,
+          "fills": 4294,
+          "fills_day": 5.997207,
+          "gross": 14.216459,
+          "invested_pct": 0.999162,
+          "multi_days": 716,
+          "next_tier": 2,
+          "omit_best_pct": -42.63922,
+          "peak_30d": 8890.1282,
+          "return_pct": -42.534264,
+          "skipped": 0,
+          "tiers": {
+            "1": 51,
+            "2": 4243
+          },
+          "trips": 2147,
+          "turnover": 164995.8944,
+          "winning": 235
+        },
+        "staircase": {
+          "active_days": 32,
+          "best_day_pct": 5.485217,
+          "days": 716,
+          "drawdown_pct": 22.134632,
+          "end": 2155.2701,
+          "end_30d": 2971.8409,
+          "execution": 14.348796,
+          "fee_bp": 74.100873,
+          "fees": 212.6521,
+          "fills": 72,
+          "fills_day": 0.100559,
+          "gross": -117.729397,
+          "invested_pct": 2.524624,
+          "multi_days": 24,
+          "next_tier": 2,
+          "omit_best_pct": -17.346495,
+          "peak_30d": 4967.8196,
+          "return_pct": -13.789196,
+          "skipped": 0,
+          "tiers": {
+            "1": 51,
+            "2": 21
+          },
+          "trips": 12,
+          "turnover": 28697.6512,
+          "winning": 6
+        }
+      }
+    }
+  },
+  "flat_30_days": {
+    "1x100pct": {
+      "app": {
+        "end": 1427.996002,
+        "fees": 1072.003998,
+        "volume": 117200.399815
+      },
+      "maker": {
+        "end": 2254.6484,
+        "fees": 245.3516,
+        "fills": 60,
+        "first_day": {
+          "1": 1,
+          "2": 2,
+          "3": 3,
+          "4": 6,
+          "5": 11,
+          "6": 22
+        },
+        "maker_bp": 12,
+        "taker_bp": 25,
+        "tier": 6,
+        "volume": 141227.5744
+      },
+      "taker": {
+        "end": 2044.1892,
+        "fees": 455.8108,
+        "fills": 60,
+        "first_day": {
+          "1": 1,
+          "2": 2,
+          "3": 3,
+          "4": 6,
+          "5": 12,
+          "6": 23
+        },
+        "maker_bp": 12,
+        "taker_bp": 25,
+        "tier": 6,
+        "volume": 133852.1042
+      }
+    },
+    "1x10pct": {
+      "app": {
+        "end": 2450.447608,
+        "fees": 49.552392,
+        "volume": 14955.239162
+      },
+      "maker": {
+        "end": 2456.4206,
+        "fees": 43.5794,
+        "fills": 60,
+        "first_day": {
+          "1": 1,
+          "2": 6,
+          "3": 21
+        },
+        "maker_bp": 22,
+        "taker_bp": 38,
+        "tier": 3,
+        "volume": 14858.855
+      },
+      "taker": {
+        "end": 2416.3307,
+        "fees": 83.6693,
+        "fills": 60,
+        "first_day": {
+          "1": 1,
+          "2": 6,
+          "3": 21
+        },
+        "maker_bp": 22,
+        "taker_bp": 38,
+        "tier": 3,
+        "volume": 14721.6834
+      }
+    },
+    "1x25pct": {
+      "app": {
+        "end": 2238.967477,
+        "fees": 261.032523,
+        "volume": 36103.252317
+      },
+      "maker": {
+        "end": 2409.856,
+        "fees": 90.144,
+        "fills": 60,
+        "first_day": {
+          "1": 1,
+          "2": 3,
+          "3": 9,
+          "4": 21
+        },
+        "maker_bp": 20,
+        "taker_bp": 35,
+        "tier": 4,
+        "volume": 36764.3698
+      },
+      "taker": {
+        "end": 2336.6248,
+        "fees": 163.3752,
+        "fills": 60,
+        "first_day": {
+          "1": 1,
+          "2": 3,
+          "3": 9,
+          "4": 22
+        },
+        "maker_bp": 20,
+        "taker_bp": 35,
+        "tier": 4,
+        "volume": 36121.097
+      }
+    },
+    "1x50pct": {
+      "app": {
+        "end": 1925.107865,
+        "fees": 574.892135,
+        "volume": 67489.213549
+      },
+      "maker": {
+        "end": 2349.0737,
+        "fees": 150.9263,
+        "fills": 60,
+        "first_day": {
+          "1": 1,
+          "2": 2,
+          "3": 5,
+          "4": 11,
+          "5": 22
+        },
+        "maker_bp": 15,
+        "taker_bp": 30,
+        "tier": 5,
+        "volume": 72477.1196
+      },
+      "taker": {
+        "end": 2226.6483,
+        "fees": 273.3517,
+        "fills": 60,
+        "first_day": {
+          "1": 1,
+          "2": 2,
+          "3": 5,
+          "4": 11,
+          "5": 22
+        },
+        "maker_bp": 15,
+        "taker_bp": 30,
+        "tier": 5,
+        "volume": 70402.959
+      }
+    },
+    "2x100pct": {
+      "app": {
+        "end": 783.685147,
+        "fees": 1716.314853,
+        "volume": 181631.485269
+      },
+      "maker": {
+        "end": 2102.22,
+        "fees": 397.78,
+        "fills": 120,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 2,
+          "4": 3,
+          "5": 6,
+          "6": 11,
+          "7": 28
+        },
+        "maker_bp": 10,
+        "taker_bp": 22,
+        "tier": 7,
+        "volume": 271772.3612
+      },
+      "taker": {
+        "end": 1759.4494,
+        "fees": 740.5506,
+        "fills": 120,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 2,
+          "4": 3,
+          "5": 6,
+          "6": 12
+        },
+        "maker_bp": 12,
+        "taker_bp": 25,
+        "tier": 6,
+        "volume": 247748.019
+      }
+    },
+    "2x10pct": {
+      "app": {
+        "end": 2307.606004,
+        "fees": 192.393996,
+        "volume": 29239.399643
+      },
+      "maker": {
+        "end": 2425.0746,
+        "fees": 74.9254,
+        "fills": 120,
+        "first_day": {
+          "1": 1,
+          "2": 3,
+          "3": 11,
+          "4": 26
+        },
+        "maker_bp": 20,
+        "taker_bp": 35,
+        "tier": 4,
+        "volume": 29504.4308
+      },
+      "taker": {
+        "end": 2363.0469,
+        "fees": 136.9531,
+        "fills": 120,
+        "first_day": {
+          "1": 1,
+          "2": 3,
+          "3": 11,
+          "4": 26
+        },
+        "maker_bp": 20,
+        "taker_bp": 35,
+        "tier": 4,
+        "volume": 29061.9386
+      }
+    },
+    "2x25pct": {
+      "app": {
+        "end": 1926.372223,
+        "fees": 573.627777,
+        "volume": 67362.777672
+      },
+      "maker": {
+        "end": 2349.4495,
+        "fees": 150.5505,
+        "fills": 120,
+        "first_day": {
+          "1": 1,
+          "2": 2,
+          "3": 5,
+          "4": 11,
+          "5": 21
+        },
+        "maker_bp": 15,
+        "taker_bp": 30,
+        "tier": 5,
+        "volume": 72440.7094
+      },
+      "taker": {
+        "end": 2227.0296,
+        "fees": 272.9704,
+        "fills": 120,
+        "first_day": {
+          "1": 1,
+          "2": 2,
+          "3": 5,
+          "4": 11,
+          "5": 22
+        },
+        "maker_bp": 15,
+        "taker_bp": 30,
+        "tier": 5,
+        "volume": 70338.4524
+      }
+    },
+    "2x50pct": {
+      "app": {
+        "end": 1424.003006,
+        "fees": 1075.996994,
+        "volume": 117599.699381
+      },
+      "maker": {
+        "end": 2257.8077,
+        "fees": 242.1923,
+        "fills": 120,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 3,
+          "4": 6,
+          "5": 11,
+          "6": 22
+        },
+        "maker_bp": 12,
+        "taker_bp": 25,
+        "tier": 6,
+        "volume": 141542.1778
+      },
+      "taker": {
+        "end": 2051.1157,
+        "fees": 448.8843,
+        "fills": 120,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 3,
+          "4": 6,
+          "5": 11,
+          "6": 23
+        },
+        "maker_bp": 12,
+        "taker_bp": 25,
+        "tier": 6,
+        "volume": 134501.2104
+      }
+    },
+    "3x100pct": {
+      "app": {
+        "end": 430.086926,
+        "fees": 2069.913074,
+        "volume": 216991.307446
+      },
+      "maker": {
+        "end": 1979.7962,
+        "fees": 520.2038,
+        "fills": 180,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 2,
+          "5": 4,
+          "6": 8,
+          "7": 19
+        },
+        "maker_bp": 10,
+        "taker_bp": 22,
+        "tier": 7,
+        "volume": 394196.156
+      },
+      "taker": {
+        "end": 1540.952,
+        "fees": 959.048,
+        "fills": 180,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 2,
+          "5": 4,
+          "6": 8,
+          "7": 21
+        },
+        "maker_bp": 10,
+        "taker_bp": 22,
+        "tier": 7,
+        "volume": 346586.1304
+      }
+    },
+    "3x10pct": {
+      "app": {
+        "end": 2173.090928,
+        "fees": 326.909072,
+        "volume": 42690.907184
+      },
+      "maker": {
+        "end": 2396.1416,
+        "fees": 103.8584,
+        "fills": 180,
+        "first_day": {
+          "1": 1,
+          "2": 2,
+          "3": 7,
+          "4": 18
+        },
+        "maker_bp": 20,
+        "taker_bp": 35,
+        "tier": 4,
+        "volume": 43970.7996
+      },
+      "taker": {
+        "end": 2313.9229,
+        "fees": 186.0771,
+        "fills": 180,
+        "first_day": {
+          "1": 1,
+          "2": 2,
+          "3": 7,
+          "4": 18
+        },
+        "maker_bp": 20,
+        "taker_bp": 35,
+        "tier": 4,
+        "volume": 43097.2448
+      }
+    },
+    "3x25pct": {
+      "app": {
+        "end": 1657.420209,
+        "fees": 842.579791,
+        "volume": 94257.979135
+      },
+      "maker": {
+        "end": 2299.2275,
+        "fees": 200.7725,
+        "fills": 180,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 3,
+          "4": 7,
+          "5": 14,
+          "6": 29
+        },
+        "maker_bp": 12,
+        "taker_bp": 25,
+        "tier": 6,
+        "volume": 107304.459
+      },
+      "taker": {
+        "end": 2130.2951,
+        "fees": 369.7049,
+        "fills": 180,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 3,
+          "4": 8,
+          "5": 15,
+          "6": 30
+        },
+        "maker_bp": 12,
+        "taker_bp": 25,
+        "tier": 6,
+        "volume": 103027.927
+      }
+    },
+    "3x50pct": {
+      "app": {
+        "end": 1053.335555,
+        "fees": 1446.664445,
+        "volume": 154666.444461
+      },
+      "maker": {
+        "end": 2177.9251,
+        "fees": 322.0749,
+        "fills": 180,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 2,
+          "4": 4,
+          "5": 8,
+          "6": 15
+        },
+        "maker_bp": 12,
+        "taker_bp": 25,
+        "tier": 6,
+        "volume": 208110.927
+      },
+      "taker": {
+        "end": 1902.7301,
+        "fees": 597.2699,
+        "fills": 180,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 2,
+          "4": 4,
+          "5": 8,
+          "6": 15
+        },
+        "maker_bp": 12,
+        "taker_bp": 25,
+        "tier": 6,
+        "volume": 193855.2694
+      }
+    },
+    "5x100pct": {
+      "app": {
+        "end": 129.534511,
+        "fees": 2370.465489,
+        "volume": 247046.54892
+      },
+      "maker": {
+        "end": 1778.8974,
+        "fees": 721.1026,
+        "fills": 300,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 2,
+          "5": 3,
+          "6": 5,
+          "7": 12,
+          "8": 24
+        },
+        "maker_bp": 8,
+        "taker_bp": 20,
+        "tier": 8,
+        "volume": 618831.9722
+      },
+      "taker": {
+        "end": 1185.0677,
+        "fees": 1314.9323,
+        "fills": 300,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 2,
+          "5": 3,
+          "6": 5,
+          "7": 13,
+          "8": 30
+        },
+        "maker_bp": 8,
+        "taker_bp": 20,
+        "tier": 8,
+        "volume": 509110.927
+      }
+    },
+    "5x10pct": {
+      "app": {
+        "end": 1927.127177,
+        "fees": 572.872823,
+        "volume": 67287.282295
+      },
+      "maker": {
+        "end": 2350.3314,
+        "fees": 149.6686,
+        "fills": 300,
+        "first_day": {
+          "1": 1,
+          "2": 2,
+          "3": 5,
+          "4": 11,
+          "5": 21
+        },
+        "maker_bp": 15,
+        "taker_bp": 30,
+        "tier": 5,
+        "volume": 72438.8082
+      },
+      "taker": {
+        "end": 2228.7313,
+        "fees": 271.2687,
+        "fills": 300,
+        "first_day": {
+          "1": 1,
+          "2": 2,
+          "3": 5,
+          "4": 11,
+          "5": 22
+        },
+        "maker_bp": 15,
+        "taker_bp": 30,
+        "tier": 5,
+        "volume": 70343.1124
+      }
+    },
+    "5x25pct": {
+      "app": {
+        "end": 1226.923471,
+        "fees": 1273.076529,
+        "volume": 137307.652904
+      },
+      "maker": {
+        "end": 2217.9025,
+        "fees": 282.0975,
+        "fills": 300,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 2,
+          "4": 5,
+          "5": 9,
+          "6": 17
+        },
+        "maker_bp": 12,
+        "taker_bp": 25,
+        "tier": 6,
+        "volume": 175074.4262
+      },
+      "taker": {
+        "end": 1976.2743,
+        "fees": 523.7257,
+        "fills": 300,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 2,
+          "4": 5,
+          "5": 9,
+          "6": 18
+        },
+        "maker_bp": 12,
+        "taker_bp": 25,
+        "tier": 6,
+        "volume": 164636.0884
+      }
+    },
+    "5x50pct": {
+      "app": {
+        "end": 576.339546,
+        "fees": 1923.660454,
+        "volume": 202366.04542
+      },
+      "maker": {
+        "end": 2043.0386,
+        "fees": 456.9614,
+        "fills": 300,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 3,
+          "5": 5,
+          "6": 9,
+          "7": 22
+        },
+        "maker_bp": 10,
+        "taker_bp": 22,
+        "tier": 7,
+        "volume": 334596.959
+      },
+      "taker": {
+        "end": 1651.7283,
+        "fees": 848.2717,
+        "fills": 300,
+        "first_day": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 3,
+          "5": 5,
+          "6": 9,
+          "7": 25
+        },
+        "maker_bp": 10,
+        "taker_bp": 22,
+        "tier": 7,
+        "volume": 300197.932
+      }
+    }
+  },
+  "scenarios": {
+    "2025": {
+      "band": {
+        "active_days": 105,
+        "best_day_pct": 11.424744,
+        "days": 365,
+        "drawdown_pct": 26.048567,
+        "end": 2080.0335,
+        "end_30d": 0.0,
+        "execution": 57.731538,
+        "fee_bp": 46.998309,
+        "fees": 542.6565,
+        "fills": 239,
+        "fills_day": 0.654795,
+        "gross": 180.422078,
+        "invested_pct": 30.848818,
+        "multi_days": 66,
+        "next_tier": 1,
+        "peak_30d": 30598.2908,
+        "return_pct": -16.79866,
+        "skipped": 0,
+        "tiers": {
+          "1": 20,
+          "2": 69,
+          "3": 126,
+          "4": 24
+        },
+        "turnover": 115462.9844
+      },
+      "basket": {
+        "active_days": 2,
+        "best_day_pct": 15.329849,
+        "days": 365,
+        "drawdown_pct": 50.492022,
+        "end": 2042.3652,
+        "end_30d": 2028.1899,
+        "execution": 2.23899,
+        "fee_bp": 79.999746,
+        "fees": 35.8254,
+        "fills": 6,
+        "fills_day": 0.016438,
+        "gross": -419.570367,
+        "invested_pct": 98.694701,
+        "multi_days": 2,
+        "next_tier": 1,
+        "peak_30d": 2449.9993,
+        "return_pct": -18.305392,
+        "skipped": 0,
+        "tiers": {
+          "1": 6
+        },
+        "turnover": 4478.1892
+      },
+      "breadth": {
+        "active_days": 201,
+        "best_day_pct": 11.420774,
+        "days": 365,
+        "drawdown_pct": 28.175821,
+        "end": 1972.6256,
+        "end_30d": 971.6656,
+        "execution": 70.368553,
+        "fee_bp": 43.841249,
+        "fees": 617.0087,
+        "fills": 1244,
+        "fills_day": 3.408219,
+        "gross": 160.003548,
+        "invested_pct": 31.324496,
+        "multi_days": 178,
+        "next_tier": 1,
+        "peak_30d": 33655.447,
+        "return_pct": -21.094976,
+        "skipped": 15,
+        "tiers": {
+          "1": 90,
+          "2": 248,
+          "3": 693,
+          "4": 213
+        },
+        "turnover": 140737.0263
+      },
+      "btc": {
+        "active_days": 2,
+        "best_day_pct": 9.479473,
+        "days": 365,
+        "drawdown_pct": 34.148874,
+        "end": 2305.7145,
+        "end_30d": 2293.6635,
+        "execution": 2.371793,
+        "fee_bp": 79.999988,
+        "fees": 37.9493,
+        "fills": 2,
+        "fills_day": 0.005479,
+        "gross": -153.96441,
+        "invested_pct": 98.857062,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 2449.9997,
+        "return_pct": -7.77142,
+        "skipped": 0,
+        "tiers": {
+          "1": 2
+        },
+        "turnover": 4743.6632
+      },
+      "chase": {
+        "active_days": 365,
+        "best_day_pct": 0.873143,
+        "days": 365,
+        "drawdown_pct": 59.9625,
+        "end": 1000.9375,
+        "end_30d": 18604.8311,
+        "execution": 177.777321,
+        "fee_bp": 36.636759,
+        "fees": 1302.637,
+        "fills": 2188,
+        "fills_day": 5.994521,
+        "gross": -18.650895,
+        "invested_pct": 4.995007,
+        "multi_days": 365,
+        "next_tier": 3,
+        "peak_30d": 42922.1095,
+        "return_pct": -59.9625,
+        "skipped": 0,
+        "tiers": {
+          "1": 11,
+          "2": 30,
+          "3": 716,
+          "4": 1431
+        },
+        "turnover": 355554.6521
+      },
+      "fade": {
+        "active_days": 365,
+        "best_day_pct": 0.545435,
+        "days": 365,
+        "drawdown_pct": 58.478076,
+        "end": 1038.0481,
+        "end_30d": 19336.6702,
+        "execution": 183.262892,
+        "fee_bp": 36.514711,
+        "fees": 1338.3582,
+        "fills": 2188,
+        "fills_day": 5.994521,
+        "gross": 59.665926,
+        "invested_pct": 4.995002,
+        "multi_days": 365,
+        "next_tier": 3,
+        "peak_30d": 43107.3326,
+        "return_pct": -58.478076,
+        "skipped": 0,
+        "tiers": {
+          "1": 10,
+          "2": 31,
+          "3": 641,
+          "4": 1506
+        },
+        "turnover": 366525.7503
+      },
+      "recoil": {
+        "active_days": 79,
+        "best_day_pct": 1.493783,
+        "days": 365,
+        "drawdown_pct": 34.024833,
+        "end": 1653.435,
+        "end_30d": 6719.7532,
+        "execution": 63.555684,
+        "fee_bp": 48.573996,
+        "fees": 617.4311,
+        "fills": 130,
+        "fills_day": 0.356164,
+        "gross": -165.579313,
+        "invested_pct": 2.972442,
+        "multi_days": 40,
+        "next_tier": 2,
+        "peak_30d": 35586.1013,
+        "return_pct": -33.8626,
+        "skipped": 0,
+        "tiers": {
+          "1": 13,
+          "2": 41,
+          "3": 54,
+          "4": 22
+        },
+        "turnover": 127111.4497
+      },
+      "relay": {
+        "active_days": 16,
+        "best_day_pct": 13.837855,
+        "days": 365,
+        "drawdown_pct": 33.658017,
+        "end": 1901.7668,
+        "end_30d": 0.0,
+        "execution": 19.232284,
+        "fee_bp": 67.97836,
+        "fees": 261.4769,
+        "fills": 18,
+        "fills_day": 0.049315,
+        "gross": -317.524385,
+        "invested_pct": 43.641201,
+        "multi_days": 2,
+        "next_tier": 1,
+        "peak_30d": 8839.2212,
+        "return_pct": -23.929328,
+        "skipped": 0,
+        "tiers": {
+          "1": 7,
+          "2": 11
+        },
+        "turnover": 38464.7261
+      },
+      "release": {
+        "active_days": 20,
+        "best_day_pct": 11.144244,
+        "days": 365,
+        "drawdown_pct": 47.181986,
+        "end": 1653.7846,
+        "end_30d": 3341.7635,
+        "execution": 21.771784,
+        "fee_bp": 68.871685,
+        "fees": 299.8937,
+        "fills": 20,
+        "fills_day": 0.054795,
+        "gross": -524.549743,
+        "invested_pct": 31.547511,
+        "multi_days": 0,
+        "next_tier": 2,
+        "peak_30d": 10850.9036,
+        "return_pct": -33.848616,
+        "skipped": 0,
+        "tiers": {
+          "1": 9,
+          "2": 11
+        },
+        "turnover": 43543.8309
+      },
+      "shelter": {
+        "active_days": 6,
+        "best_day_pct": 4.552861,
+        "days": 365,
+        "drawdown_pct": 17.591779,
+        "end": 2220.3484,
+        "end_30d": 0.0,
+        "execution": 4.087988,
+        "fee_bp": 66.871363,
+        "fees": 54.6746,
+        "fills": 6,
+        "fills_day": 0.016438,
+        "gross": -220.889022,
+        "invested_pct": 1.459533,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 8176.0858,
+        "return_pct": -11.186064,
+        "skipped": 0,
+        "tiers": {
+          "1": 2,
+          "2": 4
+        },
+        "turnover": 8176.0858
+      },
+      "trend": {
+        "active_days": 26,
+        "best_day_pct": 6.532788,
+        "days": 365,
+        "drawdown_pct": 26.05567,
+        "end": 2188.2334,
+        "end_30d": 0.0,
+        "execution": 46.661072,
+        "fee_bp": 48.565124,
+        "fees": 453.2197,
+        "fills": 40,
+        "fills_day": 0.109589,
+        "gross": 188.114256,
+        "invested_pct": 44.805873,
+        "multi_days": 9,
+        "next_tier": 1,
+        "peak_30d": 25859.1312,
+        "return_pct": -12.470664,
+        "skipped": 0,
+        "tiers": {
+          "1": 6,
+          "2": 7,
+          "3": 27
+        },
+        "turnover": 93322.0509
+      }
+    },
+    "2026": {
+      "band": {
+        "active_days": 76,
+        "best_day_pct": 8.533364,
+        "days": 351,
+        "drawdown_pct": 24.242351,
+        "end": 2379.0006,
+        "end_30d": 0.0,
+        "execution": 34.376486,
+        "fee_bp": 53.390993,
+        "fees": 367.0782,
+        "fills": 171,
+        "fills_day": 0.487179,
+        "gross": 280.455076,
+        "invested_pct": 26.515077,
+        "multi_days": 52,
+        "next_tier": 1,
+        "peak_30d": 17583.1237,
+        "return_pct": -4.839976,
+        "skipped": 0,
+        "tiers": {
+          "1": 46,
+          "2": 73,
+          "3": 52
+        },
+        "turnover": 68752.8328
+      },
+      "basket": {
+        "active_days": 2,
+        "best_day_pct": 12.104972,
+        "days": 351,
+        "drawdown_pct": 59.91434,
+        "end": 1200.4451,
+        "end_30d": 1179.4802,
+        "execution": 1.814423,
+        "fee_bp": 79.999623,
+        "fees": 29.0357,
+        "fills": 6,
+        "fills_day": 0.017094,
+        "gross": -1268.704788,
+        "invested_pct": 98.342473,
+        "multi_days": 2,
+        "next_tier": 1,
+        "peak_30d": 2449.9994,
+        "return_pct": -51.982196,
+        "skipped": 0,
+        "tiers": {
+          "1": 6
+        },
+        "turnover": 3629.4796
+      },
+      "breadth": {
+        "active_days": 131,
+        "best_day_pct": 8.376972,
+        "days": 351,
+        "drawdown_pct": 25.959543,
+        "end": 2310.7776,
+        "end_30d": 0.0,
+        "execution": 42.563307,
+        "fee_bp": 50.781888,
+        "fees": 432.2883,
+        "fills": 831,
+        "fills_day": 2.367521,
+        "gross": 285.629243,
+        "invested_pct": 26.616285,
+        "multi_days": 107,
+        "next_tier": 1,
+        "peak_30d": 18589.7284,
+        "return_pct": -7.568896,
+        "skipped": 0,
+        "tiers": {
+          "1": 178,
+          "2": 383,
+          "3": 270
+        },
+        "turnover": 85126.4719
+      },
+      "btc": {
+        "active_days": 2,
+        "best_day_pct": 11.993881,
+        "days": 351,
+        "drawdown_pct": 55.955928,
+        "end": 1272.8135,
+        "end_30d": 1252.4327,
+        "execution": 1.850917,
+        "fee_bp": 80.00011,
+        "fees": 29.6195,
+        "fills": 2,
+        "fills_day": 0.005698,
+        "gross": -1195.716078,
+        "invested_pct": 98.486798,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 2449.9997,
+        "return_pct": -49.08746,
+        "skipped": 0,
+        "tiers": {
+          "1": 2
+        },
+        "turnover": 3702.4324
+      },
+      "chase": {
+        "active_days": 351,
+        "best_day_pct": 0.533241,
+        "days": 351,
+        "drawdown_pct": 58.706091,
+        "end": 1035.377,
+        "end_30d": 19165.0169,
+        "execution": 174.213733,
+        "fee_bp": 36.635016,
+        "fees": 1276.4646,
+        "fills": 2106,
+        "fills_day": 6.0,
+        "gross": -13.947639,
+        "invested_pct": 4.999575,
+        "multi_days": 351,
+        "next_tier": 3,
+        "peak_30d": 42963.9211,
+        "return_pct": -58.58492,
+        "skipped": 0,
+        "tiers": {
+          "1": 11,
+          "2": 30,
+          "3": 667,
+          "4": 1398
+        },
+        "turnover": 348427.4712
+      },
+      "fade": {
+        "active_days": 351,
+        "best_day_pct": 0.531714,
+        "days": 351,
+        "drawdown_pct": 58.421804,
+        "end": 1043.7257,
+        "end_30d": 19339.9196,
+        "execution": 175.022634,
+        "fee_bp": 36.632465,
+        "fees": 1282.3021,
+        "fills": 2106,
+        "fills_day": 6.0,
+        "gross": 1.048234,
+        "invested_pct": 4.999576,
+        "multi_days": 351,
+        "next_tier": 3,
+        "peak_30d": 43095.6367,
+        "return_pct": -58.250972,
+        "skipped": 0,
+        "tiers": {
+          "1": 11,
+          "2": 30,
+          "3": 670,
+          "4": 1395
+        },
+        "turnover": 350045.2644
+      },
+      "recoil": {
+        "active_days": 42,
+        "best_day_pct": 0.226919,
+        "days": 351,
+        "drawdown_pct": 22.957282,
+        "end": 1931.0532,
+        "end_30d": 0.0,
+        "execution": 36.117392,
+        "fee_bp": 54.489624,
+        "fees": 393.605,
+        "fills": 66,
+        "fills_day": 0.188034,
+        "gross": -139.225072,
+        "invested_pct": 1.569761,
+        "multi_days": 22,
+        "next_tier": 1,
+        "peak_30d": 18407.6044,
+        "return_pct": -22.757872,
+        "skipped": 0,
+        "tiers": {
+          "1": 10,
+          "2": 30,
+          "3": 26
+        },
+        "turnover": 72234.8536
+      },
+      "relay": {
+        "active_days": 11,
+        "best_day_pct": 10.577399,
+        "days": 351,
+        "drawdown_pct": 36.891871,
+        "end": 1684.341,
+        "end_30d": 0.0,
+        "execution": 12.837896,
+        "fee_bp": 73.377697,
+        "fees": 188.4053,
+        "fills": 14,
+        "fills_day": 0.039886,
+        "gross": -614.415866,
+        "invested_pct": 40.231761,
+        "multi_days": 3,
+        "next_tier": 1,
+        "peak_30d": 6757.0654,
+        "return_pct": -32.62636,
+        "skipped": 0,
+        "tiers": {
+          "1": 9,
+          "2": 5
+        },
+        "turnover": 25676.0987
+      },
+      "release": {
+        "active_days": 16,
+        "best_day_pct": 7.763964,
+        "days": 351,
+        "drawdown_pct": 30.333529,
+        "end": 2177.3903,
+        "end_30d": 0.0,
+        "execution": 16.488285,
+        "fee_bp": 72.772928,
+        "fees": 239.9804,
+        "fills": 16,
+        "fills_day": 0.045584,
+        "gross": -66.140852,
+        "invested_pct": 35.867941,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 7519.4262,
+        "return_pct": -12.904388,
+        "skipped": 0,
+        "tiers": {
+          "1": 10,
+          "2": 6
+        },
+        "turnover": 32976.6035
+      },
+      "shelter": {
+        "active_days": 4,
+        "best_day_pct": 1.691586,
+        "days": 351,
+        "drawdown_pct": 11.980726,
+        "end": 2254.5865,
+        "end_30d": 0.0,
+        "execution": 2.739538,
+        "fee_bp": 70.07675,
+        "fees": 38.3963,
+        "fills": 4,
+        "fills_day": 0.011396,
+        "gross": -204.277701,
+        "invested_pct": 1.011884,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 5479.1782,
+        "return_pct": -9.81654,
+        "skipped": 0,
+        "tiers": {
+          "1": 2,
+          "2": 2
+        },
+        "turnover": 5479.1782
+      },
+      "trend": {
+        "active_days": 31,
+        "best_day_pct": 6.997429,
+        "days": 351,
+        "drawdown_pct": 32.186732,
+        "end": 1961.7951,
+        "end_30d": 0.0,
+        "execution": 54.921136,
+        "fee_bp": 51.252063,
+        "fees": 562.9641,
+        "fills": 56,
+        "fills_day": 0.159544,
+        "gross": 79.680157,
+        "invested_pct": 41.832864,
+        "multi_days": 17,
+        "next_tier": 1,
+        "peak_30d": 44375.0219,
+        "return_pct": -21.528196,
+        "skipped": 0,
+        "tiers": {
+          "1": 10,
+          "2": 14,
+          "3": 21,
+          "4": 11
+        },
+        "turnover": 109842.232
+      }
+    },
+    "continuous": {
+      "band": {
+        "active_days": 503,
+        "best_day_pct": 12.815675,
+        "days": 1812,
+        "drawdown_pct": 49.01201,
+        "end": 2348.3454,
+        "end_30d": 0.0,
+        "execution": 267.401859,
+        "fee_bp": 47.57156,
+        "fees": 2544.1384,
+        "fills": 1186,
+        "fills_day": 0.654525,
+        "gross": 2659.885676,
+        "invested_pct": 33.446185,
+        "multi_days": 329,
+        "next_tier": 1,
+        "peak_30d": 36190.8602,
+        "return_pct": -6.066184,
+        "skipped": 0,
+        "tiers": {
+          "1": 169,
+          "2": 433,
+          "3": 531,
+          "4": 53
+        },
+        "turnover": 534802.3872
+      },
+      "basket": {
+        "active_days": 2,
+        "best_day_pct": 14.525282,
+        "days": 1812,
+        "drawdown_pct": 76.579516,
+        "end": 1398.4917,
+        "end_30d": 1379.1243,
+        "execution": 1.914295,
+        "fee_bp": 79.99976,
+        "fees": 30.6329,
+        "fills": 6,
+        "fills_day": 0.003311,
+        "gross": -1068.96119,
+        "invested_pct": 98.125143,
+        "multi_days": 2,
+        "next_tier": 1,
+        "peak_30d": 2449.9997,
+        "return_pct": -44.060332,
+        "skipped": 0,
+        "tiers": {
+          "1": 6
+        },
+        "turnover": 3829.124
+      },
+      "breadth": {
+        "active_days": 923,
+        "best_day_pct": 13.673097,
+        "days": 1812,
+        "drawdown_pct": 52.37639,
+        "end": 1864.8526,
+        "end_30d": 0.0,
+        "execution": 293.182734,
+        "fee_bp": 46.058695,
+        "fees": 2700.7174,
+        "fills": 5282,
+        "fills_day": 2.915011,
+        "gross": 2358.749737,
+        "invested_pct": 33.635504,
+        "multi_days": 779,
+        "next_tier": 1,
+        "peak_30d": 34915.128,
+        "return_pct": -25.405896,
+        "skipped": 23,
+        "tiers": {
+          "1": 490,
+          "2": 1980,
+          "3": 2565,
+          "4": 247
+        },
+        "turnover": 586364.2864
+      },
+      "btc": {
+        "active_days": 2,
+        "best_day_pct": 14.312684,
+        "days": 1812,
+        "drawdown_pct": 66.4807,
+        "end": 2386.0104,
+        "end_30d": 2374.607,
+        "execution": 2.412285,
+        "fee_bp": 80.000096,
+        "fees": 38.5969,
+        "fills": 2,
+        "fills_day": 0.001104,
+        "gross": -72.980402,
+        "invested_pct": 98.687759,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 2449.9997,
+        "return_pct": -4.559584,
+        "skipped": 0,
+        "tiers": {
+          "1": 2
+        },
+        "turnover": 4824.6067
+      },
+      "chase": {
+        "active_days": 1338,
+        "best_day_pct": 1.514186,
+        "days": 1812,
+        "drawdown_pct": 98.712309,
+        "end": 32.2183,
+        "end_30d": 362.6176,
+        "execution": 251.655842,
+        "fee_bp": 41.456303,
+        "fees": 2086.5444,
+        "fills": 7612,
+        "fills_day": 4.200883,
+        "gross": -129.588062,
+        "invested_pct": 3.502858,
+        "multi_days": 1338,
+        "next_tier": 1,
+        "peak_30d": 41933.6439,
+        "return_pct": -98.711268,
+        "skipped": 1627,
+        "tiers": {
+          "1": 1708,
+          "2": 2452,
+          "3": 2302,
+          "4": 1150
+        },
+        "turnover": 503311.7427
+      },
+      "fade": {
+        "active_days": 1301,
+        "best_day_pct": 0.909465,
+        "days": 1812,
+        "drawdown_pct": 98.724161,
+        "end": 31.9319,
+        "end_30d": 422.7,
+        "execution": 248.57402,
+        "fee_bp": 41.214997,
+        "fees": 2048.9958,
+        "fills": 7384,
+        "fills_day": 4.075055,
+        "gross": -170.504937,
+        "invested_pct": 3.397988,
+        "multi_days": 1301,
+        "next_tier": 1,
+        "peak_30d": 42258.7473,
+        "return_pct": -98.722724,
+        "skipped": 1741,
+        "tiers": {
+          "1": 1743,
+          "2": 2243,
+          "3": 2254,
+          "4": 1144
+        },
+        "turnover": 497148.1189
+      },
+      "recoil": {
+        "active_days": 459,
+        "best_day_pct": 5.874225,
+        "days": 1812,
+        "drawdown_pct": 87.3981,
+        "end": 315.544,
+        "end_30d": 0.0,
+        "execution": 220.230697,
+        "fee_bp": 48.912155,
+        "fees": 2154.3911,
+        "fills": 806,
+        "fills_day": 0.444812,
+        "gross": 190.157966,
+        "invested_pct": 3.716703,
+        "multi_days": 262,
+        "next_tier": 1,
+        "peak_30d": 38990.6171,
+        "return_pct": -87.37824,
+        "skipped": 0,
+        "tiers": {
+          "1": 138,
+          "2": 285,
+          "3": 323,
+          "4": 60
+        },
+        "turnover": 440461.2905
+      },
+      "relay": {
+        "active_days": 61,
+        "best_day_pct": 24.54367,
+        "days": 1812,
+        "drawdown_pct": 81.795116,
+        "end": 1116.2005,
+        "end_30d": 0.0,
+        "execution": 80.870387,
+        "fee_bp": 67.029057,
+        "fees": 1084.1339,
+        "fills": 78,
+        "fills_day": 0.043046,
+        "gross": -218.795183,
+        "invested_pct": 46.473255,
+        "multi_days": 17,
+        "next_tier": 1,
+        "peak_30d": 17363.6165,
+        "return_pct": -55.35198,
+        "skipped": 0,
+        "tiers": {
+          "1": 38,
+          "2": 38,
+          "3": 2
+        },
+        "turnover": 161740.8838
+      },
+      "release": {
+        "active_days": 84,
+        "best_day_pct": 11.24816,
+        "days": 1812,
+        "drawdown_pct": 60.223939,
+        "end": 1643.4532,
+        "end_30d": 0.0,
+        "execution": 84.002644,
+        "fee_bp": 70.19259,
+        "fees": 1179.2712,
+        "fills": 84,
+        "fills_day": 0.046358,
+        "gross": 406.727467,
+        "invested_pct": 38.587739,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 12375.7003,
+        "return_pct": -34.261872,
+        "skipped": 0,
+        "tiers": {
+          "1": 44,
+          "2": 40
+        },
+        "turnover": 168005.0846
+      },
+      "shelter": {
+        "active_days": 48,
+        "best_day_pct": 10.371264,
+        "days": 1812,
+        "drawdown_pct": 27.421692,
+        "end": 2246.2825,
+        "end_30d": 0.0,
+        "execution": 38.330685,
+        "fee_bp": 73.324422,
+        "fees": 562.1138,
+        "fills": 48,
+        "fills_day": 0.02649,
+        "gross": 346.726821,
+        "invested_pct": 2.394486,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 9171.9525,
+        "return_pct": -10.1487,
+        "skipped": 0,
+        "tiers": {
+          "1": 32,
+          "2": 16
+        },
+        "turnover": 76661.1971
+      },
+      "trend": {
+        "active_days": 132,
+        "best_day_pct": 9.986811,
+        "days": 1812,
+        "drawdown_pct": 51.917996,
+        "end": 1925.031,
+        "end_30d": 0.0,
+        "execution": 214.945976,
+        "fee_bp": 50.507877,
+        "fees": 2171.2884,
+        "fills": 204,
+        "fills_day": 0.112583,
+        "gross": 1811.26555,
+        "invested_pct": 47.846664,
+        "multi_days": 50,
+        "next_tier": 1,
+        "peak_30d": 43543.4261,
+        "return_pct": -22.99876,
+        "skipped": 0,
+        "tiers": {
+          "1": 36,
+          "2": 57,
+          "3": 85,
+          "4": 26
+        },
+        "turnover": 429891.046
+      }
+    },
+    "delayed": {
+      "band": {
+        "drawdown_pct": 43.250661,
+        "end": 2028.3914,
+        "fees": 906.6094,
+        "return_pct": -18.864344
+      },
+      "basket": {
+        "drawdown_pct": 71.280184,
+        "end": 1007.0385,
+        "fees": 27.476,
+        "return_pct": -59.71846
+      },
+      "breadth": {
+        "drawdown_pct": 46.97904,
+        "end": 1837.1139,
+        "fees": 1023.544,
+        "return_pct": -26.515444
+      },
+      "btc": {
+        "drawdown_pct": 65.736244,
+        "end": 1194.698,
+        "fees": 28.9895,
+        "return_pct": -52.21208
+      },
+      "chase": {
+        "drawdown_pct": 86.441196,
+        "end": 338.9701,
+        "fees": 1902.7662,
+        "return_pct": -86.441196
+      },
+      "fade": {
+        "drawdown_pct": 87.362044,
+        "end": 315.9489,
+        "fees": 1848.0856,
+        "return_pct": -87.362044
+      },
+      "recoil": {
+        "drawdown_pct": 43.27705,
+        "end": 1420.0332,
+        "fees": 990.1336,
+        "return_pct": -43.198672
+      },
+      "relay": {
+        "drawdown_pct": 55.835582,
+        "end": 1258.8896,
+        "fees": 402.2785,
+        "return_pct": -49.644416
+      },
+      "release": {
+        "drawdown_pct": 59.979074,
+        "end": 1542.6558,
+        "fees": 479.4725,
+        "return_pct": -38.293768
+      },
+      "shelter": {
+        "drawdown_pct": 23.703531,
+        "end": 1987.7019,
+        "fees": 90.3305,
+        "return_pct": -20.491924
+      },
+      "trend": {
+        "drawdown_pct": 50.164309,
+        "end": 1913.739,
+        "fees": 981.0621,
+        "return_pct": -23.45044
+      }
+    },
+    "discovery": {
+      "band": {
+        "active_days": 324,
+        "best_day_pct": 12.815675,
+        "days": 1096,
+        "drawdown_pct": 49.01201,
+        "end": 2901.2176,
+        "end_30d": 21665.5308,
+        "execution": 165.531993,
+        "fee_bp": 48.226358,
+        "fees": 1596.5958,
+        "fills": 778,
+        "fills_day": 0.709854,
+        "gross": 2163.345218,
+        "invested_pct": 36.528052,
+        "multi_days": 211,
+        "next_tier": 3,
+        "peak_30d": 28562.9292,
+        "return_pct": 16.048704,
+        "skipped": 0,
+        "tiers": {
+          "1": 110,
+          "2": 318,
+          "3": 340,
+          "4": 10
+        },
+        "turnover": 331062.9044
+      },
+      "basket": {
+        "active_days": 2,
+        "best_day_pct": 14.525282,
+        "days": 1096,
+        "drawdown_pct": 76.579516,
+        "end": 3303.003,
+        "end_30d": 3297.503,
+        "execution": 2.873964,
+        "fee_bp": 77.425453,
+        "fees": 44.5003,
+        "fills": 6,
+        "fills_day": 0.005474,
+        "gross": 850.37735,
+        "invested_pct": 97.662495,
+        "multi_days": 2,
+        "next_tier": 2,
+        "peak_30d": 3297.503,
+        "return_pct": 32.12012,
+        "skipped": 0,
+        "tiers": {
+          "1": 5,
+          "2": 1
+        },
+        "turnover": 5747.5027
+      },
+      "breadth": {
+        "active_days": 601,
+        "best_day_pct": 13.673097,
+        "days": 1096,
+        "drawdown_pct": 52.37639,
+        "end": 2559.7444,
+        "end_30d": 19991.2203,
+        "execution": 185.870622,
+        "fee_bp": 46.252241,
+        "fees": 1719.382,
+        "fills": 3274,
+        "fills_day": 2.987226,
+        "gross": 1964.99633,
+        "invested_pct": 36.648676,
+        "multi_days": 506,
+        "next_tier": 3,
+        "peak_30d": 27090.3674,
+        "return_pct": 2.389776,
+        "skipped": 8,
+        "tiers": {
+          "1": 230,
+          "2": 1404,
+          "3": 1625,
+          "4": 15
+        },
+        "turnover": 371740.259
+      },
+      "btc": {
+        "active_days": 2,
+        "best_day_pct": 14.312684,
+        "days": 1096,
+        "drawdown_pct": 66.4807,
+        "end": 4942.6766,
+        "end_30d": 4951.8914,
+        "execution": 3.701572,
+        "fee_bp": 79.999961,
+        "fees": 59.2151,
+        "fills": 2,
+        "fills_day": 0.001825,
+        "gross": 2505.593257,
+        "invested_pct": 98.277217,
+        "multi_days": 0,
+        "next_tier": 2,
+        "peak_30d": 4951.8914,
+        "return_pct": 97.707064,
+        "skipped": 0,
+        "tiers": {
+          "1": 2
+        },
+        "turnover": 7401.8911
+      },
+      "chase": {
+        "active_days": 1091,
+        "best_day_pct": 1.514186,
+        "days": 1096,
+        "drawdown_pct": 96.699756,
+        "end": 82.5061,
+        "end_30d": 1089.5451,
+        "execution": 248.639699,
+        "fee_bp": 40.988643,
+        "fees": 2038.281,
+        "fills": 6488,
+        "fills_day": 5.919708,
+        "gross": -130.579847,
+        "invested_pct": 4.936324,
+        "multi_days": 1091,
+        "next_tier": 1,
+        "peak_30d": 41933.6439,
+        "return_pct": -96.699756,
+        "skipped": 42,
+        "tiers": {
+          "1": 584,
+          "2": 2452,
+          "3": 2302,
+          "4": 1150
+        },
+        "turnover": 497279.4547
+      },
+      "fade": {
+        "active_days": 1081,
+        "best_day_pct": 0.909465,
+        "days": 1096,
+        "drawdown_pct": 97.122788,
+        "end": 71.9303,
+        "end_30d": 552.7391,
+        "execution": 246.120512,
+        "fee_bp": 40.82824,
+        "fees": 2009.7338,
+        "fills": 6388,
+        "fills_day": 5.828467,
+        "gross": -172.223305,
+        "invested_pct": 4.860294,
+        "multi_days": 1081,
+        "next_tier": 1,
+        "peak_30d": 42258.7473,
+        "return_pct": -97.122788,
+        "skipped": 92,
+        "tiers": {
+          "1": 747,
+          "2": 2243,
+          "3": 2254,
+          "4": 1144
+        },
+        "turnover": 492241.1063
+      },
+      "recoil": {
+        "active_days": 338,
+        "best_day_pct": 5.874225,
+        "days": 1096,
+        "drawdown_pct": 70.722799,
+        "end": 748.7857,
+        "end_30d": 12039.9351,
+        "execution": 195.924843,
+        "fee_bp": 46.457106,
+        "fees": 1820.4196,
+        "fills": 610,
+        "fills_day": 0.556569,
+        "gross": 265.124809,
+        "invested_pct": 4.650751,
+        "multi_days": 200,
+        "next_tier": 3,
+        "peak_30d": 38990.6171,
+        "return_pct": -70.048572,
+        "skipped": 0,
+        "tiers": {
+          "1": 38,
+          "2": 190,
+          "3": 322,
+          "4": 60
+        },
+        "turnover": 391849.5469
+      },
+      "relay": {
+        "active_days": 36,
+        "best_day_pct": 24.54367,
+        "days": 1096,
+        "drawdown_pct": 68.992356,
+        "end": 2163.9832,
+        "end_30d": 11678.7546,
+        "execution": 57.50103,
+        "fee_bp": 64.974638,
+        "fees": 747.2202,
+        "fills": 48,
+        "fills_day": 0.043796,
+        "gross": 468.704392,
+        "invested_pct": 49.40002,
+        "multi_days": 12,
+        "next_tier": 3,
+        "peak_30d": 17363.6165,
+        "return_pct": -13.440672,
+        "skipped": 0,
+        "tiers": {
+          "1": 19,
+          "2": 27,
+          "3": 2
+        },
+        "turnover": 115001.826
+      },
+      "release": {
+        "active_days": 48,
+        "best_day_pct": 11.24816,
+        "days": 1096,
+        "drawdown_pct": 43.556015,
+        "end": 2835.6778,
+        "end_30d": 2767.5729,
+        "execution": 46.752494,
+        "fee_bp": 71.885972,
+        "fees": 672.1659,
+        "fills": 48,
+        "fills_day": 0.043796,
+        "gross": 1054.596357,
+        "invested_pct": 41.805008,
+        "multi_days": 0,
+        "next_tier": 2,
+        "peak_30d": 7823.2689,
+        "return_pct": 13.427112,
+        "skipped": 0,
+        "tiers": {
+          "1": 28,
+          "2": 20
+        },
+        "turnover": 93504.4603
+      },
+      "shelter": {
+        "active_days": 38,
+        "best_day_pct": 10.371264,
+        "days": 1096,
+        "drawdown_pct": 18.312031,
+        "end": 2804.5059,
+        "end_30d": 3401.1931,
+        "execution": 31.015323,
+        "fee_bp": 74.564397,
+        "fees": 462.5248,
+        "fills": 38,
+        "fills_day": 0.034672,
+        "gross": 798.045956,
+        "invested_pct": 3.148639,
+        "multi_days": 0,
+        "next_tier": 2,
+        "peak_30d": 7022.9451,
+        "return_pct": 12.180236,
+        "skipped": 0,
+        "tiers": {
+          "1": 28,
+          "2": 10
+        },
+        "turnover": 62030.2473
+      },
+      "trend": {
+        "active_days": 76,
+        "best_day_pct": 9.986811,
+        "days": 1096,
+        "drawdown_pct": 50.348497,
+        "end": 2726.3434,
+        "end_30d": 13324.1464,
+        "execution": 111.515095,
+        "fee_bp": 53.201957,
+        "fees": 1186.5602,
+        "fills": 110,
+        "fills_day": 0.100365,
+        "gross": 1524.419155,
+        "invested_pct": 50.798818,
+        "multi_days": 24,
+        "next_tier": 3,
+        "peak_30d": 40173.346,
+        "return_pct": 9.053736,
+        "skipped": 0,
+        "tiers": {
+          "1": 23,
+          "2": 39,
+          "3": 37,
+          "4": 11
+        },
+        "turnover": 223029.4274
+      }
+    },
+    "evaluation": {
+      "band": {
+        "active_days": 181,
+        "best_day_pct": 11.424744,
+        "days": 716,
+        "drawdown_pct": 41.853793,
+        "end": 1957.5396,
+        "end_30d": 0.0,
+        "execution": 86.175982,
+        "fee_bp": 50.444731,
+        "fees": 869.4238,
+        "fills": 410,
+        "fills_day": 0.572626,
+        "gross": 413.140425,
+        "invested_pct": 28.656492,
+        "multi_days": 118,
+        "next_tier": 1,
+        "peak_30d": 30598.2908,
+        "return_pct": -21.698416,
+        "skipped": 0,
+        "tiers": {
+          "1": 73,
+          "2": 155,
+          "3": 158,
+          "4": 24
+        },
+        "turnover": 172351.7572
+      },
+      "basket": {
+        "active_days": 2,
+        "best_day_pct": 15.329849,
+        "days": 716,
+        "drawdown_pct": 71.280184,
+        "end": 1007.0385,
+        "end_30d": 984.5138,
+        "execution": 1.716891,
+        "fee_bp": 79.999695,
+        "fees": 27.476,
+        "fills": 6,
+        "fills_day": 0.00838,
+        "gross": -1463.768684,
+        "invested_pct": 98.364321,
+        "multi_days": 2,
+        "next_tier": 1,
+        "peak_30d": 2449.9993,
+        "return_pct": -59.71846,
+        "skipped": 0,
+        "tiers": {
+          "1": 6
+        },
+        "turnover": 3434.5131
+      },
+      "breadth": {
+        "active_days": 324,
+        "best_day_pct": 11.420774,
+        "days": 716,
+        "drawdown_pct": 45.325037,
+        "end": 1786.5508,
+        "end_30d": 0.0,
+        "execution": 103.289903,
+        "fee_bp": 47.762708,
+        "fees": 986.6802,
+        "fills": 1980,
+        "fills_day": 2.765363,
+        "gross": 376.521354,
+        "invested_pct": 29.023191,
+        "multi_days": 272,
+        "next_tier": 1,
+        "peak_30d": 33655.447,
+        "return_pct": -28.537968,
+        "skipped": 15,
+        "tiers": {
+          "1": 277,
+          "2": 650,
+          "3": 840,
+          "4": 213
+        },
+        "turnover": 206579.619
+      },
+      "btc": {
+        "active_days": 2,
+        "best_day_pct": 11.980227,
+        "days": 716,
+        "drawdown_pct": 65.736244,
+        "end": 1194.698,
+        "end_30d": 1173.6872,
+        "execution": 1.811525,
+        "fee_bp": 80.000013,
+        "fees": 28.9895,
+        "fills": 2,
+        "fills_day": 0.002793,
+        "gross": -1274.50095,
+        "invested_pct": 98.626602,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 2449.9997,
+        "return_pct": -52.21208,
+        "skipped": 0,
+        "tiers": {
+          "1": 2
+        },
+        "turnover": 3623.6869
+      },
+      "chase": {
+        "active_days": 716,
+        "best_day_pct": 0.873143,
+        "days": 716,
+        "drawdown_pct": 86.174477,
+        "end": 346.2679,
+        "end_30d": 6540.5549,
+        "execution": 245.68192,
+        "fee_bp": 38.343348,
+        "fees": 1884.0535,
+        "fills": 4294,
+        "fills_day": 5.997207,
+        "gross": -24.001069,
+        "invested_pct": 4.997451,
+        "multi_days": 716,
+        "next_tier": 2,
+        "peak_30d": 42922.1095,
+        "return_pct": -86.149284,
+        "skipped": 0,
+        "tiers": {
+          "1": 11,
+          "2": 708,
+          "3": 2144,
+          "4": 1431
+        },
+        "turnover": 491363.8518
+      },
+      "fade": {
+        "active_days": 716,
+        "best_day_pct": 0.545435,
+        "days": 716,
+        "drawdown_pct": 85.250461,
+        "end": 369.6786,
+        "end_30d": 6990.2133,
+        "execution": 254.313143,
+        "fee_bp": 38.06512,
+        "fees": 1936.0919,
+        "fills": 4294,
+        "fills_day": 5.997207,
+        "gross": 60.077993,
+        "invested_pct": 4.997426,
+        "multi_days": 716,
+        "next_tier": 2,
+        "peak_30d": 43107.3326,
+        "return_pct": -85.212856,
+        "skipped": 0,
+        "tiers": {
+          "1": 10,
+          "2": 614,
+          "3": 2164,
+          "4": 1506
+        },
+        "turnover": 508626.2491
+      },
+      "recoil": {
+        "active_days": 121,
+        "best_day_pct": 1.493783,
+        "days": 716,
+        "drawdown_pct": 50.446451,
+        "end": 1245.0994,
+        "end_30d": 0.0,
+        "execution": 87.195534,
+        "fee_bp": 52.215113,
+        "fees": 910.5856,
+        "fills": 196,
+        "fills_day": 0.273743,
+        "gross": -257.120918,
+        "invested_pct": 2.285051,
+        "multi_days": 62,
+        "next_tier": 1,
+        "peak_30d": 35586.1013,
+        "return_pct": -50.196024,
+        "skipped": 0,
+        "tiers": {
+          "1": 23,
+          "2": 94,
+          "3": 57,
+          "4": 22
+        },
+        "turnover": 174391.1952
+      },
+      "relay": {
+        "active_days": 27,
+        "best_day_pct": 13.837855,
+        "days": 716,
+        "drawdown_pct": 54.089411,
+        "end": 1281.2896,
+        "end_30d": 0.0,
+        "execution": 28.998156,
+        "fee_bp": 69.796706,
+        "fees": 404.7979,
+        "fills": 32,
+        "fills_day": 0.044693,
+        "gross": -784.914629,
+        "invested_pct": 41.969812,
+        "multi_days": 5,
+        "next_tier": 1,
+        "peak_30d": 8839.2212,
+        "return_pct": -48.748416,
+        "skipped": 0,
+        "tiers": {
+          "1": 16,
+          "2": 16
+        },
+        "turnover": 57996.7055
+      },
+      "release": {
+        "active_days": 36,
+        "best_day_pct": 11.144244,
+        "days": 716,
+        "drawdown_pct": 60.300546,
+        "end": 1440.3739,
+        "end_30d": 0.0,
+        "execution": 32.679013,
+        "fee_bp": 70.1738,
+        "fees": 458.6441,
+        "fills": 36,
+        "fills_day": 0.050279,
+        "gross": -568.302812,
+        "invested_pct": 33.665487,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 10850.9036,
+        "return_pct": -42.385044,
+        "skipped": 0,
+        "tiers": {
+          "1": 19,
+          "2": 17
+        },
+        "turnover": 65358.3106
+      },
+      "shelter": {
+        "active_days": 10,
+        "best_day_pct": 4.552861,
+        "days": 716,
+        "drawdown_pct": 21.92205,
+        "end": 2000.0012,
+        "end_30d": 0.0,
+        "execution": 6.521079,
+        "fee_bp": 69.896555,
+        "fees": 91.1616,
+        "fills": 10,
+        "fills_day": 0.013966,
+        "gross": -402.31609,
+        "invested_pct": 1.24039,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 8176.0858,
+        "return_pct": -19.999952,
+        "skipped": 0,
+        "tiers": {
+          "1": 5,
+          "2": 5
+        },
+        "turnover": 13042.3596
+      },
+      "trend": {
+        "active_days": 57,
+        "best_day_pct": 6.99743,
+        "days": 716,
+        "drawdown_pct": 49.990472,
+        "end": 1712.539,
+        "end_30d": 0.0,
+        "execution": 94.662013,
+        "fee_bp": 50.184922,
+        "fees": 950.1205,
+        "fills": 96,
+        "fills_day": 0.134078,
+        "gross": 257.321829,
+        "invested_pct": 43.348447,
+        "multi_days": 26,
+        "next_tier": 1,
+        "peak_30d": 38751.7362,
+        "return_pct": -31.49844,
+        "skipped": 0,
+        "tiers": {
+          "1": 16,
+          "2": 22,
+          "3": 49,
+          "4": 9
+        },
+        "turnover": 189323.8975
+      }
+    },
+    "fixed_tier_1": {
+      "band": {
+        "drawdown_pct": 50.034014,
+        "end": 1568.7009,
+        "fees": 1242.0398,
+        "return_pct": -37.251964
+      },
+      "basket": {
+        "drawdown_pct": 71.280184,
+        "end": 1007.0385,
+        "fees": 27.476,
+        "return_pct": -59.71846
+      },
+      "breadth": {
+        "drawdown_pct": 55.949543,
+        "end": 1313.9134,
+        "fees": 1421.5092,
+        "return_pct": -47.443464
+      },
+      "btc": {
+        "drawdown_pct": 65.736244,
+        "end": 1194.698,
+        "fees": 28.9895,
+        "return_pct": -52.21208
+      },
+      "chase": {
+        "drawdown_pct": 97.439557,
+        "end": 64.063,
+        "fees": 2269.3556,
+        "return_pct": -97.43748
+      },
+      "fade": {
+        "drawdown_pct": 97.330697,
+        "end": 66.8083,
+        "fees": 2335.6591,
+        "return_pct": -97.327668
+      },
+      "recoil": {
+        "drawdown_pct": 61.863244,
+        "end": 955.3692,
+        "fees": 1223.0853,
+        "return_pct": -61.785232
+      },
+      "relay": {
+        "drawdown_pct": 55.047249,
+        "end": 1241.736,
+        "fees": 458.2582,
+        "return_pct": -50.33056
+      },
+      "release": {
+        "drawdown_pct": 61.531089,
+        "end": 1393.0385,
+        "fees": 515.4965,
+        "return_pct": -44.27846
+      },
+      "shelter": {
+        "drawdown_pct": 22.299561,
+        "end": 1987.8997,
+        "fees": 104.0985,
+        "return_pct": -20.484012
+      },
+      "trend": {
+        "drawdown_pct": 60.106324,
+        "end": 1295.2886,
+        "fees": 1347.0548,
+        "return_pct": -48.188456
+      }
+    },
+    "maker_rates_only": {
+      "band": {
+        "drawdown_pct": 35.4991,
+        "end": 2363.8378,
+        "fees": 489.8106,
+        "return_pct": -5.446488
+      },
+      "basket": {
+        "drawdown_pct": 71.069248,
+        "end": 1020.7764,
+        "fees": 13.7381,
+        "return_pct": -59.168944
+      },
+      "breadth": {
+        "drawdown_pct": 37.864571,
+        "end": 2250.3669,
+        "fees": 572.8438,
+        "return_pct": -9.985324
+      },
+      "btc": {
+        "drawdown_pct": 65.542803,
+        "end": 1209.1927,
+        "fees": 14.4948,
+        "return_pct": -51.632292
+      },
+      "chase": {
+        "drawdown_pct": 67.861767,
+        "end": 806.7808,
+        "fees": 1344.8421,
+        "return_pct": -67.728768
+      },
+      "fade": {
+        "drawdown_pct": 66.488507,
+        "end": 843.5103,
+        "fees": 1387.9956,
+        "return_pct": -66.259588
+      },
+      "recoil": {
+        "drawdown_pct": 36.506427,
+        "end": 1612.2259,
+        "fees": 518.7915,
+        "return_pct": -35.510964
+      },
+      "relay": {
+        "drawdown_pct": 51.472125,
+        "end": 1429.6872,
+        "fees": 211.5503,
+        "return_pct": -42.812512
+      },
+      "release": {
+        "drawdown_pct": 56.080211,
+        "end": 1628.7857,
+        "fees": 241.1615,
+        "return_pct": -34.848572
+      },
+      "shelter": {
+        "drawdown_pct": 20.383592,
+        "end": 2043.018,
+        "fees": 45.9546,
+        "return_pct": -18.27928
+      },
+      "trend": {
+        "drawdown_pct": 41.761778,
+        "end": 2121.8456,
+        "fees": 554.9984,
+        "return_pct": -15.126176
+      }
+    },
+    "opening_hour_only": {
+      "band": {
+        "active_days": 181,
+        "best_day_pct": 11.424744,
+        "days": 716,
+        "drawdown_pct": 41.853793,
+        "end": 1957.5396,
+        "end_30d": 0.0,
+        "execution": 86.175982,
+        "fee_bp": 50.444731,
+        "fees": 869.4238,
+        "fills": 410,
+        "fills_day": 0.572626,
+        "gross": 413.140425,
+        "invested_pct": 28.656502,
+        "multi_days": 118,
+        "next_tier": 1,
+        "peak_30d": 30598.2908,
+        "return_pct": -21.698416,
+        "skipped": 0,
+        "tiers": {
+          "1": 73,
+          "2": 155,
+          "3": 158,
+          "4": 24
+        },
+        "turnover": 172351.7572
+      },
+      "basket": {
+        "active_days": 2,
+        "best_day_pct": 15.329849,
+        "days": 716,
+        "drawdown_pct": 71.280184,
+        "end": 1007.0385,
+        "end_30d": 984.5138,
+        "execution": 1.716891,
+        "fee_bp": 79.999695,
+        "fees": 27.476,
+        "fills": 6,
+        "fills_day": 0.00838,
+        "gross": -1463.768684,
+        "invested_pct": 98.364322,
+        "multi_days": 2,
+        "next_tier": 1,
+        "peak_30d": 2449.9993,
+        "return_pct": -59.71846,
+        "skipped": 0,
+        "tiers": {
+          "1": 6
+        },
+        "turnover": 3434.5131
+      },
+      "breadth": {
+        "active_days": 324,
+        "best_day_pct": 11.420774,
+        "days": 716,
+        "drawdown_pct": 45.325037,
+        "end": 1786.5508,
+        "end_30d": 0.0,
+        "execution": 103.289903,
+        "fee_bp": 47.762708,
+        "fees": 986.6802,
+        "fills": 1980,
+        "fills_day": 2.765363,
+        "gross": 376.521354,
+        "invested_pct": 29.0232,
+        "multi_days": 272,
+        "next_tier": 1,
+        "peak_30d": 33655.447,
+        "return_pct": -28.537968,
+        "skipped": 15,
+        "tiers": {
+          "1": 277,
+          "2": 650,
+          "3": 840,
+          "4": 213
+        },
+        "turnover": 206579.619
+      },
+      "btc": {
+        "active_days": 2,
+        "best_day_pct": 11.980227,
+        "days": 716,
+        "drawdown_pct": 65.736244,
+        "end": 1194.698,
+        "end_30d": 1173.6872,
+        "execution": 1.811525,
+        "fee_bp": 80.000013,
+        "fees": 28.9895,
+        "fills": 2,
+        "fills_day": 0.002793,
+        "gross": -1274.50095,
+        "invested_pct": 98.626603,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 2449.9997,
+        "return_pct": -52.21208,
+        "skipped": 0,
+        "tiers": {
+          "1": 2
+        },
+        "turnover": 3623.6869
+      },
+      "chase": {
+        "active_days": 716,
+        "best_day_pct": 0.873147,
+        "days": 716,
+        "drawdown_pct": 86.165573,
+        "end": 346.4908,
+        "end_30d": 6544.7701,
+        "execution": 245.544899,
+        "fee_bp": 38.343427,
+        "fees": 1883.0066,
+        "fills": 4292,
+        "fills_day": 5.994413,
+        "gross": -24.96055,
+        "invested_pct": 4.995124,
+        "multi_days": 716,
+        "next_tier": 2,
+        "peak_30d": 42458.9287,
+        "return_pct": -86.140368,
+        "skipped": 0,
+        "tiers": {
+          "1": 11,
+          "2": 707,
+          "3": 2144,
+          "4": 1430
+        },
+        "turnover": 491089.8038
+      },
+      "fade": {
+        "active_days": 716,
+        "best_day_pct": 0.545446,
+        "days": 716,
+        "drawdown_pct": 85.319979,
+        "end": 367.9363,
+        "end_30d": 6957.2694,
+        "execution": 253.376693,
+        "fee_bp": 38.090429,
+        "fees": 1930.2453,
+        "fills": 4292,
+        "fills_day": 5.994413,
+        "gross": 51.552288,
+        "invested_pct": 4.9951,
+        "multi_days": 716,
+        "next_tier": 2,
+        "peak_30d": 42612.0277,
+        "return_pct": -85.282548,
+        "skipped": 0,
+        "tiers": {
+          "1": 10,
+          "2": 622,
+          "3": 2162,
+          "4": 1498
+        },
+        "turnover": 506753.3572
+      },
+      "recoil": {
+        "active_days": 121,
+        "best_day_pct": 1.493783,
+        "days": 716,
+        "drawdown_pct": 50.446451,
+        "end": 1245.0994,
+        "end_30d": 0.0,
+        "execution": 87.195534,
+        "fee_bp": 52.215113,
+        "fees": 910.5856,
+        "fills": 196,
+        "fills_day": 0.273743,
+        "gross": -257.120918,
+        "invested_pct": 2.285051,
+        "multi_days": 62,
+        "next_tier": 1,
+        "peak_30d": 35586.1013,
+        "return_pct": -50.196024,
+        "skipped": 0,
+        "tiers": {
+          "1": 23,
+          "2": 94,
+          "3": 57,
+          "4": 22
+        },
+        "turnover": 174391.1952
+      },
+      "relay": {
+        "active_days": 27,
+        "best_day_pct": 13.837855,
+        "days": 716,
+        "drawdown_pct": 54.089411,
+        "end": 1281.2896,
+        "end_30d": 0.0,
+        "execution": 28.998156,
+        "fee_bp": 69.796706,
+        "fees": 404.7979,
+        "fills": 32,
+        "fills_day": 0.044693,
+        "gross": -784.914629,
+        "invested_pct": 41.969816,
+        "multi_days": 5,
+        "next_tier": 1,
+        "peak_30d": 8839.2212,
+        "return_pct": -48.748416,
+        "skipped": 0,
+        "tiers": {
+          "1": 16,
+          "2": 16
+        },
+        "turnover": 57996.7055
+      },
+      "release": {
+        "active_days": 36,
+        "best_day_pct": 11.144244,
+        "days": 716,
+        "drawdown_pct": 60.300546,
+        "end": 1440.3739,
+        "end_30d": 0.0,
+        "execution": 32.679013,
+        "fee_bp": 70.1738,
+        "fees": 458.6441,
+        "fills": 36,
+        "fills_day": 0.050279,
+        "gross": -568.302812,
+        "invested_pct": 33.665488,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 10850.9036,
+        "return_pct": -42.385044,
+        "skipped": 0,
+        "tiers": {
+          "1": 19,
+          "2": 17
+        },
+        "turnover": 65358.3106
+      },
+      "shelter": {
+        "active_days": 10,
+        "best_day_pct": 4.552861,
+        "days": 716,
+        "drawdown_pct": 21.92205,
+        "end": 2000.0012,
+        "end_30d": 0.0,
+        "execution": 6.521079,
+        "fee_bp": 69.896555,
+        "fees": 91.1616,
+        "fills": 10,
+        "fills_day": 0.013966,
+        "gross": -402.31609,
+        "invested_pct": 1.24039,
+        "multi_days": 0,
+        "next_tier": 1,
+        "peak_30d": 8176.0858,
+        "return_pct": -19.999952,
+        "skipped": 0,
+        "tiers": {
+          "1": 5,
+          "2": 5
+        },
+        "turnover": 13042.3596
+      },
+      "trend": {
+        "active_days": 57,
+        "best_day_pct": 6.99743,
+        "days": 716,
+        "drawdown_pct": 49.990472,
+        "end": 1712.539,
+        "end_30d": 0.0,
+        "execution": 94.662013,
+        "fee_bp": 50.184922,
+        "fees": 950.1205,
+        "fills": 96,
+        "fills_day": 0.134078,
+        "gross": 257.321829,
+        "invested_pct": 43.348448,
+        "multi_days": 26,
+        "next_tier": 1,
+        "peak_30d": 38751.7362,
+        "return_pct": -31.49844,
+        "skipped": 0,
+        "tiers": {
+          "1": 16,
+          "2": 22,
+          "3": 49,
+          "4": 9
+        },
+        "turnover": 189323.8975
+      }
+    },
+    "stress": {
+      "band": {
+        "drawdown_pct": 46.651616,
+        "end": 1725.7907,
+        "fees": 842.287,
+        "return_pct": -30.968372
+      },
+      "basket": {
+        "drawdown_pct": 71.279214,
+        "end": 1004.1124,
+        "fees": 27.4524,
+        "return_pct": -59.835504
+      },
+      "breadth": {
+        "drawdown_pct": 50.983965,
+        "end": 1518.6011,
+        "fees": 943.4528,
+        "return_pct": -39.255956
+      },
+      "btc": {
+        "drawdown_pct": 65.735343,
+        "end": 1191.2102,
+        "fees": 28.9614,
+        "return_pct": -52.351592
+      },
+      "chase": {
+        "drawdown_pct": 94.144374,
+        "end": 146.5463,
+        "fees": 1554.6172,
+        "return_pct": -94.138148
+      },
+      "fade": {
+        "drawdown_pct": 93.765284,
+        "end": 156.0996,
+        "fees": 1597.4793,
+        "return_pct": -93.756016
+      },
+      "recoil": {
+        "drawdown_pct": 57.447854,
+        "end": 1065.751,
+        "fees": 859.3237,
+        "return_pct": -57.36996
+      },
+      "relay": {
+        "drawdown_pct": 55.606174,
+        "end": 1218.9679,
+        "fees": 403.2318,
+        "return_pct": -51.241284
+      },
+      "release": {
+        "drawdown_pct": 62.043493,
+        "end": 1365.2875,
+        "fees": 450.7459,
+        "return_pct": -45.3885
+      },
+      "shelter": {
+        "drawdown_pct": 22.533041,
+        "end": 1982.5146,
+        "fees": 90.7303,
+        "return_pct": -20.699416
+      },
+      "trend": {
+        "drawdown_pct": 55.19587,
+        "end": 1482.3806,
+        "fees": 905.0061,
+        "return_pct": -40.704776
+      }
+    }
+  },
+  "schedule": [
+    {
+      "assets_usd": 0,
+      "maker_bp": 40,
+      "spot_usd": 0,
+      "taker_bp": 80,
+      "tier": 1
+    },
+    {
+      "assets_usd": null,
+      "maker_bp": 30,
+      "spot_usd": 2500,
+      "taker_bp": 60,
+      "tier": 2
+    },
+    {
+      "assets_usd": 20000,
+      "maker_bp": 22,
+      "spot_usd": 10000,
+      "taker_bp": 38,
+      "tier": 3
+    },
+    {
+      "assets_usd": 50000,
+      "maker_bp": 20,
+      "spot_usd": 25000,
+      "taker_bp": 35,
+      "tier": 4
+    },
+    {
+      "assets_usd": 100000,
+      "maker_bp": 15,
+      "spot_usd": 50000,
+      "taker_bp": 30,
+      "tier": 5
+    },
+    {
+      "assets_usd": 200000,
+      "maker_bp": 12,
+      "spot_usd": 100000,
+      "taker_bp": 25,
+      "tier": 6
+    },
+    {
+      "assets_usd": 400000,
+      "maker_bp": 10,
+      "spot_usd": 250000,
+      "taker_bp": 22,
+      "tier": 7
+    },
+    {
+      "assets_usd": 600000,
+      "maker_bp": 8,
+      "spot_usd": 500000,
+      "taker_bp": 20,
+      "tier": 8
+    },
+    {
+      "assets_usd": 1000000,
+      "maker_bp": 6,
+      "spot_usd": 1000000,
+      "taker_bp": 18,
+      "tier": 9
+    },
+    {
+      "assets_usd": 2500000,
+      "maker_bp": 4,
+      "spot_usd": 2500000,
+      "taker_bp": 15,
+      "tier": 10
+    },
+    {
+      "assets_usd": 5000000,
+      "maker_bp": 2,
+      "spot_usd": 5000000,
+      "taker_bp": 12,
+      "tier": 11
+    },
+    {
+      "assets_usd": 10000000,
+      "maker_bp": 0,
+      "spot_usd": 10000000,
+      "taker_bp": 10,
+      "tier": 12
+    },
+    {
+      "assets_usd": 20000000,
+      "maker_bp": 0,
+      "spot_usd": 50000000,
+      "taker_bp": 9,
+      "tier": 13
+    },
+    {
+      "assets_usd": 25000000,
+      "maker_bp": 0,
+      "spot_usd": 100000000,
+      "taker_bp": 8,
+      "tier": 14
+    },
+    {
+      "assets_usd": 50000000,
+      "maker_bp": 0,
+      "spot_usd": 250000000,
+      "taker_bp": 7,
+      "tier": 15
+    },
+    {
+      "assets_usd": 80000000,
+      "maker_bp": 0,
+      "spot_usd": 400000000,
+      "taker_bp": 6,
+      "tier": 16
+    },
+    {
+      "assets_usd": 100000000,
+      "maker_bp": 0,
+      "spot_usd": 500000000,
+      "taker_bp": 5,
+      "tier": 17
+    }
+  ],
+  "selection": "shelter",
+  "simultaneous_intervals": {
+    "band": {
+      "vs_basket_bp_day": [
+        -16.71845,
+        37.500863
+      ],
+      "vs_cash_bp_day": [
+        -18.214323,
+        14.873053
+      ]
+    },
+    "breadth": {
+      "vs_basket_bp_day": [
+        -18.085021,
+        36.449829
+      ],
+      "vs_cash_bp_day": [
+        -19.581883,
+        13.643475
+      ]
+    },
+    "chase": {
+      "vs_basket_bp_day": [
+        -45.586168,
+        15.902856
+      ],
+      "vs_cash_bp_day": [
+        -30.794991,
+        -24.62084
+      ]
+    },
+    "fade": {
+      "vs_basket_bp_day": [
+        -44.992458,
+        16.726596
+      ],
+      "vs_cash_bp_day": [
+        -29.622449,
+        -23.923717
+      ]
+    },
+    "recoil": {
+      "vs_basket_bp_day": [
+        -30.792972,
+        36.106354
+      ],
+      "vs_cash_bp_day": [
+        -17.64856,
+        -4.224932
+      ]
+    },
+    "relay": {
+      "vs_basket_bp_day": [
+        -25.726037,
+        33.466862
+      ],
+      "vs_cash_bp_day": [
+        -31.835278,
+        11.761812
+      ]
+    },
+    "release": {
+      "vs_basket_bp_day": [
+        -23.154658,
+        35.595189
+      ],
+      "vs_cash_bp_day": [
+        -25.47953,
+        11.584041
+      ]
+    },
+    "shelter": {
+      "vs_basket_bp_day": [
+        -21.221716,
+        40.902528
+      ],
+      "vs_cash_bp_day": [
+        -10.561086,
+        0.758874
+      ]
+    }
+  },
+  "sources": {
+    "BTC": {
+      "hourly": "8e223ba40708314039ed95dfdff9c833d8f5341b43b59a95d73bc8aba132baed",
+      "matched": 249,
+      "no_print": 2,
+      "url": "https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=240"
+    },
+    "ETH": {
+      "hourly": "2d01e67714b628bde75a15eef88013e9f360671d65e01c82f7205c32673d06eb",
+      "matched": 249,
+      "no_print": 3,
+      "url": "https://api.kraken.com/0/public/OHLC?pair=ETHUSD&interval=240"
+    },
+    "SOL": {
+      "hourly": "53dd64334b8dec66103548ac02426b662f07b4fa224d4005234f8f3e66648c2a",
+      "matched": 249,
+      "no_print": 3,
+      "url": "https://api.kraken.com/0/public/OHLC?pair=SOLUSD&interval=240"
+    },
+    "files": {
+      "BTC.json": "7cd69bd292df84e02f85888529284ea92ca645e6b347f3f5d894ab2d68d240b1",
+      "ETH.json": "5efc22b67434c20d9ac579a8e8bfedabada51e119e32f7fc649a74c44ff051f7",
+      "ETHUSD_60.csv": "2d01e67714b628bde75a15eef88013e9f360671d65e01c82f7205c32673d06eb",
+      "SOL.json": "397161c83810401ecac1a2b9c5ea5c6439aeadbe0be41536ad4f29a5138d0ef3",
+      "SOLUSD_60.csv": "53dd64334b8dec66103548ac02426b662f07b4fa224d4005234f8f3e66648c2a",
+      "XBTUSD_60.csv": "8e223ba40708314039ed95dfdff9c833d8f5341b43b59a95d73bc8aba132baed",
+      "app-fees.html": "77ee639f5c25f06de0c73082aa7720e9280ff01fd6d1e6efed08af66008cc767",
+      "cross-platform-fee-tier-changes.html": "1c5a0a1376cf04a7e9856f5ab340c12e4041b29bdc8389b8391fc9159c95b2fe",
+      "kraken-faq-subscription-service-overview.html": "86f4c18fbabf840103d79964262c32ddcf0b2d215e9952f05701b4f6e1930e0f",
+      "kraken-plus.html": "aceabe43d1aa1f0b13abf0dc9a6027f1dc3c9f947a12895ca2fcb4c1a4383354",
+      "pro-fees.html": "05116ddbd8e420ddc8cabdeb57e3acbee08398b1d0b047e1904aa032f3875da0",
+      "terms.json": "ddaf191275ec74d38a619d53da044d0b85435b671fef246a8011d5a1ee86eb84"
+    },
+    "late_hours": [
+      "2023-05-07T20:00:00+00:00",
+      "2024-01-08T08:00:00+00:00",
+      "2024-01-20T20:00:00+00:00",
+      "2024-04-14T08:00:00+00:00",
+      "2025-01-25T16:00:00+00:00",
+      "2025-11-01T20:00:00+00:00"
+    ]
+  },
+  "study_version": 3,
+  "terms": {
+    "app-fees": "https://www.kraken.com/app/fees",
+    "cross-platform-fee-tier-changes": "https://support.kraken.com/articles/cross-platform-fee-tier-changes",
+    "kraken-faq-subscription-service-overview": "https://support.kraken.com/articles/kraken-faq-subscription-service-overview",
+    "kraken-plus": "https://www.kraken.com/app/kraken-plus",
+    "pro-fees": "https://www.kraken.com/pro/fees"
+  },
+  "terms_url": "https://api.kraken.com/0/public/AssetPairs?pair=XBTUSD,ETHUSD,SOLUSD",
+  "three_round_trips_25pct": {
+    "1": {
+      "end": 2471.3598,
+      "fees": 28.6402,
+      "fills": 6,
+      "first_day": {
+        "1": 1,
+        "2": 1
+      },
+      "maker_bp": 30,
+      "taker_bp": 60,
+      "tier": 2,
+      "volume": 3735.02
+    },
+    "15": {
+      "end": 2277.7444,
+      "fees": 222.2556,
+      "fills": 90,
+      "first_day": {
+        "1": 1,
+        "2": 1,
+        "3": 3,
+        "4": 8,
+        "5": 15
+      },
+      "maker_bp": 15,
+      "taker_bp": 30,
+      "tier": 5,
+      "volume": 53433.5814
+    },
+    "3": {
+      "end": 2428.5466,
+      "fees": 71.4534,
+      "fills": 18,
+      "first_day": {
+        "1": 1,
+        "2": 1,
+        "3": 3
+      },
+      "maker_bp": 22,
+      "taker_bp": 38,
+      "tier": 3,
+      "volume": 11093.7162
+    },
+    "30": {
+      "end": 2130.2951,
+      "fees": 369.7049,
+      "fills": 180,
+      "first_day": {
+        "1": 1,
+        "2": 1,
+        "3": 3,
+        "4": 8,
+        "5": 15,
+        "6": 30
+      },
+      "maker_bp": 12,
+      "taker_bp": 25,
+      "tier": 6,
+      "volume": 103027.927
+    },
+    "31": {
+      "end": 2122.3165,
+      "fees": 377.6835,
+      "fills": 186,
+      "first_day": {
+        "1": 1,
+        "2": 1,
+        "3": 3,
+        "4": 8,
+        "5": 15,
+        "6": 30
+      },
+      "maker_bp": 12,
+      "taker_bp": 25,
+      "tier": 6,
+      "volume": 102484.3572
+    },
+    "45": {
+      "end": 1998.3862,
+      "fees": 501.6138,
+      "fills": 270,
+      "first_day": {
+        "1": 1,
+        "2": 1,
+        "3": 3,
+        "4": 8,
+        "5": 15,
+        "6": 30
+      },
+      "maker_bp": 15,
+      "taker_bp": 30,
+      "tier": 5,
+      "volume": 96116.5338
+    },
+    "60": {
+      "end": 1867.8524,
+      "fees": 632.1476,
+      "fills": 360,
+      "first_day": {
+        "1": 1,
+        "2": 1,
+        "3": 3,
+        "4": 8,
+        "5": 15,
+        "6": 30
+      },
+      "maker_bp": 15,
+      "taker_bp": 30,
+      "tier": 5,
+      "volume": 90033.483
+    },
+    "7": {
+      "end": 2373.7506,
+      "fees": 126.2494,
+      "fills": 42,
+      "first_day": {
+        "1": 1,
+        "2": 1,
+        "3": 3
+      },
+      "maker_bp": 20,
+      "taker_bp": 35,
+      "tier": 4,
+      "volume": 25513.6872
+    },
+    "90": {
+      "end": 1631.8054,
+      "fees": 868.1946,
+      "fills": 540,
+      "first_day": {
+        "1": 1,
+        "2": 1,
+        "3": 3,
+        "4": 8,
+        "5": 15,
+        "6": 30
+      },
+      "maker_bp": 15,
+      "taker_bp": 30,
+      "tier": 5,
+      "volume": 78681.7824
+    }
+  },
+  "windows": {
+    "2025": [
+      "2025-01-01",
+      "2026-01-01"
+    ],
+    "2026": [
+      "2026-01-01",
+      "2026-12-18"
+    ],
+    "continuous": [
+      "2022-01-01",
+      "2026-12-18"
+    ],
+    "discovery": [
+      "2022-01-01",
+      "2025-01-01"
+    ],
+    "evaluation": [
+      "2025-01-01",
+      "2026-12-18"
+    ]
+  }
+}
