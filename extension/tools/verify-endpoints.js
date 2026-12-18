@@ -14,7 +14,6 @@ import { parsePrices, PRICE_HOSTS } from '../src/jupiter/price.js';
 import { TRIGGER_BASE, TRIGGER_LIMITS } from '../src/jupiter/trigger.js';
 import { DEFAULT_CONFIG } from '../src/storage/store.js';
 import { toolArgs, toolFailure } from './args.js';
-import { request } from '../src/jupiter/http.js';
 
 const USAGE = 'Usage: node tools/verify-endpoints.js\nRead-only live endpoint checks; JUPITER_API_KEY optionally enables keyed checks.\nExample: node tools/verify-endpoints.js';
 
@@ -62,9 +61,9 @@ async function checkPrice(host, label, key) {
 }
 
 /**
- * The auth challenge endpoint is the cheapest proof that Trigger V2 is reachable
- * and that our route prefix is right. Without a key it should answer 401/403 —
- * which still tells us the route exists. A 404 means the path moved.
+ * The public gateway can issue a message challenge or deny a keyless request.
+ * Both prove reachability only. Never log, sign or exchange the challenge.
+ * https://developers.jup.ag/docs/api-reference/trigger/challenge
  */
 async function checkTriggerReachable() {
   try {
@@ -73,22 +72,18 @@ async function checkTriggerReachable() {
       headers: { 'Content-Type': 'application/json', ...(apiKey ? { 'x-api-key': apiKey } : {}) },
       body: JSON.stringify({ walletPubkey: DEFAULT_CONFIG.baseMint, type: 'message' }),
     });
-    const routeExists = apiKey ? res.ok : [401, 403].includes(res.status);
-    report(
-      'trigger v2 auth/challenge route exists',
-      routeExists,
-      `HTTP ${res.status}${apiKey ? '' : ' (no API key: 401/403 expected)'}`,
-    );
-    if (apiKey && res.ok) {
-      const body = res.body;
-      report('trigger v2 returns a challenge with a key', typeof body?.challenge === 'string' && body.challenge.length > 0);
+    const label = 'trigger v2 auth/challenge route exists';
+    if (!apiKey && [401, 403].includes(res.status)) {
+      return report(label, true, `HTTP ${res.status} (keyless request denied)`);
     }
-  } catch (err) {
-    if (!apiKey && [401, 403].includes(err.status)) {
-      report('trigger v2 auth/challenge route exists', true, `HTTP ${err.status} (no API key)`);
-      return;
-    }
-    report('trigger v2 reachable', false, err.message);
+    if (res.status !== 200) return report(label, false, `HTTP ${res.status}`);
+    const message = res.body?.challenge;
+    const valid = res.body?.type === 'message' && typeof message === 'string'
+      && message.trim().length > DEFAULT_CONFIG.baseMint.length
+      && message.split(/[^a-zA-Z0-9]+/).includes(DEFAULT_CONFIG.baseMint);
+    report(label, valid, valid ? 'HTTP 200 (message challenge for requested wallet)' : 'HTTP 200 (invalid message challenge)');
+  } catch {
+    report('trigger v2 reachable', false, 'request failed or invalid JSON');
   }
 }
 

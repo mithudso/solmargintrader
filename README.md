@@ -8,7 +8,15 @@ trials, the research archive and the separate Python analysis adapter. Billing,
 analysis availability and live venue execution have independent readiness gates.
 Bot configurations in this release are inactive paper definitions.
 
-Trading research, execution tooling and the hosted workspace, in eleven parts:
+## Sniper v2
+
+The Scalp window can compare v2 with a BTC 200 paper control and show five leading coins.
+The separate spot runner defaults to paper and supports guarded Jupiter and Kraken automation.
+The daily replay found no consistent advantage across markets. See
+[/Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md](/Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md)
+for results, controls, execution limits and recovery.
+
+## Trading research, execution tooling and the hosted workspace
 
 The Oracle winner TUI now has an explicit leveraged-controls panel and a
 persistent ZEC/BTC paper forward test. See
@@ -137,7 +145,7 @@ python3 -m backtester.cli --asset SOL --strategy all --split 0.7 --out results/
 
 # Extension — no install step, no dependencies
 cd extension
-npm test                                               # 1084 tests
+npm test                                               # 1086 tests
 node tools/dryrun.js --ticks 8 --osc 6 --offline 100   # end-to-end tick loop
 node tools/cli.js                                      # every available command
 ```
@@ -151,7 +159,7 @@ Load the extension: `chrome://extensions` → Developer mode → **Load unpacked
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1733 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1084 tests
+cd extension && npm test                                # 1086 tests
 ```
 
 Counts are asserted by CI, so a stale number here fails the build rather than

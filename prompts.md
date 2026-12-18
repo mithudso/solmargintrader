@@ -1,5 +1,12 @@
 # Prompt history
 
+## Sniper v2
+
+Version: 431
+Delta: v430 to v431. Record the strategy review and successor request.
+
+> Do a review of all of the findings in this repo, and using the sniper as a rough guide, design and implement a next version with all the best strategies, indicators, and market awareness. Make it paper-bot compatible and be able to implement automated trades on Jupiter and Kraken. Include leading coin info as well.
+
 ## Testing when to reverse a signal
 
 Version: 430

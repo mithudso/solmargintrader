@@ -9,7 +9,7 @@ from executor.config import Config
 from executor.errors import BadParams, Refused
 from executor.jupiter import Jupiter, parse_quote
 from executor.quote import evaluate, fetch_report
-from executor.tokens import USDC_MINT, WSOL_MINT, resolve
+from executor.tokens import USDC_MINT, USDT_MINT, WSOL_MINT, resolve
 
 SOL, USDC = resolve("SOL"), resolve("USDC")
 PRICE_MAP = {WSOL_MINT: Decimal("90.0707"), USDC_MINT: Decimal("0.9997")}
@@ -135,6 +135,75 @@ def test_swap_request_carries_the_priority_fee_cap_and_no_platform_fee():
     Jupiter("https://lite-api.jup.ag", http, min_gap_s=0).build_swap(quote(), "owner", 123_456)
     assert seen["prioritizationFeeLamports"]["priorityLevelWithMaxLamports"]["maxLamports"] == 123_456
     assert "feeAccount" not in seen and seen["wrapAndUnwrapSol"] is True
+
+
+def jupiter_request(input_mint, output_mint, out=275_977, threshold=274_598, bps=50):
+    raw = copy.deepcopy(QUOTE_SOL_USDC)
+    raw.update(
+        inputMint=input_mint,
+        outputMint=output_mint,
+        outAmount=str(out),
+        otherAmountThreshold=str(threshold),
+        slippageBps=bps,
+    )
+    raw["routePlan"][0]["swapInfo"].update(
+        inputMint=input_mint, outputMint=output_mint, outAmount=str(out), label="Raydium CLMM"
+    )
+    http = FakeHttp()
+    http.on("/swap/v1/quote", raw)
+    http.on("/swap/v1/swap", {"swapTransaction": "AA==", "lastValidBlockHeight": 5})
+    jup = Jupiter("https://lite-api.jup.ag", http, min_gap_s=0)
+    q = jup.quote(input_mint, output_mint, int(raw["inAmount"]), bps)
+    return jup, http, q
+
+
+@pytest.mark.parametrize("pair", [(WSOL_MINT, USDC_MINT), (USDC_MINT, WSOL_MINT)])
+def test_sol_usdc_direct_v1_build_preserves_approved_quote(pair):
+    jup, http, q = jupiter_request(*pair)
+    params = http.calls[0][2]
+    assert params["instructionVersion"] == "V1" and params["onlyDirectRoutes"] == "true"
+    assert set(params["dexes"].split(",")) == {"Raydium CLMM", "Whirlpool", "Meteora DLMM"}
+    assert params["restrictIntermediateTokens"] == "true" and params["slippageBps"] == "50"
+    original = copy.deepcopy(q.raw)
+    jup.build_swap(q, "owner", 123_456)
+    sent = http.calls[1][2]["quoteResponse"]
+    assert sent == {**original, "slippageBps": 49}
+    assert sent["routePlan"] is not q.raw["routePlan"]
+    assert q.raw == original and q.slippage_bps == 50 and q.min_out_raw == 274_598
+    assert q.out_raw * 9950 // 10_000 < q.min_out_raw <= q.out_raw * 9951 // 10_000
+
+
+@pytest.mark.parametrize("out,threshold", [(276_000, 274_620), (275_977, 274_597)])
+def test_sol_usdc_exact_or_floored_minimum_needs_no_tightening(out, threshold):
+    jup, http, q = jupiter_request(WSOL_MINT, USDC_MINT, out, threshold)
+    jup.build_swap(q, "owner", 1000)
+    assert http.calls[1][2]["quoteResponse"] == q.raw
+    assert q.slippage_bps == 50
+
+
+def test_sol_usdc_small_output_tightens_only_as_many_bps_as_needed():
+    jup, http, q = jupiter_request(WSOL_MINT, USDC_MINT, 350, 349)
+    jup.build_swap(q, "owner", 1000)
+    bps = http.calls[1][2]["quoteResponse"]["slippageBps"]
+    assert bps == 28
+    assert q.out_raw * (9999 - bps) // 10_000 < q.min_out_raw <= q.out_raw * (10_000 - bps) // 10_000
+
+
+@pytest.mark.parametrize("out,threshold,bps", [(10_001, 10_000, 1), (100, 100, 50), (275_977, 274_599, 50)])
+def test_sol_usdc_refuses_unattainable_or_non_rounding_gap_before_build(out, threshold, bps):
+    jup, http, q = jupiter_request(WSOL_MINT, USDC_MINT, out, threshold, bps)
+    with pytest.raises(Refused, match="minimum output"):
+        jup.build_swap(q, "owner", 1000)
+    assert len(http.calls) == 1
+
+
+@pytest.mark.parametrize("pair", [(WSOL_MINT, USDT_MINT), (USDT_MINT, USDC_MINT)])
+def test_other_pairs_retain_original_quote_and_build_params(pair):
+    jup, http, q = jupiter_request(*pair)
+    assert not {"instructionVersion", "onlyDirectRoutes", "dexes"}.intersection(http.calls[0][2])
+    original = copy.deepcopy(q.raw)
+    jup.build_swap(q, "owner", 1000)
+    assert http.calls[1][2]["quoteResponse"] == original == q.raw
 
 
 # -- cross-chain (quote only) ----------------------------------------------------------------------------------

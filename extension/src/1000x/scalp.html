@@ -140,6 +140,20 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
         </div>
         <p id="sniper-status" role="status"></p>
         <p id="sniper-meta" class="muted"></p>
+        <section id="sniper-v2" aria-label="Sniper v2 market filter">
+          <div class="exp-controls">
+            <h2>Sniper v2 · Market filter</h2>
+            <button type="button" disabled title="Add a stopped paper bot using the market filter at the selected interval.">Add v2 paper bot</button>
+            <button type="button" data-btc disabled title="Compare the same paper bot with just the daily BTC 200-day average filter.">Add BTC 200 control</button>
+          </div>
+          <div class="market-body"></div>
+          <details><summary>What qualifies for entry</summary>
+            <p>For v2, BTC must close above its 200-day average for seven days and the average must be higher than 20 days ago. Three of five markets must be above their 50-day averages. A daily trend or regime entry, or an hourly compression breakout, must also pass local risk checks. Intraday closes must exceed their 20-bar average.</p>
+            <p>The BTC 200 control checks only whether the most recent daily BTC close exceeds its 200-day average. Both bots still require current market data and a strong up call.</p>
+            <p>¹ Minimum BTC gap to its 200-day average if price stayed flat for seven more closes. Both this stress check and the leaders table are context only. Relative strength does not establish predictive leadership.</p>
+            <p>RSI, ATR and volume use the selected interval. Volume is relative to the prior 20-bar median. Volatility and the spot allocation use daily bars. The paper bot still needs a fresh strong up call and retains its own exit and payout settings.</p>
+          </details>
+        </section>
         <p>Add a stopped copy of paper bot A for this window. Start it under Paper bots. It needs both a fresh strong up call and a Long reading. Cash and missing data block new entries.</p>
         <details><summary>How to read the spot replay</summary>
           <p>Each percentage beside Long is the next spot allocation. The paper bot keeps A’s simulated 1000× payout, reversal exit and 60 s cooldown. Spot weights never size its trades.</p>
@@ -148,6 +162,7 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
           <p>The selected scan and running bots refresh after each bar closes. Stale readings block entry. Leaving the tab keeps running bots active. Closing the window removes Sniper bots.</p>
         </details>
         <p id="sniper-note" role="status"></p>
+        <h3>Individual filters</h3>
         <ul id="sniper-rows" aria-label="Strategy readings and spot replays"></ul>
       </section>
     </div>

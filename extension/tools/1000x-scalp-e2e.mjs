@@ -613,8 +613,13 @@ try {
           ? { id: 1, name: 'Market regime switching', status: 'long', weight: 1, reason: '', net_pct: 1, trades: 1 }
           : { id: i + 1, name: 'Rule ' + (i + 1), status: 'unavailable', weight: null, reason: 'Missing feed', net_pct: null, trades: null });
         window.__sniper.request = { asset, step, expired: window.__sniper.expired };
+        const v2 = { version: 2, asset, step, as_of: close, day: close - close % 86400,
+          status: 'long', reason: 'Trend confirmed', weight: 0.5, regime: 'Strong uptrend', btc: 1, breadth: 4,
+          trend: true, switch: false, breakout: false, pulse: true,
+          metrics: { rsi: 64, atr: 3, volume: 1.4, volatility: 60, gap: 5, stress: 4, price: 155 },
+          leaders: ['ETH', 'SOL', 'BTC', 'LINK', 'LTC'].map((asset, i) => ({ asset, day: 1, week: 3 - i, month: 6, above: i < 4 })) };
         return Promise.resolve({ result: { ok: true, result: { version: 1, asset, step, source: 'Coinbase spot',
-          as_of: close, expires_at: close + step, bars: 300, regime: 'Uncertain', rows } } });
+          as_of: close, expires_at: close + step, bars: 300, regime: 'Uncertain', rows, v2 } } });
       };
     })()`);
     try {
@@ -630,11 +635,23 @@ try {
       assert(await state(`chrome.storage.local.get('jupiter1000xScalp').then(s => s.jupiter1000xScalp?.bots?.length === 0)`), 'Sniper bot persisted');
       await trustedClick(scalp, `(${row}).querySelector('button[title="Remove this bot."]')`);
       await until(() => state(`!(${row}) && document.querySelectorAll('#bots-table tbody tr').length === 6`), 'Sniper bot removed');
+      assert(await state(`document.querySelectorAll('#sniper-v2 tbody tr').length === 5 &&
+        document.querySelector('#sniper-v2 tbody th').textContent === 'ETH'`), 'wrong leading coin');
+      await trustedClick(scalp, `document.querySelector('#sniper-v2 button')`);
+      await until(() => state(`(${row})?.dataset.running === 'false' && (${row}).textContent.includes('v2')`), 'stopped v2 bot');
+      assert(await state(`!(${row}).querySelector('.bot-to-auto')`), 'v2 bot can be copied to Auto');
+      await trustedClick(scalp, `(${row}).querySelector('button[title="Remove this bot."]')`);
+      await until(() => state(`!(${row})`), 'v2 bot removed');
+      await trustedClick(scalp, `document.querySelector('#sniper-v2 button[data-btc]')`);
+      await until(() => state(`(${row})?.dataset.running === 'false' && (${row}).textContent.includes('BTC 200')`), 'stopped BTC control');
+      await trustedClick(scalp, `(${row}).querySelector('button[title="Remove this bot."]')`);
+      await until(() => state(`!(${row})`), 'BTC control removed');
       const status = await text(scalp, 'sniper-status');
       await state(`window.__sniper.expired = true`);
       await trustedClick(scalp, `document.getElementById('sniper-refresh')`);
       await until(() => state(`window.__sniper.request.expired && !document.getElementById('sniper-refresh').disabled
         && document.getElementById('sniper-status').textContent !== ${JSON.stringify(status)}
+        && !document.querySelector('#sniper-v2 button:enabled')
         && !document.querySelector('#sniper-rows [data-add-rule]:enabled')`), 'expired scan removed all actions');
       assert(await autoSettings() === original && await guardState(scalp) === 'idle', 'Sniper changed Auto or the guard');
       assert(JSON.stringify(await clicks()) === before, 'Sniper pressed a Jupiter button');

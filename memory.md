@@ -1,5 +1,15 @@
 # Work continuation
 
+## Sniper v2
+
+Version: 856
+Delta: v855 to v856. Added extension 0.53.0, a closed-bar five-coin market panel, two stopped Scalp paper controls and the standalone spot runner. See /Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md and /Users/mitch/dev/solmargintrader/research/results/sniper_v2.json for the 960 comparisons, scope and use. SOL daily trend earned 8.30% in 2026 through December 17 at 82 bp per side. V2 lost 5.31%. Keep both on paper.
+
+Verified isolated Chrome, the native Coinbase scan, guarded executor 0.2.2, simulation and Kraken contract fixtures. The Jupiter client now requests three supported direct SOL/USDC venues and can tighten the encoded slippage to preserve the approved minimum. The keyless endpoint probe checks a wallet-bound message challenge. No funded order, gate approval, owner browser install or daemon change. Outstanding evidence includes prospective trading performance, an authenticated Kraken preview and a funded-account USDC-to-SOL simulation. Ship the scoped changes after passing repository checks.
+
+Version: 855
+Delta: v854 to v855. Review the strategy and experiment registers at 016595a including the reversal follow-up. Build the next Sniper alongside the existing 25 paper filters. Keep Coinbase closed-bar context, BTC regime, breadth and leading coins separate from venue fills. Use daily volatility-adjusted trend and regime selection with hourly compression and interval confirmation. Compare cash, passive holdings and the simpler rules after costs before drawing conclusions. No protected trials, real orders or changes to funded accounts. Next implement, verify paper and execution behavior and deliver.
+
 ## Testing when to reverse a signal
 
 Version: 854

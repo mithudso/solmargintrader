@@ -5,20 +5,31 @@ Verified 2026-11-07 against https://dev.jup.ag/docs/swap/get-quote: base URL `ht
 now marks the v1 ("Metis") Swap API as no longer actively maintained and superseded by Swap V2. The owner chose v1
 on 2026-11-07; moving to V2 is a recorded gap, not a silent change.
 
-Nothing here decides whether a number is acceptable. `parse_quote` only turns a response into a typed object and
-refuses one that is malformed or that does not echo the request; limits live in `quote.py` and `rails.py`.
+`parse_quote` rejects malformed and mismatched responses. The SOL/USDC builder can tighten the instruction
+to honor a rounded-up minimum. Quote limits and independent verification stay in `quote.py`, `rails.py` and `txverify.py`.
 """
 
 from __future__ import annotations
 
 import os
 import time
+from copy import deepcopy
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from .errors import HttpError, Refused
 from .http import Http
+from .jupiter_route import BPS_DENOMINATOR
+from .tokens import USDC_MINT, WSOL_MINT
+
+# Jupiter V1 DEX labels observed with supported direct swap layouts (26, 17, 38).
+# The request filter cannot prove the route. Every returned instruction still goes through txverify.
+_SOL_USDC_DEXES = "Raydium CLMM,Whirlpool,Meteora DLMM"
+
+
+def _sol_usdc(input_mint: str, output_mint: str) -> bool:
+    return {input_mint, output_mint} == {WSOL_MINT, USDC_MINT}
 
 
 @dataclass(frozen=True)
@@ -41,7 +52,7 @@ class Quote:
     price_impact_bps: Decimal  # Jupiter reports a fraction string ("0.0012" = 0.12%); read conservatively as such
     route: tuple[RouteLeg, ...]
     context_slot: int | None
-    raw: dict[str, Any]  # the exact response, which /swap must be given back unchanged
+    raw: dict[str, Any]  # exact response retained for the original quote approval
 
 
 def _int(v: Any, name: str) -> int:
@@ -114,6 +125,29 @@ def parse_quote(raw: Any, input_mint: str, output_mint: str, in_raw: int, slippa
     )
 
 
+def _build_quote_response(quote: Quote) -> dict[str, Any]:
+    """Keep the original approval intact while requesting a provable V1 minimum."""
+    response = deepcopy(quote.raw)
+    if not _sol_usdc(quote.input_mint, quote.output_mint):
+        return response
+
+    # Jupiter can report ceil(out * (1 - slippage)). The verifier requires the floor
+    # to cover that same approval, even when the two differ by just one raw unit.
+    floor, remainder = divmod(quote.out_raw * (BPS_DENOMINATOR - quote.slippage_bps), BPS_DENOMINATOR)
+    if quote.min_out_raw <= floor:
+        return response
+    if not remainder or quote.min_out_raw != floor + 1:
+        raise Refused("quote minimum output differs from the expected slippage ceiling")
+
+    # Largest whole-bps tolerance whose floor still meets the original threshold.
+    # Small outputs sometimes need more than one basis point of tightening.
+    bps = (quote.out_raw - quote.min_out_raw) * BPS_DENOMINATOR // quote.out_raw
+    if not 0 < bps < quote.slippage_bps:
+        raise Refused("quote minimum output cannot be preserved with positive slippage")
+    response["slippageBps"] = bps
+    return response
+
+
 class Jupiter:
     # The keyless host rate limits hard (429 on a second call within about a second), so calls are spaced out
     # and a 429 is retried a bounded number of times. Every Jupiter call here is idempotent (quote, build, price).
@@ -145,25 +179,23 @@ class Jupiter:
                 self._sleep(2.0 * (attempt + 1))
 
     def quote(self, input_mint: str, output_mint: str, in_raw: int, slippage_bps: int) -> Quote:
-        raw = self._paced(
-            self.http.get_json,
-            f"{self.base}/swap/v1/quote",
-            {
-                "inputMint": input_mint,
-                "outputMint": output_mint,
-                "amount": str(in_raw),
-                "slippageBps": str(slippage_bps),
-                "swapMode": "ExactIn",
-                "restrictIntermediateTokens": "true",
-            },
-            self.headers,
-        )
+        params = {
+            "inputMint": input_mint,
+            "outputMint": output_mint,
+            "amount": str(in_raw),
+            "slippageBps": str(slippage_bps),
+            "swapMode": "ExactIn",
+            "restrictIntermediateTokens": "true",
+        }
+        if _sol_usdc(input_mint, output_mint):
+            params.update(instructionVersion="V1", onlyDirectRoutes="true", dexes=_SOL_USDC_DEXES)
+        raw = self._paced(self.http.get_json, f"{self.base}/swap/v1/quote", params, self.headers)
         return parse_quote(raw, input_mint, output_mint, in_raw, slippage_bps)
 
     def build_swap(self, quote: Quote, owner: str, max_priority_lamports: int) -> dict[str, Any]:
         """Ask for the serialized transaction. The response is untrusted until `txverify` has passed."""
         body = {
-            "quoteResponse": quote.raw,
+            "quoteResponse": _build_quote_response(quote),
             "userPublicKey": owner,
             "wrapAndUnwrapSol": True,
             "dynamicComputeUnitLimit": True,

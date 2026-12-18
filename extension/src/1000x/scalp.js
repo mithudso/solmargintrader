@@ -1817,7 +1817,9 @@ function addSniperBot(row, step, label) {
   const id = `sniper-${step}-${row.id}`, name = `Sniper ${row.id} · ${label} · ${row.name}`;
   if (bots.list().some(bot => bot.id === id)) return 'This rule and interval already have a paper bot.';
   const result = bots.add({ id, name, options: control.options, payout: control.payout, origin: 'sniper',
-    sniper: { step, id: row.id }, note: 'Paper bot A with a long-only spot filter. This window only.' });
+    sniper: { step, id: row.id, asset: SYMBOL }, note: row.id === 'v2'
+      ? 'Paper A with BTC trend, daily breadth and local signal checks. This window only.'
+      : 'Paper bot A with a long-only spot filter. This window only.' });
   if (!result.ok) return result.errors.join(' ');
   $('paper-bots').open = true;
   botsNote = `${name} added. Press Off in its row to start it.`;

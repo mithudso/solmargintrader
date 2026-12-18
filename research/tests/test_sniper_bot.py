@@ -1,0 +1,304 @@
+"""Temporary ledgers and synthetic Kraken replies only. No network or operator settings."""
+
+import base64
+import hashlib
+import hmac
+import sqlite3
+import unittest
+from decimal import Decimal as D
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
+
+from sniper_bot import engine
+from sniper_bot.__main__ import adapter_for
+from sniper_bot.engine import Blocked, Paper, Scope, journal, tick
+from sniper_bot.kraken import Kraken, sign
+
+BAR = 1_800_000_000
+SCOPE = Scope("kraken", "SOL", 300)
+
+
+def long(asset, step):
+    return {
+        "version": 2,
+        "asset": asset,
+        "step": step,
+        "as_of": BAR // step * step,
+        "status": "long",
+        "weight": 0.5,
+        "metrics": {"gap": 4},
+    }
+
+
+def cash(asset, step):
+    return {**long(asset, step), "weight": 0, "status": "cash"}
+
+
+class RunnerTest(unittest.TestCase):
+    def setUp(self):
+        work = TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+        self.root.chmod(0o700)
+        self.clock = Mock(return_value=BAR + 3)
+        quote = patch.object(engine, "ticker", return_value=(D("99.9"), D(100)))
+        self.ticker = quote.start()
+        self.addCleanup(quote.stop)
+
+    def run_once(self, scope=SCOPE, adapter=None, read=long, exit_only=False):
+        return tick(
+            self.root,
+            scope,
+            adapter or Paper(),
+            read=read,
+            clock=self.clock,
+            exit_only=exit_only,
+        )
+
+    def test_paper_is_default_no_credentials_lock_and_repeat_bar(self):
+        self.assertIsInstance(adapter_for(self.root, SCOPE), Paper)
+        with journal(self.root, SCOPE) as (state, _):
+            self.assertIsNone(state["pending"])
+            with self.assertRaises(BlockingIOError), journal(self.root, SCOPE):
+                pass
+        self.assertEqual(self.run_once()["action"], "filled")
+        self.assertEqual(self.run_once(read=None)["action"], "already-processed")
+        self.ticker.assert_called_once()
+        with journal(self.root, SCOPE) as (state, _):
+            self.assertLess(D(state["qty"]), D(".05"))
+            self.assertAlmostEqual(D(state["basis"]) - D(state["pnl"]), D(5))
+        (self.root / "KILL").touch()
+        sold = self.run_once(read=None, exit_only=True)
+        self.assertEqual(D(sold["units"]), 0)
+        self.assertLess(D(sold["realized_less_fees"]), D("-.08"))
+
+    def test_daily_control_does_not_borrow_cash_decision_or_funded_permissions(self):
+        self.assertEqual(
+            self.run_once(Scope("jupiter", "SOL", 86400), read=cash)["action"], "flat"
+        )
+        control = Scope("jupiter", "SOL", 86400, control="btc200")
+        self.assertEqual(self.run_once(control, read=cash)["action"], "filled")
+        for args in [
+            ("kraken", "SOL", 86400, "live"),
+            ("jupiter", "SOL", 300, "paper"),
+        ]:
+            with self.assertRaises(Blocked):
+                Scope(*args, control="btc200")
+
+    def test_trend_and_switch_controls_use_their_own_allocations(self):
+        def current(*args):
+            return {
+                **cash(*args),
+                "trend": True,
+                "switch": True,
+                "metrics": {"volatility": 60},
+            }
+
+        trend = self.run_once(
+            Scope("jupiter", "SOL", 86400, control="trend"), read=current
+        )
+        switch = self.run_once(
+            Scope("jupiter", "SOL", 86400, control="switch"), read=current
+        )
+        self.assertEqual(trend["signal"]["weight"], 0.5)
+        self.assertEqual(switch["signal"]["weight"], 1)
+        self.assertAlmostEqual(D(switch["units"]), 2 * D(trend["units"]))
+
+    def test_mode_budget_scope_and_missing_prices(self):
+        for args in [
+            ("kraken", "SOL", 300, "live", D(11)),
+            ("jupiter", "ETH", 300),
+            ("kraken", "SOL", 5),
+            ("kraken", "SOL", 86400, "LIVE"),
+        ]:
+            with self.assertRaises(Blocked):
+                Scope(*args)
+        with self.assertRaises(Blocked):
+            self.run_once(Scope("jupiter", "SOL", 300, "live"))
+        for patch_ in [
+            {"as_of": BAR - 300},
+            {"asset": "BTC"},
+            {"weight": 0},
+            {"status": "sell"},
+        ]:
+            with self.assertRaises(Blocked):
+                self.run_once(read=lambda *a, patch_=patch_: {**long(*a), **patch_})
+        self.ticker.side_effect = Blocked("offline")
+        with self.assertRaises(Blocked):
+            self.run_once()
+        with journal(self.root, SCOPE) as (state, _):
+            self.assertIsNone(state["pending"])
+
+    def test_entry_loss_stop_and_interruption_after_approval(self):
+        with journal(self.root, SCOPE) as (state, record):
+            state.update(loss="10", day=BAR // 86400)
+            record("fixture")
+        with self.assertRaisesRegex(Blocked, "Entries stopped"):
+            self.run_once()
+        self.ticker.assert_not_called()
+        adapter = Mock(account="synthetic")
+        adapter.plan.side_effect = lambda *_: (self.root / "KILL").touch()
+        with self.assertRaisesRegex(Blocked, "Entries stopped"):
+            self.run_once(Scope("kraken", "SOL", 300, "preview"), adapter)
+        adapter.send.assert_not_called()
+
+    def approval(self, scope, account, expires=BAR + 900):
+        path = self.root / "live-kraken.toml"
+        path.write_text(
+            f'mode="live"\nasset="SOL"\nstep={scope.step}\nvenue="kraken"\n'
+            f'strategy="sniper-v2"\naccount="{account}"\norder_usd="10"\n'
+            f"valid_until={expires}\nresearch_approved=true\n"
+        )
+        path.chmod(0o600)
+        return path
+
+    def test_live_needs_matching_private_approval(self):
+        live = Scope("kraken", "SOL", 300, "live")
+        adapter = Mock(account="synthetic")
+        with self.assertRaises(FileNotFoundError):
+            self.run_once(live, adapter)
+        with self.assertRaises(Blocked):
+            self.approval(live, "different")
+            self.run_once(live, adapter)
+        with self.assertRaises(Blocked):
+            self.approval(live, adapter.account, BAR)
+            self.run_once(live, adapter)
+        with self.assertRaises(Blocked):
+            self.approval(live, adapter.account).chmod(0o644)
+            self.run_once(live, adapter)
+        adapter.send.assert_not_called()
+
+    def test_unknown_never_resends_even_after_restart_and_recovers_partial_fill(self):
+        live = Scope("kraken", "SOL", 300, "live")
+        adapter = Mock(account="synthetic")
+        adapter.plan.return_value = {}
+        adapter.reconcile.return_value = None
+        adapter.send.side_effect = TimeoutError()
+        approval = self.approval(live, adapter.account)
+        with self.assertRaises(TimeoutError):
+            self.run_once(live, adapter)
+        approval.unlink()
+        self.clock.return_value += 300
+        with self.assertRaisesRegex(Blocked, "Unresolved"):
+            self.run_once(live, adapter, read=None)
+        adapter.reconcile.return_value = ("0.02", "2", "0.01")
+        got = self.run_once(live, adapter, read=None, exit_only=True)
+        self.assertEqual(got["action"], "reconciled-filled")
+        self.assertFalse(got["new_order"])
+        self.assertTrue(got["exit_still_needed"])
+        self.assertEqual(got["settlement"]["side"], "buy")
+        self.assertEqual(got["units"], "0.02")
+        self.assertEqual(got["realized_less_fees"], "-0.01")
+        adapter.send.assert_called_once()
+        with sqlite3.connect(self.root / (live.name + ".sqlite")) as db:
+            events = db.execute("SELECT event FROM events").fetchall()
+        db.close()
+        self.assertEqual(events, [("intent",), ("filled",)])
+
+    def kraken(self, mode="preview"):
+        key = self.root / "kraken.toml"
+        key.write_text('api_key="fixture"\nsecret="Zml4dHVyZQ=="\n')
+        key.chmod(0o600)
+        return Kraken(self.root, Scope("kraken", "SOL", 300, mode))
+
+    def test_kraken_signed_form_and_nonce(self):
+        adapter = self.kraken()
+        with patch(
+            "sniper_bot.kraken.request", return_value={"error": [], "result": {}}
+        ) as req:
+            adapter.call("BalanceEx")
+            last = adapter.nonce
+            adapter.call("TradeVolume", pair="SOLUSD")
+        self.assertGreater(adapter.nonce, last)
+        host, path, body, headers = req.call_args.args
+        self.assertEqual((host, path), ("api.kraken.com", "/0/private/TradeVolume"))
+        nonce = str(adapter.nonce).encode()
+        self.assertEqual(body, b"nonce=" + nonce + b"&pair=SOLUSD")
+        payload = path.encode() + hashlib.sha256(nonce + body).digest()
+        expected = base64.b64encode(
+            hmac.new(b"fixture", payload, "sha512").digest()
+        ).decode()
+        self.assertEqual(headers["API-Sign"], expected)
+        self.assertNotEqual(sign("Zml4dHVyZQ==", path, last, body), expected)
+
+    def test_kraken_preview_uses_exact_tick_fees_depth_and_validate_only(self):
+        adapter = self.kraken()
+        meta = {
+            "altname": "SOLUSD",
+            "base": "SOL",
+            "quote": "ZUSD",
+            "lot_multiplier": 1,
+            "status": "online",
+            "lot_decimals": 4,
+            "tick_size": "0.01",
+            "ordermin": "0.01",
+            "costmin": "1",
+        }
+        replies = {
+            "OpenOrders": {"open": {}},
+            "AssetPairs": {"SOLUSD": meta},
+            "BalanceEx": {"ZUSD": {"balance": "10", "hold_trade": "0"}},
+            "TradeVolume": {"fees": {"SOLUSD": {"fee": "0.4"}}},
+            "Depth": {
+                "SOLUSD": {"bids": [["99.90", "2", BAR]], "asks": [["100", "1", BAR]]}
+            },
+            "AddOrder": {"descr": {"order": "validate"}},
+        }
+        adapter.call = Mock(side_effect=lambda route, **kw: replies[route])
+        with (
+            patch("sniper_bot.kraken.ticker", self.ticker),
+            patch("sniper_bot.kraken.time.time", self.clock),
+        ):
+            self.assertEqual(
+                self.run_once(adapter.scope, adapter)["action"], "validated"
+            )
+            order = adapter.call.call_args.kwargs
+            self.assertEqual(order["validate"], "true")
+            self.assertEqual(
+                (order["timeinforce"], order["ordertype"], order["oflags"]),
+                ("IOC", "limit", "fciq"),
+            )
+            self.assertEqual((order["volume"], order["price"]), ("0.0498", "100"))
+            self.assertNotIn("leverage", order)
+            replies["Depth"]["SOLUSD"]["asks"][0][1] = "0.001"
+            with self.assertRaisesRegex(Blocked, "depth"):
+                self.run_once(adapter.scope, adapter)
+            replies["OpenOrders"]["open"]["other"] = {}
+            with self.assertRaisesRegex(Blocked, "Outstanding"):
+                self.run_once(adapter.scope, adapter)
+
+    def test_kraken_live_submit_and_matching_partial_fill(self):
+        adapter = self.kraken("live")
+        order = {
+            "plan": {"price": "100", "volume": ".04", "stamp": BAR},
+            "id": "abc",
+            "side": "buy",
+        }
+        row = {
+            "status": "canceled",
+            "cl_ord_id": "abc",
+            "vol": ".04",
+            "vol_exec": ".01",
+            "cost": "1",
+            "fee": ".004",
+            "oflags": "fciq",
+            "descr": {
+                "pair": "SOLUSD",
+                "type": "buy",
+                "ordertype": "limit",
+                "price": "100",
+            },
+        }
+        adapter.call = Mock(return_value={"txid": ["tx"]})
+        with patch("sniper_bot.kraken.time.time", self.clock):
+            order["receipt"] = adapter.send(order, True, lambda: None)
+        self.assertEqual(adapter.call.call_args.kwargs["validate"], "false")
+        adapter.call.return_value = {"tx": row}
+        self.assertEqual(adapter.reconcile(0, order), (D(".01"), D(1), D(".004")))
+        del order["receipt"]
+        adapter.call.return_value = {"closed": {"tx": row}}
+        self.assertEqual(adapter.reconcile(0, order)[0], D(".01"))
+        row["cl_ord_id"] = "foreign"
+        with self.assertRaises(Blocked):
+            adapter.reconcile(0, order)

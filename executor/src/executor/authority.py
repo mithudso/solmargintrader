@@ -32,7 +32,7 @@ from .tokens import WSOL_MINT, raw_to_ui
 
 RISK_LIMITS = ("max_position_usd", "max_trade_usd", "daily_loss_stop_usd")
 
-STRATEGIES = frozenset(("grid", "dca", "trend", "momentum", "path-validation"))
+STRATEGIES = frozenset(("grid", "dca", "trend", "momentum", "path-validation", "sniper-v2"))
 
 
 def encoded(value):
