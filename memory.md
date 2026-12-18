@@ -1,5 +1,13 @@
 # Work continuation
 
+## Trading signal brainstorm
+
+Version: 842
+Delta: v841 to v842. Documented eight untested paper ideas and controls in /Users/mitch/dev/solmargintrader/docs/TRADING-SIGNAL-IDEAS.md. Verified two SOL paths, the seven-day moving-average example, all 84 six-of-nine combinations and the prior BTC episode figures. No backtest, data collection or trading changes. A future study could freeze and compare the BTC round-trip paths first.
+
+Version: 841
+Delta: v840 to v841. Compare the latest strategy studies with candidate paper experiments. Scope covers idea design only. Preserve all trial definitions and trading settings.
+
 ## BTC filter attribution and alternatives
 
 Version: 840

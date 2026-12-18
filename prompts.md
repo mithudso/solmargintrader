@@ -1,5 +1,12 @@
 # Prompt history
 
+## Trading signal brainstorm
+
+Version: 425
+Delta: v424 to v425. Record the request for trading ideas.
+
+> Brainstorm novel trading indicators, strategies, and signals
+
 ## BTC filter attribution and alternatives
 
 Version: 424
