@@ -1,0 +1,1119 @@
+{
+  "2022-01-01": {
+    "assets": [
+      "ETH",
+      "SOL",
+      "ZEC",
+      "ADA",
+      "BCH",
+      "DOT",
+      "LINK",
+      "LTC",
+      "XRP"
+    ],
+    "first": "2022-01-01",
+    "last": "2025-12-31",
+    "long_accepted": 1.06312699,
+    "long_drawdown": 0.51088228,
+    "long_plus_short": {
+      "base": 1.18232996,
+      "higher_carry": 1.10301231,
+      "no_financing": 1.26311226
+    },
+    "other_signal_shorts": {
+      "defense": {
+        "base": {
+          "drawdown": 0.99992522,
+          "net": -0.99986977,
+          "status": "scenario",
+          "trades": 225,
+          "wins": 107,
+          "without_best": -0.99988373
+        },
+        "gross": {
+          "drawdown": 0.99538389,
+          "net": -0.98379359,
+          "status": "scenario",
+          "trades": 225,
+          "wins": 142,
+          "without_best": -0.98573639
+        },
+        "higher_carry": {
+          "drawdown": 0.99996909,
+          "net": -0.99994975,
+          "status": "scenario",
+          "trades": 225,
+          "wins": 102,
+          "without_best": -0.99995511
+        },
+        "higher_fees": {
+          "drawdown": 0.99997745,
+          "net": -0.99996619,
+          "status": "scenario",
+          "trades": 225,
+          "wins": 95,
+          "without_best": -0.99996967
+        },
+        "late": {
+          "drawdown": 0.99987869,
+          "net": -0.99979589,
+          "status": "scenario",
+          "trades": 225,
+          "wins": 101,
+          "without_best": -0.99981381
+        },
+        "no_financing": {
+          "drawdown": 0.99982058,
+          "net": -0.9996653,
+          "status": "scenario",
+          "trades": 225,
+          "wins": 109,
+          "without_best": -0.9997014
+        }
+      },
+      "persist": {
+        "base": {
+          "drawdown": 0.34057901,
+          "net": -0.33865466,
+          "status": "scenario",
+          "trades": 5,
+          "wins": 0,
+          "without_best": -0.33682299
+        },
+        "gross": {
+          "drawdown": 0.28001386,
+          "net": -0.24180787,
+          "status": "scenario",
+          "trades": 5,
+          "wins": 2,
+          "without_best": -0.25817052
+        },
+        "higher_carry": {
+          "drawdown": 0.37011222,
+          "net": -0.36903635,
+          "status": "scenario",
+          "trades": 5,
+          "wins": 0,
+          "without_best": -0.36178497
+        },
+        "higher_fees": {
+          "drawdown": 0.35917486,
+          "net": -0.35911713,
+          "status": "scenario",
+          "trades": 5,
+          "wins": 0,
+          "without_best": -0.35375315
+        },
+        "late": {
+          "drawdown": 0.37064969,
+          "net": -0.35198693,
+          "status": "scenario",
+          "trades": 5,
+          "wins": 0,
+          "without_best": -0.34447329
+        },
+        "no_financing": {
+          "drawdown": 0.30995134,
+          "net": -0.30711502,
+          "status": "scenario",
+          "trades": 5,
+          "wins": 1,
+          "without_best": -0.31113663
+        }
+      },
+      "round_trip": {
+        "base": {
+          "drawdown": 0.1690276,
+          "net": -0.02729788,
+          "status": "scenario",
+          "trades": 7,
+          "wins": 4,
+          "without_best": -0.0966895
+        },
+        "gross": {
+          "drawdown": 0.13703189,
+          "net": 0.10058318,
+          "status": "scenario",
+          "trades": 7,
+          "wins": 5,
+          "without_best": 0.0061558
+        },
+        "higher_carry": {
+          "drawdown": 0.17155564,
+          "net": -0.03684467,
+          "status": "scenario",
+          "trades": 7,
+          "wins": 4,
+          "without_best": -0.10439082
+        },
+        "higher_fees": {
+          "drawdown": 0.17895429,
+          "net": -0.0647831,
+          "status": "scenario",
+          "trades": 7,
+          "wins": 4,
+          "without_best": -0.12717442
+        },
+        "late": {
+          "drawdown": 0.16938552,
+          "net": -0.08391076,
+          "status": "scenario",
+          "trades": 7,
+          "wins": 2,
+          "without_best": -0.1026263
+        },
+        "no_financing": {
+          "drawdown": 0.16649566,
+          "net": -0.01767015,
+          "status": "scenario",
+          "trades": 7,
+          "wins": 4,
+          "without_best": -0.08893309
+        }
+      },
+      "second": {
+        "base": {
+          "drawdown": 0.54013605,
+          "net": -0.44493531,
+          "status": "scenario",
+          "trades": 24,
+          "wins": 7,
+          "without_best": -0.47914411
+        },
+        "gross": {
+          "drawdown": 0.35471544,
+          "net": -0.15393247,
+          "status": "scenario",
+          "trades": 24,
+          "wins": 8,
+          "without_best": -0.21819958
+        },
+        "higher_carry": {
+          "drawdown": 0.54771947,
+          "net": -0.4557687,
+          "status": "scenario",
+          "trades": 24,
+          "wins": 7,
+          "without_best": -0.48892618
+        },
+        "higher_fees": {
+          "drawdown": 0.59108232,
+          "net": -0.51691201,
+          "status": "scenario",
+          "trades": 24,
+          "wins": 7,
+          "without_best": -0.5443891
+        },
+        "late": {
+          "drawdown": 0.46916949,
+          "net": -0.34913645,
+          "status": "scenario",
+          "trades": 24,
+          "wins": 8,
+          "without_best": -0.39886774
+        },
+        "no_financing": {
+          "drawdown": 0.53243193,
+          "net": -0.43389545,
+          "status": "scenario",
+          "trades": 24,
+          "wins": 7,
+          "without_best": -0.46918313
+        }
+      },
+      "trend": {
+        "base": {
+          "drawdown": 0.99992414,
+          "net": -0.99985858,
+          "status": "scenario",
+          "trades": 225,
+          "wins": 109,
+          "without_best": -0.99987959
+        },
+        "gross": {
+          "drawdown": 0.99599445,
+          "net": -0.98150938,
+          "status": "scenario",
+          "trades": 225,
+          "wins": 144,
+          "without_best": -0.98449188
+        },
+        "higher_carry": {
+          "drawdown": 0.99997001,
+          "net": -0.99994816,
+          "status": "scenario",
+          "trades": 225,
+          "wins": 104,
+          "without_best": -0.99995575
+        },
+        "higher_fees": {
+          "drawdown": 0.99997684,
+          "net": -0.9999633,
+          "status": "scenario",
+          "trades": 225,
+          "wins": 97,
+          "without_best": -0.99996862
+        },
+        "late": {
+          "drawdown": 0.99988616,
+          "net": -0.99980156,
+          "status": "scenario",
+          "trades": 225,
+          "wins": 103,
+          "without_best": -0.99982581
+        },
+        "no_financing": {
+          "drawdown": 0.99980995,
+          "net": -0.99961801,
+          "status": "scenario",
+          "trades": 225,
+          "wins": 112,
+          "without_best": -0.99967559
+        }
+      }
+    },
+    "short_all_crossovers": {
+      "first_nonpositive_mark": "2023-12-24T00:00:00+00:00",
+      "net": null,
+      "status": "equity_exhausted"
+    },
+    "short_below_average": {
+      "drawdown": 0.70012434,
+      "net": -0.63976897,
+      "status": "scenario",
+      "trades": 16,
+      "wins": 1,
+      "without_best": -0.65544545
+    },
+    "short_veto": {
+      "base": {
+        "drawdown": 0.13592954,
+        "episodes": [
+          {
+            "cover": "2024-08-04T00:00:00+00:00",
+            "entry": "2024-07-14T00:00:00+00:00",
+            "net": 0.00560771,
+            "price_return": -0.04702213,
+            "rolls": 126,
+            "worst_open_against": 0.11792954
+          },
+          {
+            "cover": "2025-03-14T00:00:00+00:00",
+            "entry": "2025-03-13T00:00:00+00:00",
+            "net": 0.00667038,
+            "price_return": -0.02427135,
+            "rolls": 6,
+            "worst_open_against": 0.0
+          },
+          {
+            "cover": "2025-03-17T00:00:00+00:00",
+            "entry": "2025-03-15T00:00:00+00:00",
+            "net": -0.00588023,
+            "price_return": -0.01301306,
+            "rolls": 12,
+            "worst_open_against": 0.01902368
+          },
+          {
+            "cover": "2025-10-23T00:00:00+00:00",
+            "entry": "2025-10-20T00:00:00+00:00",
+            "net": 0.00032827,
+            "price_return": -0.02036131,
+            "rolls": 18,
+            "worst_open_against": 0.03637649
+          },
+          {
+            "cover": "2025-11-04T00:00:00+00:00",
+            "entry": "2025-11-01T00:00:00+00:00",
+            "net": 0.05074497,
+            "price_return": -0.07036795,
+            "rolls": 18,
+            "worst_open_against": 0.01834801
+          }
+        ],
+        "net": 0.05777782,
+        "status": "scenario",
+        "switch_drawdown": 0.50813945,
+        "trades": 5,
+        "wins": 4,
+        "without_best": 0.0066932
+      },
+      "gross": {
+        "drawdown": 0.11792954,
+        "episodes": [
+          {
+            "cover": "2024-08-04T00:00:00+00:00",
+            "entry": "2024-07-14T00:00:00+00:00",
+            "net": 0.04702213,
+            "price_return": -0.04702213,
+            "rolls": 126,
+            "worst_open_against": 0.11792954
+          },
+          {
+            "cover": "2025-03-14T00:00:00+00:00",
+            "entry": "2025-03-13T00:00:00+00:00",
+            "net": 0.02427135,
+            "price_return": -0.02427135,
+            "rolls": 6,
+            "worst_open_against": 0.0
+          },
+          {
+            "cover": "2025-03-17T00:00:00+00:00",
+            "entry": "2025-03-15T00:00:00+00:00",
+            "net": 0.01301306,
+            "price_return": -0.01301306,
+            "rolls": 12,
+            "worst_open_against": 0.01902368
+          },
+          {
+            "cover": "2025-10-23T00:00:00+00:00",
+            "entry": "2025-10-20T00:00:00+00:00",
+            "net": 0.02036131,
+            "price_return": -0.02036131,
+            "rolls": 18,
+            "worst_open_against": 0.03637649
+          },
+          {
+            "cover": "2025-11-04T00:00:00+00:00",
+            "entry": "2025-11-01T00:00:00+00:00",
+            "net": 0.07036795,
+            "price_return": -0.07036795,
+            "rolls": 18,
+            "worst_open_against": 0.01834801
+          }
+        ],
+        "net": 0.18651439,
+        "status": "scenario",
+        "trades": 5,
+        "wins": 5,
+        "without_best": 0.10851076
+      },
+      "higher_carry": {
+        "drawdown": 0.14572954,
+        "episodes": [
+          {
+            "cover": "2024-08-04T00:00:00+00:00",
+            "entry": "2024-07-14T00:00:00+00:00",
+            "net": -0.01979229,
+            "price_return": -0.04702213,
+            "rolls": 126,
+            "worst_open_against": 0.11792954
+          },
+          {
+            "cover": "2025-03-14T00:00:00+00:00",
+            "entry": "2025-03-13T00:00:00+00:00",
+            "net": 0.00527038,
+            "price_return": -0.02427135,
+            "rolls": 6,
+            "worst_open_against": 0.0
+          },
+          {
+            "cover": "2025-03-17T00:00:00+00:00",
+            "entry": "2025-03-15T00:00:00+00:00",
+            "net": -0.00848023,
+            "price_return": -0.01301306,
+            "rolls": 12,
+            "worst_open_against": 0.01902368
+          },
+          {
+            "cover": "2025-10-23T00:00:00+00:00",
+            "entry": "2025-10-20T00:00:00+00:00",
+            "net": -0.00347173,
+            "price_return": -0.02036131,
+            "rolls": 18,
+            "worst_open_against": 0.03637649
+          },
+          {
+            "cover": "2025-11-04T00:00:00+00:00",
+            "entry": "2025-11-01T00:00:00+00:00",
+            "net": 0.04694497,
+            "price_return": -0.07036795,
+            "rolls": 18,
+            "worst_open_against": 0.01834801
+          }
+        ],
+        "net": 0.01933246,
+        "status": "scenario",
+        "trades": 5,
+        "wins": 2,
+        "without_best": -0.02637436
+      },
+      "higher_fees": {
+        "drawdown": 0.13872954,
+        "episodes": [
+          {
+            "cover": "2024-08-04T00:00:00+00:00",
+            "entry": "2024-07-14T00:00:00+00:00",
+            "net": 0.00013937,
+            "price_return": -0.04702213,
+            "rolls": 126,
+            "worst_open_against": 0.11792954
+          },
+          {
+            "cover": "2025-03-14T00:00:00+00:00",
+            "entry": "2025-03-13T00:00:00+00:00",
+            "net": 0.00113834,
+            "price_return": -0.02427135,
+            "rolls": 6,
+            "worst_open_against": 0.0
+          },
+          {
+            "cover": "2025-03-17T00:00:00+00:00",
+            "entry": "2025-03-15T00:00:00+00:00",
+            "net": -0.0114438,
+            "price_return": -0.01301306,
+            "rolls": 12,
+            "worst_open_against": 0.01902368
+          },
+          {
+            "cover": "2025-10-23T00:00:00+00:00",
+            "entry": "2025-10-20T00:00:00+00:00",
+            "net": -0.00521472,
+            "price_return": -0.02036131,
+            "rolls": 18,
+            "worst_open_against": 0.03637649
+          },
+          {
+            "cover": "2025-11-04T00:00:00+00:00",
+            "entry": "2025-11-01T00:00:00+00:00",
+            "net": 0.045342,
+            "price_return": -0.07036795,
+            "rolls": 18,
+            "worst_open_against": 0.01834801
+          }
+        ],
+        "net": 0.02930417,
+        "status": "scenario",
+        "trades": 5,
+        "wins": 3,
+        "without_best": -0.01534218
+      },
+      "late": {
+        "drawdown": 0.11198993,
+        "net": 0.1142525,
+        "status": "scenario",
+        "trades": 5,
+        "wins": 3,
+        "without_best": 0.00984404
+      },
+      "no_financing": {
+        "drawdown": 0.12612954,
+        "episodes": [
+          {
+            "cover": "2024-08-04T00:00:00+00:00",
+            "entry": "2024-07-14T00:00:00+00:00",
+            "net": 0.03100771,
+            "price_return": -0.04702213,
+            "rolls": 126,
+            "worst_open_against": 0.11792954
+          },
+          {
+            "cover": "2025-03-14T00:00:00+00:00",
+            "entry": "2025-03-13T00:00:00+00:00",
+            "net": 0.00807038,
+            "price_return": -0.02427135,
+            "rolls": 6,
+            "worst_open_against": 0.0
+          },
+          {
+            "cover": "2025-03-17T00:00:00+00:00",
+            "entry": "2025-03-15T00:00:00+00:00",
+            "net": -0.00328023,
+            "price_return": -0.01301306,
+            "rolls": 12,
+            "worst_open_against": 0.01902368
+          },
+          {
+            "cover": "2025-10-23T00:00:00+00:00",
+            "entry": "2025-10-20T00:00:00+00:00",
+            "net": 0.00412827,
+            "price_return": -0.02036131,
+            "rolls": 18,
+            "worst_open_against": 0.03637649
+          },
+          {
+            "cover": "2025-11-04T00:00:00+00:00",
+            "entry": "2025-11-01T00:00:00+00:00",
+            "net": 0.05454497,
+            "price_return": -0.07036795,
+            "rolls": 18,
+            "worst_open_against": 0.01834801
+          }
+        ],
+        "net": 0.09693308,
+        "status": "scenario",
+        "trades": 5,
+        "wins": 4,
+        "without_best": 0.04019565
+      }
+    }
+  },
+  "2026-01-01": {
+    "assets": [
+      "ETH",
+      "SOL",
+      "ZEC",
+      "ADA",
+      "BCH",
+      "DOT",
+      "LINK",
+      "LTC",
+      "XRP"
+    ],
+    "first": "2026-01-01",
+    "last": "2026-09-30",
+    "long_accepted": 0.46721647,
+    "long_drawdown": 0.1058495,
+    "long_plus_short": {
+      "base": 0.46721647,
+      "higher_carry": 0.46721647,
+      "no_financing": 0.46721647
+    },
+    "other_signal_shorts": {
+      "defense": {
+        "base": {
+          "drawdown": 0.73890407,
+          "net": -0.72781992,
+          "status": "scenario",
+          "trades": 50,
+          "wins": 25,
+          "without_best": -0.74358086
+        },
+        "gross": {
+          "drawdown": 0.51445244,
+          "net": -0.24234015,
+          "status": "scenario",
+          "trades": 50,
+          "wins": 35,
+          "without_best": -0.29846924
+        },
+        "higher_carry": {
+          "drawdown": 0.78332815,
+          "net": -0.77443173,
+          "status": "scenario",
+          "trades": 50,
+          "wins": 22,
+          "without_best": -0.7869315
+        },
+        "higher_fees": {
+          "drawdown": 0.80419418,
+          "net": -0.79645585,
+          "status": "scenario",
+          "trades": 50,
+          "wins": 16,
+          "without_best": -0.8072662
+        },
+        "late": {
+          "drawdown": 0.72358235,
+          "net": -0.71350124,
+          "status": "scenario",
+          "trades": 50,
+          "wins": 22,
+          "without_best": -0.73000644
+        },
+        "no_financing": {
+          "drawdown": 0.68591906,
+          "net": -0.67215051,
+          "status": "scenario",
+          "trades": 50,
+          "wins": 25,
+          "without_best": -0.69194765
+        }
+      },
+      "persist": {
+        "base": {
+          "drawdown": 0.15069173,
+          "net": 0.06957582,
+          "status": "scenario",
+          "trades": 3,
+          "wins": 2,
+          "without_best": 0.00497496
+        },
+        "gross": {
+          "drawdown": 0.13105918,
+          "net": 0.14873627,
+          "status": "scenario",
+          "trades": 3,
+          "wins": 3,
+          "without_best": 0.05528556
+        },
+        "higher_carry": {
+          "drawdown": 0.15620724,
+          "net": 0.04280253,
+          "status": "scenario",
+          "trades": 3,
+          "wins": 2,
+          "without_best": -0.01219926
+        },
+        "higher_fees": {
+          "drawdown": 0.15551151,
+          "net": 0.05249645,
+          "status": "scenario",
+          "trades": 3,
+          "wins": 2,
+          "without_best": -0.00607459
+        },
+        "late": {
+          "drawdown": 0.11128939,
+          "net": 0.12852075,
+          "status": "scenario",
+          "trades": 3,
+          "wins": 3,
+          "without_best": 0.05801531
+        },
+        "no_financing": {
+          "drawdown": 0.14518571,
+          "net": 0.0968032,
+          "status": "scenario",
+          "trades": 3,
+          "wins": 2,
+          "without_best": 0.0222971
+        }
+      },
+      "round_trip": {
+        "base": {
+          "drawdown": 0.0,
+          "net": 0.0,
+          "status": "scenario",
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        },
+        "gross": {
+          "drawdown": 0.0,
+          "net": 0.0,
+          "status": "scenario",
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        },
+        "higher_carry": {
+          "drawdown": 0.0,
+          "net": 0.0,
+          "status": "scenario",
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        },
+        "higher_fees": {
+          "drawdown": 0.0,
+          "net": 0.0,
+          "status": "scenario",
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        },
+        "late": {
+          "drawdown": 0.0,
+          "net": 0.0,
+          "status": "scenario",
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        },
+        "no_financing": {
+          "drawdown": 0.0,
+          "net": 0.0,
+          "status": "scenario",
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        }
+      },
+      "second": {
+        "base": {
+          "drawdown": 0.14650755,
+          "net": -0.11177675,
+          "status": "scenario",
+          "trades": 3,
+          "wins": 1,
+          "without_best": -0.13256302
+        },
+        "gross": {
+          "drawdown": 0.1124143,
+          "net": -0.06258827,
+          "status": "scenario",
+          "trades": 3,
+          "wins": 2,
+          "without_best": -0.09935967
+        },
+        "higher_carry": {
+          "drawdown": 0.14832188,
+          "net": -0.11399719,
+          "status": "scenario",
+          "trades": 3,
+          "wins": 1,
+          "without_best": -0.13405495
+        },
+        "higher_fees": {
+          "drawdown": 0.15942398,
+          "net": -0.12742212,
+          "status": "scenario",
+          "trades": 3,
+          "wins": 1,
+          "without_best": -0.14325239
+        },
+        "late": {
+          "drawdown": 0.14954395,
+          "net": -0.11421358,
+          "status": "scenario",
+          "trades": 3,
+          "wins": 2,
+          "without_best": -0.12960342
+        },
+        "no_financing": {
+          "drawdown": 0.14469077,
+          "net": -0.10955261,
+          "status": "scenario",
+          "trades": 3,
+          "wins": 1,
+          "without_best": -0.1310698
+        }
+      },
+      "trend": {
+        "base": {
+          "drawdown": 0.73682487,
+          "net": -0.72565245,
+          "status": "scenario",
+          "trades": 50,
+          "wins": 25,
+          "without_best": -0.74153889
+        },
+        "gross": {
+          "drawdown": 0.51049485,
+          "net": -0.23616463,
+          "status": "scenario",
+          "trades": 50,
+          "wins": 35,
+          "without_best": -0.29275121
+        },
+        "higher_carry": {
+          "drawdown": 0.78168639,
+          "net": -0.77272255,
+          "status": "scenario",
+          "trades": 50,
+          "wins": 22,
+          "without_best": -0.78531704
+        },
+        "higher_fees": {
+          "drawdown": 0.80262179,
+          "net": -0.79482131,
+          "status": "scenario",
+          "trades": 50,
+          "wins": 16,
+          "without_best": -0.80571847
+        },
+        "late": {
+          "drawdown": 0.72034528,
+          "net": -0.71014611,
+          "status": "scenario",
+          "trades": 50,
+          "wins": 22,
+          "without_best": -0.72684459
+        },
+        "no_financing": {
+          "drawdown": 0.68329692,
+          "net": -0.66941341,
+          "status": "scenario",
+          "trades": 50,
+          "wins": 25,
+          "without_best": -0.68937584
+        }
+      }
+    },
+    "short_all_crossovers": {
+      "drawdown": 0.64552807,
+      "net": -0.57162528,
+      "status": "scenario",
+      "trades": 1,
+      "wins": 0,
+      "without_best": 0.0
+    },
+    "short_below_average": {
+      "drawdown": 0.0,
+      "net": 0.0,
+      "status": "scenario",
+      "trades": 0,
+      "wins": 0,
+      "without_best": null
+    },
+    "short_veto": {
+      "base": {
+        "drawdown": 0.0,
+        "episodes": [],
+        "net": 0.0,
+        "status": "scenario",
+        "switch_drawdown": 0.1058495,
+        "trades": 0,
+        "wins": 0,
+        "without_best": null
+      },
+      "gross": {
+        "drawdown": 0.0,
+        "episodes": [],
+        "net": 0.0,
+        "status": "scenario",
+        "trades": 0,
+        "wins": 0,
+        "without_best": null
+      },
+      "higher_carry": {
+        "drawdown": 0.0,
+        "episodes": [],
+        "net": 0.0,
+        "status": "scenario",
+        "trades": 0,
+        "wins": 0,
+        "without_best": null
+      },
+      "higher_fees": {
+        "drawdown": 0.0,
+        "episodes": [],
+        "net": 0.0,
+        "status": "scenario",
+        "trades": 0,
+        "wins": 0,
+        "without_best": null
+      },
+      "late": {
+        "drawdown": 0.0,
+        "net": 0.0,
+        "status": "scenario",
+        "trades": 0,
+        "wins": 0,
+        "without_best": null
+      },
+      "no_financing": {
+        "drawdown": 0.0,
+        "episodes": [],
+        "net": 0.0,
+        "status": "scenario",
+        "trades": 0,
+        "wins": 0,
+        "without_best": null
+      }
+    }
+  },
+  "calibration": {
+    "assets": [
+      "ETH",
+      "SOL",
+      "ZEC",
+      "ADA",
+      "BCH",
+      "DOT",
+      "LINK",
+      "LTC",
+      "XRP"
+    ],
+    "first": "2021-06-17",
+    "last": "2021-12-31",
+    "long_accepted": -0.32061998,
+    "long_drawdown": 0.49183607,
+    "long_plus_short": {
+      "base": -0.32061998,
+      "higher_carry": -0.32061998,
+      "no_financing": -0.32061998
+    },
+    "short_all_crossovers": {
+      "drawdown": 0.53408595,
+      "net": -0.13797666,
+      "status": "scenario",
+      "trades": 8,
+      "wins": 3,
+      "without_best": -0.24574118
+    },
+    "short_below_average": {
+      "drawdown": 0.49750597,
+      "net": -0.49694315,
+      "status": "scenario",
+      "trades": 8,
+      "wins": 0,
+      "without_best": -0.49324926
+    },
+    "short_veto": {
+      "base": {
+        "drawdown": 0.0,
+        "episodes": [],
+        "net": 0.0,
+        "status": "scenario",
+        "switch_drawdown": 0.49183607,
+        "trades": 0,
+        "wins": 0,
+        "without_best": null
+      },
+      "gross": {
+        "drawdown": 0.0,
+        "episodes": [],
+        "net": 0.0,
+        "status": "scenario",
+        "trades": 0,
+        "wins": 0,
+        "without_best": null
+      },
+      "higher_carry": {
+        "drawdown": 0.0,
+        "episodes": [],
+        "net": 0.0,
+        "status": "scenario",
+        "trades": 0,
+        "wins": 0,
+        "without_best": null
+      },
+      "higher_fees": {
+        "drawdown": 0.0,
+        "episodes": [],
+        "net": 0.0,
+        "status": "scenario",
+        "trades": 0,
+        "wins": 0,
+        "without_best": null
+      },
+      "late": {
+        "drawdown": 0.0,
+        "net": 0.0,
+        "status": "scenario",
+        "trades": 0,
+        "wins": 0,
+        "without_best": null
+      },
+      "no_financing": {
+        "drawdown": 0.0,
+        "episodes": [],
+        "net": 0.0,
+        "status": "scenario",
+        "trades": 0,
+        "wins": 0,
+        "without_best": null
+      }
+    }
+  },
+  "early_pair": {
+    "assets": [
+      "ETH",
+      "ZEC"
+    ],
+    "first": "2018-01-13",
+    "last": "2021-06-16",
+    "long_accepted": 1.03520213,
+    "long_drawdown": 0.74057526,
+    "long_plus_short": {
+      "base": 1.27841247,
+      "higher_carry": 1.27556319,
+      "no_financing": 1.28126176
+    },
+    "short_all_crossovers": {
+      "first_nonpositive_mark": "2020-08-06T00:00:00+00:00",
+      "net": null,
+      "status": "equity_exhausted"
+    },
+    "short_below_average": {
+      "drawdown": 0.8032161,
+      "net": -0.76635252,
+      "status": "scenario",
+      "trades": 11,
+      "wins": 1,
+      "without_best": -0.81340387
+    },
+    "short_veto": {
+      "base": {
+        "drawdown": 0.0084,
+        "episodes": [
+          {
+            "cover": "2021-05-22T00:00:00+00:00",
+            "entry": "2021-05-21T00:00:00+00:00",
+            "net": 0.11950181,
+            "price_return": -0.13618509,
+            "rolls": 6,
+            "worst_open_against": 0.0
+          }
+        ],
+        "net": 0.11950181,
+        "status": "scenario",
+        "switch_drawdown": 0.74057526,
+        "trades": 1,
+        "wins": 1,
+        "without_best": 0.0
+      },
+      "gross": {
+        "drawdown": 0.0,
+        "episodes": [
+          {
+            "cover": "2021-05-22T00:00:00+00:00",
+            "entry": "2021-05-21T00:00:00+00:00",
+            "net": 0.13618509,
+            "price_return": -0.13618509,
+            "rolls": 6,
+            "worst_open_against": 0.0
+          }
+        ],
+        "net": 0.13618509,
+        "status": "scenario",
+        "trades": 1,
+        "wins": 1,
+        "without_best": 0.0
+      },
+      "higher_carry": {
+        "drawdown": 0.0086,
+        "episodes": [
+          {
+            "cover": "2021-05-22T00:00:00+00:00",
+            "entry": "2021-05-21T00:00:00+00:00",
+            "net": 0.11810181,
+            "price_return": -0.13618509,
+            "rolls": 6,
+            "worst_open_against": 0.0
+          }
+        ],
+        "net": 0.11810181,
+        "status": "scenario",
+        "trades": 1,
+        "wins": 1,
+        "without_best": 0.0
+      },
+      "higher_fees": {
+        "drawdown": 0.0112,
+        "episodes": [
+          {
+            "cover": "2021-05-22T00:00:00+00:00",
+            "entry": "2021-05-21T00:00:00+00:00",
+            "net": 0.11428313,
+            "price_return": -0.13618509,
+            "rolls": 6,
+            "worst_open_against": 0.0
+          }
+        ],
+        "net": 0.11428313,
+        "status": "scenario",
+        "trades": 1,
+        "wins": 1,
+        "without_best": 0.0
+      },
+      "late": {
+        "drawdown": 0.0084,
+        "net": 0.05712012,
+        "status": "scenario",
+        "trades": 1,
+        "wins": 1,
+        "without_best": 0.0
+      },
+      "no_financing": {
+        "drawdown": 0.0082,
+        "episodes": [
+          {
+            "cover": "2021-05-22T00:00:00+00:00",
+            "entry": "2021-05-21T00:00:00+00:00",
+            "net": 0.12090181,
+            "price_return": -0.13618509,
+            "rolls": 6,
+            "worst_open_against": 0.0
+          }
+        ],
+        "net": 0.12090181,
+        "status": "scenario",
+        "trades": 1,
+        "wins": 1,
+        "without_best": 0.0
+      }
+    }
+  }
+}
