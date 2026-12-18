@@ -1,5 +1,17 @@
 # Work continuation
 
+## Kraken passive execution results
+
+Version: 869
+Delta: v868 to v869. Implemented and reproduced 180 offline spot simulations, with 24 new tests. The later baseline found no winner among 17 active rules. A post-hoc volatile-entry grid with monthly sales gained on 25 of 28 calendar dates, falling to 7 of 28 with stricter partial fills. Keep this on paper pending new quote, queue and fill observations.
+
+Verified all 59,418 later baseline fills independently, including costs, rolling tiers, zero residual coins and zero cash variance. The opportunity suite ran 404 tests with one skip. The older turnover results also reproduced. See /Users/mitch/dev/solmargintrader/docs/KRAKEN-PASSIVE.md for data, controls and reproduction. No live funds, order APIs or runtime settings changed. The pull request tracks documentation, index and integration checks.
+
+## Kraken passive execution and interruption tests
+
+Version: 868
+Delta: v867 to v868. Confirmed the frozen Kraken archive, public pair constraints and the five earlier paper designs. Continue the interruption study, implement a causal cash-only replay, verify controls and retain a reproducible comparison. No account access or changes to deployed trading.
+
 ## Kraken spot turnover study
 
 Version: 867

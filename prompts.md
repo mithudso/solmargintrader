@@ -1,5 +1,12 @@
 # Prompt history
 
+## Kraken passive execution and interruption tests
+
+Version: 435
+Delta: v434 to v435. Extend the five previously researched maker strategies with historical paper tests and interruption scenarios.
+
+> Continue researching the recommended concepts and design implement the tests.
+
 ## Kraken spot turnover study
 
 Version: 434
