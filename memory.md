@@ -3,9 +3,9 @@
 ## Kraken passive execution results
 
 Version: 869
-Delta: v868 to v869. Implemented and reproduced 180 offline spot simulations, with 24 new tests. The later baseline found no winner among 17 active rules. A post-hoc volatile-entry grid with monthly sales gained on 25 of 28 calendar dates, falling to 7 of 28 with stricter partial fills. Keep this on paper pending new quote, queue and fill observations.
+Delta: v868 to v869. Implemented and reproduced 184 offline spot simulations, with 25 new tests. The later baseline found no winner among 19 active rules. A post-hoc volatile-entry grid with monthly sales gained on 25 of 28 calendar dates, falling to 7 of 28 with stricter partial fills. Keep this on paper pending new quote, queue and fill observations.
 
-Verified all 59,418 later baseline fills independently, including costs, rolling tiers, zero residual coins and zero cash variance. The opportunity suite ran 404 tests with one skip. The older turnover results also reproduced. See /Users/mitch/dev/solmargintrader/docs/KRAKEN-PASSIVE.md for data, controls and reproduction. No live funds, order APIs or runtime settings changed. The pull request tracks documentation, index and integration checks.
+Verified all 59,418 later baseline fills independently across 20 accounts, including costs, rolling tiers, zero residual coins and zero cash variance. The opportunity suite ran 405 tests with one skip. The older turnover results also reproduced. See /Users/mitch/dev/solmargintrader/docs/KRAKEN-PASSIVE.md for data, controls and reproduction. No live funds, order APIs or runtime settings changed. The pull request tracks documentation, index and integration checks.
 
 ## Kraken passive execution and interruption tests
 

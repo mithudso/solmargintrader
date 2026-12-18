@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-18T15:14:22+00:00",
+  "generatedAt": "2026-12-18T15:18:18+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "56669bd",
+  "commit": "378c68c",
   "counts": {
     "files": 8553,
-    "bytes": 439042678,
+    "bytes": 439044176,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1492,
@@ -64466,11 +64466,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Do maker orders rescue a $2,500 Kraken spot strategy?",
-      "summary": "Version 1.0.0 \u00b7 December 18, 2026 \u00b7 Offline BTC/USD, ETH/USD and SOL/USD experiments Each row starts with a separate $2,500. The first window covers 2022\u201324. The second runs from January 1, 2025 through December 17, 2026. Both sell remaining tradable coins at the next midnight opening price less execution costs and fees. Cash earns zero.",
+      "summary": "Version 1.0.1 \u00b7 December 18, 2026 \u00b7 Offline BTC/USD, ETH/USD and SOL/USD experiments Each row starts with a separate $2,500. The first window covers 2022\u201324. The second runs from January 1, 2025 through December 17, 2026. Both sell remaining tradable coins at the next midnight opening price less execution costs and fees. Cash earns zero.",
       "summarySource": "opening-prose",
-      "bytes": 18031,
+      "bytes": 18193,
       "lines": 153,
-      "sha1": "7a9419c0fdc0612fc0fbbffb3cfdd0b20e21c661",
+      "sha1": "18e3510c515d6f82ddd2ca3670f320b459915565",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -83203,11 +83203,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 869 Delta: v868 to v869. Implemented and reproduced 180 offline spot simulations, with 24 new tests. The later baseline found no winner among 17 active rules. A post-hoc volatile-entry grid with monthly sales gained on 25 of 28 calendar dates, falling to 7 of 28 with stricter partial fills. Keep this on paper pending new quote, queue and fill observations.",
+      "summary": "Version: 869 Delta: v868 to v869. Implemented and reproduced 184 offline spot simulations, with 25 new tests. The later baseline found no winner among 19 active rules. A post-hoc volatile-entry grid with monthly sales gained on 25 of 28 calendar dates, falling to 7 of 28 with stricter partial fills. Keep this on paper pending new quote, queue and fill observations.",
       "summarySource": "opening-prose",
-      "bytes": 1145317,
+      "bytes": 1145336,
       "lines": 6559,
-      "sha1": "0d3c1d1224c1e6d56470128052ef8645b2739647",
+      "sha1": "6ef8859df9d5e88e71e1117419b4fec87aeb8c18",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -244908,9 +244908,9 @@
       "title": "test_opportunity_kraken_passive",
       "summary": "Offline causal, accounting, counterfactual and recovery checks for Kraken spot.",
       "summarySource": "docstring",
-      "bytes": 16031,
-      "lines": 361,
-      "sha1": "0b2940d613a2f4c2793d7f6c9b9373f398724caa",
+      "bytes": 17348,
+      "lines": 394,
+      "sha1": "cf7d8b200f291960b59c61b823dee2cbdb9480f4",
       "symbols": [
         "sample()",
         "class Execution",
@@ -244924,6 +244924,7 @@
         "json",
         "numpy",
         "pandas",
+        "pathlib",
         "research",
         "unittest"
       ],
@@ -262737,5 +262738,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "160d0824c31de5131bf8d3d70ee55add65678cf9af63063e0d54ca611ecd0423"
+  "textSha256": "30705b69160817f145b9eaefe3980ed42b381a368a2754009a83522e04990119"
 }

@@ -1,8 +1,8 @@
 # Do maker orders rescue a $2,500 Kraken spot strategy?
 
-Version 1.0.0 · December 18, 2026 · Offline BTC/USD, ETH/USD and SOL/USD experiments
+Version 1.0.1 · December 18, 2026 · Offline BTC/USD, ETH/USD and SOL/USD experiments
 
-**Keep these strategies on paper.** All five designs and twelve active comparisons lost money in the later 716 days. None would have ended above $2,500 even if every executed taker trade had received the maker fee. An additional volatility filter nearly broke even on a much smaller number of trades. That filter came from looking at the results.
+**Keep these strategies on paper.** All five designs and fourteen active comparisons lost money in the later 716 days. None would have ended above $2,500 even if every executed taker trade had received the maker fee. An additional volatility filter nearly broke even on a much smaller number of trades. That filter came from looking at the results.
 
 ## Where the money went
 
@@ -64,7 +64,7 @@ At each four-hour UTC decision use only completed prices. A proposal expires at 
 
 As a proxy for post-only acceptance, the replay requires a buy limit below the first trade or a sale limit above it. It then requires an extreme strictly more than five basis points beyond the rounded limit. A touch cannot fill. The first qualifying hour gets the whole order at its limit in the baseline. Taker orders use the opening print plus five basis points of cost per side. Takers come first in a tied hour, then submission order. These are assumptions. Candles cannot reveal the bid, ask, queue position, available size or cancellation latency.
 
-BTC limits use $0.10 ticks and ETH and SOL use $0.01. Round passive buys down and sells up. Orders require at least 0.00006 BTC, 0.002 ETH or 0.05 SOL and $0.50. Keep residual coins, combine subminimum quantities with later purchases of the same asset and exclude any unsold remainder from terminal cash. All 18 later baseline accounts finished with zero lots. An independent recalculation of the 59,418 fill rows found zero difference in rolling volume, tier, cost, fees, inventory and cash.
+BTC limits use $0.10 ticks and ETH and SOL use $0.01. Round passive buys down and sells up. Orders require at least 0.00006 BTC, 0.002 ETH or 0.05 SOL and $0.50. Keep residual coins, combine subminimum quantities with later purchases of the same asset and exclude any unsold remainder from terminal cash. All 20 later baseline accounts finished with zero lots. An independent recalculation of the 59,418 fill rows found zero difference in rolling volume, tier, cost, fees, inventory and cash.
 
 | Later cash | Urgent | Band | Inventory | Momentum | Grid |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -89,7 +89,7 @@ Kraken distinguishes maintenance, cancel-only and post-only states. Its cancella
 
 ## What looked promising after inspecting the data
 
-The baseline, controls and stresses account for 76 simulations. Two later diagnostics bring the total to 180. Treat those extra runs as a search for failure modes. They reuse the same prices.
+There are 19 active rules plus buy-and-hold in each of two periods, giving 40 baseline runs. Eight stress cases for each of five strategies add 40 more. The two diagnostics below add 20 volatility-filter runs and 84 calendar runs, bringing the total to 184 simulations. Treat those extra runs as a search for failure modes. They reuse the same prices.
 
 First, the grid and the band rule earned $215.53 and $232.27 during the 330 of 4,296 later bars where the median of the three trailing 20-return volatilities reached 2%. These marked changes include previously held coins. To separate the entry decision, the follow-up allowed new buys only when that lagged volatility reached 2%, while keeping exits unchanged. The grid ended at $2,257.43. The band rule finished at **$2,497.75** after 36 maker fills and 20 taker fills. It gained $185.31 before $187.56 in fees. Changing only the fee labels would show **$2,544.59**. Half-sized fills and a 20-basis-point penetration requirement reduced actual simulated cash to $2,468.19. Its baseline drawdown was 16.20%.
 
@@ -105,11 +105,11 @@ On day 15, the later full-size rule paid $179.91 over 205 fills, with an 11.38% 
 
 ## Reliability and reproduction
 
-The baseline analysis resamples the 18 daily dollar-change series together in 2,000 circular moving-block draws of 14 days. The largest absolute standardized deviation across those paths and five paired comparisons sets a simultaneous 95% exploratory band. All five paired differences include zero. For instance, widening the resetting grid gained $53.18 versus resetting alone, with an interval from −$649.23 to +$755.59. These are descriptive intervals on realized paths. They can extend beyond physically possible losses. They neither recompute fee tiers inside resamples nor adjust for prior selection of assets, dates or the two later diagnostics.
+The baseline analysis resamples the 20 daily dollar-change series together in 2,000 circular moving-block draws of 14 days. The largest absolute standardized deviation across those paths and five paired comparisons sets a simultaneous 95% exploratory band. All five paired differences include zero. For instance, widening the resetting grid gained $53.18 versus resetting alone, with an interval from −$649.23 to +$755.59. These are descriptive intervals on realized paths. They can extend beyond physically possible losses. They neither recompute fee tiers inside resamples nor adjust for prior selection of assets, dates or the two later diagnostics.
 
 The next useful test would freeze the day-15 schedule and compare the two filtered rules against cash on new data. Log timestamped public quotes, trades, spread, visible depth ahead, simulated order arrivals, cancel acknowledgments, residual quantities and availability. Enforce a shared budget if combining rules. Require evidence that profits survive conservative fills, fees and terminal sales on an untouched period. Actual queue priority and private order outcomes remain unknown. These experiments involved no account access, signed orders, live funds or leverage.
 
-The immutable source bundle is /Users/mitch/Downloads/Kraken-turnover-2026-12-18.zip with SHA-256 42139d5a1b9c5f435fd0d0cbd1b125cd4e8d47a7183524e88f0831c79b6da496. A later public API response will differ. Raw market snapshots and per-fill data stay off the public repository. The verified evaluation ledger is /Users/mitch/Downloads/Kraken-maker-replay-2026-12-18.csv with SHA-256 6c6810947dd99b2a0d89f708339fc76a38afb1c83b3f6cd875205623f0f466da. Use the optional `--ledger` with a new path to reproduce it. It covers the 18 later baseline accounts. Hours are offsets from January 1, 2025 UTC. Quantities are hundred-millionths of one coin. Cost, fees and cash use ten-thousandths of a dollar. Volume is in USD.
+The immutable source bundle is /Users/mitch/Downloads/Kraken-turnover-2026-12-18.zip with SHA-256 42139d5a1b9c5f435fd0d0cbd1b125cd4e8d47a7183524e88f0831c79b6da496. A later public API response will differ. Raw market snapshots and per-fill data stay off the public repository. The verified evaluation ledger is /Users/mitch/Downloads/Kraken-maker-replay-2026-12-18.csv with SHA-256 6c6810947dd99b2a0d89f708339fc76a38afb1c83b3f6cd875205623f0f466da. Use the optional `--ledger` with a new path to reproduce it. It covers the 20 later baseline accounts. Hours are offsets from January 1, 2025 UTC. Quantities are hundred-millionths of one coin. Cost, fees and cash use ten-thousandths of a dollar. Volume is in USD.
 
 The machine-readable results include per-market quantities, fee tiers, fill rates, monthly changes, breakdowns by weekday, UTC hour and prior volatility, and the complete sensitivity series. Within each partition the amounts sum to the net result. Terminal liquidation belongs to the last interval. Exposure counts end-of-interval observations before liquidation.
 

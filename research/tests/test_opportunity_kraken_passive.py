@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import unittest
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -301,6 +302,38 @@ class Interruption(unittest.TestCase):
 
 
 class Receipt(unittest.TestCase):
+    def test_report_counts_come_from_the_saved_accounts(self):
+        results = json.loads(lab.OUTPUT.read_text())
+        paths = results["strict"]["evaluation"]
+        controls = paths.keys() - set(sim.PRIMARIES) - {"hold"}
+        self.assertEqual(len(controls), 14)
+        self.assertEqual(len(paths), 20)
+        self.assertEqual(len(results["uncertainty"]), len(paths) + len(sim.PRIMARIES))
+        self.assertEqual(sum(r["maker"] + r["taker"] for r in paths.values()), 59418)
+        total = sum(
+            len(group)
+            for section in (
+                "strict",
+                "stresses",
+                "post_hoc_volatile_entries",
+                "post_hoc_calendar",
+            )
+            for group in results[section].values()
+        )
+        self.assertEqual(total, 184)
+        report = (
+            Path(__file__).resolve().parents[2] / "docs" / "KRAKEN-PASSIVE.md"
+        ).read_text()
+        self.assertIn(f"{len(paths)} later baseline accounts", report)
+        self.assertIn(f"{len(paths) - 1} active rules", report)
+        self.assertIn(f"{total} simulations", report)
+        self.assertTrue(
+            all(
+                max(r["cash"], r["same_fills_maker_cash"]) < k.START
+                for r in paths.values()
+            )
+        )
+
     def test_saved_matrix_and_fee_reconciliation(self):
         results = json.loads(lab.OUTPUT.read_text())
         self.assertEqual(results["archive_sha256"], k.ARCHIVE_SHA)
