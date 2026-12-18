@@ -1,6 +1,85 @@
 # What survives realistic trading costs?
 
-Version 1.1.0 · December 16, 2026 · Reprice Coinbase histories using Kraken Pro and Jupiter spot fees
+Version 1.2.0 · December 17, 2026 · Add Kraken spot prices, execution samples and rebalance tests
+
+## What changed with Kraken prices?
+
+**Keep the five-percentage-point rebalance band as a paper option.** Its clearest benefit came from avoiding small fees. For all four assets over 2022–25 it beat daily volatility targeting after costs and lost to it before costs. A slower allocation earned more on all four, with less accurate volatility targeting. These are overlapping historical simulations, with no forward confirmation or live changes.
+
+Rebuild signals, BTC filters, weights, opens and closing sales from spot USD trades on Kraken. Hold the dated fee assumptions below fixed. Among the **81 paths with matching windows**, 50 beat cash on Kraken versus 46 on Coinbase at 80 bp taker plus 2 bp execution per side. The difference came from the daily panels. The paths share price moves, rules and dates. The count gives no probability of future profit. All 17 Kraken tiers and the prior Coinbase and Jupiter fee scenarios appear in the output. They are cost comparisons on Kraken prices. There is no assumed volume growth, historical tier, maker rebate, minimum-order eligibility or guaranteed fill.
+
+| Matched 81 paths | 80 bp fee | 60 bp fee | 38 bp fee |
+|---|---:|---:|---:|
+| Coinbase prices, 2 bp execution | 46 | 53 | 63 |
+| Kraken prices, 2 bp execution | 50 | 54 | 63 |
+
+Kraken at the 80 bp fee produced 53, 50, 48, 46 and 39 positive matched paths with respectively 0, 2, 5, 10 and 30 bp of execution cost per side. Prices are trade prints. A next-open fill at the first trade following a closing signal assumes negligible processing time. Delay and cost stresses cannot measure actual latency or impact.
+
+### Avoiding small trades
+
+Start from the existing 30% annual volatility target. Estimate variance with an exponentially weighted mean of daily squared log returns, weight 0.06 on the latest observation and at least 90 observations. Cap spot exposure at 100%. The slower control averages the past 180 target weights, including zeroes during initialization as in the prior SOL test. At each completed close compare the target to the actual fraction held. If invested and the positive target differs by less than five percentage points, keep the units unchanged across the next open. Otherwise trade to the target after costs. Missing and zero targets always exit. Settle at the terminal close. The tolerance was fixed before reading the Kraken performance. No threshold sweep.
+
+| 2022–25, net cumulative | Daily | Band | Slow | Annual turnover, daily → band | Max drawdown, daily → band |
+|---|---:|---:|---:|---:|---:|
+| BTC | 48.45% | 60.55% | 95.96% | 8.08 → 5.22 | 44.13% → 42.36% |
+| ETH | 16.13% | 25.46% | 27.35% | 6.75 → 3.92 | 39.24% → 38.65% |
+| SOL | 39.03% | 49.37% | 59.89% | 5.24 → 2.53 | 49.80% → 49.08% |
+| ZEC | 15.12% | 24.97% | 140.98% | 5.45 → 2.77 | 58.52% → 54.24% |
+
+Turnover sums one-way traded fractions of portfolio value, including liquidation, annualized over the sample. At zero cost the band trailed daily rebalancing by 0.80 to 2.97 percentage points. At 40, 82 and 110 bp all-in it improved all four in 2022–25. At 82 bp with one additional day of execution delay it also improved all four. Each delayed replay starts flat and queues the decision, including any hold, at the original signal close.
+
+Separate flat starts in 2019–20 (BTC, ETH and ZEC) and January–September 2026 (all four) bring the total to 11 asset-periods. The band beat daily in 10 and the slow control in three at 82 bp. In the latest period ZEC earned 51.06% with the band versus 55.32% daily. BTC and ETH still lost money. The mean absolute monthly volatility targeting error for SOL in 2022–25 rose from 3.83 to 4.27 points with the band, versus 8.33 for the slower control.
+
+We paired the daily log returns across markets and controls within each period. The 95% simultaneous intervals use 1,999 circular block draws, 60 days for growth and three months for tracking error. In 2022–25 the lower bounds on annual log growth improvement over daily were +73, +16, −141 and −98 bp for BTC, ETH, SOL and ZEC. None cleared the earlier proposed 200 bp minimum. All four intervals against the slow control included zero. The shorter periods contain few blocks. These comparisons have no correction across periods or earlier experiments.
+
+### Timing and concentration
+
+| 2022–25 at 82 bp | Rule 15 | BTC above 200-day mean | Trailing exposure control | Filter without best two episodes |
+|---|---:|---:|---:|---:|
+| BTC | −41.01% | −19.85% | −32.47% | −50.08% |
+| ETH | −15.67% | −0.09% | −14.88% | −33.77% |
+| SOL | 9.98% | 40.66% | 34.05% | −0.12% |
+| ZEC | −0.11% | 0.81% | 17.29% | −18.21% |
+
+SOL's 39 filtered episodes earned 27.39% if delayed another day. Matching realized risk retrospectively left 37.14% versus 34.05% for the trailing control. Of 1,460 circular shifts of the BTC gate, 153 matched or exceeded its advantage over a constant exposure-matched rule. That is a timing diagnostic. It uses hindsight. All 16 paired filter intervals against original, trailing, passive and cash covered zero. From April 2019 through December 2020 the filter lagged the original on all three available assets. January–September 2026 SOL earned 6.80% filtered versus −0.84% original. The 2022 comparison retains the original cold start. The earlier and later timing checks require a full trailing history.
+
+The 2021–23 SOL 12-day cap lost 24.57% versus 21.31% lost by the original. On February 5 through May 8 01:00 UTC, 2026, the ZEC third-flat exit earned 18.85% versus 10.91% original and 123.76% passive. Removing the best two episodes left −8.14%.
+
+**Eight other paths have different coverage.** In 2022 Kraken omitted 301 ZEC hours across 249 gaps. Reset indicators, cancel stale entries and exit active positions at the next observed open, with passive holdings carried across gaps. No prices were filled in. Compression lost 28.44% versus 31.90% lost by the original. The separate May 8 07:00 UTC restart runs only through September 30, 2026, missing the final 1,368 hours through November 26. The third-flat exit earned 8.03% versus −3.01% original and 148.40% passive. It lost 12.37% without its two best episodes. Do not splice in four-hour bars or another venue.
+
+### Short-term Kraken execution
+
+Tardis returned three of 72 first-of-month quote archives before its transfer limit (HTTP 429). SOL covers January 1, 2023. ZEC covers January 1 and April 1, 2023. Use the prior 40-second decision grid, 0.1 unit, one second to entry and 30 seconds to exit. Charge the spread via displayed prices and 80 bp per side. Require enough size and a quote at most two seconds old. Results condition on both legs. Returns were also negative at zero and five seconds of entry delay.
+
+| Market | Slots | Paired | Unresolved entries | Mean gross bp | Mean net bp | Adverse bp per slot |
+|---|---:|---:|---:|---:|---:|---:|
+| SOL | 2,160 | 458 | 387 | −11.15 | −169.71 | −1,827.65 |
+| ZEC | 4,320 | 135 | 385 | −8.58 | −167.17 | −896.43 |
+
+The adverse column assumes a full loss per unresolved entry and zero for skipped decisions. Only five SOL and zero ZEC pairs survived the continuous-receipt check. This sample cannot establish a general Kraken execution estimate.
+
+A separate Kraken ZEC depth test compares static imbalance with five seconds of additions and cancellations, then adds signed trades or refill separately. It uses seven UTC training dates and requires 14 complete evaluation dates. It walks displayed size for 0.01, 0.1 and 1 ZEC at one second and any measured training p90 and p99 order delays. It requires a venue update at or after simulated arrival, resets after gaps, charges 80 bp plus 2 bp per side and bounds unresolved selections at total loss. Synthetic tests verify the code. The Kraken quotes do not identify order causes, sequence continuity or order latencies. The private Coinbase depth replay has no matched Kraken equivalent. Obtain a labeled stream before scoring this hypothesis. Preserve the 2027–32 trials described below.
+
+### Kraken reproduction
+
+Kraken's October 1, 2026 OHLCVT release supplies four daily members and hourly XBT and ZEC. The loader pins compressed ranges and extracted hashes. Hourly prices must aggregate to daily OHLC and volumes must reconcile within rounding tolerance. If the upstream archive changes, retain the verified cache. The saved results contain no raw market archives.
+
+- https://support.kraken.com/articles/360047124832-downloadable-historical-ohlcvt-open-high-low-close-volume-trades-data
+- https://datasets.tardis.dev/v1/kraken/quotes/2023/01/01/SOL-USD.csv.gz
+- https://datasets.tardis.dev/v1/kraken/quotes/2023/01/01/ZEC-USD.csv.gz
+- https://datasets.tardis.dev/v1/kraken/quotes/2023/04/01/ZEC-USD.csv.gz
+
+```sh
+cd /Users/mitch/dev/solmargintrader
+/Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.kraken_data --fetch
+/Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.kraken_replay --check
+/Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.kraken_quotes --fetch
+/Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.kraken_quotes --check
+```
+
+After the quota resets, the quote module's `--resume` prints a candidate report with additional dates and preserves the original pins. The sequential evaluator accepts the normalized event schema in /Users/mitch/dev/solmargintrader/research/opportunities/book_tests.py with market `Kraken ZEC-USD`. The library connector exposed document and wiki reads only. The archive was discoverable. Formal MongoDB leases, checkpoints and trusted publication remain unavailable through this connection.
+
+## Earlier Coinbase results
 
 **Keep these rules on paper.** At the observed Coinbase spot taker fee plus 2 basis points of assumed execution cost per side, 47 of 89 historical paths finished above cash, down from 73 at the prior cost. These paths reuse assets, dates and decisions. Counting wins across them cannot estimate a live success rate.
 

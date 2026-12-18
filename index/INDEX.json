@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-17T00:05:39+00:00",
+  "generatedAt": "2026-12-18T01:17:10+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "4d15096",
+  "commit": "0bb49a3",
   "counts": {
-    "files": 8471,
-    "bytes": 436783954,
+    "files": 8481,
+    "bytes": 437137396,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1480,
-      "test": 684,
-      "code-python": 654,
-      "result": 480,
+      "test": 687,
+      "code-python": 658,
+      "result": 483,
       "config": 278,
       "code-js": 221,
       "other": 151,
@@ -22,7 +22,7 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5028,
+      "research": 5038,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7798
+    "withSummary": 7808
   },
   "files": [
     {
@@ -64645,11 +64645,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "What survives realistic trading costs?",
-      "summary": "Version 1.1.0 \u00b7 December 16, 2026 \u00b7 Reprice Coinbase histories using Kraken Pro and Jupiter spot fees The apparent SOL timing gain depends on a few trades. A volatility forecast beats a slow benchmark but loses its advantage against recent intraday data. Neither result justifies a setting change. The older Jupiter payout calculation materially understates the losses in both paper sessions.",
+      "summary": "Version 1.2.0 \u00b7 December 17, 2026 \u00b7 Add Kraken spot prices, execution samples and rebalance tests Rebuild signals, BTC filters, weights, opens and closing sales from spot USD trades on Kraken. Hold the dated fee assumptions below fixed. Among the **81 paths with matching windows**, 50 beat cash on Kraken versus 46 on Coinbase at 80 bp taker plus 2 bp execution per side.",
       "summarySource": "opening-prose",
-      "bytes": 22814,
-      "lines": 203,
-      "sha1": "f54f45e54a3676919b90c8b93513025b0a87d5ee",
+      "bytes": 32555,
+      "lines": 282,
+      "sha1": "f7c12fda841dedc97152dd7d4cf4d2cbbf14672b",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -82884,11 +82884,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 834 Delta: v833 to v834. Archived 498 files from the ETH, native-pair and HYPE runs documented in /Users/mitch/dev/solmargintrader/research/README.md. All three passed study verification, archive read-back and manifest comparisons. Preserved the original local directories, empty runtime locks and separate draft PR 461. The older HYPE volatility-targeting results remain historical.",
+      "summary": "Version: 836 Delta: v835 to v836. Native Kraken USD tests and evidence are in /Users/mitch/dev/solmargintrader/docs/OPPORTUNITY-REPLICATION.md v1.2.0. At 82 bp, 50/81 matched paths beat cash versus 46/81 Coinbase. Four ZEC paths reset across 301 absent hours and four end September 30. The five-point band beat daily 10/11 and slow 3/11. Paper only.",
       "summarySource": "opening-prose",
-      "bytes": 1121070,
-      "lines": 6394,
-      "sha1": "f0e5840989de3dd0e2556b88313c0e33bfec343a",
+      "bytes": 1122473,
+      "lines": 6406,
+      "sha1": "cb763baaac6a30183ff7fbbcd84e964f0b7bedcf",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87562,11 +87562,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 421 Delta: v420 to v421. Record the research archive request. Version: 420",
+      "summary": "Version: 422 Delta: v421 to v422. Test the strategy on Kraken history. Version: 421",
       "summarySource": "opening-prose",
-      "bytes": 364093,
-      "lines": 6010,
-      "sha1": "c007bad46177cf49d5a531852a687e2982177ecc",
+      "bytes": 364566,
+      "lines": 6017,
+      "sha1": "b17355be3c51308cb2065dfec28827eb98923776",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -98387,6 +98387,161 @@
       "internalImports": [
         "backtester"
       ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_book.py",
+      "path": "research/opportunities/kraken_book.py",
+      "dir": "research/opportunities",
+      "name": "kraken_book.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_book",
+      "summary": "Offline sequential Kraken ZEC-USD test, using the normalized book_tests schema. Supply observed event causes, aggressor sides and a combined sequence including heartbeats. Quotes, candles and unlabelled depth alone are insufficient. Market and execution assumptions are specific to this paper test.",
+      "summarySource": "docstring",
+      "bytes": 10616,
+      "lines": 275,
+      "sha1": "33b29d5f281837c261bc962848d62a37e24d72a4",
+      "symbols": [
+        "MARKET",
+        "FEE_BP",
+        "SLIP_BP",
+        "_update()",
+        "_observe()",
+        "_replay()",
+        "_stress()",
+        "run()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "collections",
+        "hashlib",
+        "json",
+        "math",
+        "numpy",
+        "pathlib",
+        "study_design",
+        "venue_repricing"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_data.py",
+      "path": "research/opportunities/kraken_data.py",
+      "dir": "research/opportunities",
+      "name": "kraken_data.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_data",
+      "summary": "Pinned Kraken OHLCVT archive, release generated 2026-10-01. Fetch only the six raw DEFLATE streams in the multipart ZIP. The member ranges come from the central directory plus each ZIP64 local header. An archive refresh requires new receipts, never a silent substitution.",
+      "summarySource": "docstring",
+      "bytes": 2945,
+      "lines": 93,
+      "sha1": "5a8cbf709d3580928ad18ae608857056a8250a25",
+      "symbols": [
+        "ROOT",
+        "SOURCES",
+        "checked()",
+        "download()",
+        "load()"
+      ],
+      "imports": [
+        "argparse",
+        "hashlib",
+        "io",
+        "json",
+        "market_archive",
+        "numpy",
+        "pandas",
+        "urllib",
+        "zlib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_quotes.py",
+      "path": "research/opportunities/kraken_quotes.py",
+      "dir": "research/opportunities",
+      "name": "kraken_quotes.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_quotes",
+      "summary": "Kraken spot touch replays using Tardis first-of-month archives. --check verifies the saved sample offline. --fetch retrieves only its pinned objects and checks them. --resume also requests outstanding dates and prints an expanded report for review. No credentials or order entry.",
+      "summarySource": "docstring",
+      "bytes": 5524,
+      "lines": 145,
+      "sha1": "6a7a3675d853e4b9e6497a9996eacae2cb9bbfc2",
+      "symbols": [
+        "OUTPUT",
+        "ASSETS",
+        "FEES",
+        "DELAYS",
+        "inventory()",
+        "acquire()",
+        "tape()",
+        "daily()",
+        "cases()",
+        "report()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "fee_books",
+        "json",
+        "numpy",
+        "pandas",
+        "venue_repricing"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_replay.py",
+      "path": "research/opportunities/kraken_replay.py",
+      "dir": "research/opportunities",
+      "name": "kraken_replay.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_replay",
+      "summary": "Offline Kraken spot replication and a fixed, paper-only turnover experiment.",
+      "summarySource": "docstring",
+      "bytes": 13578,
+      "lines": 347,
+      "sha1": "9aea18a99c8bec0d7ddb14e5d13f08b382be3123",
+      "symbols": [
+        "OUTPUT",
+        "RATE",
+        "BAND",
+        "END",
+        "window()",
+        "pilot_orders()",
+        "reconcile()",
+        "histories()",
+        "diagnostic()",
+        "score()",
+        "buffered()",
+        "turnover_study()",
+        "timing_check()",
+        "rounded()",
+        "run()"
+      ],
+      "imports": [
+        "argparse",
+        "frontier",
+        "hashlib",
+        "json",
+        "numpy",
+        "paired_study",
+        "pandas",
+        "replay",
+        "risk_objective",
+        "timing_replication"
+      ],
+      "internalImports": [],
       "frontmatter": {}
     },
     {
@@ -113160,6 +113315,60 @@
         "test_takes"
       ],
       "csvRows": 3894
+    },
+    {
+      "id": "research/results/kraken_quotes.json",
+      "path": "research/results/kraken_quotes.json",
+      "dir": "research/results",
+      "name": "kraken_quotes.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "kraken_quotes",
+      "summary": "Generated JSON object, 10 keys (base_url, basis, complete, execution, expected_days, fee_bp_per_side_in_array_order...).",
+      "summarySource": "derived",
+      "bytes": 88926,
+      "lines": 3580,
+      "sha1": "dab579ab94eb7dd1791e5f590cf919b1d39e8a5c",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/kraken_replay.json",
+      "path": "research/results/kraken_replay.json",
+      "dir": "research/results",
+      "name": "kraken_replay.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "kraken_replay",
+      "summary": "Generated JSON object, 10 keys (btc_paired_log_bp_day, cases, comparison_sha256, execution_bp, fees_bp, sources_sha256...).",
+      "summarySource": "derived",
+      "bytes": 200382,
+      "lines": 6391,
+      "sha1": "aa713c15e2392e421a479cd4736b387b4ac41692",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/kraken_sources.json",
+      "path": "research/results/kraken_sources.json",
+      "dir": "research/results",
+      "name": "kraken_sources.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "kraken_sources",
+      "summary": "Generated JSON object, 6 keys (ETHUSD_1440.csv, SOLUSD_1440.csv, XBTUSD_1440.csv, XBTUSD_60.csv, ZECUSD_1440.csv, ZECUSD_60.csv).",
+      "summarySource": "derived",
+      "bytes": 2168,
+      "lines": 51,
+      "sha1": "9e32d54a71761515cf39a113de48528ae8ccbfd8",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
     },
     {
       "id": "research/results/ladder_grid_sol.csv",
@@ -243097,6 +243306,97 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_kraken_book.py",
+      "path": "research/tests/test_opportunity_kraken_book.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_book.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_book",
+      "summary": "Synthetic events exercise the Kraken parser without implying observed trades.",
+      "summarySource": "docstring",
+      "bytes": 4919,
+      "lines": 119,
+      "sha1": "466ad97177e6024821c4e7e5c3e5cdd3cfc9f600",
+      "symbols": [
+        "events()",
+        "replay()",
+        "class KrakenBookTests"
+      ],
+      "imports": [
+        "hashlib",
+        "json",
+        "pathlib",
+        "research",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_quotes.py",
+      "path": "research/tests/test_opportunity_kraken_quotes.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_quotes.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_quotes",
+      "summary": "Offline checks for Tardis Kraken aliasing, timing, size and fees.",
+      "summarySource": "docstring",
+      "bytes": 5171,
+      "lines": 119,
+      "sha1": "e6c965ba7caa12d1229274c98c51e24a2de9c1f5",
+      "symbols": [
+        "class KrakenQuotes"
+      ],
+      "imports": [
+        "hashlib",
+        "json",
+        "pandas",
+        "pathlib",
+        "research",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_replay.py",
+      "path": "research/tests/test_opportunity_kraken_replay.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_replay.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_replay",
+      "summary": "Independent accounting, calendar and causality checks without market access.",
+      "summarySource": "docstring",
+      "bytes": 7596,
+      "lines": 168,
+      "sha1": "64f39d52c469b2965556c56510eeb50cc6a5bd42",
+      "symbols": [
+        "class KrakenHistory"
+      ],
+      "imports": [
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest",
+        "zlib"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_legacy.py",
       "path": "research/tests/test_opportunity_legacy.py",
       "dir": "research/tests",
@@ -260304,5 +260604,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "1a1ce22273026b3ad78362de05be459948d3381fbe25ce80ee49375e83a54094"
+  "textSha256": "87ecc5ffbd69dd15af8afbf1bd2341fa6bff50e1dc9cba181eb51dd4682a2029"
 }
