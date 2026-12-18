@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T06:17:03+00:00",
+  "generatedAt": "2026-12-18T06:26:40+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "db3ded7",
+  "commit": "0f9d8e2",
   "counts": {
-    "files": 8504,
-    "bytes": 437587160,
+    "files": 8508,
+    "bytes": 437634579,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1483,
-      "test": 694,
-      "code-python": 667,
-      "result": 487,
+      "doc": 1484,
+      "test": 695,
+      "code-python": 668,
+      "result": 488,
       "config": 278,
       "code-js": 221,
       "other": 151,
@@ -22,11 +22,11 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5058,
+      "research": 5061,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
-      "docs": 187,
+      "docs": 188,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7831
+    "withSummary": 7835
   },
   "files": [
     {
@@ -64872,6 +64872,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/REJECTED-SHORTS.md",
+      "path": "docs/REJECTED-SHORTS.md",
+      "dir": "docs",
+      "name": "REJECTED-SHORTS.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Shorting rejected BTC crossovers",
+      "summary": "Version 1.0.0 \u00b7 December 18, 2026 \u00b7 Post hoc extension of the eight paper tests Whenever BTC crossed above its 200-day average, we tested whether seven hypothetical closes at the same price would allow the average to catch up. If so, we shorted the nine-coin basket at the next daily open. We covered after BTC actually closed back at or below its average, again at the next open.",
+      "summarySource": "opening-prose",
+      "bytes": 5371,
+      "lines": 73,
+      "sha1": "bab8ea84168bb1998f927f3de14fa758a545da41",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/REPO-HEALTH-2026-11-12.md",
       "path": "docs/REPO-HEALTH-2026-11-12.md",
       "dir": "docs",
@@ -82938,11 +82956,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 845 Delta: v844 to v845. Implemented the eight offline tests and the combination. See /Users/mitch/dev/solmargintrader/docs/SIGNAL-EXPERIMENTS.md and /Users/mitch/dev/solmargintrader/research/results/signal_suite.json. Full replay and 55 new tests passed. The 298-test opportunity suite skipped one optional sequence-model test.",
+      "summary": "Version: 847 Delta: v846 to v847. Four short panels reproduced in /Users/mitch/dev/solmargintrader/research/results/rejected_shorts.json and summarized in /Users/mitch/dev/solmargintrader/docs/REJECTED-SHORTS.md. Eight new tests passed. Of 306 opportunity tests one optional model test skipped. The 2022\u201325 five rejected periods gained 5.78% after modeled costs but only 0.67% excluding the best.",
       "summarySource": "opening-prose",
-      "bytes": 1128554,
-      "lines": 6447,
-      "sha1": "d912deac0b8a0e4cca73ed6cdc2d6ddb4d98ca0a",
+      "bytes": 1129661,
+      "lines": 6455,
+      "sha1": "9af1e8faa43fb2dc09f474deae52a08ef5522369",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87616,11 +87634,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 426 Delta: v425 to v426. Record research and implementation scope. Version: 425",
+      "summary": "Version: 427 Delta: v426 to v427. Record the short-side question. Version: 426",
       "summarySource": "opening-prose",
-      "bytes": 365724,
-      "lines": 6045,
-      "sha1": "f0712078905abf96e3f4b326334d8477f44ccefa",
+      "bytes": 365869,
+      "lines": 6052,
+      "sha1": "d08bb5ba52c55283fd8a57072fa071a8dc4eb7bc",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -99225,6 +99243,40 @@
         "pathlib",
         "study_design",
         "subprocess"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/rejected_shorts.py",
+      "path": "research/opportunities/rejected_shorts.py",
+      "dir": "research/opportunities",
+      "name": "rejected_shorts.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "rejected_shorts",
+      "summary": "Post hoc fixed-unit short scenarios using only signals known at the decision.",
+      "summarySource": "docstring",
+      "bytes": 8367,
+      "lines": 226,
+      "sha1": "1e8cb4a9f3f5ab9b9ebf152d65eddd361676bcbd",
+      "symbols": [
+        "OUTPUT",
+        "short()",
+        "sensitivities()",
+        "crossovers()",
+        "daily()",
+        "run()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "btc_rules",
+        "json",
+        "kraken_replay",
+        "numpy",
+        "pandas",
+        "signal_portfolio"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -115195,6 +115247,24 @@
       "bytes": 40676,
       "lines": 1272,
       "sha1": "66e1ea269b960939eda768f358039b8896650110",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/rejected_shorts.json",
+      "path": "research/results/rejected_shorts.json",
+      "dir": "research/results",
+      "name": "rejected_shorts.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "rejected_shorts",
+      "summary": "Generated JSON object, 4 keys (2022-01-01, 2026-01-01, calibration, early_pair).",
+      "summarySource": "derived",
+      "bytes": 28953,
+      "lines": 1120,
+      "sha1": "aa0b561393ba000493ed7b043b6c1fe5cc3d32c4",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -244225,6 +244295,34 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_rejected_shorts.py",
+      "path": "research/tests/test_opportunity_rejected_shorts.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_rejected_shorts.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_rejected_shorts",
+      "summary": "The short hypothesis must use a knowable event, with both legs charged.",
+      "summarySource": "docstring",
+      "bytes": 3476,
+      "lines": 85,
+      "sha1": "3ee8f7bc75d1ba258088cb39bff6a42286573586",
+      "symbols": [
+        "class ShortTests"
+      ],
+      "imports": [
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_replay.py",
       "path": "research/tests/test_opportunity_replay.py",
       "dir": "research/tests",
@@ -261279,5 +261377,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "bd9938f98e99fd3dea449994b264b9f8ce35e9aad82cad1a6dc67c83d61ddb2d"
+  "textSha256": "eff86771e8c86df920f0e5c8e1edf0ee37b8c0db5172beb9e55f9543f0e3c2f1"
 }

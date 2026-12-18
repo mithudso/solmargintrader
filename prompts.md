@@ -1,5 +1,12 @@
 # Prompt history
 
+## Shorting rejected periods
+
+Version: 427
+Delta: v426 to v427. Record the short-side question.
+
+> What about short selling the losing periods?
+
 ## Eight trading experiments
 
 Version: 426

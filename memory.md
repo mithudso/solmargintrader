@@ -1,5 +1,13 @@
 # Work continuation
 
+## Shorting rejected periods
+
+Version: 847
+Delta: v846 to v847. Four short panels reproduced in /Users/mitch/dev/solmargintrader/research/results/rejected_shorts.json and summarized in /Users/mitch/dev/solmargintrader/docs/REJECTED-SHORTS.md. Eight new tests passed. Of 306 opportunity tests one optional model test skipped. The 2022–25 five rejected periods gained 5.78% after modeled costs but only 0.67% excluding the best. No rejections through September 2026 in the later sample. Borrow, actual financing, collateral and executable prices remain unverified. No live changes.
+
+Version: 846
+Delta: v845 to v846. After seeing five losses, test shorting every rejected BTC crossover. Compare cash, a short on all eligible crossovers, long-only with the rejected spells in cash and a long/short switch. Hold equal initial units by dollar weight. Check earlier ETH/ZEC history from 2018-01-13, calibration-era nine peers from June 2021 and 2026. Also reverse whole predefined SOL signal series without selecting losers. Apply symmetric costs, delays and financing sensitivities. These tests are post hoc.
+
 ## Eight trading experiments
 
 Version: 845
