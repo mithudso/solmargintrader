@@ -1,5 +1,9 @@
 # Research
 
+The Kraken forward walk follows both spot studies with public market data, independent paper accounts and a local dashboard.
+
+https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-FORWARD.md
+
 The Kraken maker study tests five passive spot strategies, their controls, interrupted trading and a monthly exit rule on a $2,500 cash account.
 
 https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-PASSIVE.md

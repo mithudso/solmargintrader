@@ -1,5 +1,12 @@
 # Prompt history
 
+## Kraken forward paper walk
+
+Version: 436
+Delta: v435 to v436. Run the Kraken strategy studies prospectively in the background.
+
+> Design and implement a kraken based forward paper walk that can run in the backgrtound and forward test all of the paper strategies you have conceived.
+
 ## Kraken passive execution and interruption tests
 
 Version: 435

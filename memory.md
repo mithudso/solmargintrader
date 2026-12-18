@@ -1,5 +1,17 @@
 # Work continuation
 
+## Kraken paper walk implementation
+
+Version: 871
+Delta: v870 to v871. Added 74 rule and benchmark paths, 55 stricter maker paths, six app proxies and cash (136 independent accounts). The public feed, virtual accounts, recovery, local dashboard and LaunchAgent controls are covered in /Users/mitch/dev/solmargintrader/docs/KRAKEN-FORWARD.md
+
+All 44 targeted tests passed. The full opportunity suite ran 449 tests with one skip. A 32-day synthetic stress run advanced one observation per decision with the gap limit extended for the fixture, reconciling 130,068 fills across 193 decisions. A separate two-process public smoke test reconciled 136 wallets and 13 fills with one decision. Neither is a forward profitability claim. The deployment check must verify the loaded user job and new timestamps from the stable checkout. Preserve the running ledger and any earlier experiments.
+
+## Kraken forward paper walk
+
+Version: 870
+Delta: v869 to v870. Implement an isolated, restartable paper runner for the two Kraken studies. Preserve the prior results, keep balances separate and use public data only. Verify startup, recovery, reports and background operation.
+
 ## Kraken passive execution results
 
 Version: 869
