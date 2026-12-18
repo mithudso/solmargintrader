@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T06:26:40+00:00",
+  "generatedAt": "2026-12-18T06:58:12+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "0f9d8e2",
+  "commit": "f3f99ee",
   "counts": {
-    "files": 8508,
-    "bytes": 437634579,
+    "files": 8520,
+    "bytes": 438020880,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1484,
-      "test": 695,
-      "code-python": 668,
-      "result": 488,
+      "doc": 1485,
+      "test": 699,
+      "code-python": 673,
+      "result": 490,
       "config": 278,
       "code-js": 221,
       "other": 151,
@@ -22,11 +22,11 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5061,
+      "research": 5072,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
-      "docs": 188,
+      "docs": 189,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7835
+    "withSummary": 7847
   },
   "files": [
     {
@@ -64998,6 +64998,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/SIGNAL-TRANSFER.md",
+      "path": "docs/SIGNAL-TRANSFER.md",
+      "dir": "docs",
+      "name": "SIGNAL-TRANSFER.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Do the eight trading signals survive additional controls?",
+      "summary": "These are cumulative historical scenarios. Cash earns zero. The primary cost is 82 basis points (0.82%) per side, including on turnover, carried over for comparison. It is an assumption. Historical bars lack receipt times and executable quotes at size. No sealed trial or trading system was changed. The test uses every upward cross of BTC's 200-day mean, starting in cash.",
+      "summarySource": "opening-prose",
+      "bytes": 11775,
+      "lines": 115,
+      "sha1": "379041cbc9cd5a1cbbcf87db27dfc6d9e774d5ba",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/STATISTICAL-GATES.md",
       "path": "docs/STATISTICAL-GATES.md",
       "dir": "docs",
@@ -82956,11 +82974,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 847 Delta: v846 to v847. Four short panels reproduced in /Users/mitch/dev/solmargintrader/research/results/rejected_shorts.json and summarized in /Users/mitch/dev/solmargintrader/docs/REJECTED-SHORTS.md. Eight new tests passed. Of 306 opportunity tests one optional model test skipped. The 2022\u201325 five rejected periods gained 5.78% after modeled costs but only 0.67% excluding the best.",
+      "summary": "Version: 850 Delta: v849 to v850. The additional checks and all 38 new tests passed. The 344 opportunity tests include one optional skip. The prior eight experiments and four short panels reproduced. All 778 additional archives matched. See /Users/mitch/dev/solmargintrader/docs/SIGNAL-TRANSFER.md and /Users/mitch/dev/solmargintrader/research/results/signal_transfer.json.",
       "summarySource": "opening-prose",
-      "bytes": 1129661,
-      "lines": 6455,
-      "sha1": "9af1e8faa43fb2dc09f474deae52a08ef5522369",
+      "bytes": 1131775,
+      "lines": 6468,
+      "sha1": "fa7f52bed165d99b15453360d9e224f52deb65fa",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87634,11 +87652,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 427 Delta: v426 to v427. Record the short-side question. Version: 426",
+      "summary": "Version: 428 Delta: v427 to v428. Record renewed research and test request. Version: 427",
       "summarySource": "opening-prose",
-      "bytes": 365869,
-      "lines": 6052,
-      "sha1": "d08bb5ba52c55283fd8a57072fa071a8dc4eb7bc",
+      "bytes": 366121,
+      "lines": 6059,
+      "sha1": "43b65fa43bb0be4c5c56a5207a4a68982a042fe9",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -98814,6 +98832,39 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/leadership_transfer.py",
+      "path": "research/opportunities/leadership_transfer.py",
+      "dir": "research/opportunities",
+      "name": "leadership_transfer.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "leadership_transfer",
+      "summary": "Exploratory support checks for leadership and combined paper signals.",
+      "summarySource": "docstring",
+      "bytes": 7999,
+      "lines": 221,
+      "sha1": "3fc7ca65d91efa96a526b2c19bd5857f08bd9253",
+      "symbols": [
+        "_features()",
+        "_pairs()",
+        "_basket()",
+        "_comparison()",
+        "_clocks()",
+        "_support()",
+        "_transfer()",
+        "run()"
+      ],
+      "imports": [
+        "__future__",
+        "collections",
+        "numpy",
+        "pandas",
+        "signal_portfolio"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/legacy.py",
       "path": "research/opportunities/legacy.py",
       "dir": "research/opportunities",
@@ -98898,9 +98949,9 @@
       "title": "market_signals",
       "summary": "Offline SOL spot experiments 6\u20138. Times are UTC decisions after data receipt. Use DatetimeIndex and one immutable venue, quote currency and SOL size per run. Inputs are point-in-time observations. Do not backfill or round late receipts down to earlier decisions. Missing readings are NaN. The caller must establish sequence continuity, pool identities and time of availability before ingestion.",
       "summarySource": "docstring",
-      "bytes": 14346,
-      "lines": 354,
-      "sha1": "90382e12e7e5d2edd29467413f7228d31a2e925f",
+      "bytes": 14564,
+      "lines": 360,
+      "sha1": "4c9fa91fb9dd7184652e4e62f5740143f8658c15",
       "symbols": [
         "_check()",
         "premium_signals()",
@@ -99155,6 +99206,42 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/premium_transfer.py",
+      "path": "research/opportunities/premium_transfer.py",
+      "dir": "research/opportunities",
+      "name": "premium_transfer.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "premium_transfer",
+      "summary": "Additional independent calendar replays for the SOL spot takeover test.",
+      "summarySource": "docstring",
+      "bytes": 4529,
+      "lines": 119,
+      "sha1": "b88c3408550110b5b6da3b53d2934c315e24bee7",
+      "symbols": [
+        "YEARS",
+        "MANIFEST",
+        "BAR",
+        "sources()",
+        "fetch()",
+        "_check_clock()",
+        "_bars()",
+        "panel()",
+        "scenario()",
+        "run()"
+      ],
+      "imports": [
+        "__future__",
+        "concurrent",
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/quote_replication.py",
       "path": "research/opportunities/quote_replication.py",
       "dir": "research/opportunities",
@@ -99206,6 +99293,57 @@
         "tempfile",
         "time",
         "urllib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/quote_tape.py",
+      "path": "research/opportunities/quote_tape.py",
+      "dir": "research/opportunities",
+      "name": "quote_tape.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "quote_tape",
+      "summary": "Offline SOL receipt replay for experiments 6, 7 and 8. Run python -m research.opportunities.quote_tape - with JSON on stdin, or replace the dash with a local file. Generate a complete synthetic example with python -m research.tests.test_opportunity_quote_tape --fixture 6 (or 7 or 8). Examples check mechanics only.",
+      "summarySource": "docstring",
+      "bytes": 15923,
+      "lines": 413,
+      "sha1": "41c7271554a755850d78f23c5bcdd08f41dcea61",
+      "symbols": [
+        "_BASE58",
+        "_BOOK",
+        "_QUOTES",
+        "_TIME",
+        "_fields()",
+        "_positive()",
+        "_time()",
+        "_age()",
+        "_method()",
+        "_levels()",
+        "_vwap()",
+        "_book()",
+        "_table()",
+        "_books()",
+        "_address()",
+        "_routes()",
+        "evaluate()",
+        "_unique()",
+        "run()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "decimal",
+        "hashlib",
+        "json",
+        "math",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "re",
+        "sys"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -99554,6 +99692,39 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/shock_transfer.py",
+      "path": "research/opportunities/shock_transfer.py",
+      "dir": "research/opportunities",
+      "name": "shock_transfer.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "shock_transfer",
+      "summary": "Cross-market check of the frozen hourly SOL rules. Offline paper replay only.",
+      "summarySource": "docstring",
+      "bytes": 5833,
+      "lines": 144,
+      "sha1": "dbb34bb9772d24be5063ab4074c2e203322b35a2",
+      "symbols": [
+        "ASSETS",
+        "WINDOWS",
+        "CONTROLS",
+        "STRESS",
+        "_sleeve()",
+        "_combine()",
+        "_aggregate()",
+        "run()"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "kraken_replay",
+        "numpy",
+        "pandas"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/signal_portfolio.py",
       "path": "research/opportunities/signal_portfolio.py",
       "dir": "research/opportunities",
@@ -99650,6 +99821,45 @@
         "pathlib",
         "signal_portfolio",
         "zipfile"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/signal_transfer.py",
+      "path": "research/opportunities/signal_transfer.py",
+      "dir": "research/opportunities",
+      "name": "signal_transfer.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "signal_transfer",
+      "summary": "Offline extensions to eight signal experiments and the short-veto study.",
+      "summarySource": "docstring",
+      "bytes": 9000,
+      "lines": 241,
+      "sha1": "31d4f3d5dda8986fe0e289509379858bf6b50114",
+      "symbols": [
+        "OUTPUT",
+        "decisions()",
+        "returns()",
+        "census()",
+        "_ordering()",
+        "daily()",
+        "daily_panel()",
+        "run()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "btc_rules",
+        "hashlib",
+        "itertools",
+        "json",
+        "kraken_replay",
+        "math",
+        "numpy",
+        "pandas"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -115700,6 +115910,42 @@
       "bytes": 37408,
       "lines": 1281,
       "sha1": "57fbc1fb848ce2f8486096cab52bc064a782856b",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/signal_transfer.json",
+      "path": "research/results/signal_transfer.json",
+      "dir": "research/results",
+      "name": "signal_transfer.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "signal_transfer",
+      "summary": "Generated JSON object, 6 keys (daily, hourly, leadership, premium, premium_manifest_sha256, unavailable).",
+      "summarySource": "derived",
+      "bytes": 192488,
+      "lines": 5897,
+      "sha1": "5e2b9cdbe31a16fc678dd7e52704cd0e4ddf3869",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/signal_transfer_sources.json",
+      "path": "research/results/signal_transfer_sources.json",
+      "dir": "research/results",
+      "name": "signal_transfer_sources.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "signal_transfer_sources",
+      "summary": "Generated JSON object, 778 keys (futures/um/daily/metrics/SOLUSDT/SOLUSDT-metrics-2023-01-01.zip, futures/um/daily/metrics/SOLUSDT/SOLUSDT-metrics-2023-01-02.zip, futures/um/daily/metrics/SOLUSDT/SOLUSDT-metrics-2023-01-03.zip, futures/um/daily/metrics/SOLUSDT/SOLUSDT-metrics-2023-01-04.zip, futures/um/daily/metrics/SOLUSDT/SOLUSDT-metrics-2023-01-05.zip, futures/um/daily/metrics/SOLUSDT/SOLUSDT-metrics-2023-01-06.zip...).",
+      "summarySource": "derived",
+      "bytes": 106253,
+      "lines": 781,
+      "sha1": "23c29f646cc6c09c69b85a2b42611330d6ef800a",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -244045,6 +244291,37 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_leadership_transfer.py",
+      "path": "research/tests/test_opportunity_leadership_transfer.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_leadership_transfer.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_leadership_transfer",
+      "summary": "Offline checks on participation controls and shared event support.",
+      "summarySource": "docstring",
+      "bytes": 6105,
+      "lines": 145,
+      "sha1": "c21ce3e34508342a31e1ec63d12b86db8b8ba745",
+      "symbols": [
+        "features()",
+        "matched_times()",
+        "class LeadershipTransfer"
+      ],
+      "imports": [
+        "itertools",
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_legacy.py",
       "path": "research/tests/test_opportunity_legacy.py",
       "dir": "research/tests",
@@ -244255,6 +244532,40 @@
         "pandas",
         "pathlib",
         "research",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_quote_tape.py",
+      "path": "research/tests/test_opportunity_quote_tape.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_quote_tape.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_quote_tape",
+      "summary": "Run with --fixture 6, 7 or 8 for synthetic offline CLI input.",
+      "summarySource": "docstring",
+      "bytes": 9945,
+      "lines": 266,
+      "sha1": "a5552cbfac95963d11b886b3ce3d896fd1cbef48",
+      "symbols": [
+        "snapshot()",
+        "fixture()",
+        "class Intake"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "pandas",
+        "pathlib",
+        "research",
+        "sys",
         "tempfile",
         "unittest"
       ],
@@ -244476,6 +244787,36 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_shock_transfer.py",
+      "path": "research/tests/test_opportunity_shock_transfer.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_shock_transfer.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_shock_transfer",
+      "summary": "Offline fixtures for cross-market reuse of the three hourly hypotheses.",
+      "summarySource": "docstring",
+      "bytes": 5467,
+      "lines": 128,
+      "sha1": "117aa9f6ae09fcb26838f1a3830bf58817da5629",
+      "symbols": [
+        "_bars()",
+        "class TransferTest"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_signal_suite.py",
       "path": "research/tests/test_opportunity_signal_suite.py",
       "dir": "research/tests",
@@ -244492,6 +244833,38 @@
         "class Portfolio",
         "class Combination",
         "class Limits"
+      ],
+      "imports": [
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_signal_transfer.py",
+      "path": "research/tests/test_opportunity_signal_transfer.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_signal_transfer.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_signal_transfer",
+      "summary": "No downloads. Verify timing, selection, insolvency and the historical record.",
+      "summarySource": "docstring",
+      "bytes": 8400,
+      "lines": 192,
+      "sha1": "c6346abc3656a009b873d1d979d2b29d1207678f",
+      "symbols": [
+        "crosses()",
+        "class ExpandingCutoff",
+        "class PremiumReplay",
+        "class Record"
       ],
       "imports": [
         "hashlib",
@@ -261377,5 +261750,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "eff86771e8c86df920f0e5c8e1edf0ee37b8c0db5172beb9e55f9543f0e3c2f1"
+  "textSha256": "f0c13d344913001cf7d40a13631086f253e97059e167e2e5928cc70a0d87eda0"
 }

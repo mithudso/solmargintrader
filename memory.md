@@ -1,5 +1,18 @@
 # Work continuation
 
+## Signal experiment follow-up
+
+Version: 850
+Delta: v849 to v850. The additional checks and all 38 new tests passed. The 344 opportunity tests include one optional skip. The prior eight experiments and four short panels reproduced. All 778 additional archives matched. See /Users/mitch/dev/solmargintrader/docs/SIGNAL-TRANSFER.md and /Users/mitch/dev/solmargintrader/research/results/signal_transfer.json. The five shorts earned 5.78%, against a 5.87% median for 36 selections of equal duration. Every selection includes the July 2024 trade. Keep rejected periods in cash pending new evidence. Continuous size-specific quotes and resolved routes remain missing.
+
+The versioned research document solmargintrader-signal-transfer-2026-12-18 was read back at revision 1 with 18 sources and SHA-256 6b199b9777e1648adf42c98d58e774bcac5c832abc6899d2d2b33c2e5c070a0e. The research-library service listed 42 tools but repeatedly returned “Error executing tool research_status” and failed inventory, queue, lease and search calls. The underlying cause remains unknown. No qualified run or publication. Continue with all four search modes and a full inventory when service recovers. Preserve existing leases, holds, trials and previous accepted work.
+
+Version: 849
+Delta: v848 to v849. Before scoring the extensions, compare the durability veto with a gap threshold fitted to past crossing acceptance counts, the hindsight smallest gaps of equal count and all equal-count veto sets. Apply the same test to shorting, charging 82 bp per side and 2 bp every four hours. Compare Binance 2023 and 2025 using the same five-minute rule and 48 bars, one more five-minute wait, older open interest and a separate 10 bp cost scenario. Archive inputs must match public checksums. All comparisons are exploratory.
+
+Version: 848
+Delta: v847 to v848. Continue the eight experiments and short study from merged PRs 481 and 482. Recheck qualification tools. Test the initial BTC gap explanation, matched controls, executable input coverage and portability. Preserve all protected studies and keep the new work separate and exploratory.
+
 ## Shorting rejected periods
 
 Version: 847

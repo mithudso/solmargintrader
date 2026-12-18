@@ -1,5 +1,12 @@
 # Prompt history
 
+## Signal experiment follow-up
+
+Version: 428
+Delta: v427 to v428. Record renewed research and test request.
+
+> Research all of the proposed concepts using the full-suite skill in a fanout of agents, and design and implement the tests you recommended.
+
 ## Shorting rejected periods
 
 Version: 427

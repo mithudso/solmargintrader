@@ -46,13 +46,14 @@ def _check(frame, fields, *, step=None, repeats=False):
             raise ValueError(f"numeric {name} required")
 
 
-def premium_signals(panel):
+def premium_signals(panel, *, require_rising_oi=True):
     """spot, perp and oi are simultaneous prices and OI in contracts.
 
     Use only complete observations known at the cut, with NaN for unavailable
     or stale components. Jump and compression are diagnostic event flags. A
     jump must widen the perp/spot ratio. Require compression on a later cut.
     All arms have the same decision time and cooldown regardless of outcome.
+    Disabling the OI direction test still requires usable measurements.
     """
     _check(panel, "spot perp oi", step="5min")
     prices = panel[["spot", "perp", "oi"]].to_numpy(dtype=float, na_value=np.nan)
@@ -75,7 +76,12 @@ def premium_signals(panel):
         ratio = perp[i] / spot[i]
         if pending is None:
             base = perp[i - 3] / spot[i - 3]
-            if perp[i] >= 1.02 * perp[i - 3] and oi[i] > oi[i - 3] and ratio > base:
+            rising = oi[i] > oi[i - 3]
+            if (
+                perp[i] >= 1.02 * perp[i - 3]
+                and (rising or not require_rising_oi)
+                and ratio > base
+            ):
                 out[i, 0] = True
                 pending = i
             continue
