@@ -1,5 +1,15 @@
 # Work continuation
 
+## Kraken spot turnover study
+
+Version: 867
+Delta: v866 to v867. Replayed eight fixed and six exploratory rules on Kraken USD prices through December 17. The later window found no profitable rule. The model prices every side on current spot volume and assets or on a separate Kraken+ monthly allowance. See /Users/mitch/dev/solmargintrader/docs/KRAKEN-TURNOVER.md for reproduction, fee assumptions and limitations.
+
+The frozen archive reproduced the results. Independent checks reconciled 11,356 primary fills and browser controls for 32 fee scenarios and four spreads. The opportunity suite passed with one skip. The first backtester check identified the expected stale offline index. Refresh and verify that index and rerun the suite before committing. The pull request tracks final CI and merge status. Any trading decision would require new quotes and prospective evidence. No live state changed.
+
+Version: 866
+Delta: v865 to v866. Check Kraken spot terms and price history, design chronological simulations, then verify the outcomes and delivery. Paper only. No account access.
+
 ## Scalp paper bot outcomes
 
 Version: 865
