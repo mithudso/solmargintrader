@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T13:38:04+00:00",
+  "generatedAt": "2026-12-18T15:18:18+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "6182f15",
+  "commit": "378c68c",
   "counts": {
-    "files": 8548,
-    "bytes": 438797295,
+    "files": 8553,
+    "bytes": 439044176,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1491,
-      "test": 704,
-      "code-python": 685,
-      "result": 493,
+      "doc": 1492,
+      "test": 705,
+      "code-python": 687,
+      "result": 494,
       "config": 278,
       "code-js": 223,
       "other": 151,
@@ -22,11 +22,11 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5086,
+      "research": 5090,
       "backtester": 1683,
       "extension": 299,
       "soltui": 217,
-      "docs": 195,
+      "docs": 196,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -61,7 +61,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7875
+    "withSummary": 7880
   },
   "files": [
     {
@@ -64459,6 +64459,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/KRAKEN-PASSIVE.md",
+      "path": "docs/KRAKEN-PASSIVE.md",
+      "dir": "docs",
+      "name": "KRAKEN-PASSIVE.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Do maker orders rescue a $2,500 Kraken spot strategy?",
+      "summary": "Version 1.0.1 \u00b7 December 18, 2026 \u00b7 Offline BTC/USD, ETH/USD and SOL/USD experiments Each row starts with a separate $2,500. The first window covers 2022\u201324. The second runs from January 1, 2025 through December 17, 2026. Both sell remaining tradable coins at the next midnight opening price less execution costs and fees. Cash earns zero.",
+      "summarySource": "opening-prose",
+      "bytes": 18193,
+      "lines": 153,
+      "sha1": "18e3510c515d6f82ddd2ca3670f320b459915565",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/KRAKEN-TURNOVER.md",
       "path": "docs/KRAKEN-TURNOVER.md",
       "dir": "docs",
@@ -83185,11 +83203,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 867 Delta: v866 to v867. Replayed eight fixed and six exploratory rules on Kraken USD prices through December 17. The later window found no profitable rule. The model prices every side on current spot volume and assets or on a separate Kraken+ monthly allowance. See /Users/mitch/dev/solmargintrader/docs/KRAKEN-TURNOVER.md for reproduction, fee assumptions and limitations.",
+      "summary": "Version: 869 Delta: v868 to v869. Implemented and reproduced 184 offline spot simulations, with 25 new tests. The later baseline found no winner among 19 active rules. A post-hoc volatile-entry grid with monthly sales gained on 25 of 28 calendar dates, falling to 7 of 28 with stricter partial fills. Keep this on paper pending new quote, queue and fill observations.",
       "summarySource": "opening-prose",
-      "bytes": 1144104,
-      "lines": 6547,
-      "sha1": "7d8486aeb95704157c3c73c720087d627876893d",
+      "bytes": 1145336,
+      "lines": 6559,
+      "sha1": "6ef8859df9d5e88e71e1117419b4fec87aeb8c18",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87863,11 +87881,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 434 Delta: v433 to v434. Backtest new Kraken spot ideas with the Kraken CLI and official docs as references. Simulate fees and rolling tiers for a hypothetical $2,500 balance trading several times a day. Distinguish Kraken+ from Pro. The verbatim request stays private. Version: 433",
+      "summary": "Version: 435 Delta: v434 to v435. Extend the five previously researched maker strategies with historical paper tests and interruption scenarios. Version: 434",
       "summarySource": "opening-prose",
-      "bytes": 368141,
-      "lines": 6101,
-      "sha1": "217efd6acd044684747bd3cb127b0672b0f2a17d",
+      "bytes": 368420,
+      "lines": 6108,
+      "sha1": "0552ff1f5155a21e65edf1e3c946661fcaf3e615",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -88007,11 +88025,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Research",
-      "summary": "Start with the 18 December review of strategy results, signal quality and next paper tests. It links to both registers and checks historical findings against later replays. https://github.com/mithudso/solmargintrader/blob/master/docs/STRATEGY-REVIEW.md The follow-up paper test switches oversold signals from long to short according to the BTC trend.",
+      "summary": "The Kraken maker study tests five passive spot strategies, their controls, interrupted trading and a monthly exit rule on a $2,500 cash account. https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-PASSIVE.md Start with the 18 December review of strategy results, signal quality and next paper tests. It links to both registers and checks historical findings against later replays.",
       "summarySource": "opening-prose",
-      "bytes": 7444,
-      "lines": 60,
-      "sha1": "452ea2126fd59622f110b652c085a5e8ed5450c1",
+      "bytes": 7670,
+      "lines": 64,
+      "sha1": "07655fbfc1cac29fa9726c227c289794707962b6",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -98944,6 +98962,91 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/kraken_maker_study.py",
+      "path": "research/opportunities/kraken_maker_study.py",
+      "dir": "research/opportunities",
+      "name": "kraken_maker_study.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_maker_study",
+      "summary": "Compare passive policies on the frozen turnover archive. Paper research only.",
+      "summarySource": "docstring",
+      "bytes": 19092,
+      "lines": 500,
+      "sha1": "97f541bf8889fe75d8477112c61fb94c0d25b77b",
+      "symbols": [
+        "OUTPUT",
+        "RULES",
+        "CASES",
+        "INCIDENTS",
+        "features()",
+        "class Tape",
+        "load()",
+        "liquidate()",
+        "breakdown()",
+        "replay()",
+        "paired_uncertainty()",
+        "tidy()",
+        "calendar_check()",
+        "experiment()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "collections",
+        "csv",
+        "dataclasses",
+        "json",
+        "math",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "zipfile"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_passive.py",
+      "path": "research/opportunities/kraken_passive.py",
+      "dir": "research/opportunities",
+      "name": "kraken_passive.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_passive",
+      "summary": "Long-only, fully funded Kraken order experiments on a four-hour decision clock. Orders live for one decision interval. All quotes in a batch must be feasible before any sale proceeds or acquired coins can be used. No network or live API.",
+      "summarySource": "docstring",
+      "bytes": 18961,
+      "lines": 492,
+      "sha1": "40c48bd6b4ffec9af21ec234098d7e6af199c5f6",
+      "symbols": [
+        "TICKS",
+        "MIN_LOTS",
+        "CAP",
+        "PRIMARIES",
+        "CONTROLS",
+        "class Assumptions",
+        "class Order",
+        "class Position",
+        "tick()",
+        "eligible()",
+        "reconcile()",
+        "match()",
+        "class Account",
+        "class Policy"
+      ],
+      "imports": [
+        "__future__",
+        "collections",
+        "dataclasses",
+        "math",
+        "numpy"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/kraken_plus.py",
       "path": "research/opportunities/kraken_plus.py",
       "dir": "research/opportunities",
@@ -99109,9 +99212,9 @@
       "title": "kraken_turnover",
       "summary": "Offline Kraken spot study. No keys, network, live orders or paper workspace.",
       "summarySource": "docstring",
-      "bytes": 27464,
-      "lines": 729,
-      "sha1": "7cc073f3a8436d174040d1803766a07845bc6434",
+      "bytes": 27680,
+      "lines": 737,
+      "sha1": "5e16d2b84e9b51d22971379dc387bf0bd2f11d01",
       "symbols": [
         "OUTPUT",
         "ARCHIVE_SHA",
@@ -99125,6 +99228,7 @@
         "CANDIDATES",
         "CONTROLS",
         "WINDOWS",
+        "history()",
         "inputs()",
         "level()",
         "class Volume",
@@ -114487,6 +114591,24 @@
         "test_takes"
       ],
       "csvRows": 3894
+    },
+    {
+      "id": "research/results/kraken_maker_study.json",
+      "path": "research/results/kraken_maker_study.json",
+      "dir": "research/results",
+      "name": "kraken_maker_study.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "kraken_maker_study",
+      "summary": "Generated JSON object, 12 keys (archive_sha256, assumptions, controls, incidents, post_hoc_calendar, post_hoc_volatile_entries...).",
+      "summarySource": "derived",
+      "bytes": 171334,
+      "lines": 7213,
+      "sha1": "f9313fea0188fca1d2b6a92dccc129fed3c8347a",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
     },
     {
       "id": "research/results/kraken_plus.json",
@@ -244777,6 +244899,41 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_kraken_passive.py",
+      "path": "research/tests/test_opportunity_kraken_passive.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_passive.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_passive",
+      "summary": "Offline causal, accounting, counterfactual and recovery checks for Kraken spot.",
+      "summarySource": "docstring",
+      "bytes": 17348,
+      "lines": 394,
+      "sha1": "cf7d8b200f291960b59c61b823dee2cbdb9480f4",
+      "symbols": [
+        "sample()",
+        "class Execution",
+        "class ResearchDesign",
+        "class Interruption",
+        "class Receipt"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "json",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_kraken_plus.py",
       "path": "research/tests/test_opportunity_kraken_plus.py",
       "dir": "research/tests",
@@ -262581,5 +262738,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "0c1788c5c0b27ec7936a8a4080954484035d9f135f9c2382e9d2c461a261c616"
+  "textSha256": "30705b69160817f145b9eaefe3980ed42b381a368a2754009a83522e04990119"
 }

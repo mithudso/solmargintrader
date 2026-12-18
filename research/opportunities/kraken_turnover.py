@@ -66,11 +66,13 @@ WINDOWS = {
 }
 
 
-def inputs(path: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+def history(
+    path: Path,
+) -> tuple[dict[str, pd.DataFrame], dict[str, pd.DataFrame], dict]:
     """Read only the fixed members, including the overlap and the terminal open."""
     if hashlib.sha256(path.read_bytes()).hexdigest() != ARCHIVE_SHA:
         raise ValueError("unexpected archive")
-    prices, receipt = {}, {}
+    prices, hourly, receipt = {}, {}, {}
     late = set()
     with ZipFile(path) as z:
         pages = {name: z.read(name + ".html").decode() for name in kraken_plus.PAGES}
@@ -164,6 +166,7 @@ def inputs(path: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
             missing = bars.index[~bars.index.isin(old.index) & bars.open.notna()]
             late.update(stamp.isoformat() for stamp in missing)
             prices[coin] = tape
+            hourly[coin] = old
             receipt[coin] = {
                 "matched": len(overlap),
                 "no_print": int(tape.open.isna().sum()),
@@ -174,6 +177,11 @@ def inputs(path: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
         receipt["files"] = {
             name: hashlib.sha256(z.read(name)).hexdigest() for name in z.namelist()
         }
+    return prices, hourly, receipt
+
+
+def inputs(path: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    prices, _, receipt = history(path)
     return tuple(
         pd.DataFrame({k: v[col] for k, v in prices.items()})
         for col in ("open", "close")

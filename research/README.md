@@ -1,5 +1,9 @@
 # Research
 
+The Kraken maker study tests five passive spot strategies, their controls, interrupted trading and a monthly exit rule on a $2,500 cash account.
+
+https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-PASSIVE.md
+
 Start with the 18 December review of strategy results, signal quality and next paper tests. It links to both registers and checks historical findings against later replays.
 
 https://github.com/mithudso/solmargintrader/blob/master/docs/STRATEGY-REVIEW.md
