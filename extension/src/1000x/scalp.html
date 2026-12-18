@@ -24,6 +24,7 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
         <button id="tab-live" type="button" role="tab" aria-selected="true" aria-controls="panel-live" title="The chart, the trend grid and the slope ladder.">Live</button>
         <button id="tab-experiments" type="button" role="tab" aria-selected="false" aria-controls="panel-experiments" tabindex="-1" title="Hundreds of settings of the sixteen readings, tested on live ticks all the time: each one’s hit rate at twelve intervals from 3 seconds to 5 minutes, which setting each tile uses, what has been switched, and the inverse-vote experiment.">Experiments <span id="tab-experiments-count" class="tag"></span></button>
         <button id="tab-sniper" type="button" role="tab" aria-selected="false" aria-controls="panel-sniper" tabindex="-1" title="Check slower spot signals and test them on a separate paper bot.">Sniper</button>
+        <button id="tab-bots" type="button" role="tab" aria-selected="false" aria-controls="panel-bots" tabindex="-1">Paper bots</button>
       </div>
 
       <div id="panel-live" role="tabpanel" aria-labelledby="tab-live" tabindex="0">
@@ -165,6 +166,98 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
         <h3>Individual filters</h3>
         <ul id="sniper-rows" aria-label="Strategy readings and spot replays"></ul>
       </section>
+      <section id="panel-bots" role="tabpanel" aria-labelledby="tab-bots" tabindex="0" hidden>
+        <button id="bots-watch" type="button" hidden></button>
+        <div id="paper-bots">
+          <div class="bot-heading">
+            <h2>Paper bots <span id="bots-market"></span></h2>
+            <span id="bots-count"></span>
+            <label>Results
+              <select id="bots-scope">
+                <option value="saved">Saved history</option>
+                <option value="session">This window</option>
+              </select>
+            </label>
+          </div>
+          <dl id="bot-overview">
+            <div><dt>Closed trades</dt><dd id="bots-closed"></dd></div>
+            <div><dt>Wins / losses</dt><dd id="bots-wl"></dd></div>
+            <div><dt>Win rate</dt><dd id="bots-rate"></dd></div>
+            <div><dt>Average net</dt><dd id="bots-average"></dd></div>
+            <div><dt>Total net</dt><dd id="bots-total"></dd></div>
+          </dl>
+          <p id="bots-basis"></p>
+          <div class="bot-toolbar">
+            <div class="actions">
+              <button id="bots-start" type="button" title="Start every bot. Each waits for the next strong call, as Auto does, and runs until stopped.">Start all</button>
+              <button id="bots-stop" type="button" title="Stop every bot. A paper trade under way is dropped uncounted, as Paper does.">Stop all</button>
+              <button id="bots-add" type="button" title="Start a paper bot with the Auto box's current settings including closing rules, after-hold reading, entry, cooldown, swing, paper timing and paper payout. Kept between windows.">Add from Auto settings</button>
+            </div>
+            <label>Sort by
+              <select id="bots-sort">
+                <option value="roster">Bot order</option>
+                <option value="best">Highest net</option>
+                <option value="worst">Lowest net</option>
+                <option value="busy">Most trades</option>
+              </select>
+            </label>
+            <button id="bots-journal" type="button">Trade history ↓</button>
+          </div>
+          <p id="bots-note" role="status"></p>
+          <p id="bots-warning" role="status"></p>
+          <table id="bots-table" class="bot-grid" aria-label="Paper bot performance and controls">
+            <thead><tr>
+              <th scope="col">Bot &amp; strategy</th>
+              <th scope="col">Run</th>
+              <th scope="col">Trades</th>
+              <th scope="col">Win rate</th>
+              <th scope="col">Avg. net</th>
+              <th scope="col">Total net</th>
+              <th scope="col">Last trade</th>
+              <th scope="col">Manage</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+          <section id="bot-journal" aria-labelledby="bot-history-title">
+            <div class="bot-heading">
+              <h3 id="bot-history-title" tabindex="-1">Trade history</h3>
+              <label>Bot <select id="bots-history"><option value="all">All paper bots</option></select></label>
+              <button type="button" id="bots-export">Download CSV</button>
+              <button type="button" id="bots-top">Back to bots ↑</button>
+            </div>
+            <p id="bot-history-info" role="status"></p>
+            <table id="bot-trades" class="bot-grid" aria-label="Closed paper trades, newest first">
+              <thead><tr>
+                <th scope="col">Bot</th><th scope="col">Closed locally</th>
+                <th scope="col">Side</th><th scope="col">Entry</th><th scope="col">Exit</th>
+                <th scope="col">Held</th><th scope="col">Exit reason</th><th scope="col">Net</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+            <div id="bots-pages" hidden>
+              <button id="bots-newer" type="button">Newer</button>
+              <button id="bots-older" type="button">Older</button>
+            </div>
+          </section>
+        </div>
+        <div id="sides">
+          <div class="actions">
+            <button id="sides-run" type="button" title="Backtest every paper strategy (936) short-only, long-only and both ways on the recordings, and say which side did better. It runs on this Mac through SolTUI (the soltui command scalp.sides, extension/tools/scalp-sides.mjs) and takes about 4 minutes; nothing is pressed on the Jupiter page and no setting changes. Short-only refuses every long entry, swings included, and keeps every closing rule. Results stay in ~/.local/state/solmargintrader/scalp-sides. See research/papers/SHORT-ONLY-SCALP.md.">Short only or long only?</button>
+          </div>
+          <p id="sides-note" class="muted" role="status">Backtest the paper strategies short-only and long-only on the recordings (about 4 minutes, on this Mac through SolTUI).</p>
+          <div class="table-wrap"><table id="sides-table" hidden>
+            <thead><tr>
+              <th scope="col" title="The recording: the base recording's two parts and the two live recordings.">Recording</th>
+              <th scope="col" title="How far the price moved over the recording, in basis points, summed over its coins. A one-sided account mostly bets on this.">Drift</th>
+              <th scope="col" title="Strategies (with at least 20 trades each way) that did better short-only than long-only, of those compared.">Short better</th>
+              <th scope="col" title="Median of the strategies' mean net result per trade, short-only, % of collateral after fees and the payout rules.">Short-only</th>
+              <th scope="col" title="The same, long-only.">Long-only</th>
+              <th scope="col" title="The best short-only strategy's mean net % per trade, and how many short-only strategies were positive with 95% confidence.">Best short</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </div>
+      </section>
     </div>
 
     <aside id="guard" aria-labelledby="guard-title" data-state="idle">
@@ -272,43 +365,7 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
         <p id="blitz-status" class="muted" role="status"></p>
         <p id="blitz-tally" class="muted" title="Since the window opened: Blitz trades (a pair counts once), how many came out ahead, the mean and total net per trade (a pair's net is per position, the average of its two legs), and legs liquidated."></p>
       </details>
-      <details id="paper-bots" open><summary title="Paper strategies running side by side, each on its own paper engine, fed the same calls and prices as Auto. They press nothing on the Jupiter page. Each bot's trades go into the trades table, tagged with its name. The built-in suite comes from the backtest of all 936 paper strategies (research/papers/SCALP-PAPER-BACKTEST.md): none won, so these are the closest candidates and a control, for forward testing. Hover a bot for its settings and its backtest.">Paper bots <span id="bots-count" class="muted"></span></summary>
-        <div class="actions">
-          <button id="bots-start" type="button" title="Start every bot. Each waits for the next strong call, as Auto does, and runs until stopped.">Start all</button>
-          <button id="bots-stop" type="button" title="Stop every bot. A paper trade under way is dropped uncounted, as Paper does.">Stop all</button>
-          <button id="bots-add" type="button" title="Start a paper bot with the Auto box's current settings including closing rules, after-hold reading, entry, cooldown, swing, paper timing and paper payout. Kept between windows.">Add from Auto settings</button>
-        </div>
-        <p id="bots-note" class="muted" role="status"></p>
-        <div class="table-wrap"><table id="bots-table">
-          <thead><tr>
-            <th scope="col" title="The bot. A to F are the backtest suite; custom bots are added from the Auto settings. Hover for its settings and backtest.">Bot</th>
-            <th scope="col" title="Press to start or stop. This market remembers your choice.">Run</th>
-            <th scope="col" title="Paper trades closed since the window opened.">Trades</th>
-            <th scope="col" title="Trades that made money after fees and the payout rules.">Ahead</th>
-            <th scope="col" title="Average result per trade, % of the collateral, after fees and the payout rules.">Mean %</th>
-            <th scope="col" title="Sum of the results, as % of one trade's collateral.">Total %</th>
-            <th scope="col" title="The backtest's mean % per trade on the base recording's last 40% and the two live recordings.">Backtest</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table></div>
-        <div id="sides">
-          <div class="actions">
-            <button id="sides-run" type="button" title="Backtest every paper strategy (936) short-only, long-only and both ways on the recordings, and say which side did better. It runs on this Mac through SolTUI (the soltui command scalp.sides, extension/tools/scalp-sides.mjs) and takes about 4 minutes; nothing is pressed on the Jupiter page and no setting changes. Short-only refuses every long entry, swings included, and keeps every closing rule. Results stay in ~/.local/state/solmargintrader/scalp-sides. See research/papers/SHORT-ONLY-SCALP.md.">Short only or long only?</button>
-          </div>
-          <p id="sides-note" class="muted" role="status">Backtest the paper strategies short-only and long-only on the recordings (about 4 minutes, on this Mac through SolTUI).</p>
-          <div class="table-wrap"><table id="sides-table" hidden>
-            <thead><tr>
-              <th scope="col" title="The recording: the base recording's two parts and the two live recordings.">Recording</th>
-              <th scope="col" title="How far the price moved over the recording, in basis points, summed over its coins. A one-sided account mostly bets on this.">Drift</th>
-              <th scope="col" title="Strategies (with at least 20 trades each way) that did better short-only than long-only, of those compared.">Short better</th>
-              <th scope="col" title="Median of the strategies' mean net result per trade, short-only, % of collateral after fees and the payout rules.">Short-only</th>
-              <th scope="col" title="The same, long-only.">Long-only</th>
-              <th scope="col" title="The best short-only strategy's mean net % per trade, and how many short-only strategies were positive with 95% confidence.">Best short</th>
-            </tr></thead>
-            <tbody></tbody>
-          </table></div>
-        </div>
-      </details>
+      <button id="bots-link" type="button" aria-controls="panel-bots">Paper bots <span id="bots-link-count"></span> →</button>
       <details id="auto-trades"><summary title="Every finished Auto trade on this coin, paper and live, kept in this browser between windows (the last 1,000). Download CSV for a spreadsheet or a script: it has every time, price and term each result was worked out from. Copy puts the same as tab-separated text on the clipboard.">Trades table</summary>
         <div class="actions">
           <button id="trades-csv" type="button" title="Save every trade on this coin as a CSV file: one row per trade, a header of field names, times in UTC.">Download CSV</button>

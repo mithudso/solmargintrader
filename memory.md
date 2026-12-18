@@ -1,5 +1,15 @@
 # Work continuation
 
+## Scalp paper bot outcomes
+
+Version: 862
+Delta: v861 to v862. Extension 0.54.0 gives Paper bots the full width of Scalp. The old sidebar clipped its metrics and used session tallies only. Compare retained or current-window closes for the coin and venue, sort results, inspect settings and exits, manage bots and export filtered history. New records include botId. Unique legacy names still match. Removed and ambiguous records stay visible. The startup rules and live permissions are unchanged.
+
+Verified 1,086 extension tests, 28 general Chrome checks, offline dry run and keyless endpoints. Isolated Chrome checked a 34-trade fixture, nine exclusions, the controls, both older name formats, 25-row pagination and a 1,000-trade stress case across ten widths from 320 to 980 px. The initial Scalp browser run passed 26 checks. After refining the names, filter label, price formatting and very large totals, confirm the repeat run and repository checks, then merge and verify the default branch. No owner browser or live trades were used.
+
+Version: 861
+Delta: v860 to v861. Move paper bot management and outcomes out of the crowded order sidebar. Verify saved results, startup, Sniper navigation and readability across window sizes. Preserve live controls and other work.
+
 ## Automatic Scalp paper bots
 
 Version: 860

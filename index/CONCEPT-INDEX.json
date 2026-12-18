@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T10:38:00+00:00",
+  "generatedAt": "2026-12-18T11:14:18+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 191
+          "hits": 192
         },
         {
           "path": "research/results/btc_filter.json",
@@ -67,11 +67,11 @@
         },
         {
           "path": "extension/tools/1000x-scalp-e2e.mjs",
-          "hits": 141
+          "hits": 143
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 129
+          "hits": 130
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4059,
+      "matchingFiles": 4060,
       "shown": 30,
       "files": [
         {
@@ -817,6 +817,10 @@
           "hits": 79
         },
         {
+          "path": "extension/src/1000x/scalp.css",
+          "hits": 70
+        },
+        {
           "path": "extension/src/core/grid.js",
           "hits": 67
         },
@@ -830,10 +834,6 @@
         },
         {
           "path": "backtester/guides/ladder_grid.md",
-          "hits": 57
-        },
-        {
-          "path": "docs/JUPITER-1000X-SCALP.md",
           "hits": 57
         }
       ],
@@ -935,6 +935,10 @@
           "hits": 47
         },
         {
+          "path": "extension/src/1000x/scalp.css",
+          "hits": 42
+        },
+        {
           "path": "research/json/tradingview-script-profiles/shard-c.jsonl",
           "hits": 42
         },
@@ -968,10 +972,6 @@
         },
         {
           "path": "research/json/strategy_experiment/FILES.md",
-          "hits": 38
-        },
-        {
-          "path": "research/json/strategy_experiment/archives.json",
           "hits": 38
         }
       ],

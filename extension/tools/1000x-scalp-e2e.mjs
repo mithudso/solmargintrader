@@ -418,15 +418,33 @@ try {
   const botRow = id => `document.querySelector('#bots-table tr[data-bot-id="${id}"]')`;
   const toggleBot = id => trustedClick(scalp, `${botRow(id)}.querySelector('td:nth-child(2) button')`);
   const removeBot = id => trustedClick(scalp, `${botRow(id)}.querySelector('button[title="Remove this bot."]')`);
+  const openTab = async name => {
+    await trustedClick(scalp, `document.getElementById('tab-${name}')`);
+    await until(() => state(`document.querySelector('#tab-${name}[aria-selected="true"][aria-controls="panel-${name}"]')?.tabIndex === 0
+      && document.querySelectorAll('[role="tabpanel"]:not([hidden])').length === 1
+      && document.getElementById('panel-${name}').getClientRects().length > 0`), `${name} tab visible`);
+  };
   await check('all six built-in paper bots start On while Auto and the guard stay off', async () => {
     await until(() => state(`document.getElementById('bots-count').textContent === '6 of 6 running'
       && document.querySelectorAll('#bots-table tr[data-bot-id^="suite-"][data-running="true"]').length === 6`), 'fresh paper suite running');
     assert(await state(`document.querySelector('input[name="auto-mode"]:checked').value === 'off'`)
       && await guardState(scalp) === 'idle', 'paper startup activated Auto or the guard');
     assert(Object.values(await clicks()).every(value => Array.isArray(value) ? !value.length : value === 0), 'paper startup pressed a Jupiter button');
+    await openTab('bots');
+    assert(await state(`document.getElementById('tab-bots').textContent.includes('Paper bots')
+      && document.querySelector('#panel-bots #paper-bots #bots-table').getClientRects().length > 0
+      && !document.querySelector('#guard #paper-bots')
+      && document.getElementById('guard').getBoundingClientRect().top >= document.getElementById('panel-bots').getBoundingClientRect().bottom - 1`),
+      'the dedicated Paper bots tab still shares the order sidebar');
     // Keep the trades table empty for the Auto and export checks below.
     await trustedClick(scalp, `document.getElementById('bots-stop')`);
     await until(async () => (await savedPaper())?.off.length === 6 && await text(scalp, 'bots-count') === '0 of 6 running', 'all six stops saved');
+    await openTab('live');
+    await state(`document.getElementById('tab-live').focus()`);
+    for (const [key, name] of [['End', 'bots'], ['Home', 'live']]) {
+      for (const type of ['keyDown', 'keyUp']) await browser.call('Input.dispatchKeyEvent', { type, key, code: key }, scalp.sessionId);
+      assert(await state(`document.activeElement.id === 'tab-${name}' && !document.getElementById('panel-${name}').hidden`), `${key} failed to select ${name}`);
+    }
     return { runningOnLoad: 6, stopped: 6 };
   });
 
@@ -520,13 +538,17 @@ try {
     await trustedClick(scalp, `document.getElementById('blitz-stop')`);
     await trustedClick(scalp, `document.querySelector('input[name="blitz-what"][value="call"]')`);
     // Short only or long only? runs through SolTUI; this browser has no native host, so the window says so plainly.
+    await trustedClick(scalp, `document.getElementById('bots-link')`);
+    await until(() => state(`!document.getElementById('panel-bots').hidden && document.getElementById('tab-bots').getAttribute('aria-selected') === 'true'`), 'sidebar link opened Paper bots');
     await trustedClick(scalp, `document.getElementById('sides-run')`);
     await until(() => state(`document.getElementById('sides-note').dataset.state === 'error' && /Could not run the side backtest/.test(document.getElementById('sides-note').textContent) && !document.getElementById('sides-run').disabled && document.getElementById('sides-table').hidden`), 'the side backtest reports an unreachable SolTUI', 20_000);
     // Paper bots: the backtest suite is listed, starts and stops as one, and a bot is added from the Auto settings.
-    await until(() => state(`document.querySelectorAll('#bots-table tbody tr').length === 6 && /^▸To Auto A · enter strong · reversal/.test(document.querySelector('#bots-table tbody tr td').textContent)`), 'the bot suite is listed');
-    assert(await state(`/none of the 936 strategies won the backtest/.test(document.querySelector('#bots-table tbody tr td').title)`), 'each suite bot says it is unproven');
+    await until(() => state(`document.querySelectorAll('#bots-table tr[data-bot-id]').length === 6 && ${botRow('suite-1')}.querySelector('.bot-name').textContent === 'A · Reversal'
+      && ${botRow('suite-1')}.textContent.includes('Strong entry')`), 'the bot suite is listed');
+    assert(await state(`[...document.querySelectorAll('#bots-table tr[data-bot-id^="suite-"]')].every(row =>
+      [...row.querySelectorAll('[title]')].some(el => /none of the 936 strategies won the backtest/i.test(el.title)))`), 'each suite bot says it is unproven');
     // A bot opens to its settings in words (the owner could not see Bot B's), and closes again.
-    await trustedClick(scalp, `[...document.querySelectorAll('#bots-table tbody tr')].find(tr => /B · enter strong · second/.test(tr.textContent)).querySelector('.bot-expand')`);
+    await trustedClick(scalp, `${botRow('suite-2')}.querySelector('.bot-expand')`);
     await until(() => state(`(() => { const d = document.querySelector('#bots-table tr.bot-detail'); return !!d && /the second strong opposite call/.test(d.textContent) && /1000x payout at 1,000×, liquidated 9\\.8 bp/.test(d.textContent) && /only with the 5 s slope pointing the new way/.test(d.textContent) && /Backtest/.test(d.textContent); })()`), 'Bot B shows its settings');
     assert(await state(`document.querySelector('#bots-table .bot-expand[aria-expanded="true"]') !== null`), 'the open bot is marked expanded');
     await trustedClick(scalp, `document.querySelector('#bots-table .bot-expand[aria-expanded="true"]')`);
@@ -537,7 +559,7 @@ try {
     const inputs = ['auto-cooldown', 'auto-swing-slope-s', 'auto-take-slope', 'paper-leverage', 'paper-open', 'paper-hold', 'paper-close-min', 'paper-close-max'];
     const autoBox = () => state(`(${JSON.stringify(radios)}).map(n => document.querySelector('input[name="' + n + '"]:checked').value).concat((${JSON.stringify(inputs)}).map(id => document.getElementById(id).value))`);
     const before = await autoBox();
-    await trustedClick(scalp, `[...document.querySelectorAll('#bots-table tbody tr')].find(tr => /B · enter strong · second/.test(tr.textContent)).querySelector('.bot-to-auto')`);
+    await trustedClick(scalp, `${botRow('suite-2')}.querySelector('.bot-to-auto')`);
     await until(() => state(`/^Copied B into Auto/.test(document.getElementById('bots-note').textContent)`), 'Bot B copied into Auto');
     const copied = await autoBox();
     assert(copied.slice(0, 9).join() === 'off,off,on,off,on,off,on,strong,fresh' && copied[10] === '0' && copied[11] === '5' && copied[13] === '1000', `Bot B's settings not in the Auto box: ${copied.join()}`);
@@ -552,9 +574,10 @@ try {
     await trustedClick(scalp, `document.querySelector('input[name="auto-reversal"][value="on"]')`);
     await trustedClick(scalp, `document.getElementById('bots-add')`);
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.bots?.length)`)) === 1 && await state(`document.getElementById('bots-count').textContent === '1 of 7 running'
-      && document.querySelector('#bots-table tbody tr:last-child').dataset.running === 'true'`), 'a bot added from Auto starts immediately and is saved');
-    await trustedClick(scalp, `[...document.querySelectorAll('#bots-table tbody tr')].at(-1).querySelector('button[title="Remove this bot."]')`);
+      && document.querySelector('#bots-table tr[data-bot-id^="custom-"]').dataset.running === 'true'`), 'a bot added from Auto starts immediately and is saved');
+    await removeBot(await state(`document.querySelector('#bots-table tr[data-bot-id^="custom-"]').dataset.botId`));
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.bots?.length)`)) === 0, 'a custom bot is removed');
+    await openTab('live');
     await trustedClick(scalp, `document.querySelector('input[name="auto-reversal"][value="off"]')`);
     await setInput(scalp, 'auto-cooldown', '0');
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.cooldownS)`)) === 0, 'cooldown saved');
@@ -667,9 +690,11 @@ try {
         }, `${name} saved separately`);
         await trustedClick(scalp, add);
         assert(await state(`document.activeElement === ${row} && ${row}.getClientRects().length > 0
-          && document.querySelectorAll('#bots-table tbody tr').length === 7`), `${name} View did not focus the existing row`);
+          && !document.getElementById('panel-bots').hidden && document.getElementById('panel-sniper').hidden
+          && document.querySelectorAll('#bots-table tr[data-bot-id]').length === 7`), `${name} View did not focus the existing row in Paper bots`);
         if (rule === 1) {
           await toggleBot(id);
+          await openTab('sniper');
           await until(async () => (await savedPaper())?.off.includes(id) && await state(`${add}.textContent === 'Off · Start'
             && ${row}.dataset.running === 'false'`), 'stopped rule offers Start');
           await trustedClick(scalp, add);
@@ -678,11 +703,13 @@ try {
             return !saved.off.includes(id) && saved.snipers.length === 1 && await state(`${row}.dataset.running === 'true'
               && ${add}.textContent === 'On · View' && document.getElementById('bots-count').textContent === '1 of 7 running'`);
           }, 'Start resumed the same rule without adding a duplicate');
+          await openTab('bots');
         }
         await removeBot(id);
+        await openTab('sniper');
         await until(async () => (await savedPaper())?.snipers.length === 0 && await state(`!${row}
           && ${add}?.matches(':enabled') && !${add}.textContent.includes('On')
-          && document.querySelectorAll('#bots-table tbody tr').length === 6`), `${name} removed`);
+          && document.querySelectorAll('#bots-table tr[data-bot-id]').length === 6`), `${name} removed`);
       }
       const status = await text(scalp, 'sniper-status');
       await state(`window.__sniper.expired = true`);
@@ -1038,7 +1065,9 @@ try {
       const exitsLine = await text(scalp, 'auto-exits');
       assert(/Auto’s stop loss 4\.95 bp · Auto’s take profit 10 bp/.test(exitsLine) && !/live only/.test(exitsLine), `exits: ${exitsLine}`);
       const before = await clicks();
+      await openTab('bots');
       await toggleBot('suite-1');
+      await openTab('live');
       await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="paper"]')`);
       await until(() => state(`document.getElementById('auto').dataset.state === 'paper'`), 'paper started on Auto’s stop loss alone');
       assert(await state(`document.getElementById('auto-tp').disabled && document.getElementById('auto-sl').disabled`), 'Auto’s levels can change under a paper run');
@@ -1061,10 +1090,68 @@ try {
       assert(JSON.stringify(after) === JSON.stringify(before), `paper pressed the page: ${JSON.stringify({ before, after })}`);
       return { open, entryPx };
     } finally {
+      await openTab('bots');
       await trustedClick(scalp, `document.getElementById('bots-stop')`);
+      await openTab('live');
       if (await state(`document.querySelector('input[name="auto-mode"]:checked').value`) !== 'off') await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="off"]')`);
       await setInput(scalp, 'auto-tp', ''); await setInput(scalp, 'auto-sl', '');
       fixture.state.price = 100;
+    }
+  });
+
+  // Inspect the actual rendered names, numeric results and controls. A table
+  // can fit inside its container while individual cells still clip each other.
+  function measureBotLayout() {
+    const panel = document.getElementById('panel-bots'), bounds = panel.getBoundingClientRect();
+    const rows = panel.querySelectorAll('#bots-table tr[data-bot-id]'), issues = [];
+    const clipped = el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+    for (const el of [panel, ...panel.querySelectorAll('#bots-table, #bot-trades, #bots-start, #bots-stop, #bots-add')]) {
+      if (!el.getClientRects().length || clipped(el)) issues.push(el.id);
+    }
+    for (const row of rows) {
+      const seen = [];
+      if (!row.querySelector('[data-metric="trades"]') || !row.querySelector('[data-metric="net"]')) issues.push(row.dataset.botId + ' missing results');
+      for (const el of row.querySelectorAll('.bot-name, [data-metric], button:not([hidden])')) {
+        const r = el.getBoundingClientRect(), name = row.dataset.botId + ' ' + (el.dataset.metric || el.textContent);
+        if (!el.getClientRects().length || !r.width || !r.height || clipped(el)
+          || r.left < bounds.left - 1 || r.right > bounds.right + 1) issues.push(name);
+        for (const prev of seen) {
+          if (!prev.el.contains(el) && r.left < prev.r.right - 1 && prev.r.left < r.right - 1
+            && r.top < prev.r.bottom - 1 && prev.r.top < r.bottom - 1) issues.push(name + ' overlaps ' + prev.name);
+        }
+        seen.push({ el, r, name });
+      }
+    }
+    const top = document.querySelector('.tabs').getBoundingClientRect().top;
+    return { viewport: innerWidth, names: panel.querySelectorAll('#bots-table tr[data-bot-id] .bot-name').length,
+      rows: rows.length, issues, clip: { x: bounds.left + scrollX, y: top + scrollY, width: bounds.width, height: bounds.bottom - top, scale: 1 } };
+  }
+  await check('Paper bots shows outcomes and controls without clipping or overlaps at normal and narrow widths', async () => {
+    const before = JSON.stringify(await clicks()), layouts = [];
+    const original = await state('({ width: innerWidth, height: innerHeight })');
+    const resize = size => browser.call('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: false }, scalp.sessionId);
+    try {
+      await openTab('bots');
+      await until(() => state(`document.querySelector('#bot-trades tbody tr[data-bot-id="suite-1"][data-trade-id]')?.getClientRects().length > 0`), 'visible A history');
+      for (const [label, size] of [['wide', original], ['narrow', { width: 390, height: 844 }]]) {
+        if (label === 'narrow') await resize(size);
+        await until(() => state(`innerWidth === ${size.width}`), label + ' viewport');
+        const layout = await state(`(${measureBotLayout})()`);
+        layouts.push(layout);
+        if (OUT) {
+          const shot = await browser.call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: layout.clip }, scalp.sessionId);
+          fs.writeFileSync(path.join(OUT, `paper-bots-${label}.png`), Buffer.from(shot.data, 'base64'));
+        }
+      }
+      for (const layout of layouts) {
+        assert(layout.rows === 6 && layout.names === 6 && layout.clip.width >= layout.viewport * 0.9 && !layout.issues.length,
+          `paper bot layout: ${JSON.stringify(layout)}`);
+      }
+      assert(JSON.stringify(await clicks()) === before, 'viewing bot outcomes pressed a Jupiter button');
+      return layouts;
+    } finally {
+      await resize(original);
+      await openTab('live');
     }
   });
 
@@ -1114,6 +1201,32 @@ try {
     return { rows: seen.rows, intervals: seen.intervals.length, liveCells: seen.liveCells, status: seen.status };
   });
 
+  // Compare the visible result with the actual closed rows saved earlier.
+  // The Auto paper stop loss and the fixture's live and hand rows don't count.
+  async function checkSavedOutcomes() {
+    const closed = await state(`chrome.storage.local.get('jupiter1000xScalpTrades.SOL').then(s =>
+      s['jupiter1000xScalpTrades.SOL'].filter(r => r.botId === 'suite-1' && r.mode === 'paper'))`);
+    assert(closed.length > 0, 'bot A trade has no stable ID');
+    const sum = closed.reduce((n, r) => n + r.netPct, 0);
+    const a = botRow('suite-1');
+    const metric = key => state(`${a}.querySelector('[data-metric="${key}"]').textContent.trim()`);
+    const history = () => state(`[...document.querySelectorAll('#bot-trades tbody tr[data-trade-id]')].map(row => Number(row.dataset.tradeId))`);
+    assert(await state(`document.getElementById('bots-scope').value === 'saved' && document.getElementById('bots-history').value === 'all'`), 'saved bot outcomes should be visible on return');
+    assert(Number(await metric('trades')) === closed.length && Number(await text(scalp, 'bots-closed')) === closed.length, 'wrong saved bot trade count');
+    const net = await metric('net');
+    assert(net.includes('%') && Math.abs(Number(net.replace('−', '-').replace('%', '')) - sum) <= 0.051, `wrong bot A net ${net} for ${sum}`);
+    assert((await history()).join() === closed.toReversed().map(r => r.id).join(), 'saved bot history includes other trades or lost a result');
+    await trustedClick(scalp, `${a}.querySelector('.bot-history')`);
+    assert(await state(`document.getElementById('bots-history').value === 'suite-1'`) && (await history()).length === closed.length, 'bot A history link failed');
+    await setSelect('bots-history', 'suite-2');
+    assert(await state(`document.getElementById('bots-history').value === 'suite-2'`) && !(await history()).length, 'bot B shows another bot’s trades');
+    await setSelect('bots-history', 'all');
+    await setSelect('bots-scope', 'session');
+    assert(await metric('trades') === '0' && !(await history()).length, 'the new session inherited old results');
+    await setSelect('bots-scope', 'saved');
+    assert(Number(await metric('trades')) === closed.length && (await history()).length === closed.length, 'switching scope lost the saved results');
+  }
+
   // Reload after the checks that need the warmed-up market history.
   await check('paper On and Off choices, Sniper identity and removal survive reloads without page presses', async () => {
     const before = JSON.stringify(await clicks()), id = 'sniper-3600-1';
@@ -1122,6 +1235,7 @@ try {
       await browser.call('Page.reload', {}, scalp.sessionId);
       await until(() => state(`!window.__leaving && document.getElementById('feed')?.dataset.state === 'live'
         && document.getElementById('bots-count')?.textContent === '${count} running'`), `reloaded with ${count} bots running`, 30_000);
+      await openTab('bots');
       assert(await state(`document.querySelector('input[name="auto-mode"]:checked').value === 'off'`)
         && await guardState(scalp) === 'idle', 'paper restore activated Auto or the guard');
     };
@@ -1130,6 +1244,7 @@ try {
     try {
       await reload('0 of 6');
       assert(await hasBotTrade(), 'bot A lost its closed paper trade across reload');
+      await checkSavedOutcomes();
       await toggleBot('suite-1');
       await trustedClick(scalp, `document.getElementById('tab-sniper')`);
       const add = `document.querySelector('#sniper-rows [data-add-rule="1"]')`;
@@ -1191,6 +1306,9 @@ try {
     await until(() => state(`location.hash === '#market=BTC' && document.getElementById('coin')?.value === 'BTC' && document.getElementById('feed')?.dataset.state === 'live'`), 'window reloaded on BTC', 30_000);
     await until(() => state(`/The Jupiter tab is on SOL/.test(document.getElementById('guard-page').textContent)`), 'market mismatch shown');
     assert(await text(scalp, 'bots-count') === '6 of 6 running', 'SOL paper choices leaked into BTC');
+    await openTab('bots');
+    assert(await state(`!document.querySelector('#bot-trades tr[data-trade-id]')`), 'SOL paper history leaked into BTC');
+    await openTab('live');
     // The buttons are not greyed out. A press on the wrong market reaches nothing on the page and says why.
     const pressedBefore = await clicks();
     await trustedClick(scalp, `document.getElementById('entry-long')`);
@@ -1220,6 +1338,7 @@ try {
         coin: document.getElementById('coin').value, title: document.getElementById('call').title }; })()`);
     assert(seen.market === '1s scalp · Perps view' && seen.note && /^Read-outs only/.test(seen.noteText) && /Opened from the Jupiter Perps page for BTC/.test(seen.page), JSON.stringify(seen));
     assert(!seen.long && !seen.short && !seen.arm && !seen.levels && !seen.size, `an order control is visible on the Perps view: ${JSON.stringify(seen)}`);
+    assert(await ev(view, `document.getElementById('tab-bots').hidden && document.getElementById('panel-bots').hidden`), 'read-only Perps showed the Paper bots tab');
     assert(seen.show && seen.tiles === 16 && seen.tabs && seen.coin === 'BTC', JSON.stringify(seen));
     // BTC is a JLP market: the note points at the page's own Add TP / SL, and makes no such claim for the beta markets.
     assert(/On BTC the page’s positions list has its own Add TP \/ SL/.test(seen.noteText) && !/NOT offered/.test(seen.noteText), `Perps note: ${seen.noteText}`);

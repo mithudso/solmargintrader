@@ -1,5 +1,12 @@
 # Prompt history
 
+## Scalp paper bot outcomes
+
+Version: 433
+Delta: v432 to v433. Add a dedicated paper bot tab for management and readable outcomes.
+
+> I can't see the outcome of any of the bots, even the table is smashed together. Add a tab dedicated to the paper bots, their management, and outcomes.
+
 ## Automatic Scalp paper bots
 
 Version: 432

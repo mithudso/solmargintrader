@@ -212,18 +212,7 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #turn[data-direction=down]{border-color:#e5c575;background:#2b2412;color:#ffe9b8;font-weight:800}
 #entry-size .usd{display:inline-flex;align-items:center;gap:3px}
 #entry-usd{width:64px;min-height:22px}
-#paper-bots .actions{margin:4px 0}
-#paper-bots .table-wrap{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:5px}
-#bots-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px}
-#bots-table th,#bots-table td{padding:2px 4px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bots-table th:first-child,#bots-table td:first-child{width:42%;text-align:left}
-#bots-table th:nth-child(2){width:74px}
-#bots-table tr[data-bot-id]:focus{outline:2px solid var(--up);outline-offset:-2px;background:#163938}
 #panel-sniper button[data-running=true]{color:var(--up);border-color:var(--up);background:#112e2b}
-#bots-table button{min-height:20px;font-size:11px;padding:1px 6px}
-#bots-table tr[data-running=true] td:first-child{color:#d6f6ff;font-weight:650}
-#bots-table td[data-sign=up]{color:#9ff0cf}
-#bots-table td[data-sign=down]{color:#ffb3b3}
 #paper-blitz .blitz-row{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0}
 #paper-blitz select{font-size:11px}
 #paper-blitz .rule{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:3px 0}
@@ -242,7 +231,7 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 /* Lines whose text changes every second keep one height: the full text is in their tooltip. */
 #very-strong,#turn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;height:calc(2lh + 6px)}
 #call-meta,#call-score,#move-text{min-height:2lh}
-#auto-status,#entry-status,#guard-status,#blitz-status,#bots-note{min-height:calc(2lh + 8px)}
+#auto-status,#entry-status,#guard-status,#blitz-status{min-height:calc(2lh + 8px)}
 #auto .levels-auto{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;flex-basis:100%}
 #auto .levels-auto>span:first-child{flex:1 1 auto}
 #auto .levels-auto input{width:52px;min-height:22px}
@@ -258,18 +247,12 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #sides{margin-top:8px}
 #sides-note{min-height:calc(2lh + 8px)}
 #sides-note[data-state="error"]{color:#ffb3b3}
-#sides-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px}
-#sides-table th,#sides-table td{padding:2px 4px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sides-table th:first-child,#sides-table td:first-child{width:30%;text-align:left}
+#sides .table-wrap{overflow:auto}
+#sides-table{min-width:650px}
+#sides-table th,#sides-table td{padding:7px;text-align:right}
+#sides-table th:first-child,#sides-table td:first-child{text-align:left}
 #sides-table td[data-sign=up]{color:#9ff0cf}
 #sides-table td[data-sign=down]{color:#ffb3b3}
-/* A bot's settings, opened from its ▸ (the cells above it clip; this one wraps). */
-#bots-table .bot-expand{min-height:18px;padding:0 4px;margin-right:2px;font-size:11px;line-height:1}
-#bots-table tr.bot-detail td{white-space:normal;text-align:left;overflow:visible;background:#0f1d1a}
-#bots-table tr.bot-detail dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 10px;margin:4px 2px}
-#bots-table tr.bot-detail dt{color:#9db8b0}
-#bots-table tr.bot-detail dd{margin:0;color:#e3f2ee}
-#bots-table .bot-to-auto{min-height:18px;padding:0 5px;margin-right:4px;font-size:10px;line-height:1}
 /* The call sits in the header, to the right of the crowd meter (the owner, 2026-11-30): three fixed one-line rows, so no
    empty box is reserved and nothing below moves when a line changes. Each line's full text is in its hover text. */
 header .title{align-items:center;flex-wrap:wrap}
@@ -316,3 +299,109 @@ header #very-strong,header #turn{display:block;margin:0;padding:0 6px;height:16p
 #sniper-rows b{color:#cbd9ef;font-weight:600}
 #sniper-rows [data-state=long] b{color:var(--up)}
 #sniper-rows [data-state=unavailable] b{color:var(--muted);font-weight:400}
+
+
+/* Scalp outcomes occupy the entire grid. The guard remains mounted below. */
+main:has(#panel-bots:not([hidden])){grid-template-columns:minmax(0,1fr)}
+main:has(#panel-bots:not([hidden])) #guard{position:static;min-width:0}
+#bots-link{margin:8px 0;width:100%;padding:7px 10px;text-align:left;color:#b9eaff}
+#bots-link-count{color:var(--up);margin-inline:8px}
+#panel-bots{font-size:13px;line-height:1.45;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;padding-top:4px}
+#panel-bots :is(button,select){min-height:32px;padding:5px 10px;border-radius:7px}
+#panel-bots button:hover:not(:disabled){border-color:#9fceee;background:#263e59}
+#panel-bots button:focus-visible{outline-offset:1px}
+#bots-watch{position:sticky;top:4px;z-index:3;width:100%;background:#503415;color:#ffe6ad;border-color:#e5c575}
+.bot-heading,.bot-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:8px 0}
+.bot-heading h2,.bot-heading h3{margin:0;line-height:1.25;font-size:19px;font-weight:650;letter-spacing:-.025em}
+#bots-market{font-size:13px;font-weight:500;color:var(--muted);margin-left:5px;letter-spacing:normal}
+#bots-count{color:#a4ecd5;font-size:13px}
+.bot-heading label,.bot-toolbar label{display:flex;align-items:center;gap:6px;color:var(--muted);min-width:0;margin-left:auto}
+#panel-bots select{font-size:13px;min-width:0;max-width:100%;color:#f1f5ff}
+#bot-overview{display:grid;grid-template-columns:1fr 1fr 1fr 1.1fr 1.45fr;margin:12px 0 7px;border-block:1px solid #394b65;background:#162237}
+#bot-overview div{padding:11px 15px}
+#bot-overview dt{font-size:12px;color:#bdcde3;font-weight:500}
+#bot-overview dd{margin:3px 0 0;font-weight:650;font-size:clamp(17px,2.3vw,25px);line-height:1.25;letter-spacing:-.02em}
+#panel-bots [data-sign=up]{color:#76e6bc}
+#panel-bots [data-sign=down],#panel-bots [data-error=true] small,#bots-warning{color:#ffa7a7}
+#bots-basis,#bot-history-info{color:var(--muted);font-size:12px;margin:6px 0 11px}
+#bots-note{color:#b2e9ff}
+#bots-note:empty,#bots-warning:empty{display:none}
+#bots-start{background:#144937;border-color:#35846d;color:#caffea}
+#bots-stop{color:#ffbaba}
+#bots-journal,#bots-top{color:#bde7ff}
+.bot-grid{margin:10px 0 14px;background:#141e2d;border-collapse:separate;border-spacing:0}
+.bot-grid :is(th,td){padding:10px 9px;border-bottom:1px solid #33425a;font-size:13px;text-align:right;white-space:normal}
+.bot-grid th{font-size:12px;background:#1f2e44;color:#c9d6ea;font-weight:600;white-space:nowrap}
+.bot-grid :is(th,td):first-child{text-align:left;min-width:185px}
+.bot-grid td:not(:first-child){white-space:nowrap}
+.bot-grid tr:hover td{background:#1a2a40}
+.bot-grid small{display:block;color:var(--muted);font-size:12px;font-weight:400;line-height:1.4;margin-top:3px}
+#bots-table :is(th,td):nth-child(2){text-align:center}
+#bots-table :is(th,td):last-child:not(:first-child){text-align:left}
+#bots-table td[data-metric=net],#bot-trades td:last-child{font-weight:700}
+.bot-name{display:block;color:#e8effb;font-size:13px;line-height:1.4;font-weight:600}
+#bots-table tr[data-running=true] .bot-state{color:#86dcbf}
+#bots-table tr[data-bot-id]{scroll-margin:45px}
+#bots-table tr[data-bot-id]:focus{outline:2px solid #7feaca;outline-offset:-2px;background:#183b37}
+#bots-table .bot-power{min-width:48px;font-weight:650}
+#bots-table .bot-power[aria-pressed=true]{background:#123d36;border-color:#398570;color:#8af6cd}
+#bots-table .bot-power[aria-pressed=true]:hover{background:#195647}
+.bot-actions{display:grid;grid-template-columns:repeat(2,max-content);gap:4px}
+#bots-table .bot-actions button{font-size:12px;min-height:28px;padding:3px 7px}
+.bot-actions .bot-remove{color:#ffbaba}
+.bot-actions .bot-history{color:#b4ebff}
+.bot-actions .bot-expand[aria-expanded=true]{border-color:#83c1ee;background:#243c59}
+#bots-table tr.bot-detail td{background:#112327;white-space:normal}
+.bot-detail dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 18px;margin:4px}
+.bot-detail dt{color:#a8c9c4}
+.bot-detail dd{margin:0;color:#e3f2ee}
+#bot-history-title{scroll-margin-top:58px}
+#bot-journal{margin-top:24px}
+#bot-journal label{flex:0 1 320px;white-space:nowrap}
+#bots-history{flex:1 1 0;min-width:0}
+#bot-trades td:nth-child(7){white-space:normal;min-width:95px}
+#bots-pages:not([hidden]){display:flex;justify-content:flex-end;gap:6px}
+#sides{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}
+
+/* At smaller sizes each bot becomes a labelled block. All figures remain
+   visible without squeezing a fixed-width desktop table into the viewport. */
+@media(max-width:940px){
+  #bot-overview div{padding-inline:8px}
+  .bot-grid:not([hidden]),.bot-grid tbody{display:block;background:none}
+  .bot-grid thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .bot-grid tr{display:grid;gap:10px 8px;padding:12px;background:#162237;margin:10px 0;border:1px solid #344761;border-radius:9px}
+  .bot-grid tr:hover td{background:none}
+  #bots-table tr{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #bots-table tr[data-bot-id]>td:first-child{grid-column:1 / -2}
+  #bots-table tr[data-bot-id]>td:nth-child(2){text-align:right}
+  .bot-grid :is(td,td:first-child,td:not(:first-child)),#bot-trades td:nth-child(7){padding:0;white-space:normal;text-align:left;border:0;min-width:0}
+  #bots-table tr>td:last-child{grid-column:1/-1}
+  .bot-grid td[data-label]::before{content:attr(data-label);display:block;margin:0 0 2px;font-weight:400;color:var(--muted);font-size:12px}
+  .bot-actions{display:flex;flex-wrap:wrap;gap:6px}
+  #bot-trades tr{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #bot-trades tr>td:first-child{grid-column:span 2;font-weight:650}
+  #bot-trades tr>td:last-child{grid-column:4;grid-row:1}
+  #bot-trades tr>td:nth-child(7){grid-column:span 2}
+  #bot-journal label{margin-left:0;max-width:100%}
+}
+@media(max-width:630px){
+  .bot-heading label,.bot-toolbar label{margin-left:0}
+  #bot-overview{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #bot-overview div{padding:9px 7px}
+  #bot-overview div:nth-child(4){grid-column:1}
+  #bot-overview div:last-child{grid-column:span 2}
+  #bots-table tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #bot-trades tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #bot-trades tr>td:last-child{grid-column:auto;grid-row:auto}
+  #bot-trades tr>td:nth-child(7){grid-column:auto}
+  #panel-bots .bot-detail dl{display:block}
+  .bot-detail dt{margin-top:8px}
+  .tabs button{padding:4px 8px}
+  #panel-bots :is(button,select),#bots-table .bot-actions button{min-height:36px}
+  #bots-add{flex-grow:1}
+}
+@media(max-width:370px){
+  #bots-table tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #bots-table tr[data-bot-id]>td:first-child{grid-column:1/-1}
+  #bots-table tr[data-bot-id]>td:nth-child(2){text-align:left}
+}
