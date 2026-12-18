@@ -154,15 +154,18 @@ The newest completed UTC bar supplies a next-open target. Long means positive
 spot exposure. Cash blocks entry. An unavailable row explains why it cannot
 be evaluated. Start with the interval and source time shown above the list.
 
-**Add bot** creates a stopped, window-only copy of control A. Press **Off** in
-its **Paper bots** row to start it, or start the suite together. Compare each
+**Add bot** starts a paper copy of control A. **On · View** shows its row in
+**Paper bots**. **Off · Start** resumes a stopped copy. Each eligible rule has
+one slot per interval, even with six custom bots. Compare each
 separate tally against A over the same time span. A Sniper bot admits a fresh
 strong up call only while its own rule and interval say Long. It ignores
 shorts and keeps A’s simulated 1000× payout, timing, reversal exit and
 60-second cooldown. Swing is off. A reading that turns to Cash, goes missing
 or expires cannot open a trade or cancel a pending paper fill. Normal exits
 continue. Each closed trade names its rule and interval in the trades table.
-Sniper bots have no **To Auto** action. Closing the window removes the bots.
+Sniper bots have no **To Auto** action. Reopening the market restores each
+saved rule and interval. Running bots request fresh scans even if the
+Sniper tab stays closed.
 
 The read-only SolTUI command `scalp.sniper` runs the checkout’s Python
 research engine using NumPy and pandas. It reads public Coinbase Exchange
@@ -614,7 +617,16 @@ Rails, all in code (`scalp-auto.js`, `exit-guard.js`):
 - Closing the window while Live is on asks for confirmation.
 - **Live is for 1000x only.** On the Perps page's HYPE and ZEC markets Live is refused and Paper works, because neither an open nor a close from this window has been exercised on that page, even by hand.
 
-**Paper bots** (0.36.0). Several paper strategies run at once, each on its own Auto engine (`src/1000x/paper-bots.js`), fed the same calls and prices as the Auto box and pressing nothing on the page. The **Paper bots** box lists them with their trades, how many came out ahead, mean and total net % since the window opened, and the backtest's figures. **Start all** and **Stop all** act on every bot; **On**/**Off** on one. **Add from Auto settings** keeps a bot with the Auto box's current settings (up to six, kept between windows). Every bot trade goes into the trades table as `bot A` and so on, with the bot's name in the export.
+**Paper bots** (0.53.1). The six built-ins and saved custom bots start On
+when Scalp opens. New custom and Sniper bots start On immediately. Scalp
+remembers explicit stops per coin and venue. **Start all** clears those
+stops. A missing price at entry drops that simulated fill and the bot waits
+for a new signal. Keep one Scalp window open per market to collect data.
+Reopening starts fresh session tallies and drops unfinished simulations.
+The trades table keeps the last 1,000 closed records per coin. Auto and
+Paper Blitz still require separate starts.
+
+Several paper strategies run at once, each on its own Auto engine (`src/1000x/paper-bots.js`), fed the same calls and prices as the Auto box and pressing nothing on the page. The **Paper bots** box lists them with their trades, how many came out ahead, mean and total net % since the window opened, and the backtest's figures. **Start all** and **Stop all** act on every bot; **On**/**Off** on one. **Add from Auto settings** keeps a bot with the Auto box's current settings (up to six, kept between windows). Every bot trade goes into the trades table as `bot A` and so on, with the bot's name in the export.
 
 The six built-in bots (`src/1000x/scalp-bots-data.js`, chosen by `tools/scalp-bots-suite.mjs` from the backtest by a fixed rule): **A** the simplest setting as a control (enter on any strong call, reversal, the call showing, 60 s cooldown, 1,000×); **B** the best of the three above zero on both base halves (enter strong, second opposite, a new signal, no cooldown, swing with the 5 s slope, 1,000×); **C**, **D**, **E** the three least bad by their worst sample among the leverages 1000x offers (enter on any strong call, the next strong opposite call with take what you can get, a new signal after the hold, 60 s, a swing, at 500×; C is the window's defaults); **F** the best Turn entry by its worst sample (second opposite with take what you can get, 500×). Since 0.37.0 the suite holds only strategies 1000x can trade (500× to 1,000×). **None of them won the backtest**: they are there to be tested forward on live prices. In the window Very strong also counts the crowd, which the backtest could not, so C's swing into a Very strong call happens less often there.
 

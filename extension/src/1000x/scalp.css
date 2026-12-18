@@ -217,6 +217,9 @@ td.rec[data-vote=flat]{background:transparent;color:#d4ddec}
 #bots-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px}
 #bots-table th,#bots-table td{padding:2px 4px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bots-table th:first-child,#bots-table td:first-child{width:42%;text-align:left}
+#bots-table th:nth-child(2){width:74px}
+#bots-table tr[data-bot-id]:focus{outline:2px solid var(--up);outline-offset:-2px;background:#163938}
+#panel-sniper button[data-running=true]{color:var(--up);border-color:var(--up);background:#112e2b}
 #bots-table button{min-height:20px;font-size:11px;padding:1px 6px}
 #bots-table tr[data-running=true] td:first-child{color:#d6f6ff;font-weight:650}
 #bots-table td[data-sign=up]{color:#9ff0cf}

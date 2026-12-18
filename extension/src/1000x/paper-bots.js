@@ -17,6 +17,8 @@
 import { AutoTrader, PAPER_TIMING, PAYOUT_DEFAULT, strongSignal } from './scalp-auto.js';
 import { validV2 } from './sniper-v2.js';
 
+// The suite and custom bots share these slots. Each directional Sniper has
+// its own slot per interval, even when all six custom slots are occupied.
 export const MAX_BOTS = 12;
 
 const tally = () => ({ trades: 0, ahead: 0, netPct: 0, liquidated: 0, moveBp: 0 });
@@ -46,17 +48,24 @@ function sniperAllows({ id, step, asset }, scan, call, nowMs) {
 export class PaperBots {
   #bots = new Map();
   #random;
+  #lastCall = null;
 
   /** `random` is handed to each bot's AutoTrader for its close delays; tests pass a fixed one. */
   constructor({ random = Math.random } = {}) { this.#random = random; }
 
-  /** Add a bot; refused past MAX_BOTS or with an id already used. Its settings are checked when it starts. Returns { ok, errors }. */
+  /** Add one definition. Its settings are checked when it starts. */
   add({ id, name, options, timing = PAPER_TIMING, payout = PAYOUT_DEFAULT, origin = 'custom', note = '', sniper }) {
-    if (this.#bots.size >= MAX_BOTS) return { ok: false, errors: [`At most ${MAX_BOTS} bots.`] };
     if (typeof id !== 'string' || !id || this.#bots.has(id)) return { ok: false, errors: ['Each bot needs its own id.'] };
     if (typeof name !== 'string' || !name.trim()) return { ok: false, errors: ['Each bot needs a name.'] };
     if ((sniper !== undefined || origin === 'sniper') && !validSniper(sniper)) {
       return { ok: false, errors: ['Choose a directional Sniper rule and interval.'] };
+    }
+    const roster = [...this.#bots.values()];
+    if (sniper && roster.some(bot => bot.sniper?.id === sniper.id && bot.sniper.step === sniper.step)) {
+      return { ok: false, errors: ['This rule and interval already have a paper bot.'] };
+    }
+    if (!sniper && roster.filter(bot => !bot.sniper).length >= MAX_BOTS) {
+      return { ok: false, errors: [`At most ${MAX_BOTS} suite and custom bots.`] };
     }
     // A swing after a long would open a short. Long-only bots wait for a new strong up call instead.
     const binding = sniper ? { id: sniper.id, step: sniper.step,
@@ -97,6 +106,7 @@ export class PaperBots {
 
   /** Always forward the real call. AutoTrader consumes blocked entries and still sees every exit signal. */
   onCall({ call, nowMs, price, slopes, context, scans }) {
+    this.#lastCall = call;
     for (const bot of this.#bots.values()) {
       if (bot.auto.mode === 'off') continue;
       let block = price > 0 && (!bot.sniper || Number.isFinite(price)) ? '' : 'No fresh price.';
@@ -125,7 +135,9 @@ export class PaperBots {
         if (Number.isFinite(result.bp)) t.moveBp += result.bp;
         closed.push({ bot: { id: bot.id, name: bot.name }, result });
       }
-      // A bot that stopped itself (an entry with no price) says why.
+      // An unpriced paper fill is discarded. Stay On for the next *new*
+      // signal, without replaying this entry or changing the Auto box.
+      if (event === 'failed') this.start(bot.id, { call: this.#lastCall, nowMs });
       if (bot.auto.mode === 'off' && !bot.error) bot.error = bot.auto.status();
     }
     return closed;
@@ -139,6 +151,15 @@ export class PaperBots {
       tally: { ...bot.tally, meanNetPct: bot.tally.trades ? bot.tally.netPct / bot.tally.trades : null } }));
   }
 
+  runningState(id) {
+    const bot = this.#bots.get(id);
+    return bot ? bot.auto.mode !== 'off' : null;
+  }
+  runningSteps() {
+    const steps = new Set();
+    for (const bot of this.#bots.values()) if (bot.sniper && bot.auto.mode !== 'off') steps.add(bot.sniper.step);
+    return steps;
+  }
   get size() { return this.#bots.size; }
   get running() { return [...this.#bots.values()].filter(bot => bot.auto.mode !== 'off').length; }
 }

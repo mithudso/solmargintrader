@@ -1,5 +1,12 @@
 # Prompt history
 
+## Automatic Scalp paper bots
+
+Version: 432
+Delta: v431 to v432. Repair paper bot creation and restore On state.
+
+> Clicking any of the "Add bot" buttons does nothing. Nothing is added anywhere. Also Have all the paper bots start automatically  and retain their "On" status even through restarts, I'm tired of clicking "on" for every bot every time it reloads. And it's supposed to be gathering paper data, why have it load stopped? Just start all of them.
+
 ## Sniper v2
 
 Version: 431

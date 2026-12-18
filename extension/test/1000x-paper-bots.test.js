@@ -34,13 +34,26 @@ test('bots run side by side, each on its own engine, and only running bots trade
   assert.deepEqual(list.map(b => [b.id, b.running, b.tally.trades]), [['a', true, 1], ['b', true, 1], ['c', false, 0]]);
   assert.ok(list[0].tally.netPct > list[1].tally.netPct, 'a closed higher than b');
   assert.equal(list[0].options.forever, true, 'a bot runs until stopped');
-  bots.stopAll(at(31));
+  // Losing the feed at fill time must leave collection On without counting
+  // the missed entry, inventing a fill or repeating the same call.
+  bar(31, mixed());
+  bar(32, call('up'));
+  assert.deepEqual(tick(37, null), []);
+  assert.equal(bots.running, 2);
+  bar(38, call('up'));
+  tick(43, 100);
+  assert.ok(bots.list().every(b => !b.status.includes('long open')));
+  bar(44, mixed());
+  bar(45, call('up'));
+  tick(50, 100);
+  assert.equal(bots.list().filter(b => b.status.includes('long open')).length, 2);
+  bots.stopAll(at(51));
   assert.equal(bots.running, 0);
   assert.equal(bots.remove('c'), true);
   assert.equal(bots.size, 2);
 });
 
-test('a bot with settings Paper cannot run does not start, and the number of bots is capped', () => {
+test('invalid settings cannot start and a full suite and custom roster still has one slot per Sniper and interval', () => {
   const bots = new PaperBots();
   bots.add({ id: 'x', name: 'No way out', options: { afterHold: 'showing', cooldownS: 0 } });
   const result = bots.start('x', { call: mixed(), nowMs: at(0) });
@@ -49,6 +62,28 @@ test('a bot with settings Paper cannot run does not start, and the number of bot
   for (let i = 0; i < MAX_BOTS; i++) bots.add({ id: `k${i}`, name: `k${i}`, options: reversal });
   assert.equal(bots.size, MAX_BOTS);
   assert.equal(bots.add({ id: 'over', name: 'over', options: reversal }).ok, false);
+  const steps = [300, 3600, 86400];
+  for (const step of steps) {
+    for (const rule of [...Array.from({ length: 25 }, (_, i) => i + 1), 'v2', 'btc200']) {
+      const id = `sniper-${step}-${rule}`;
+      const spec = { id, name: id, options: reversal, sniper: { id: rule, step, asset: 'SOL' } };
+      if ([18, 24].includes(rule)) {
+        assert.ok(!bots.add(spec).ok);
+        continue;
+      }
+      assert.equal(bots.runningState(id), null);
+      assert.ok(bots.add(spec).ok);
+      assert.ok(!bots.add({ ...spec, id: 'duplicate' }).ok);
+      assert.equal(bots.runningState(id), false);
+      assert.ok(bots.start(id, { call: null, nowMs: at(0) }).ok);
+      assert.equal(bots.runningState(id), true);
+    }
+  }
+  assert.equal(bots.size, MAX_BOTS + 75);
+  assert.deepEqual([...bots.runningSteps()], steps);
+  bots.stopAll(at(1));
+  assert.equal(bots.runningSteps().size, 0);
+  assert.ok(!bots.add({ id: 'another', name: 'extra', options: reversal }).ok);
 });
 
 test('the built-in suite is the backtest\'s closest candidates, each one a setting Paper can run', () => {

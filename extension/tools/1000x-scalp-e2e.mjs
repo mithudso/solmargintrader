@@ -413,6 +413,23 @@ try {
     return before;
   });
 
+  const botStorageKey = 'jupiter1000xScalp.paperBots.1000x.SOL';
+  const savedPaper = () => state(`chrome.storage.local.get('${botStorageKey}').then(s => s['${botStorageKey}'])`);
+  const botRow = id => `document.querySelector('#bots-table tr[data-bot-id="${id}"]')`;
+  const toggleBot = id => trustedClick(scalp, `${botRow(id)}.querySelector('td:nth-child(2) button')`);
+  const removeBot = id => trustedClick(scalp, `${botRow(id)}.querySelector('button[title="Remove this bot."]')`);
+  await check('all six built-in paper bots start On while Auto and the guard stay off', async () => {
+    await until(() => state(`document.getElementById('bots-count').textContent === '6 of 6 running'
+      && document.querySelectorAll('#bots-table tr[data-bot-id^="suite-"][data-running="true"]').length === 6`), 'fresh paper suite running');
+    assert(await state(`document.querySelector('input[name="auto-mode"]:checked').value === 'off'`)
+      && await guardState(scalp) === 'idle', 'paper startup activated Auto or the guard');
+    assert(Object.values(await clicks()).every(value => Array.isArray(value) ? !value.length : value === 0), 'paper startup pressed a Jupiter button');
+    // Keep the trades table empty for the Auto and export checks below.
+    await trustedClick(scalp, `document.getElementById('bots-stop')`);
+    await until(async () => (await savedPaper())?.off.length === 6 && await text(scalp, 'bots-count') === '0 of 6 running', 'all six stops saved');
+    return { runningOnLoad: 6, stopped: 6 };
+  });
+
   await check('Auto starts off, needs a real click and a way out, and the big-move timer is on the page', async () => {
     const mode = () => state(`document.querySelector('input[name="auto-mode"]:checked').value`);
     const status = () => text(scalp, 'auto-status');
@@ -529,12 +546,13 @@ try {
     for (const [k, id] of inputs.entries()) if (copied[radios.length + k] !== before[radios.length + k]) await setInput(scalp, id, before[radios.length + k]);
     assert((await autoBox()).join() === before.join(), 'the Auto box was not put back');
     await trustedClick(scalp, `document.getElementById('bots-start')`);
-    await until(() => state(`document.getElementById('bots-count').textContent === '6 of 6 running'`), 'start all bots');
+    await until(async () => (await savedPaper())?.off.length === 0 && await text(scalp, 'bots-count') === '6 of 6 running', 'start all bots');
     await trustedClick(scalp, `document.getElementById('bots-stop')`);
     await until(() => state(`document.getElementById('bots-count').textContent === '0 of 6 running'`), 'stop all bots');
     await trustedClick(scalp, `document.querySelector('input[name="auto-reversal"][value="on"]')`);
     await trustedClick(scalp, `document.getElementById('bots-add')`);
-    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.bots?.length)`)) === 1 && await state(`document.getElementById('bots-count').textContent === '0 of 7 running'`), 'a bot added from the Auto settings is kept');
+    await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.bots?.length)`)) === 1 && await state(`document.getElementById('bots-count').textContent === '1 of 7 running'
+      && document.querySelector('#bots-table tbody tr:last-child').dataset.running === 'true'`), 'a bot added from Auto starts immediately and is saved');
     await trustedClick(scalp, `[...document.querySelectorAll('#bots-table tbody tr')].at(-1).querySelector('button[title="Remove this bot."]')`);
     await until(async () => (await state(`chrome.storage.local.get('jupiter1000xScalp').then(stored => stored.jupiter1000xScalp?.bots?.length)`)) === 0, 'a custom bot is removed');
     await trustedClick(scalp, `document.querySelector('input[name="auto-reversal"][value="off"]')`);
@@ -597,55 +615,75 @@ try {
     return start;
   });
 
-  await check('Sniper adds a stopped, session-only paper bot and discards an expired scan', async () => {
+  // The test profile has no native host. Substitute only the read-only scan and leave all ordinary messages intact.
+  const sniperFixture = `(() => {
+    const send = chrome.runtime.sendMessage;
+    window.__sniper = { expired: false, restore: () => { chrome.runtime.sendMessage = send; delete window.__sniper; } };
+    chrome.runtime.sendMessage = function (request, ...args) {
+      if (request?.type !== 'soltuiCall' || request.command !== 'scalp.sniper') return send.call(this, request, ...args);
+      const { asset, step } = request.params;
+      const close = Math.floor(Date.now() / (step * 1000)) * step - (window.__sniper.expired ? step : 0);
+      const rows = Array.from({ length: 25 }, (_, i) => i === 0
+        ? { id: 1, name: 'Market regime switching', status: 'long', weight: 1, reason: '', net_pct: 1, trades: 1 }
+        : { id: i + 1, name: 'Rule ' + (i + 1), status: 'unavailable', weight: null, reason: 'Missing feed', net_pct: null, trades: null });
+      window.__sniper.request = { asset, step, expired: window.__sniper.expired, background: document.getElementById('panel-sniper').hidden };
+      const v2 = { version: 2, asset, step, as_of: close, day: close - close % 86400,
+        status: 'long', reason: 'Trend confirmed', weight: 0.5, regime: 'Strong uptrend', btc: 1, breadth: 4,
+        trend: true, switch: false, breakout: false, pulse: true,
+        metrics: { rsi: 64, atr: 3, volume: 1.4, volatility: 60, gap: 5, stress: 4, price: 155 },
+        leaders: ['ETH', 'SOL', 'BTC', 'LINK', 'LTC'].map((asset, i) => ({ asset, day: 1, week: 3 - i, month: 6, above: i < 4 })) };
+      return Promise.resolve({ result: { ok: true, result: { version: 1, asset, step, source: 'Coinbase spot',
+        as_of: close, expires_at: close + step, bars: 300, regime: 'Uncertain', rows, v2 } } });
+    };
+  })()`;
+  await check('Sniper shows running paper bots on every Add button and discards an expired scan', async () => {
     const before = JSON.stringify(await clicks());
     const autoSettings = () => state(`JSON.stringify([...document.querySelectorAll('#auto input, #auto select')].map(el => [el.value, el.checked]))`);
     const original = await autoSettings();
-    // The test profile has no native host. Substitute only the read-only scan and leave all ordinary messages intact.
-    await state(`(() => {
-      const send = chrome.runtime.sendMessage;
-      window.__sniper = { expired: false, restore: () => { chrome.runtime.sendMessage = send; delete window.__sniper; } };
-      chrome.runtime.sendMessage = function (request, ...args) {
-        if (request?.type !== 'soltuiCall' || request.command !== 'scalp.sniper') return send.call(this, request, ...args);
-        const { asset, step } = request.params;
-        const close = Math.floor(Date.now() / (step * 1000)) * step - (window.__sniper.expired ? step : 0);
-        const rows = Array.from({ length: 25 }, (_, i) => i === 0
-          ? { id: 1, name: 'Market regime switching', status: 'long', weight: 1, reason: '', net_pct: 1, trades: 1 }
-          : { id: i + 1, name: 'Rule ' + (i + 1), status: 'unavailable', weight: null, reason: 'Missing feed', net_pct: null, trades: null });
-        window.__sniper.request = { asset, step, expired: window.__sniper.expired };
-        const v2 = { version: 2, asset, step, as_of: close, day: close - close % 86400,
-          status: 'long', reason: 'Trend confirmed', weight: 0.5, regime: 'Strong uptrend', btc: 1, breadth: 4,
-          trend: true, switch: false, breakout: false, pulse: true,
-          metrics: { rsi: 64, atr: 3, volume: 1.4, volatility: 60, gap: 5, stress: 4, price: 155 },
-          leaders: ['ETH', 'SOL', 'BTC', 'LINK', 'LTC'].map((asset, i) => ({ asset, day: 1, week: 3 - i, month: 6, above: i < 4 })) };
-        return Promise.resolve({ result: { ok: true, result: { version: 1, asset, step, source: 'Coinbase spot',
-          as_of: close, expires_at: close + step, bars: 300, regime: 'Uncertain', rows, v2 } } });
-      };
-    })()`);
+    await state(sniperFixture);
     try {
       await trustedClick(scalp, `document.getElementById('tab-sniper')`);
       const scan = await until(() => state(`!document.getElementById('panel-sniper').hidden
         && document.querySelectorAll('#sniper-rows li').length === 25 && window.__sniper.request`), 'all 25 Sniper rules');
       assert(scan.asset === 'SOL' && scan.step === 3600, 'wrong asset or default interval');
       assert(await state(`document.querySelectorAll('#sniper-rows [data-add-rule]:enabled').length === 1`), 'missing inputs enabled a bot');
-      await trustedClick(scalp, `document.querySelector('#sniper-rows [data-add-rule="1"]')`);
-      const row = `[...document.querySelectorAll('#bots-table tbody tr')].find(tr => /Sniper/.test(tr.textContent))`;
-      await until(() => state(`(${row})?.dataset.running === 'false'`), 'stopped Sniper bot');
-      assert(await state(`!(${row}).querySelector('.bot-to-auto')`), 'Sniper bot can be copied to Auto');
-      assert(await state(`chrome.storage.local.get('jupiter1000xScalp').then(s => s.jupiter1000xScalp?.bots?.length === 0)`), 'Sniper bot persisted');
-      await trustedClick(scalp, `(${row}).querySelector('button[title="Remove this bot."]')`);
-      await until(() => state(`!(${row}) && document.querySelectorAll('#bots-table tbody tr').length === 6`), 'Sniper bot removed');
       assert(await state(`document.querySelectorAll('#sniper-v2 tbody tr').length === 5 &&
         document.querySelector('#sniper-v2 tbody th').textContent === 'ETH'`), 'wrong leading coin');
-      await trustedClick(scalp, `document.querySelector('#sniper-v2 button')`);
-      await until(() => state(`(${row})?.dataset.running === 'false' && (${row}).textContent.includes('v2')`), 'stopped v2 bot');
-      assert(await state(`!(${row}).querySelector('.bot-to-auto')`), 'v2 bot can be copied to Auto');
-      await trustedClick(scalp, `(${row}).querySelector('button[title="Remove this bot."]')`);
-      await until(() => state(`!(${row})`), 'v2 bot removed');
-      await trustedClick(scalp, `document.querySelector('#sniper-v2 button[data-btc]')`);
-      await until(() => state(`(${row})?.dataset.running === 'false' && (${row}).textContent.includes('BTC 200')`), 'stopped BTC control');
-      await trustedClick(scalp, `(${row}).querySelector('button[title="Remove this bot."]')`);
-      await until(() => state(`!(${row})`), 'BTC control removed');
+      for (const [rule, selector, name] of [
+        [1, '#sniper-rows [data-add-rule="1"]', 'Sniper 1'],
+        ['v2', '#sniper-v2 button:not([data-btc])', 'v2'],
+        ['btc200', '#sniper-v2 button[data-btc]', 'BTC 200'],
+      ]) {
+        const id = `sniper-3600-${rule}`, row = botRow(id), add = `document.querySelector('${selector}')`;
+        await trustedClick(scalp, add);
+        await until(() => state(`${row}?.dataset.running === 'true' && ${row}.textContent.includes('${name}')
+          && ${add}?.getClientRects().length > 0 && ${add}.textContent.includes('On · View')
+          && document.getElementById('bots-count').textContent === '1 of 7 running'`), `${name} running with inline feedback`);
+        assert(await state(`!${row}.querySelector('.bot-to-auto')`), `${name} can be copied to Auto`);
+        assert(await state(`chrome.storage.local.get('jupiter1000xScalp').then(s => s.jupiter1000xScalp?.bots?.length === 0)`), `${name} saved as a custom Auto bot`);
+        await until(async () => {
+          const saved = await savedPaper();
+          return saved?.snipers.length === 1 && saved.snipers[0].step === 3600 && saved.snipers[0].id === rule;
+        }, `${name} saved separately`);
+        await trustedClick(scalp, add);
+        assert(await state(`document.activeElement === ${row} && ${row}.getClientRects().length > 0
+          && document.querySelectorAll('#bots-table tbody tr').length === 7`), `${name} View did not focus the existing row`);
+        if (rule === 1) {
+          await toggleBot(id);
+          await until(async () => (await savedPaper())?.off.includes(id) && await state(`${add}.textContent === 'Off · Start'
+            && ${row}.dataset.running === 'false'`), 'stopped rule offers Start');
+          await trustedClick(scalp, add);
+          await until(async () => {
+            const saved = await savedPaper();
+            return !saved.off.includes(id) && saved.snipers.length === 1 && await state(`${row}.dataset.running === 'true'
+              && ${add}.textContent === 'On · View' && document.getElementById('bots-count').textContent === '1 of 7 running'`);
+          }, 'Start resumed the same rule without adding a duplicate');
+        }
+        await removeBot(id);
+        await until(async () => (await savedPaper())?.snipers.length === 0 && await state(`!${row}
+          && ${add}?.matches(':enabled') && !${add}.textContent.includes('On')
+          && document.querySelectorAll('#bots-table tbody tr').length === 6`), `${name} removed`);
+      }
       const status = await text(scalp, 'sniper-status');
       await state(`window.__sniper.expired = true`);
       await trustedClick(scalp, `document.getElementById('sniper-refresh')`);
@@ -991,13 +1029,16 @@ try {
     }
   });
 
-  await check('Paper closes at Auto’s own stop loss as live would: the level presses Close, the close lands after the paper delay, and the page is never touched', async () => {
+  const hasBotTrade = () => state(`chrome.storage.local.get('jupiter1000xScalpTrades.SOL').then(s =>
+    s['jupiter1000xScalpTrades.SOL']?.some(r => r.bot?.startsWith('A · ') && r.mode === 'paper' && r.closeAt && Number.isFinite(r.netPct)))`);
+  await check('Paper closes at Auto’s own stop loss and bot A independently records a paper trade without touching the page', async () => {
     try {
       for (const name of ['reversal', 'opposite', 'second', 'take']) await trustedClick(scalp, `document.querySelector('input[name="auto-${name}"][value="off"]')`);
       await setInput(scalp, 'auto-tp', '10'); await setInput(scalp, 'auto-sl', '4.95');
       const exitsLine = await text(scalp, 'auto-exits');
       assert(/Auto’s stop loss 4\.95 bp · Auto’s take profit 10 bp/.test(exitsLine) && !/live only/.test(exitsLine), `exits: ${exitsLine}`);
       const before = await clicks();
+      await toggleBot('suite-1');
       await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="paper"]')`);
       await until(() => state(`document.getElementById('auto').dataset.state === 'paper'`), 'paper started on Auto’s stop loss alone');
       assert(await state(`document.getElementById('auto-tp').disabled && document.getElementById('auto-sl').disabled`), 'Auto’s levels can change under a paper run');
@@ -1010,12 +1051,17 @@ try {
       fixture.state.price = entryPx * (1 - 6e-4);
       await until(() => state(`/closing \\(stop loss\\)/.test(document.getElementById('auto-status').textContent) && /Paper trade: Stop loss at/.test(document.getElementById('auto-watch').textContent)`), 'the stop pressed Close', 20_000);
       const store = JSON.stringify(`jupiter1000xScalpTrades.${'SOL'}`);
-      await until(() => state(`chrome.storage.local.get(${store}).then(stored => { const r = (stored[${store}] ?? []).at(-1); return r?.mode === 'paper' && r.reason === 'stopLoss' && r.stopLossBps === 4.95 && r.takeProfitBps === 10 && r.closeSignalAt !== null && r.closePressAt >= r.holdEndsAt; })`),
+      await until(() => state(`chrome.storage.local.get(${store}).then(stored => { const r = (stored[${store}] ?? []).findLast(r => !r.bot); return r?.mode === 'paper' && r.reason === 'stopLoss' && r.stopLossBps === 4.95 && r.takeProfitBps === 10 && r.closeSignalAt !== null && r.closePressAt >= r.holdEndsAt; })`),
         'the paper trade closed at its stop, pressed no sooner than the hold ended, and was recorded', 40_000);
+      // Bot A has no stop loss. Cross its simulated liquidation price if
+      // it has not already closed at a reversal, then check the saved row.
+      fixture.state.price = entryPx * 0.997;
+      await until(hasBotTrade, 'an independently saved paper trade tagged with bot A', 15_000);
       const after = await clicks();
       assert(JSON.stringify(after) === JSON.stringify(before), `paper pressed the page: ${JSON.stringify({ before, after })}`);
       return { open, entryPx };
     } finally {
+      await trustedClick(scalp, `document.getElementById('bots-stop')`);
       if (await state(`document.querySelector('input[name="auto-mode"]:checked').value`) !== 'off') await trustedClick(scalp, `document.querySelector('input[name="auto-mode"][value="off"]')`);
       await setInput(scalp, 'auto-tp', ''); await setInput(scalp, 'auto-sl', '');
       fixture.state.price = 100;
@@ -1068,12 +1114,83 @@ try {
     return { rows: seen.rows, intervals: seen.intervals.length, liveCells: seen.liveCells, status: seen.status };
   });
 
+  // Reload after the checks that need the warmed-up market history.
+  await check('paper On and Off choices, Sniper identity and removal survive reloads without page presses', async () => {
+    const before = JSON.stringify(await clicks()), id = 'sniper-3600-1';
+    const reload = async count => {
+      await state('window.__leaving = true');
+      await browser.call('Page.reload', {}, scalp.sessionId);
+      await until(() => state(`!window.__leaving && document.getElementById('feed')?.dataset.state === 'live'
+        && document.getElementById('bots-count')?.textContent === '${count} running'`), `reloaded with ${count} bots running`, 30_000);
+      assert(await state(`document.querySelector('input[name="auto-mode"]:checked').value === 'off'`)
+        && await guardState(scalp) === 'idle', 'paper restore activated Auto or the guard');
+    };
+    // The scan can be requested in the background before the Sniper tab opens.
+    const { identifier } = await browser.call('Page.addScriptToEvaluateOnNewDocument', { source: sniperFixture }, scalp.sessionId);
+    try {
+      await reload('0 of 6');
+      assert(await hasBotTrade(), 'bot A lost its closed paper trade across reload');
+      await toggleBot('suite-1');
+      await trustedClick(scalp, `document.getElementById('tab-sniper')`);
+      const add = `document.querySelector('#sniper-rows [data-add-rule="1"]')`;
+      await until(() => state(`${add}?.matches(':enabled')`), 'fresh Sniper scan');
+      await trustedClick(scalp, add);
+      await until(async () => {
+        const saved = await savedPaper();
+        return saved?.version === 1 && saved.off.length === 5 && !saved.off.includes('suite-1')
+          && saved.snipers.length === 1 && saved.snipers[0].id === 1 && saved.snipers[0].step === 3600;
+      }, 'mixed paper choices saved');
+      await reload('2 of 7');
+      await until(() => state(`document.getElementById('panel-sniper').hidden && window.__sniper.request?.background
+        && window.__sniper.request.asset === 'SOL' && window.__sniper.request.step === 3600`), 'restored Sniper requested a background scan before the tab was opened');
+      assert(await state(`${botRow('suite-1')}?.dataset.running === 'true'
+        && ${botRow(id)}?.dataset.running === 'true' && !${botRow(id)}.querySelector('.bot-to-auto')
+        && document.querySelectorAll('#bots-table tr[data-bot-id^="suite-"][data-running="false"]').length === 5`), 'wrong bots restored');
+      await removeBot(id);
+      await until(async () => (await savedPaper())?.snipers.length === 0, 'Sniper removal saved');
+      await reload('1 of 6');
+      assert(await state(`!${botRow(id)} && ${botRow('suite-1')}?.dataset.running === 'true'`), 'removed bot returned or suite setting lost');
+      // A full suite plus six custom bots used to leave no room for a Sniper.
+      const reversal = await state(`document.querySelector('input[name="auto-reversal"]:checked').value`);
+      const customIds = () => state(`chrome.storage.local.get('jupiter1000xScalp').then(s => s.jupiter1000xScalp.bots.map(bot => bot.id))`);
+      await trustedClick(scalp, `document.getElementById('bots-start')`);
+      await trustedClick(scalp, `document.querySelector('input[name="auto-reversal"][value="on"]')`);
+      for (let i = 1; i <= 6; i++) {
+        await trustedClick(scalp, `document.getElementById('bots-add')`);
+        await until(async () => (await customIds()).length === i && await text(scalp, 'bots-count') === `${6 + i} of ${6 + i} running`, `custom bot ${i} running`);
+      }
+      const custom = await customIds();
+      await trustedClick(scalp, `document.querySelector('input[name="auto-reversal"][value="${reversal}"]')`);
+      await trustedClick(scalp, `document.getElementById('tab-sniper')`);
+      await until(() => state(`${add}?.matches(':enabled')`), 'Sniper available with twelve bots');
+      await trustedClick(scalp, add);
+      await until(async () => (await savedPaper())?.snipers.length === 1 && await text(scalp, 'bots-count') === '13 of 13 running', 'Sniper added beyond the custom limit');
+      await reload('13 of 13');
+      const restored = await state(`[...document.querySelectorAll('#bots-table tr[data-bot-id^="custom-"][data-running="true"]')].map(row => row.dataset.botId)`);
+      assert(restored.length === 6 && custom.every(bot => restored.includes(bot))
+        && await state(`${botRow(id)}?.dataset.running === 'true'`), 'full roster did not restore the same running custom bots and Sniper');
+      await removeBot(id);
+      for (const bot of custom) await removeBot(bot);
+      await trustedClick(scalp, `document.getElementById('bots-stop')`);
+      await until(async () => {
+        const saved = await savedPaper();
+        return saved.off.length === 6 && saved.snipers.length === 0 && (await customIds()).length === 0;
+      }, 'only the stopped SOL suite remains before switching to BTC');
+      assert(JSON.stringify(await clicks()) === before, 'paper changes or reload pressed a Jupiter button');
+      return { runningAfterReload: ['suite-1', id], afterRemoval: ['suite-1'], restoredCustom: restored.length, fullRoster: 13 };
+    } finally {
+      await browser.call('Page.removeScriptToEvaluateOnNewDocument', { identifier }, scalp.sessionId);
+      await state('window.__sniper?.restore()');
+    }
+  });
+
   await check('the coin dropdown switches the watched coin and blocks entries while the Jupiter tab shows another', async () => {
     const options = await until(() => state(`(() => { const select = document.getElementById('coin'); return select.options.length === 3 ? [...select.options].map(option => option.value) : null; })()`), 'coin list');
     assert(options.join() === 'SOL,BTC,ZEC', `coins: ${options}`);
     await ev(scalp, `(() => { const select = document.getElementById('coin'); select.value = 'BTC'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await until(() => state(`location.hash === '#market=BTC' && document.getElementById('coin')?.value === 'BTC' && document.getElementById('feed')?.dataset.state === 'live'`), 'window reloaded on BTC', 30_000);
     await until(() => state(`/The Jupiter tab is on SOL/.test(document.getElementById('guard-page').textContent)`), 'market mismatch shown');
+    assert(await text(scalp, 'bots-count') === '6 of 6 running', 'SOL paper choices leaked into BTC');
     // The buttons are not greyed out. A press on the wrong market reaches nothing on the page and says why.
     const pressedBefore = await clicks();
     await trustedClick(scalp, `document.getElementById('entry-long')`);
