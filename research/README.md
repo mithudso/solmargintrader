@@ -4,6 +4,10 @@ Start with the 18 December review of strategy results, signal quality and next p
 
 https://github.com/mithudso/solmargintrader/blob/master/docs/STRATEGY-REVIEW.md
 
+The follow-up paper test switches oversold signals from long to short according to the BTC trend. It checks shared selloffs, delays, financing and transfer to eight other markets.
+
+https://github.com/mithudso/solmargintrader/blob/master/docs/REGIME-INVERSION.md
+
 - [Research compendium](RESEARCH-COMPENDIUM.md) summarizes every strategy, study, finding and paper in the repository by category, with conclusions, open questions and next steps. The December review updates this historical summary.
 - [Statistical gates](../docs/STATISTICAL-GATES.md) documents the trial ledger, sealed holdout, report card, Sharpe-difference tests, calibration and the online-FDR gate that the plan's standard protocol calls for.
 - [Outside research topics](OUTSIDE-RESEARCH-TOPICS.md) turns the compendium's open questions into twelve self-contained briefs for an outside research agent.

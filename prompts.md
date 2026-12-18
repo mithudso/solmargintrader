@@ -1,5 +1,14 @@
 # Prompt history
 
+## Testing when to reverse a signal
+
+Version: 430
+Delta: v429 to v430. Record the question and implementation request.
+
+> Are there Any indicators that perform so poorly that betting against them is profitable?
+
+> Research the recommended concepts and design and implement the tests
+
 ## Strategy and experiment review
 
 Version: 429

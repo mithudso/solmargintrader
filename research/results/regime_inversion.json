@@ -1,0 +1,2989 @@
+{
+  "costs": {
+    "base": {
+      "delay": 1,
+      "fee_bp": 82,
+      "roll_bp": 2
+    },
+    "delayed": {
+      "delay": 2,
+      "fee_bp": 82,
+      "roll_bp": 2
+    },
+    "gross": {
+      "delay": 1,
+      "fee_bp": 0,
+      "roll_bp": 0
+    },
+    "lower": {
+      "delay": 1,
+      "fee_bp": 42,
+      "roll_bp": 2
+    },
+    "stress": {
+      "delay": 1,
+      "fee_bp": 110,
+      "roll_bp": 4
+    }
+  },
+  "earlier": {
+    "ETH_hurst": {
+      "events": [
+        {
+          "branch": "oversold",
+          "decision": "2020-03-12",
+          "end": "2020-03-16",
+          "entry": "2020-03-13",
+          "follow": 0.11857223,
+          "forced_end": false,
+          "gap": -1,
+          "invert": -0.15839245,
+          "regime": 0
+        },
+        {
+          "branch": "oversold",
+          "decision": "2020-09-05",
+          "end": "2020-09-07",
+          "entry": "2020-09-06",
+          "follow": 0.03549337,
+          "forced_end": false,
+          "gap": 1,
+          "invert": -0.07084731,
+          "regime": 1
+        },
+        {
+          "branch": "oversold",
+          "decision": "2020-09-23",
+          "end": "2020-09-25",
+          "entry": "2020-09-24",
+          "follow": 0.07203527,
+          "forced_end": false,
+          "gap": 1,
+          "invert": -0.10829806,
+          "regime": 1
+        }
+      ],
+      "last_open": "2021-12-31",
+      "policies": {
+        "bear_only": {
+          "days": 0,
+          "drawdown": 0.0,
+          "exhausted": false,
+          "net": 0.0,
+          "shorts": 0,
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        },
+        "bull_only": {
+          "days": 2,
+          "drawdown": 0.00813331,
+          "exhausted": false,
+          "net": 0.11008541,
+          "shorts": 0,
+          "trades": 2,
+          "wins": 2,
+          "without_best": 0.03549337
+        },
+        "cash": {
+          "days": 0,
+          "drawdown": 0.0,
+          "exhausted": false,
+          "net": 0.0,
+          "shorts": 0,
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        },
+        "follow": {
+          "days": 5,
+          "delayed": -0.20660676,
+          "delayed_trades": 3,
+          "drawdown": 0.10318866,
+          "exhausted": false,
+          "gross": 0.30433215,
+          "lower": 0.27187348,
+          "net": 0.24171072,
+          "shorts": 0,
+          "stress": 0.22102233,
+          "trades": 3,
+          "wins": 3,
+          "without_best": 0.11008541
+        },
+        "gap": {
+          "days": 5,
+          "drawdown": 0.25687709,
+          "exhausted": false,
+          "net": -0.06574374,
+          "shorts": 1,
+          "trades": 3,
+          "wins": 2,
+          "without_best": -0.12852096
+        },
+        "invert": {
+          "days": 5,
+          "delayed": 0.10349054,
+          "delayed_trades": 3,
+          "drawdown": 0.30270521,
+          "exhausted": false,
+          "gross": -0.2558553,
+          "lower": -0.28273713,
+          "net": -0.30270521,
+          "shorts": 3,
+          "stress": -0.32167417,
+          "trades": 3,
+          "wins": 0,
+          "without_best": -0.24953691
+        },
+        "opposite": {
+          "days": 2,
+          "drawdown": 0.17147274,
+          "exhausted": false,
+          "net": -0.17147274,
+          "shorts": 2,
+          "trades": 2,
+          "wins": 0,
+          "without_best": -0.10829806
+        },
+        "regime": {
+          "days": 2,
+          "delayed": -0.02151167,
+          "delayed_trades": 2,
+          "drawdown": 0.00813331,
+          "exhausted": false,
+          "gross": 0.14710078,
+          "lower": 0.12799035,
+          "net": 0.11008541,
+          "shorts": 0,
+          "stress": 0.09772068,
+          "trades": 2,
+          "wins": 2,
+          "without_best": 0.03549337
+        },
+        "sideways_long": {
+          "days": 3,
+          "drawdown": 0.09598165,
+          "exhausted": false,
+          "net": 0.11857223,
+          "shorts": 0,
+          "trades": 1,
+          "wins": 1,
+          "without_best": 0.0
+        }
+      },
+      "start": "2019-01-01"
+    },
+    "ETH_joint": {
+      "controls": {
+        "band": {
+          "follow": 0.5854509,
+          "invert": -0.93399174,
+          "regime": -0.07120017
+        },
+        "close_below": {
+          "follow": 0.11984518,
+          "invert": -0.2600273,
+          "regime": 0.11008135
+        },
+        "rsi": {
+          "follow": 0.3522601,
+          "invert": -0.44470599,
+          "regime": -0.16696721
+        }
+      },
+      "events": [
+        {
+          "decision": "2019-07-16",
+          "end": "2019-07-20",
+          "entry": "2019-07-17",
+          "follow": 0.09684542,
+          "forced_end": false,
+          "gap": 1,
+          "invert": -0.13612526,
+          "regime": 1
+        },
+        {
+          "decision": "2019-11-22",
+          "end": "2019-11-26",
+          "entry": "2019-11-23",
+          "follow": -0.04148718,
+          "forced_end": false,
+          "gap": -1,
+          "invert": 0.00564783,
+          "regime": 0
+        },
+        {
+          "decision": "2019-12-16",
+          "end": "2019-12-20",
+          "entry": "2019-12-17",
+          "follow": -0.04775083,
+          "forced_end": false,
+          "gap": -1,
+          "invert": 0.01206727,
+          "regime": -1
+        },
+        {
+          "decision": "2020-03-12",
+          "end": "2020-03-16",
+          "entry": "2020-03-13",
+          "follow": 0.11857223,
+          "forced_end": false,
+          "gap": -1,
+          "invert": -0.15839245,
+          "regime": 0
+        },
+        {
+          "decision": "2020-03-16",
+          "end": "2020-03-20",
+          "entry": "2020-03-17",
+          "follow": 0.20754201,
+          "forced_end": false,
+          "gap": -1,
+          "invert": -0.249575,
+          "regime": -1
+        }
+      ],
+      "last_open": "2021-12-31",
+      "policies": {
+        "bear_only": {
+          "days": 6,
+          "drawdown": 0.29112816,
+          "exhausted": false,
+          "net": -0.24051942,
+          "shorts": 2,
+          "trades": 2,
+          "wins": 1,
+          "without_best": -0.249575
+        },
+        "bull_only": {
+          "days": 3,
+          "drawdown": 0.02886889,
+          "exhausted": false,
+          "net": 0.09684542,
+          "shorts": 0,
+          "trades": 1,
+          "wins": 1,
+          "without_best": 0.0
+        },
+        "cash": {
+          "days": 0,
+          "drawdown": 0.0,
+          "exhausted": false,
+          "net": 0.0,
+          "shorts": 0,
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        },
+        "follow": {
+          "days": 15,
+          "delayed": -0.03145306,
+          "delayed_trades": 5,
+          "drawdown": 0.151508,
+          "exhausted": false,
+          "gross": 0.46782128,
+          "lower": 0.40744912,
+          "net": 0.3522601,
+          "shorts": 0,
+          "stress": 0.31491857,
+          "trades": 5,
+          "wins": 3,
+          "without_best": 0.11984518
+        },
+        "gap": {
+          "days": 15,
+          "drawdown": 0.40340811,
+          "exhausted": false,
+          "net": -0.2949537,
+          "shorts": 4,
+          "trades": 5,
+          "wins": 3,
+          "without_best": -0.35720541
+        },
+        "invert": {
+          "days": 15,
+          "delayed": -0.19836679,
+          "delayed_trades": 5,
+          "drawdown": 0.44470599,
+          "exhausted": false,
+          "gross": -0.37555084,
+          "lower": -0.41785313,
+          "net": -0.44470599,
+          "shorts": 5,
+          "stress": -0.4744421,
+          "trades": 5,
+          "wins": 2,
+          "without_best": -0.45132697
+        },
+        "opposite": {
+          "days": 9,
+          "drawdown": 0.21255046,
+          "exhausted": false,
+          "net": -0.00664696,
+          "shorts": 1,
+          "trades": 3,
+          "wins": 1,
+          "without_best": -0.177376
+        },
+        "regime": {
+          "days": 9,
+          "delayed": -0.18360179,
+          "delayed_trades": 3,
+          "drawdown": 0.29112816,
+          "exhausted": false,
+          "gross": -0.11112042,
+          "lower": -0.14369661,
+          "net": -0.16696721,
+          "shorts": 2,
+          "stress": -0.19021793,
+          "trades": 3,
+          "wins": 2,
+          "without_best": -0.24051942
+        },
+        "sideways_long": {
+          "days": 6,
+          "drawdown": 0.09598165,
+          "exhausted": false,
+          "net": 0.07216583,
+          "shorts": 0,
+          "trades": 2,
+          "wins": 1,
+          "without_best": -0.04148718
+        }
+      },
+      "start": "2019-01-01"
+    },
+    "LINK_joint": {
+      "controls": {
+        "band": {
+          "follow": 0.99436358,
+          "invert": -0.93657357,
+          "regime": -0.2279949
+        },
+        "close_below": {
+          "follow": 0.57682401,
+          "invert": -0.55305093,
+          "regime": 0.33831075
+        },
+        "rsi": {
+          "follow": 0.95965133,
+          "invert": -0.68074129,
+          "regime": -0.04403567
+        }
+      },
+      "events": [
+        {
+          "decision": "2020-03-12",
+          "end": "2020-03-16",
+          "entry": "2020-03-13",
+          "follow": -0.00428801,
+          "forced_end": false,
+          "gap": -1,
+          "invert": -0.03247653,
+          "regime": 0
+        },
+        {
+          "decision": "2020-03-16",
+          "end": "2020-03-20",
+          "entry": "2020-03-17",
+          "follow": 0.2427838,
+          "forced_end": false,
+          "gap": -1,
+          "invert": -0.2856933,
+          "regime": -1
+        },
+        {
+          "decision": "2020-09-23",
+          "end": "2020-09-27",
+          "entry": "2020-09-24",
+          "follow": 0.33404211,
+          "forced_end": false,
+          "gap": 1,
+          "invert": -0.37922131,
+          "regime": 1
+        },
+        {
+          "decision": "2021-07-20",
+          "end": "2021-07-24",
+          "entry": "2021-07-21",
+          "follow": 0.18329361,
+          "forced_end": false,
+          "gap": -1,
+          "invert": -0.22472352,
+          "regime": 0
+        },
+        {
+          "decision": "2021-12-04",
+          "end": "2021-12-08",
+          "entry": "2021-12-05",
+          "follow": 0.00319978,
+          "forced_end": false,
+          "gap": 1,
+          "invert": -0.04015055,
+          "regime": 1
+        }
+      ],
+      "last_open": "2021-12-31",
+      "policies": {
+        "bear_only": {
+          "days": 3,
+          "drawdown": 0.2856933,
+          "exhausted": false,
+          "net": -0.2856933,
+          "shorts": 1,
+          "trades": 1,
+          "wins": 0,
+          "without_best": 0.0
+        },
+        "bull_only": {
+          "days": 6,
+          "drawdown": 0.10608581,
+          "exhausted": false,
+          "net": 0.33831075,
+          "shorts": 0,
+          "trades": 2,
+          "wins": 2,
+          "without_best": 0.00319978
+        },
+        "cash": {
+          "days": 0,
+          "drawdown": 0.0,
+          "exhausted": false,
+          "net": 0.0,
+          "shorts": 0,
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        },
+        "follow": {
+          "days": 15,
+          "delayed": 0.13297061,
+          "delayed_trades": 5,
+          "drawdown": 0.16389936,
+          "exhausted": false,
+          "gross": 1.12711883,
+          "lower": 1.03962946,
+          "net": 0.95965133,
+          "shorts": 0,
+          "stress": 0.90553721,
+          "trades": 5,
+          "wins": 4,
+          "without_best": 0.46895763
+        },
+        "gap": {
+          "days": 15,
+          "drawdown": 0.33123027,
+          "exhausted": false,
+          "net": -0.28293288,
+          "shorts": 3,
+          "trades": 5,
+          "wins": 2,
+          "without_best": -0.46248539
+        },
+        "invert": {
+          "days": 15,
+          "delayed": -0.38081065,
+          "delayed_trades": 5,
+          "drawdown": 0.68074129,
+          "exhausted": false,
+          "gross": -0.63388128,
+          "lower": -0.66247765,
+          "net": -0.68074129,
+          "shorts": 5,
+          "stress": -0.7004807,
+          "trades": 5,
+          "wins": 0,
+          "without_best": -0.67002484
+        },
+        "opposite": {
+          "days": 9,
+          "drawdown": 0.41854706,
+          "exhausted": false,
+          "net": -0.2594822,
+          "shorts": 2,
+          "trades": 3,
+          "wins": 1,
+          "without_best": -0.40414592
+        },
+        "regime": {
+          "days": 9,
+          "delayed": -0.02084116,
+          "delayed_trades": 3,
+          "drawdown": 0.29150298,
+          "exhausted": false,
+          "gross": 0.01876213,
+          "lower": -0.016305,
+          "net": -0.04403567,
+          "shorts": 1,
+          "stress": -0.0680995,
+          "trades": 3,
+          "wins": 2,
+          "without_best": -0.28340768
+        },
+        "sideways_long": {
+          "days": 6,
+          "drawdown": 0.16389936,
+          "exhausted": false,
+          "net": 0.17821964,
+          "shorts": 0,
+          "trades": 2,
+          "wins": 1,
+          "without_best": -0.00428801
+        }
+      },
+      "start": "2020-01-01"
+    }
+  },
+  "extension": {
+    "hurst": {
+      "events": [
+        {
+          "branch": "oversold",
+          "decision": "2026-10-09",
+          "end": "2026-10-11",
+          "entry": "2026-10-10",
+          "follow": -0.00884114,
+          "forced_end": false,
+          "gap": 1,
+          "invert": -0.02541016,
+          "regime": 1
+        },
+        {
+          "branch": "oversold",
+          "decision": "2026-10-12",
+          "end": "2026-10-14",
+          "entry": "2026-10-13",
+          "follow": 0.00463948,
+          "forced_end": false,
+          "gap": 1,
+          "invert": -0.03922605,
+          "regime": 1
+        }
+      ],
+      "policies": {
+        "bear_only": {
+          "days": 0,
+          "drawdown": 0.0,
+          "exhausted": false,
+          "net": 0.0,
+          "shorts": 0,
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        },
+        "bull_only": {
+          "days": 2,
+          "drawdown": 0.01690253,
+          "exhausted": false,
+          "net": -0.00424268,
+          "shorts": 0,
+          "trades": 2,
+          "wins": 1,
+          "without_best": -0.00884114
+        },
+        "cash": {
+          "days": 0,
+          "drawdown": 0.0,
+          "exhausted": false,
+          "net": 0.0,
+          "shorts": 0,
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        },
+        "follow": {
+          "days": 2,
+          "delayed": -0.05093441,
+          "delayed_trades": 2,
+          "drawdown": 0.01690253,
+          "exhausted": false,
+          "gross": 0.02896046,
+          "lower": 0.01181822,
+          "net": -0.00424268,
+          "shorts": 0,
+          "stress": -0.01533396,
+          "trades": 2,
+          "wins": 1,
+          "without_best": -0.00884114
+        },
+        "gap": {
+          "days": 2,
+          "drawdown": 0.01690253,
+          "exhausted": false,
+          "net": -0.00424268,
+          "shorts": 0,
+          "trades": 2,
+          "wins": 1,
+          "without_best": -0.00884114
+        },
+        "invert": {
+          "days": 2,
+          "delayed": -0.0169343,
+          "delayed_trades": 2,
+          "drawdown": 0.06363947,
+          "exhausted": false,
+          "gross": -0.02863963,
+          "lower": -0.04797978,
+          "net": -0.06363947,
+          "shorts": 2,
+          "stress": -0.07721575,
+          "trades": 2,
+          "wins": 0,
+          "without_best": -0.03922605
+        },
+        "opposite": {
+          "days": 2,
+          "drawdown": 0.06363947,
+          "exhausted": false,
+          "net": -0.06363947,
+          "shorts": 2,
+          "trades": 2,
+          "wins": 0,
+          "without_best": -0.03922605
+        },
+        "regime": {
+          "days": 2,
+          "delayed": -0.05093441,
+          "delayed_trades": 2,
+          "drawdown": 0.01690253,
+          "exhausted": false,
+          "gross": 0.02896046,
+          "lower": 0.01181822,
+          "net": -0.00424268,
+          "shorts": 0,
+          "stress": -0.01533396,
+          "trades": 2,
+          "wins": 1,
+          "without_best": -0.00884114
+        },
+        "sideways_long": {
+          "days": 0,
+          "drawdown": 0.0,
+          "exhausted": false,
+          "net": 0.0,
+          "shorts": 0,
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        }
+      }
+    },
+    "input_manifest_sha256": "38c87ad48dea393d27229ffffb5d72e19ce386edb39ce7b08b9130c2aca16ed8",
+    "joint": {
+      "controls": {
+        "band": {
+          "follow": -0.29402435,
+          "invert": 0.03357402,
+          "regime": -0.12023669
+        },
+        "close_below": {
+          "follow": -0.058166,
+          "invert": -0.05384633,
+          "regime": -0.11300558
+        },
+        "rsi": {
+          "follow": -0.22201923,
+          "invert": -0.04868058,
+          "regime": -0.10816282
+        }
+      },
+      "events": [
+        {
+          "decision": "2026-11-10",
+          "end": "2026-11-14",
+          "entry": "2026-11-11",
+          "follow": -0.07501286,
+          "forced_end": false,
+          "gap": 1,
+          "invert": 0.04000734,
+          "regime": 1
+        },
+        {
+          "decision": "2026-11-14",
+          "end": "2026-11-18",
+          "entry": "2026-11-15",
+          "follow": 0.01405483,
+          "forced_end": false,
+          "gap": -1,
+          "invert": -0.05127558,
+          "regime": 0
+        },
+        {
+          "decision": "2026-11-20",
+          "end": "2026-11-24",
+          "entry": "2026-11-21",
+          "follow": 0.03772779,
+          "forced_end": false,
+          "gap": -1,
+          "invert": -0.07553731,
+          "regime": -1
+        },
+        {
+          "decision": "2026-12-03",
+          "end": "2026-12-07",
+          "entry": "2026-12-04",
+          "follow": -0.1266894,
+          "forced_end": false,
+          "gap": -1,
+          "invert": 0.09296914,
+          "regime": -1
+        }
+      ],
+      "policies": {
+        "bear_only": {
+          "days": 6,
+          "drawdown": 0.0833028,
+          "exhausted": false,
+          "net": 0.01040919,
+          "shorts": 2,
+          "trades": 2,
+          "wins": 1,
+          "without_best": -0.07553731
+        },
+        "bull_only": {
+          "days": 3,
+          "drawdown": 0.07501286,
+          "exhausted": false,
+          "net": -0.07501286,
+          "shorts": 0,
+          "trades": 1,
+          "wins": 0,
+          "without_best": 0.0
+        },
+        "cash": {
+          "days": 0,
+          "drawdown": 0.0,
+          "exhausted": false,
+          "net": 0.0,
+          "shorts": 0,
+          "trades": 0,
+          "wins": 0,
+          "without_best": null
+        },
+        "follow": {
+          "days": 12,
+          "delayed": -0.20599966,
+          "delayed_trades": 4,
+          "drawdown": 0.20450266,
+          "exhausted": false,
+          "gross": -0.09230558,
+          "lower": -0.1222976,
+          "net": -0.14994053,
+          "shorts": 0,
+          "stress": -0.16877191,
+          "trades": 4,
+          "wins": 2,
+          "without_best": -0.18084542
+        },
+        "gap": {
+          "days": 12,
+          "drawdown": 0.19554514,
+          "exhausted": false,
+          "net": -0.11330745,
+          "shorts": 3,
+          "trades": 4,
+          "wins": 1,
+          "without_best": -0.18873047
+        },
+        "invert": {
+          "days": 12,
+          "delayed": 0.06858474,
+          "delayed_trades": 4,
+          "drawdown": 0.13030697,
+          "exhausted": false,
+          "gross": 0.07963978,
+          "lower": 0.02905799,
+          "net": -0.0030491,
+          "shorts": 4,
+          "stress": -0.03993668,
+          "trades": 4,
+          "wins": 2,
+          "without_best": -0.08785082
+        },
+        "opposite": {
+          "days": 9,
+          "drawdown": 0.19575903,
+          "exhausted": false,
+          "net": -0.05748433,
+          "shorts": 1,
+          "trades": 3,
+          "wins": 2,
+          "without_best": -0.09374132
+        },
+        "regime": {
+          "days": 9,
+          "delayed": -0.20201041,
+          "delayed_trades": 3,
+          "drawdown": 0.15206688,
+          "exhausted": false,
+          "gross": -0.01157478,
+          "lower": -0.042934,
+          "net": -0.0653845,
+          "shorts": 2,
+          "stress": -0.08785496,
+          "trades": 3,
+          "wins": 1,
+          "without_best": -0.1448839
+        },
+        "sideways_long": {
+          "days": 3,
+          "drawdown": 0.01462797,
+          "exhausted": false,
+          "net": 0.01405483,
+          "shorts": 0,
+          "trades": 1,
+          "wins": 1,
+          "without_best": 0.0
+        }
+      }
+    },
+    "last_open": "2026-12-17",
+    "start": "2026-10-01"
+  },
+  "input_manifest_sha256": {
+    "btc_filter_sources.json": "366e100c489d67e212a657fb9ea45e598309a145abe98ae99f42564207871bfe",
+    "kraken_sources.json": "f706563683fbf70d2582901ad687e30c862d767206dfa74c7c7828dd99c6d8e7"
+  },
+  "mode": "retrospective paper study on previously examined data",
+  "periods": {
+    "2022-01-01": {
+      "last_open": "2025-12-31",
+      "net_without_shared_entry": {
+        "2022-05-10": {
+          "ETH_joint": 0.08217565,
+          "LINK_joint": -0.19402606
+        },
+        "2025-03-01": {
+          "ETH_joint": 0.26528535,
+          "LINK_joint": -0.01397787
+        }
+      },
+      "selected": {
+        "ETH_hurst": {
+          "events": [
+            {
+              "branch": "oversold",
+              "decision": "2022-01-05",
+              "end": "2022-01-10",
+              "entry": "2022-01-06",
+              "follow": -0.12414772,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.08916424,
+              "regime": 0
+            },
+            {
+              "branch": "oversold",
+              "decision": "2022-01-21",
+              "end": "2022-01-24",
+              "entry": "2022-01-22",
+              "follow": -0.02711252,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.00788435,
+              "regime": 0
+            },
+            {
+              "branch": "trend",
+              "decision": "2022-08-23",
+              "end": "2022-08-27",
+              "entry": "2022-08-24",
+              "follow": -0.10992739,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.07579023,
+              "regime": -1
+            }
+          ],
+          "policies": {
+            "bear_only": {
+              "days": 3,
+              "drawdown": 0.0279586,
+              "exhausted": false,
+              "net": 0.07579023,
+              "shorts": 1,
+              "trades": 1,
+              "wins": 1,
+              "without_best": 0.0
+            },
+            "bull_only": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            },
+            "cash": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            },
+            "follow": {
+              "days": 9,
+              "delayed": -0.21493876,
+              "delayed_trades": 3,
+              "drawdown": 0.24156404,
+              "exhausted": false,
+              "gross": -0.20331492,
+              "lower": -0.22314065,
+              "net": -0.24156404,
+              "shorts": 0,
+              "stress": -0.2542005,
+              "trades": 3,
+              "wins": 0,
+              "without_best": -0.22042788
+            },
+            "gap": {
+              "days": 9,
+              "drawdown": 0.08267391,
+              "exhausted": false,
+              "net": 0.16247407,
+              "shorts": 3,
+              "trades": 3,
+              "wins": 2,
+              "without_best": 0.06730833
+            },
+            "invert": {
+              "days": 9,
+              "delayed": 0.12440865,
+              "delayed_trades": 3,
+              "drawdown": 0.08267391,
+              "exhausted": false,
+              "gross": 0.22871481,
+              "lower": 0.18828782,
+              "net": 0.16247407,
+              "shorts": 3,
+              "stress": 0.13231133,
+              "trades": 3,
+              "wins": 2,
+              "without_best": 0.06730833
+            },
+            "opposite": {
+              "days": 3,
+              "drawdown": 0.11776669,
+              "exhausted": false,
+              "net": -0.10992739,
+              "shorts": 0,
+              "trades": 1,
+              "wins": 0,
+              "without_best": 0.0
+            },
+            "regime": {
+              "days": 3,
+              "delayed": 0.08068209,
+              "delayed_trades": 1,
+              "drawdown": 0.0279586,
+              "exhausted": false,
+              "gross": 0.09520952,
+              "lower": 0.0834094,
+              "net": 0.07579023,
+              "shorts": 1,
+              "stress": 0.06665682,
+              "trades": 1,
+              "wins": 1,
+              "without_best": 0.0
+            },
+            "sideways_long": {
+              "days": 6,
+              "drawdown": 0.18416985,
+              "exhausted": false,
+              "net": -0.14789428,
+              "shorts": 0,
+              "trades": 2,
+              "wins": 0,
+              "without_best": -0.12414772
+            }
+          },
+          "versus": {
+            "cash": {
+              "annual_log_bp": 182.63873273,
+              "block_interval_annual_log_bp": [
+                -91.9809003,
+                1095.8429407
+              ],
+              "cumulative_pp": 7.57902342
+            },
+            "follow": {
+              "annual_log_bp": 873.88102487,
+              "block_interval_annual_log_bp": [
+                -108.7610313,
+                3470.84456172
+              ],
+              "cumulative_pp": 31.73542767
+            },
+            "invert": {
+              "annual_log_bp": -193.73764266,
+              "block_interval_annual_log_bp": [
+                -1202.00381625,
+                229.1612791
+              ],
+              "cumulative_pp": -8.66838327
+            }
+          }
+        },
+        "ETH_joint": {
+          "controls": {
+            "band": {
+              "follow": -0.77033696,
+              "invert": -0.88379482,
+              "regime": -0.69701153
+            },
+            "close_below": {
+              "follow": -0.42608267,
+              "invert": -0.03300677,
+              "regime": -0.03694217
+            },
+            "rsi": {
+              "follow": -0.54760342,
+              "invert": -0.11576685,
+              "regime": 0.02958764
+            }
+          },
+          "events": [
+            {
+              "decision": "2022-01-07",
+              "end": "2022-01-11",
+              "entry": "2022-01-08",
+              "follow": -0.05120016,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.01560239,
+              "regime": 0
+            },
+            {
+              "decision": "2022-01-21",
+              "end": "2022-01-25",
+              "entry": "2022-01-22",
+              "follow": -0.06491233,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.02965559,
+              "regime": 0
+            },
+            {
+              "decision": "2022-01-25",
+              "end": "2022-01-29",
+              "entry": "2022-01-26",
+              "follow": 0.01778325,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.05509673,
+              "regime": 0
+            },
+            {
+              "decision": "2022-05-09",
+              "end": "2022-05-13",
+              "entry": "2022-05-10",
+              "follow": -0.13794148,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.10450106,
+              "regime": -1
+            },
+            {
+              "decision": "2022-05-13",
+              "end": "2022-05-17",
+              "entry": "2022-05-14",
+              "follow": -0.00957528,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.02705775,
+              "regime": -1
+            },
+            {
+              "decision": "2022-06-11",
+              "end": "2022-06-15",
+              "entry": "2022-06-12",
+              "follow": -0.2241844,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.19288895,
+              "regime": -1
+            },
+            {
+              "decision": "2022-06-15",
+              "end": "2022-06-19",
+              "entry": "2022-06-16",
+              "follow": -0.20932009,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.17765495,
+              "regime": -1
+            },
+            {
+              "decision": "2022-11-09",
+              "end": "2022-11-13",
+              "entry": "2022-11-10",
+              "follow": 0.12195444,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.16185877,
+              "regime": -1
+            },
+            {
+              "decision": "2023-08-17",
+              "end": "2023-08-21",
+              "entry": "2023-08-18",
+              "follow": -0.01451234,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.02199791,
+              "regime": 0
+            },
+            {
+              "decision": "2023-08-21",
+              "end": "2023-08-25",
+              "entry": "2023-08-22",
+              "follow": -0.02016716,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.01620245,
+              "regime": 0
+            },
+            {
+              "decision": "2023-09-11",
+              "end": "2023-09-15",
+              "entry": "2023-09-12",
+              "follow": 0.03127438,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.0689234,
+              "regime": 0
+            },
+            {
+              "decision": "2024-07-04",
+              "end": "2024-07-08",
+              "entry": "2024-07-05",
+              "follow": -0.05740391,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.02196043,
+              "regime": 0
+            },
+            {
+              "decision": "2024-08-04",
+              "end": "2024-08-08",
+              "entry": "2024-08-05",
+              "follow": -0.14211894,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.10878243,
+              "regime": 0
+            },
+            {
+              "decision": "2025-02-28",
+              "end": "2025-03-04",
+              "entry": "2025-03-01",
+              "follow": -0.05534024,
+              "forced_end": false,
+              "gap": 1,
+              "invert": 0.01984543,
+              "regime": 1
+            },
+            {
+              "decision": "2025-04-06",
+              "end": "2025-04-10",
+              "entry": "2025-04-07",
+              "follow": 0.03968007,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.07753815,
+              "regime": 0
+            },
+            {
+              "decision": "2025-11-04",
+              "end": "2025-11-08",
+              "entry": "2025-11-05",
+              "follow": 0.02801154,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.0655794,
+              "regime": 0
+            },
+            {
+              "decision": "2025-11-20",
+              "end": "2025-11-24",
+              "entry": "2025-11-21",
+              "follow": -0.02667401,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.00953376,
+              "regime": 0
+            }
+          ],
+          "policies": {
+            "bear_only": {
+              "days": 15,
+              "drawdown": 0.18751623,
+              "exhausted": false,
+              "net": 0.26528535,
+              "shorts": 5,
+              "trades": 5,
+              "wins": 3,
+              "without_best": 0.06068998
+            },
+            "bull_only": {
+              "days": 3,
+              "drawdown": 0.15469278,
+              "exhausted": false,
+              "net": -0.05534024,
+              "shorts": 0,
+              "trades": 1,
+              "wins": 0,
+              "without_best": 0.0
+            },
+            "cash": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            },
+            "follow": {
+              "days": 51,
+              "delayed": -0.23215281,
+              "delayed_trades": 17,
+              "drawdown": 0.62678489,
+              "exhausted": false,
+              "gross": -0.44509266,
+              "lower": -0.518936,
+              "net": -0.58010911,
+              "shorts": 0,
+              "stress": -0.61824232,
+              "trades": 17,
+              "wins": 5,
+              "without_best": -0.62575049
+            },
+            "gap": {
+              "days": 51,
+              "drawdown": 0.31382567,
+              "exhausted": false,
+              "net": 0.02354936,
+              "shorts": 16,
+              "trades": 17,
+              "wins": 7,
+              "without_best": -0.14195754
+            },
+            "invert": {
+              "days": 51,
+              "delayed": -0.35369512,
+              "delayed_trades": 17,
+              "drawdown": 0.26618151,
+              "exhausted": false,
+              "gross": 0.54666515,
+              "lower": 0.26307794,
+              "net": 0.10501387,
+              "shorts": 17,
+              "stress": -0.0575997,
+              "trades": 17,
+              "wins": 8,
+              "without_best": -0.07366576
+            },
+            "opposite": {
+              "days": 18,
+              "drawdown": 0.51331226,
+              "exhausted": false,
+              "net": -0.40072383,
+              "shorts": 1,
+              "trades": 6,
+              "wins": 2,
+              "without_best": -0.46586408
+            },
+            "regime": {
+              "days": 18,
+              "delayed": 0.11652495,
+              "delayed_trades": 6,
+              "drawdown": 0.20824171,
+              "exhausted": false,
+              "gross": 0.33479268,
+              "lower": 0.25058026,
+              "net": 0.19526416,
+              "shorts": 5,
+              "stress": 0.13666566,
+              "trades": 6,
+              "wins": 3,
+              "without_best": 0.00199114
+            },
+            "sideways_long": {
+              "days": 33,
+              "drawdown": 0.3276566,
+              "exhausted": false,
+              "net": -0.24357062,
+              "shorts": 0,
+              "trades": 11,
+              "wins": 4,
+              "without_best": -0.27244024
+            }
+          },
+          "versus": {
+            "cash": {
+              "annual_log_bp": 445.91803811,
+              "block_interval_annual_log_bp": [
+                -2427.17120492,
+                4357.81754025
+              ],
+              "cumulative_pp": 19.52641599
+            },
+            "follow": {
+              "annual_log_bp": 2615.3189898,
+              "block_interval_annual_log_bp": [
+                -3039.77181744,
+                11892.17333337
+              ],
+              "cumulative_pp": 77.53732671
+            },
+            "invert": {
+              "annual_log_bp": 196.27331069,
+              "block_interval_annual_log_bp": [
+                -1863.59017317,
+                1969.35511677
+              ],
+              "cumulative_pp": 9.02502854
+            }
+          }
+        },
+        "LINK_joint": {
+          "controls": {
+            "band": {
+              "follow": -0.62476739,
+              "invert": -0.88797406,
+              "regime": -0.69499171
+            },
+            "close_below": {
+              "follow": -0.41134631,
+              "invert": 0.18951526,
+              "regime": -0.0317269
+            },
+            "rsi": {
+              "follow": -0.35780763,
+              "invert": -0.23269566,
+              "regime": -0.16026872
+            }
+          },
+          "events": [
+            {
+              "decision": "2022-01-22",
+              "end": "2022-01-26",
+              "entry": "2022-01-23",
+              "follow": -0.03535081,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.00064115,
+              "regime": 0
+            },
+            {
+              "decision": "2022-04-30",
+              "end": "2022-05-04",
+              "entry": "2022-05-01",
+              "follow": -0.00399184,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.03278006,
+              "regime": -1
+            },
+            {
+              "decision": "2022-05-09",
+              "end": "2022-05-13",
+              "entry": "2022-05-10",
+              "follow": -0.20457998,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.17279694,
+              "regime": -1
+            },
+            {
+              "decision": "2023-06-10",
+              "end": "2023-06-14",
+              "entry": "2023-06-11",
+              "follow": -0.00465671,
+              "forced_end": false,
+              "gap": 1,
+              "invert": -0.03209865,
+              "regime": 1
+            },
+            {
+              "decision": "2024-04-12",
+              "end": "2024-04-16",
+              "entry": "2024-04-13",
+              "follow": -0.11979203,
+              "forced_end": false,
+              "gap": 1,
+              "invert": 0.08590021,
+              "regime": 1
+            },
+            {
+              "decision": "2024-04-16",
+              "end": "2024-04-20",
+              "entry": "2024-04-17",
+              "follow": 0.01833061,
+              "forced_end": false,
+              "gap": 1,
+              "invert": -0.0556577,
+              "regime": 1
+            },
+            {
+              "decision": "2024-08-04",
+              "end": "2024-08-08",
+              "entry": "2024-08-05",
+              "follow": -0.1421469,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.10881108,
+              "regime": 0
+            },
+            {
+              "decision": "2025-02-24",
+              "end": "2025-02-28",
+              "entry": "2025-02-25",
+              "follow": -0.02570245,
+              "forced_end": false,
+              "gap": 1,
+              "invert": -0.01052949,
+              "regime": 1
+            },
+            {
+              "decision": "2025-02-28",
+              "end": "2025-03-04",
+              "entry": "2025-03-01",
+              "follow": -0.04135644,
+              "forced_end": false,
+              "gap": 1,
+              "invert": 0.00551384,
+              "regime": 1
+            },
+            {
+              "decision": "2025-11-21",
+              "end": "2025-11-25",
+              "entry": "2025-11-22",
+              "follow": 0.05188516,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.09004678,
+              "regime": 0
+            }
+          ],
+          "policies": {
+            "bear_only": {
+              "days": 6,
+              "drawdown": 0.10012241,
+              "exhausted": false,
+              "net": 0.13435259,
+              "shorts": 2,
+              "trades": 2,
+              "wins": 1,
+              "without_best": -0.03278006
+            },
+            "bull_only": {
+              "days": 15,
+              "drawdown": 0.17824681,
+              "exhausted": false,
+              "net": -0.16671079,
+              "shorts": 0,
+              "trades": 5,
+              "wins": 1,
+              "without_best": -0.18171053
+            },
+            "cash": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            },
+            "follow": {
+              "days": 30,
+              "delayed": -0.03665164,
+              "delayed_trades": 10,
+              "drawdown": 0.48080971,
+              "exhausted": false,
+              "gross": -0.32293289,
+              "lower": -0.37748364,
+              "net": -0.4253468,
+              "shorts": 0,
+              "stress": -0.45664574,
+              "trades": 10,
+              "wins": 2,
+              "without_best": -0.45369208
+            },
+            "gap": {
+              "days": 30,
+              "drawdown": 0.25224305,
+              "exhausted": false,
+              "net": -0.04689246,
+              "shorts": 5,
+              "trades": 10,
+              "wins": 3,
+              "without_best": -0.18732092
+            },
+            "invert": {
+              "days": 30,
+              "delayed": -0.34485939,
+              "delayed_trades": 10,
+              "drawdown": 0.20258304,
+              "exhausted": false,
+              "gross": 0.37374822,
+              "lower": 0.22085852,
+              "net": 0.12950333,
+              "shorts": 10,
+              "stress": 0.02946963,
+              "trades": 10,
+              "wins": 4,
+              "without_best": -0.03691484
+            },
+            "opposite": {
+              "days": 21,
+              "drawdown": 0.39591481,
+              "exhausted": false,
+              "net": -0.21765055,
+              "shorts": 5,
+              "trades": 7,
+              "wins": 2,
+              "without_best": -0.27953836
+            },
+            "regime": {
+              "days": 21,
+              "delayed": 0.08518786,
+              "delayed_trades": 7,
+              "drawdown": 0.17824681,
+              "exhausted": false,
+              "gross": 0.06419967,
+              "lower": -0.00187133,
+              "net": -0.05475623,
+              "shorts": 2,
+              "stress": -0.0967034,
+              "trades": 7,
+              "wins": 2,
+              "without_best": -0.19402606
+            },
+            "sideways_long": {
+              "days": 9,
+              "drawdown": 0.21354951,
+              "exhausted": false,
+              "net": -0.12953632,
+              "shorts": 0,
+              "trades": 3,
+              "wins": 1,
+              "without_best": -0.1724727
+            }
+          },
+          "versus": {
+            "cash": {
+              "annual_log_bp": -140.78106634,
+              "block_interval_annual_log_bp": [
+                -1862.66087915,
+                1782.25042833
+              ],
+              "cumulative_pp": -5.47562295
+            },
+            "follow": {
+              "annual_log_bp": 1244.19032685,
+              "block_interval_annual_log_bp": [
+                -668.46546991,
+                5600.82037242
+              ],
+              "cumulative_pp": 37.05905744
+            },
+            "invert": {
+              "annual_log_bp": -445.22607213,
+              "block_interval_annual_log_bp": [
+                -2928.98474893,
+                1563.88032887
+              ],
+              "cumulative_pp": -18.42595563
+            }
+          }
+        }
+      },
+      "transfer": {
+        "hurst": {
+          "assets": [
+            "BTC",
+            "SOL",
+            "ZEC",
+            "ADA",
+            "BCH",
+            "DOT",
+            "LTC",
+            "XRP"
+          ],
+          "by_asset": {
+            "ADA": {
+              "bear_only": 0.02230933,
+              "bull_only": 0.42980003,
+              "cash": 0.0,
+              "follow": 0.06816593,
+              "gap": 0.45450902,
+              "invert": -1.0,
+              "opposite": -1.0,
+              "regime": 0.46169791,
+              "sideways_long": -0.0300067
+            },
+            "BCH": {
+              "bear_only": -0.26813558,
+              "bull_only": -0.38182626,
+              "cash": 0.0,
+              "follow": -0.41857871,
+              "gap": -0.59397423,
+              "invert": -0.50965131,
+              "opposite": -0.16628693,
+              "regime": -0.54758064,
+              "sideways_long": -0.15777963
+            },
+            "BTC": {
+              "bear_only": 0.14916628,
+              "bull_only": -0.01843479,
+              "cash": 0.0,
+              "follow": -0.15409932,
+              "gap": -0.14009118,
+              "invert": -0.35148086,
+              "opposite": -0.39323994,
+              "regime": 0.12798164,
+              "sideways_long": 0.05141164
+            },
+            "DOT": {
+              "bear_only": -0.14092453,
+              "bull_only": 0.02441259,
+              "cash": 0.0,
+              "follow": -0.00762863,
+              "gap": -0.12605874,
+              "invert": -0.35354052,
+              "opposite": -0.21848462,
+              "regime": -0.11995227,
+              "sideways_long": -0.0607185
+            },
+            "LTC": {
+              "bear_only": -0.03250576,
+              "bull_only": -0.22597488,
+              "cash": 0.0,
+              "follow": -0.32644677,
+              "gap": -0.3390914,
+              "invert": -0.26557225,
+              "opposite": -0.23620691,
+              "regime": -0.25113515,
+              "sideways_long": -0.0200501
+            },
+            "SOL": {
+              "bear_only": -0.26889942,
+              "bull_only": 0.98957678,
+              "cash": 0.0,
+              "follow": 1.16654906,
+              "gap": 0.37100101,
+              "invert": -0.95440567,
+              "opposite": -0.92696438,
+              "regime": 0.45458074,
+              "sideways_long": -0.01347762
+            },
+            "XRP": {
+              "bear_only": -0.14471414,
+              "bull_only": 0.08390649,
+              "cash": 0.0,
+              "follow": -0.03155918,
+              "gap": -0.38780539,
+              "invert": -1.0,
+              "opposite": -1.0,
+              "regime": -0.07295011,
+              "sideways_long": -0.11638882
+            },
+            "ZEC": {
+              "bear_only": -1.0,
+              "bull_only": 0.33795635,
+              "cash": 0.0,
+              "follow": 0.82690546,
+              "gap": -1.0,
+              "invert": -1.0,
+              "opposite": -1.0,
+              "regime": -1.0,
+              "sideways_long": -0.3623501
+            }
+          },
+          "policies": {
+            "bear_only": {
+              "drawdown": 0.21248073,
+              "exhausted_assets": 1,
+              "net": -0.21046298,
+              "profitable_assets": 2,
+              "trades": 26
+            },
+            "bull_only": {
+              "drawdown": 0.22128568,
+              "exhausted_assets": 0,
+              "net": 0.15492704,
+              "profitable_assets": 5,
+              "trades": 88
+            },
+            "cash": {
+              "drawdown": 0.0,
+              "exhausted_assets": 0,
+              "net": 0.0,
+              "profitable_assets": 0,
+              "trades": 0
+            },
+            "follow": {
+              "delayed": 0.18869981,
+              "drawdown": 0.21959843,
+              "exhausted_assets": 0,
+              "gross": 0.52410672,
+              "lower": 0.30914574,
+              "net": 0.14041348,
+              "profitable_assets": 3,
+              "stress": 0.0390846,
+              "trades": 151
+            },
+            "gap": {
+              "drawdown": 0.26967189,
+              "exhausted_assets": 1,
+              "net": -0.22018886,
+              "profitable_assets": 2,
+              "trades": 146
+            },
+            "invert": {
+              "delayed": -0.68687204,
+              "drawdown": 0.69493701,
+              "exhausted_assets": 3,
+              "gross": -0.52354789,
+              "lower": -0.6277188,
+              "net": -0.67933133,
+              "profitable_assets": 0,
+              "stress": -0.73338941,
+              "trades": 126
+            },
+            "opposite": {
+              "drawdown": 0.64022896,
+              "exhausted_assets": 3,
+              "net": -0.61764785,
+              "profitable_assets": 0,
+              "trades": 100
+            },
+            "regime": {
+              "delayed": 0.08543998,
+              "drawdown": 0.23720388,
+              "exhausted_assets": 1,
+              "gross": 0.11947062,
+              "lower": -0.01839067,
+              "net": -0.11841973,
+              "profitable_assets": 3,
+              "stress": -0.19383679,
+              "trades": 111
+            },
+            "sideways_long": {
+              "drawdown": 0.09531803,
+              "exhausted_assets": 0,
+              "net": -0.08866998,
+              "profitable_assets": 1,
+              "trades": 36
+            }
+          },
+          "versus": {
+            "cash": {
+              "annual_log_bp": -315.09806289,
+              "block_interval_annual_log_bp": [
+                -2107.45731981,
+                1779.11818677
+              ],
+              "cumulative_pp": -11.8419734
+            },
+            "follow": {
+              "annual_log_bp": -643.57530839,
+              "block_interval_annual_log_bp": [
+                -3073.90167964,
+                1148.01937806
+              ],
+              "cumulative_pp": -25.88332138
+            },
+            "invert": {
+              "annual_log_bp": 2528.26908054,
+              "block_interval_annual_log_bp": [
+                -1101.99688549,
+                9697.74816631
+              ],
+              "cumulative_pp": 56.09115921
+            }
+          }
+        },
+        "joint": {
+          "assets": [
+            "BTC",
+            "SOL",
+            "ZEC",
+            "ADA",
+            "BCH",
+            "DOT",
+            "LTC",
+            "XRP"
+          ],
+          "by_asset": {
+            "ADA": {
+              "bear_only": 0.17476554,
+              "bull_only": -0.0959242,
+              "cash": 0.0,
+              "follow": -0.24987842,
+              "gap": -0.28961178,
+              "invert": -0.41667727,
+              "opposite": -0.43506435,
+              "regime": 0.0620771,
+              "sideways_long": 0.27341622
+            },
+            "BCH": {
+              "bear_only": -0.10740763,
+              "bull_only": -0.02995311,
+              "cash": 0.0,
+              "follow": -0.23127221,
+              "gap": -0.0608444,
+              "invert": -0.29059484,
+              "opposite": -0.19668107,
+              "regime": -0.13414355,
+              "sideways_long": -0.09590238
+            },
+            "BTC": {
+              "bear_only": -0.10669745,
+              "bull_only": -0.05932169,
+              "cash": 0.0,
+              "follow": -0.09124927,
+              "gap": -0.31942467,
+              "invert": -0.40696152,
+              "opposite": -0.06958527,
+              "regime": -0.15968967,
+              "sideways_long": 0.02323672
+            },
+            "DOT": {
+              "bear_only": -0.1271145,
+              "bull_only": -0.00178939,
+              "cash": 0.0,
+              "follow": -0.03605655,
+              "gap": -0.47738768,
+              "invert": -0.60152415,
+              "opposite": -0.33434818,
+              "regime": -0.12867643,
+              "sideways_long": 0.10414675
+            },
+            "LTC": {
+              "bear_only": 0.23399292,
+              "bull_only": -0.09005473,
+              "cash": 0.0,
+              "follow": -0.19262721,
+              "gap": -0.33333779,
+              "invert": -0.3275645,
+              "opposite": -0.34967636,
+              "regime": 0.12286601,
+              "sideways_long": 0.26193978
+            },
+            "SOL": {
+              "bear_only": -0.15487262,
+              "bull_only": -0.04230377,
+              "cash": 0.0,
+              "follow": -0.25759736,
+              "gap": 0.01768468,
+              "invert": -0.31475183,
+              "opposite": -0.18996641,
+              "regime": -0.1906247,
+              "sideways_long": -0.11383007
+            },
+            "XRP": {
+              "bear_only": -0.0176036,
+              "bull_only": 0.09953517,
+              "cash": 0.0,
+              "follow": -0.20697608,
+              "gap": -0.04642327,
+              "invert": -0.27809684,
+              "opposite": -0.35775422,
+              "regime": 0.08017939,
+              "sideways_long": -0.06522235
+            },
+            "ZEC": {
+              "bear_only": -0.29887346,
+              "bull_only": 0.17149594,
+              "cash": 0.0,
+              "follow": -0.02462676,
+              "gap": -0.14235671,
+              "invert": -0.59515225,
+              "opposite": -0.38063686,
+              "regime": -0.1786331,
+              "sideways_long": -0.24200546
+            }
+          },
+          "policies": {
+            "bear_only": {
+              "drawdown": 0.15423856,
+              "exhausted_assets": 0,
+              "net": -0.05047635,
+              "profitable_assets": 2,
+              "trades": 39
+            },
+            "bull_only": {
+              "drawdown": 0.06057079,
+              "exhausted_assets": 0,
+              "net": -0.00603947,
+              "profitable_assets": 2,
+              "trades": 36
+            },
+            "cash": {
+              "drawdown": 0.0,
+              "exhausted_assets": 0,
+              "net": 0.0,
+              "profitable_assets": 0,
+              "trades": 0
+            },
+            "follow": {
+              "delayed": -0.19868155,
+              "drawdown": 0.27765825,
+              "exhausted_assets": 0,
+              "gross": 0.09525574,
+              "lower": -0.04496395,
+              "net": -0.16128548,
+              "profitable_assets": 0,
+              "stress": -0.23391462,
+              "trades": 128
+            },
+            "gap": {
+              "drawdown": 0.3028723,
+              "exhausted_assets": 0,
+              "net": -0.2064627,
+              "profitable_assets": 1,
+              "trades": 128
+            },
+            "invert": {
+              "delayed": -0.3434642,
+              "drawdown": 0.4763465,
+              "exhausted_assets": 0,
+              "gross": -0.17584381,
+              "lower": -0.32193152,
+              "net": -0.4039154,
+              "profitable_assets": 0,
+              "stress": -0.48777013,
+              "trades": 128
+            },
+            "opposite": {
+              "drawdown": 0.32218717,
+              "exhausted_assets": 0,
+              "net": -0.28921409,
+              "profitable_assets": 0,
+              "trades": 75
+            },
+            "regime": {
+              "delayed": -0.01240678,
+              "drawdown": 0.18206771,
+              "exhausted_assets": 0,
+              "gross": 0.11053201,
+              "lower": 0.00714377,
+              "net": -0.06583062,
+              "profitable_assets": 3,
+              "stress": -0.13030871,
+              "trades": 75
+            },
+            "sideways_long": {
+              "drawdown": 0.10542436,
+              "exhausted_assets": 0,
+              "net": 0.0182224,
+              "profitable_assets": 4,
+              "trades": 53
+            }
+          },
+          "versus": {
+            "cash": {
+              "annual_log_bp": -170.24376431,
+              "block_interval_annual_log_bp": [
+                -1182.79761652,
+                937.86058586
+              ],
+              "cumulative_pp": -6.58306177
+            },
+            "follow": {
+              "annual_log_bp": 269.46847638,
+              "block_interval_annual_log_bp": [
+                -1452.1105714,
+                2980.75322217
+              ],
+              "cumulative_pp": 9.54548653
+            },
+            "invert": {
+              "annual_log_bp": 1123.18792334,
+              "block_interval_annual_log_bp": [
+                -83.29463752,
+                2708.07822937
+              ],
+              "cumulative_pp": 33.80847819
+            }
+          }
+        }
+      }
+    },
+    "2026-01-01": {
+      "last_open": "2026-09-30",
+      "net_without_shared_entry": {
+        "2026-06-03": {
+          "ETH_hurst": 0.00290835,
+          "ETH_joint": 0.00725802,
+          "LINK_joint": 0.02767282
+        },
+        "2026-06-07": {
+          "ETH_joint": 0.21561959,
+          "LINK_joint": 0.23059877
+        }
+      },
+      "selected": {
+        "ETH_hurst": {
+          "events": [
+            {
+              "branch": "oversold",
+              "decision": "2026-05-16",
+              "end": "2026-05-21",
+              "entry": "2026-05-17",
+              "follow": -0.03998506,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.00290835,
+              "regime": -1
+            },
+            {
+              "branch": "oversold",
+              "decision": "2026-06-02",
+              "end": "2026-06-07",
+              "entry": "2026-06-03",
+              "follow": -0.16896293,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.13509406,
+              "regime": -1
+            }
+          ],
+          "policies": {
+            "bear_only": {
+              "days": 8,
+              "drawdown": 0.02516114,
+              "exhausted": false,
+              "net": 0.13839531,
+              "shorts": 2,
+              "trades": 2,
+              "wins": 2,
+              "without_best": 0.00290835
+            },
+            "bull_only": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            },
+            "cash": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            },
+            "follow": {
+              "days": 8,
+              "delayed": -0.09570591,
+              "delayed_trades": 2,
+              "drawdown": 0.202192,
+              "exhausted": false,
+              "gross": -0.17558941,
+              "lower": -0.18932389,
+              "net": -0.202192,
+              "shorts": 0,
+              "stress": -0.21107842,
+              "trades": 2,
+              "wins": 0,
+              "without_best": -0.16896293
+            },
+            "gap": {
+              "days": 8,
+              "drawdown": 0.02516114,
+              "exhausted": false,
+              "net": 0.13839531,
+              "shorts": 2,
+              "trades": 2,
+              "wins": 2,
+              "without_best": 0.00290835
+            },
+            "invert": {
+              "days": 8,
+              "delayed": 0.02217445,
+              "delayed_trades": 2,
+              "drawdown": 0.02516114,
+              "exhausted": false,
+              "gross": 0.18307437,
+              "lower": 0.15482549,
+              "net": 0.13839531,
+              "shorts": 2,
+              "stress": 0.11635207,
+              "trades": 2,
+              "wins": 2,
+              "without_best": 0.00290835
+            },
+            "opposite": {
+              "days": 8,
+              "drawdown": 0.202192,
+              "exhausted": false,
+              "net": -0.202192,
+              "shorts": 0,
+              "trades": 2,
+              "wins": 0,
+              "without_best": -0.16896293
+            },
+            "regime": {
+              "days": 8,
+              "delayed": 0.02217445,
+              "delayed_trades": 2,
+              "drawdown": 0.02516114,
+              "exhausted": false,
+              "gross": 0.18307437,
+              "lower": 0.15482549,
+              "net": 0.13839531,
+              "shorts": 2,
+              "stress": 0.11635207,
+              "trades": 2,
+              "wins": 2,
+              "without_best": 0.00290835
+            },
+            "sideways_long": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            }
+          },
+          "versus": {
+            "cash": {
+              "annual_log_bp": 1734.1969616,
+              "block_interval_annual_log_bp": [
+                -148.00914351,
+                8554.42166556
+              ],
+              "cumulative_pp": 13.8395312
+            },
+            "follow": {
+              "annual_log_bp": 4756.37063528,
+              "block_interval_annual_log_bp": [
+                -3.59786174,
+                22363.58432776
+              ],
+              "cumulative_pp": 34.05873133
+            },
+            "invert": {
+              "annual_log_bp": 0.0,
+              "block_interval_annual_log_bp": null,
+              "cumulative_pp": 0.0
+            }
+          }
+        },
+        "ETH_joint": {
+          "controls": {
+            "band": {
+              "follow": -0.31771214,
+              "invert": -0.15270538,
+              "regime": 0.02087213
+            },
+            "close_below": {
+              "follow": -0.13057541,
+              "invert": -0.05902806,
+              "regime": -0.05902806
+            },
+            "rsi": {
+              "follow": -0.20273184,
+              "invert": -0.03150119,
+              "regime": -0.03150119
+            }
+          },
+          "events": [
+            {
+              "decision": "2026-01-31",
+              "end": "2026-02-04",
+              "entry": "2026-02-01",
+              "follow": -0.10406947,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.06978662,
+              "regime": -1
+            },
+            {
+              "decision": "2026-02-04",
+              "end": "2026-02-08",
+              "entry": "2026-02-05",
+              "follow": -0.04257801,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.0067658,
+              "regime": -1
+            },
+            {
+              "decision": "2026-06-02",
+              "end": "2026-06-06",
+              "entry": "2026-06-03",
+              "follow": -0.16153681,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.12868324,
+              "regime": -1
+            },
+            {
+              "decision": "2026-06-06",
+              "end": "2026-06-10",
+              "entry": "2026-06-07",
+              "follow": 0.02722873,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.06477712,
+              "regime": -1
+            }
+          ],
+          "policies": {
+            "bear_only": {
+              "days": 12,
+              "drawdown": 0.12404245,
+              "exhausted": false,
+              "net": 0.13687525,
+              "shorts": 4,
+              "trades": 4,
+              "wins": 3,
+              "without_best": 0.00725802
+            },
+            "bull_only": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            },
+            "cash": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            },
+            "follow": {
+              "days": 12,
+              "delayed": -0.15791335,
+              "delayed_trades": 4,
+              "drawdown": 0.28662968,
+              "exhausted": false,
+              "gross": -0.21110492,
+              "lower": -0.23717158,
+              "net": -0.26119659,
+              "shorts": 0,
+              "stress": -0.27756332,
+              "trades": 4,
+              "wins": 1,
+              "without_best": -0.28078004
+            },
+            "gap": {
+              "days": 12,
+              "drawdown": 0.12404245,
+              "exhausted": false,
+              "net": 0.13687525,
+              "shorts": 4,
+              "trades": 4,
+              "wins": 3,
+              "without_best": 0.00725802
+            },
+            "invert": {
+              "days": 12,
+              "delayed": -0.01811209,
+              "delayed_trades": 4,
+              "drawdown": 0.12404245,
+              "exhausted": false,
+              "gross": 0.22679216,
+              "lower": 0.1717053,
+              "net": 0.13687525,
+              "shorts": 4,
+              "stress": 0.09653853,
+              "trades": 4,
+              "wins": 3,
+              "without_best": 0.00725802
+            },
+            "opposite": {
+              "days": 12,
+              "drawdown": 0.28662968,
+              "exhausted": false,
+              "net": -0.26119659,
+              "shorts": 0,
+              "trades": 4,
+              "wins": 1,
+              "without_best": -0.28078004
+            },
+            "regime": {
+              "days": 12,
+              "delayed": -0.01811209,
+              "delayed_trades": 4,
+              "drawdown": 0.12404245,
+              "exhausted": false,
+              "gross": 0.22679216,
+              "lower": 0.1717053,
+              "net": 0.13687525,
+              "shorts": 4,
+              "stress": 0.09653853,
+              "trades": 4,
+              "wins": 3,
+              "without_best": 0.00725802
+            },
+            "sideways_long": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            }
+          },
+          "versus": {
+            "cash": {
+              "annual_log_bp": 1716.32026518,
+              "block_interval_annual_log_bp": [
+                -2442.18596767,
+                7231.75934667
+              ],
+              "cumulative_pp": 13.68752452
+            },
+            "follow": {
+              "annual_log_bp": 5766.49346847,
+              "block_interval_annual_log_bp": [
+                -3760.19487244,
+                20972.59657878
+              ],
+              "cumulative_pp": 39.80718374
+            },
+            "invert": {
+              "annual_log_bp": 0.0,
+              "block_interval_annual_log_bp": null,
+              "cumulative_pp": 0.0
+            }
+          }
+        },
+        "LINK_joint": {
+          "controls": {
+            "band": {
+              "follow": -0.41893358,
+              "invert": -0.0173421,
+              "regime": -0.0173421
+            },
+            "close_below": {
+              "follow": -0.07305377,
+              "invert": -0.10150334,
+              "regime": -0.10150334
+            },
+            "rsi": {
+              "follow": -0.25126909,
+              "invert": 0.08241845,
+              "regime": 0.08241845
+            }
+          },
+          "events": [
+            {
+              "decision": "2026-01-30",
+              "end": "2026-02-03",
+              "entry": "2026-01-31",
+              "follow": -0.10479158,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.07052669,
+              "regime": -1
+            },
+            {
+              "decision": "2026-02-03",
+              "end": "2026-02-07",
+              "entry": "2026-02-04",
+              "follow": -0.07949881,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.04460486,
+              "regime": -1
+            },
+            {
+              "decision": "2026-06-02",
+              "end": "2026-06-06",
+              "entry": "2026-06-03",
+              "follow": -0.13398037,
+              "forced_end": false,
+              "gap": -1,
+              "invert": 0.10044144,
+              "regime": -1
+            },
+            {
+              "decision": "2026-06-06",
+              "end": "2026-06-10",
+              "entry": "2026-06-07",
+              "follow": 0.04307893,
+              "forced_end": false,
+              "gap": -1,
+              "invert": -0.08102154,
+              "regime": -1
+            }
+          ],
+          "policies": {
+            "bear_only": {
+              "days": 12,
+              "drawdown": 0.10318693,
+              "exhausted": false,
+              "net": 0.13089376,
+              "shorts": 4,
+              "trades": 4,
+              "wins": 3,
+              "without_best": 0.02767282
+            },
+            "bull_only": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            },
+            "cash": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            },
+            "follow": {
+              "days": 12,
+              "delayed": -0.27296563,
+              "delayed_trades": 4,
+              "drawdown": 0.29216904,
+              "exhausted": false,
+              "gross": -0.20515257,
+              "lower": -0.2314159,
+              "net": -0.25562219,
+              "shorts": 0,
+              "stress": -0.2721124,
+              "trades": 4,
+              "wins": 1,
+              "without_best": -0.28636483
+            },
+            "gap": {
+              "days": 12,
+              "drawdown": 0.10318693,
+              "exhausted": false,
+              "net": 0.13089376,
+              "shorts": 4,
+              "trades": 4,
+              "wins": 3,
+              "without_best": 0.02767282
+            },
+            "invert": {
+              "days": 12,
+              "delayed": 0.1730515,
+              "delayed_trades": 4,
+              "drawdown": 0.10318693,
+              "exhausted": false,
+              "gross": 0.22050647,
+              "lower": 0.16560946,
+              "net": 0.13089376,
+              "shorts": 4,
+              "stress": 0.09070236,
+              "trades": 4,
+              "wins": 3,
+              "without_best": 0.02767282
+            },
+            "opposite": {
+              "days": 12,
+              "drawdown": 0.29216904,
+              "exhausted": false,
+              "net": -0.25562219,
+              "shorts": 0,
+              "trades": 4,
+              "wins": 1,
+              "without_best": -0.28636483
+            },
+            "regime": {
+              "days": 12,
+              "delayed": 0.1730515,
+              "delayed_trades": 4,
+              "drawdown": 0.10318693,
+              "exhausted": false,
+              "gross": 0.22050647,
+              "lower": 0.16560946,
+              "net": 0.13089376,
+              "shorts": 4,
+              "stress": 0.09070236,
+              "trades": 4,
+              "wins": 3,
+              "without_best": 0.02767282
+            },
+            "sideways_long": {
+              "days": 0,
+              "drawdown": 0.0,
+              "exhausted": false,
+              "net": 0.0,
+              "shorts": 0,
+              "trades": 0,
+              "wins": 0,
+              "without_best": null
+            }
+          },
+          "versus": {
+            "cash": {
+              "annual_log_bp": 1645.74236157,
+              "block_interval_annual_log_bp": [
+                -2455.68413074,
+                8438.93628635
+              ],
+              "cumulative_pp": 13.08937606
+            },
+            "follow": {
+              "annual_log_bp": 5595.34660764,
+              "block_interval_annual_log_bp": [
+                -4031.25661229,
+                22762.13282106
+              ],
+              "cumulative_pp": 38.65159474
+            },
+            "invert": {
+              "annual_log_bp": 0.0,
+              "block_interval_annual_log_bp": null,
+              "cumulative_pp": 0.0
+            }
+          }
+        }
+      },
+      "transfer": {
+        "hurst": {
+          "assets": [
+            "BTC",
+            "SOL",
+            "ZEC",
+            "ADA",
+            "BCH",
+            "DOT",
+            "LTC",
+            "XRP"
+          ],
+          "by_asset": {
+            "ADA": {
+              "bear_only": 0.2014197,
+              "bull_only": -0.11002328,
+              "cash": 0.0,
+              "follow": -0.31903422,
+              "gap": 0.06923556,
+              "invert": 0.25229783,
+              "opposite": -0.20244705,
+              "regime": 0.06923556,
+              "sideways_long": 0.0
+            },
+            "BCH": {
+              "bear_only": -0.28767835,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.02345023,
+              "gap": -0.28767835,
+              "invert": -0.28767835,
+              "opposite": -0.02345023,
+              "regime": -0.28767835,
+              "sideways_long": 0.0
+            },
+            "BTC": {
+              "bear_only": 0.08696569,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.16089296,
+              "gap": 0.08696569,
+              "invert": 0.08696569,
+              "opposite": -0.16089296,
+              "regime": 0.08696569,
+              "sideways_long": 0.0
+            },
+            "DOT": {
+              "bear_only": 0.04472003,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.23973979,
+              "gap": 0.04472003,
+              "invert": 0.04472003,
+              "opposite": -0.23973979,
+              "regime": 0.04472003,
+              "sideways_long": 0.0
+            },
+            "LTC": {
+              "bear_only": -0.15870115,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.02323131,
+              "gap": -0.15870115,
+              "invert": -0.15870115,
+              "opposite": -0.02323131,
+              "regime": -0.15870115,
+              "sideways_long": 0.0
+            },
+            "SOL": {
+              "bear_only": -0.17450426,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.01611206,
+              "gap": -0.17450426,
+              "invert": -0.17450426,
+              "opposite": -0.01611206,
+              "regime": -0.17450426,
+              "sideways_long": 0.0
+            },
+            "XRP": {
+              "bear_only": -0.03631485,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.07010644,
+              "gap": -0.03631485,
+              "invert": -0.03631485,
+              "opposite": -0.07010644,
+              "regime": -0.03631485,
+              "sideways_long": 0.0
+            },
+            "ZEC": {
+              "bear_only": -0.40977922,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": 0.06373032,
+              "gap": -0.40977922,
+              "invert": -0.40977922,
+              "opposite": 0.06373032,
+              "regime": -0.40977922,
+              "sideways_long": 0.0
+            }
+          },
+          "policies": {
+            "bear_only": {
+              "drawdown": 0.20888291,
+              "exhausted_assets": 0,
+              "net": -0.09173405,
+              "profitable_assets": 3,
+              "trades": 37
+            },
+            "bull_only": {
+              "drawdown": 0.01375291,
+              "exhausted_assets": 0,
+              "net": -0.01375291,
+              "profitable_assets": 0,
+              "trades": 2
+            },
+            "cash": {
+              "drawdown": 0.0,
+              "exhausted_assets": 0,
+              "net": 0.0,
+              "profitable_assets": 0,
+              "trades": 0
+            },
+            "follow": {
+              "delayed": -0.1262206,
+              "drawdown": 0.17417581,
+              "exhausted_assets": 0,
+              "gross": -0.02101622,
+              "lower": -0.06169441,
+              "net": -0.09860459,
+              "profitable_assets": 1,
+              "stress": -0.12343,
+              "trades": 39
+            },
+            "gap": {
+              "drawdown": 0.20888291,
+              "exhausted_assets": 0,
+              "net": -0.10825707,
+              "profitable_assets": 3,
+              "trades": 39
+            },
+            "invert": {
+              "delayed": -0.06108302,
+              "drawdown": 0.20888291,
+              "exhausted_assets": 0,
+              "gross": 0.0075635,
+              "lower": -0.05073396,
+              "net": -0.08537428,
+              "profitable_assets": 3,
+              "stress": -0.1270458,
+              "trades": 39
+            },
+            "opposite": {
+              "drawdown": 0.17268369,
+              "exhausted_assets": 0,
+              "net": -0.08403119,
+              "profitable_assets": 1,
+              "trades": 39
+            },
+            "regime": {
+              "delayed": -0.04697692,
+              "drawdown": 0.20888291,
+              "exhausted_assets": 0,
+              "gross": -0.01743432,
+              "lower": -0.07401063,
+              "net": -0.10825707,
+              "profitable_assets": 3,
+              "stress": -0.14838666,
+              "trades": 39
+            },
+            "sideways_long": {
+              "drawdown": 0.0,
+              "exhausted_assets": 0,
+              "net": 0.0,
+              "profitable_assets": 0,
+              "trades": 0
+            }
+          },
+          "versus": {
+            "cash": {
+              "annual_log_bp": -1532.94463338,
+              "block_interval_annual_log_bp": [
+                -7614.83712575,
+                6234.61798476
+              ],
+              "cumulative_pp": -10.82570684
+            },
+            "follow": {
+              "annual_log_bp": -144.04126765,
+              "block_interval_annual_log_bp": [
+                -11336.81811746,
+                15884.19720902
+              ],
+              "cumulative_pp": -0.96524812
+            },
+            "invert": {
+              "annual_log_bp": -338.98718362,
+              "block_interval_annual_log_bp": [
+                -1694.9359181,
+                0.59107451
+              ],
+              "cumulative_pp": -2.28827839
+            }
+          }
+        },
+        "joint": {
+          "assets": [
+            "BTC",
+            "SOL",
+            "ZEC",
+            "ADA",
+            "BCH",
+            "DOT",
+            "LTC",
+            "XRP"
+          ],
+          "by_asset": {
+            "ADA": {
+              "bear_only": 0.00044566,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.23464504,
+              "gap": 0.00044566,
+              "invert": 0.00044566,
+              "opposite": -0.23464504,
+              "regime": 0.00044566,
+              "sideways_long": 0.0
+            },
+            "BCH": {
+              "bear_only": -0.23096517,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.04028974,
+              "gap": -0.23096517,
+              "invert": -0.23096517,
+              "opposite": -0.04028974,
+              "regime": -0.23096517,
+              "sideways_long": 0.0
+            },
+            "BTC": {
+              "bear_only": 0.08061849,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.20695367,
+              "gap": 0.08061849,
+              "invert": 0.08061849,
+              "opposite": -0.20695367,
+              "regime": 0.08061849,
+              "sideways_long": 0.0
+            },
+            "DOT": {
+              "bear_only": -0.01167812,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.20694601,
+              "gap": -0.01167812,
+              "invert": -0.01167812,
+              "opposite": -0.20694601,
+              "regime": -0.01167812,
+              "sideways_long": 0.0
+            },
+            "LTC": {
+              "bear_only": -0.18515324,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.03151036,
+              "gap": -0.18515324,
+              "invert": -0.18515324,
+              "opposite": -0.03151036,
+              "regime": -0.18515324,
+              "sideways_long": 0.0
+            },
+            "SOL": {
+              "bear_only": 0.13569802,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.25844418,
+              "gap": 0.13569802,
+              "invert": 0.13569802,
+              "opposite": -0.25844418,
+              "regime": 0.13569802,
+              "sideways_long": 0.0
+            },
+            "XRP": {
+              "bear_only": 0.0690073,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.20174424,
+              "gap": 0.0690073,
+              "invert": 0.0690073,
+              "opposite": -0.20174424,
+              "regime": 0.0690073,
+              "sideways_long": 0.0
+            },
+            "ZEC": {
+              "bear_only": 0.02235025,
+              "bull_only": 0.0,
+              "cash": 0.0,
+              "follow": -0.05778427,
+              "gap": 0.02235025,
+              "invert": 0.02235025,
+              "opposite": -0.05778427,
+              "regime": 0.02235025,
+              "sideways_long": 0.0
+            }
+          },
+          "policies": {
+            "bear_only": {
+              "drawdown": 0.12198913,
+              "exhausted_assets": 0,
+              "net": -0.0149596,
+              "profitable_assets": 5,
+              "trades": 37
+            },
+            "bull_only": {
+              "drawdown": 0.0,
+              "exhausted_assets": 0,
+              "net": 0.0,
+              "profitable_assets": 0,
+              "trades": 0
+            },
+            "cash": {
+              "drawdown": 0.0,
+              "exhausted_assets": 0,
+              "net": 0.0,
+              "profitable_assets": 0,
+              "trades": 0
+            },
+            "follow": {
+              "delayed": -0.16609555,
+              "drawdown": 0.16064897,
+              "exhausted_assets": 0,
+              "gross": -0.08753198,
+              "lower": -0.12271904,
+              "net": -0.15478969,
+              "profitable_assets": 0,
+              "stress": -0.17643752,
+              "trades": 37
+            },
+            "gap": {
+              "drawdown": 0.12198913,
+              "exhausted_assets": 0,
+              "net": -0.0149596,
+              "profitable_assets": 5,
+              "trades": 37
+            },
+            "invert": {
+              "delayed": 0.00655136,
+              "drawdown": 0.12198913,
+              "exhausted_assets": 0,
+              "gross": 0.07803275,
+              "lower": 0.02088191,
+              "net": -0.0149596,
+              "profitable_assets": 5,
+              "stress": -0.05569617,
+              "trades": 37
+            },
+            "opposite": {
+              "drawdown": 0.16064897,
+              "exhausted_assets": 0,
+              "net": -0.15478969,
+              "profitable_assets": 0,
+              "trades": 37
+            },
+            "regime": {
+              "delayed": 0.00655136,
+              "drawdown": 0.12198913,
+              "exhausted_assets": 0,
+              "gross": 0.07803275,
+              "lower": 0.02088191,
+              "net": -0.0149596,
+              "profitable_assets": 5,
+              "stress": -0.05569617,
+              "trades": 37
+            },
+            "sideways_long": {
+              "drawdown": 0.0,
+              "exhausted_assets": 0,
+              "net": 0.0,
+              "profitable_assets": 0,
+              "trades": 0
+            }
+          },
+          "versus": {
+            "cash": {
+              "annual_log_bp": -201.65846668,
+              "block_interval_annual_log_bp": [
+                -3718.02869871,
+                3128.7410292
+              ],
+              "cumulative_pp": -1.49596012
+            },
+            "follow": {
+              "annual_log_bp": 2048.30551585,
+              "block_interval_annual_log_bp": [
+                -4457.35109594,
+                12002.47794481
+              ],
+              "cumulative_pp": 13.98300867
+            },
+            "invert": {
+              "annual_log_bp": 0.0,
+              "block_interval_annual_log_bp": null,
+              "cumulative_pp": 0.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "schema": 1
+}

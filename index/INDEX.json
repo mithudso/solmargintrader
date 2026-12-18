@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T08:45:58+00:00",
+  "generatedAt": "2026-12-18T09:12:57+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "5420db9",
+  "commit": "84f03b0",
   "counts": {
-    "files": 8523,
-    "bytes": 438111058,
+    "files": 8528,
+    "bytes": 438246041,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1488,
-      "test": 699,
-      "code-python": 673,
-      "result": 490,
+      "doc": 1489,
+      "test": 700,
+      "code-python": 675,
+      "result": 491,
       "config": 278,
       "code-js": 221,
       "other": 151,
@@ -22,11 +22,11 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5072,
+      "research": 5076,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
-      "docs": 192,
+      "docs": 193,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7850
+    "withSummary": 7855
   },
   "files": [
     {
@@ -64890,6 +64890,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/REGIME-INVERSION.md",
+      "path": "docs/REGIME-INVERSION.md",
+      "dir": "docs",
+      "name": "REGIME-INVERSION.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Does reversing oversold signals in bear markets pay?",
+      "summary": "This December 18, 2026 study follows an exploratory screen of 240 indicator and market combinations. It revisits three apparent winners on daily Kraken USD bars. All the history has been examined before. No sealed trial, live order or account was used. Each number is a cumulative return on initial equity. \u201cFollow\u201d buys every signal. \u201cReverse\u201d shorts every signal.",
+      "summarySource": "opening-prose",
+      "bytes": 11678,
+      "lines": 102,
+      "sha1": "0297e4c83d9777e7defed33b7c94e5a68607d57a",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/REJECTED-SHORTS.md",
       "path": "docs/REJECTED-SHORTS.md",
       "dir": "docs",
@@ -83028,11 +83046,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 852 Delta: v851 to v852. Reviewed 5420db9 in /Users/mitch/dev/solmargintrader/docs/STRATEGY-REVIEW.md with the ID and evidence registers linked there. Matched the 68 default rows and 996 daily indicator cells. The opportunity suite ran 344 tests with one optional skip. Reproduced the signal suite, rejected shorts and signal transfer.",
+      "summary": "Version: 854 Delta: v853 to v854. Implemented and replayed the fixed paper test. See /Users/mitch/dev/solmargintrader/docs/REGIME-INVERSION.md and /Users/mitch/dev/solmargintrader/research/results/regime_inversion.json. In 2022\u201325 conditional ETH RSI plus lower band made 19.53% on six trades, LINK lost 5.48% and ETH Hurst made 7.58% on one trade.",
       "summarySource": "opening-prose",
-      "bytes": 1133388,
-      "lines": 6478,
-      "sha1": "091b781f3c6c9cc68a6235cacd70a283c6e24403",
+      "bytes": 1135563,
+      "lines": 6490,
+      "sha1": "e838582839b84e47e5a1c05bff410fc081106387",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87706,11 +87724,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 429 Delta: v428 to v429. Record the repository review and concept research request. Version: 428",
+      "summary": "Version: 430 Delta: v429 to v430. Record the question and implementation request. Version: 429",
       "summarySource": "opening-prose",
-      "bytes": 366383,
-      "lines": 6066,
-      "sha1": "52c4f2d3e488a199cfe2edd89653ddb852ae72b0",
+      "bytes": 366667,
+      "lines": 6075,
+      "sha1": "5ac4ce34bebd8cdf5147fad5c455151c1b06e549",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87850,11 +87868,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Research",
-      "summary": "Start with the 18 December review of strategy results, signal quality and next paper tests. It links to both registers and checks historical findings against later replays. https://github.com/mithudso/solmargintrader/blob/master/docs/STRATEGY-REVIEW.md Read [Does any current strategy make 1% a day?](papers/results/target_1pct_day_2026-11-27.md).",
+      "summary": "Start with the 18 December review of strategy results, signal quality and next paper tests. It links to both registers and checks historical findings against later replays. https://github.com/mithudso/solmargintrader/blob/master/docs/STRATEGY-REVIEW.md The follow-up paper test switches oversold signals from long to short according to the BTC trend.",
       "summarySource": "opening-prose",
-      "bytes": 7181,
-      "lines": 56,
-      "sha1": "0c923c8603e1a1eb0ff7a4a60b76d477857f7f36",
+      "bytes": 7444,
+      "lines": 60,
+      "sha1": "452ea2126fd59622f110b652c085a5e8ed5450c1",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -98647,6 +98665,48 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/inversion_study.py",
+      "path": "research/opportunities/inversion_study.py",
+      "dir": "research/opportunities",
+      "name": "inversion_study.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "inversion_study",
+      "summary": "Historical regime comparisons. Offline by design. No holdout or account access.",
+      "summarySource": "docstring",
+      "bytes": 11048,
+      "lines": 305,
+      "sha1": "afb3374953f0ff77482089cb4e560073a4661ee4",
+      "symbols": [
+        "OUTPUT",
+        "SELECTED",
+        "SCENARIOS",
+        "contrast()",
+        "_crosscheck()",
+        "_attribution()",
+        "evaluate()",
+        "portfolio()",
+        "_detail()",
+        "shared_entries()",
+        "_panel()",
+        "run()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "hashlib",
+        "json",
+        "kraken_replay",
+        "numpy",
+        "pathlib",
+        "regime_inversion",
+        "signal_suite"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/kraken_book.py",
       "path": "research/opportunities/kraken_book.py",
       "dir": "research/opportunities",
@@ -99437,6 +99497,49 @@
         "subprocess"
       ],
       "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/regime_inversion.py",
+      "path": "research/opportunities/regime_inversion.py",
+      "dir": "research/opportunities",
+      "name": "regime_inversion.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "regime_inversion",
+      "summary": "Daily, causal paper signals and fixed-unit replay for the inversion study.",
+      "summarySource": "docstring",
+      "bytes": 9348,
+      "lines": 269,
+      "sha1": "c08f1eacaee18f36a6f8aefe03872a6edc86697c",
+      "symbols": [
+        "POLICIES",
+        "regimes()",
+        "_windows()",
+        "target()",
+        "_trigger()",
+        "signals()",
+        "hurst_branch()",
+        "class Event",
+        "events()",
+        "class Costs",
+        "DEFAULT_COSTS",
+        "_marks()",
+        "replay()",
+        "summary()"
+      ],
+      "imports": [
+        "__future__",
+        "backtester",
+        "btc_rules",
+        "dataclasses",
+        "numpy",
+        "pandas",
+        "replay"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
       "frontmatter": {}
     },
     {
@@ -115511,6 +115614,24 @@
       "bytes": 40676,
       "lines": 1272,
       "sha1": "66e1ea269b960939eda768f358039b8896650110",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/regime_inversion.json",
+      "path": "research/results/regime_inversion.json",
+      "dir": "research/results",
+      "name": "regime_inversion.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "regime_inversion",
+      "summary": "Generated JSON object, 7 keys (costs, earlier, extension, input_manifest_sha256, mode, periods...).",
+      "summarySource": "derived",
+      "bytes": 85022,
+      "lines": 2990,
+      "sha1": "699b561a8ced4c894a2da607025f1e755366cd92",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -244225,6 +244346,40 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_inversion.py",
+      "path": "research/tests/test_opportunity_inversion.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_inversion.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_inversion",
+      "summary": "Network-free tests for the conditional inversion experiment.",
+      "summarySource": "docstring",
+      "bytes": 15165,
+      "lines": 364,
+      "sha1": "08052f046ce5bdad615c38fba25f657e66d23d48",
+      "symbols": [
+        "bars()",
+        "states()",
+        "class TrendAndSignals",
+        "class Execution",
+        "class Comparisons",
+        "class ArchivedStudy"
+      ],
+      "imports": [
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_kraken_book.py",
       "path": "research/tests/test_opportunity_kraken_book.py",
       "dir": "research/tests",
@@ -261804,5 +261959,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "a7321820c4f8a8be6ea330fec0a7a49044bf274573ebe7119cf31fc1ed26bd1b"
+  "textSha256": "942b3c757c55a5759d24110283e8e4190ca2f4deb7f08745b4f3a9ab91532870"
 }
