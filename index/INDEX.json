@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-18T02:52:00+00:00",
+  "generatedAt": "2026-12-18T04:48:41+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "116d899",
+  "commit": "f7396a6",
   "counts": {
-    "files": 8491,
-    "bytes": 437434934,
+    "files": 8492,
+    "bytes": 437444081,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1481,
+      "doc": 1482,
       "test": 690,
       "code-python": 661,
       "result": 486,
@@ -26,7 +26,7 @@
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
-      "docs": 185,
+      "docs": 186,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7818
+    "withSummary": 7819
   },
   "files": [
     {
@@ -65034,6 +65034,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/TRADING-SIGNAL-IDEAS.md",
+      "path": "docs/TRADING-SIGNAL-IDEAS.md",
+      "dir": "docs",
+      "name": "TRADING-SIGNAL-IDEAS.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Eight trading ideas to test on paper",
+      "summary": "Version 1.0.0 \u00b7 December 17, 2026 \u00b7 Initial brainstorm These are untested variations. The numbers below are starting rules chosen for clarity. The ranking weighs data needs and how easily a simpler explanation can be tested. No historical return is attributed to any of the eight ideas. Use synchronized hourly closes. Start at the first BTC hourly drop of at least 1%.",
+      "summarySource": "opening-prose",
+      "bytes": 8359,
+      "lines": 62,
+      "sha1": "d04fe3f8c13d6313a065a89820470a6c018f645f",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/TRADINGVIEW-CARD-COVERAGE.md",
       "path": "docs/TRADINGVIEW-CARD-COVERAGE.md",
       "dir": "docs",
@@ -82902,11 +82920,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 840 Delta: v839 to v840. Completed the historical comparison in /Users/mitch/dev/solmargintrader/docs/BTC-FILTER.md with six extra daily and eight extra hourly archive members. All 243 opportunity tests, including 20 new checks, passed. Reproduced five panels from the archive and six with the pinned public extension. The joint rule failed all six screens.",
+      "summary": "Version: 842 Delta: v841 to v842. Documented eight untested paper ideas and controls in /Users/mitch/dev/solmargintrader/docs/TRADING-SIGNAL-IDEAS.md. Verified two SOL paths, the seven-day moving-average example, all 84 six-of-nine combinations and the prior BTC episode figures. No backtest, data collection or trading changes.",
       "summarySource": "opening-prose",
-      "bytes": 1125378,
-      "lines": 6426,
-      "sha1": "10131ad7a206cc39d595d68e6904ea983c1e0b62",
+      "bytes": 1125999,
+      "lines": 6434,
+      "sha1": "1d60ed019e21964c07eac9c9118ebf35a7673008",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87580,11 +87598,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 424 Delta: v423 to v424. Investigate BTC timing and new strategies. Version: 423",
+      "summary": "Version: 425 Delta: v424 to v425. Record the request for trading ideas. Version: 424",
       "summarySource": "opening-prose",
-      "bytes": 365307,
-      "lines": 6031,
-      "sha1": "5c4e2efc6bd2b18807dc38031f5a73d3dfcae638",
+      "bytes": 365474,
+      "lines": 6038,
+      "sha1": "fe01cce11bdda9ec40ff36bf1aa0e9b54cd211c4",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -260893,5 +260911,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "cb2b177fb32ef9f047257e8f92ec8514fc47a3e206c19be7b4ef464e068b99d3"
+  "textSha256": "e416003db4212bbe34daee452b13e0d687923c62fcc6553821d2ecce433b7fb6"
 }
