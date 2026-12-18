@@ -2,6 +2,11 @@
 
 ## Sniper v2
 
+Version: 857
+Delta: v856 to v857. Delivery via https://github.com/mithudso/solmargintrader/pull/486
+
+The initial packaged-wiki check reported stale after all 417 ecosystem tests passed. Regenerated the wiki, operation and tool inventories and retrieval indexes. Both package checks and 11 wiki tests now pass. The replay checks reproduced 480 archived and 960 extended paths. All 31 Sniper tests, 10 native tests, 1,086 extension tests, 51 browser checks, 636 offline executor tests and five network checks passed. For future work, keep the two breadth definitions distinct and reconcile pending IDs before any exit. Research and authenticated venue limitations from v856 remain.
+
 Version: 856
 Delta: v855 to v856. Added extension 0.53.0, a closed-bar five-coin market panel, two stopped Scalp paper controls and the standalone spot runner. See /Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md and /Users/mitch/dev/solmargintrader/research/results/sniper_v2.json for the 960 comparisons, scope and use. SOL daily trend earned 8.30% in 2026 through December 17 at 82 bp per side. V2 lost 5.31%. Keep both on paper.
 

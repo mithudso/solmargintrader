@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-18T09:59:24+00:00",
+  "generatedAt": "2026-12-18T10:04:09+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "016595a",
+  "commit": "36940c5",
   "counts": {
     "files": 8541,
-    "bytes": 438586340,
+    "bytes": 438587021,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1490,
@@ -66840,7 +66840,7 @@
       "summarySource": "derived",
       "bytes": 241522,
       "lines": 4902,
-      "sha1": "c43a9017285d4226434e11e7ec7672cc87bf0752",
+      "sha1": "0b6b4955cb4ea5d0cfe29d3f19306ff624181844",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -67380,7 +67380,7 @@
       "summarySource": "derived",
       "bytes": 26328,
       "lines": 682,
-      "sha1": "e33e6d83d57b87cfed05458dd2b38548196aff1f",
+      "sha1": "3f4c730d99bb0d083ab6f5143c7449e0a4dccc3e",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -83128,11 +83128,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 856 Delta: v855 to v856. Added extension 0.53.0, a closed-bar five-coin market panel, two stopped Scalp paper controls and the standalone spot runner. See /Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md and /Users/mitch/dev/solmargintrader/research/results/sniper_v2.json for the 960 comparisons, scope and use. SOL daily trend earned 8.30% in 2026 through December 17 at 82 bp per side.",
+      "summary": "Version: 857 Delta: v856 to v857. Delivery via https://github.com/mithudso/solmargintrader/pull/486 The initial packaged-wiki check reported stale after all 417 ecosystem tests passed. Regenerated the wiki, operation and tool inventories and retrieval indexes. Both package checks and 11 wiki tests now pass. The replay checks reproduced 480 archived and 960 extended paths.",
       "summarySource": "opening-prose",
-      "bytes": 1137227,
-      "lines": 6500,
-      "sha1": "12e8eb625ac3bf1ff23969480d07dd9889b6b6b8",
+      "bytes": 1137908,
+      "lines": 6505,
+      "sha1": "2ab88a501e9c6ec83cd3f9905eddadc6b3c1098f",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -262362,5 +262362,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "12cd1df74de5035501fda180f116237b9fc81e9337f467b3fbd342c46c5dffea"
+  "textSha256": "0f5640ae619f83fed233210458a3a869691dbebc3f548d93349c30d4b815d55c"
 }
