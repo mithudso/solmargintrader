@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-18T11:14:18+00:00",
+  "generatedAt": "2026-12-18T11:18:52+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "cd526a0",
+  "commit": "b6873d0",
   "counts": {
     "files": 8542,
-    "bytes": 438637286,
+    "bytes": 438638998,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1490,
@@ -77223,9 +77223,9 @@
       "title": "cdo-iter1-isolation.test",
       "summary": "",
       "summarySource": "none",
-      "bytes": 6256,
-      "lines": 94,
-      "sha1": "cbae4492f5af1f699cdd7661fdea9cb4a9415f32",
+      "bytes": 6845,
+      "lines": 102,
+      "sha1": "8a96fab5878e8e5f6ed2a88498bfc96f90675c83",
       "symbols": [
         "fixtureFunction"
       ],
@@ -78936,9 +78936,9 @@
       "title": "e2e",
       "summary": "Real-browser end-to-end check. Loads the unpacked extension into Chrome for Testing, drives the real service worker, popup and dashboard over the DevTools pipe, and asserts what a human would otherwise have to click through at chrome://extensions.",
       "summarySource": "docstring",
-      "bytes": 45701,
-      "lines": 792,
-      "sha1": "0adad6d30e0a456bd0765b82ede3c220578de4a6",
+      "bytes": 46197,
+      "lines": 802,
+      "sha1": "c8b0d66fdfec2e19a1dbd4021e14515fd7f99f99",
       "symbols": [
         "CANARY",
         "EXT",
@@ -83167,11 +83167,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 862 Delta: v861 to v862. Extension 0.54.0 gives Paper bots the full width of Scalp. The old sidebar clipped its metrics and used session tallies only. Compare retained or current-window closes for the coin and venue, sort results, inspect settings and exits, manage bots and export filtered history. New records include botId. Unique legacy names still match.",
+      "summary": "Version: 863 Delta: v862 to v863. The final Scalp run passed 26 checks. The first GitHub browser job stopped earlier in the general install test with \u201cinstalled mode: expected \"dry-run\", got undefined\u201d. It read storage before the asynchronous install finished. The test now waits for missing keys and the install event, rejecting unsafe values immediately even in partial snapshots.",
       "summarySource": "opening-prose",
-      "bytes": 1141153,
-      "lines": 6528,
-      "sha1": "72ce99abe4b89e48815ca60f892740a84457c7e0",
+      "bytes": 1141780,
+      "lines": 6531,
+      "sha1": "22ee48bcab26973f3cc47e4d62695be90795e9d7",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -262401,5 +262401,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "5306c2b5363f95c59208f8eeb4187f3454213053b1a203edb3d02ecabf4a4841"
+  "textSha256": "b624bc0af548df4bb883abe31f075f422900ab268a67fa43ff744b4cb0151898"
 }

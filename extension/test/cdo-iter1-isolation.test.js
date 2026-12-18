@@ -51,14 +51,22 @@ test('CDO-f6d08a1598 an observed unsafe installation aborts dependent dispatch',
   const marker = source.indexOf("await check('installs disarmed,");
   const prefix = source.lastIndexOf('  let installSafe', marker);
   const block = source.slice(prefix >= 0 ? prefix : marker, source.indexOf("  await check('onInstalled logged", marker));
-  const execute = fixtureFunction('check', 'sw', 'popup', 'eq', 'send', `return (async () => { ${block}; await send('tick'); })()`);
-  for (const stored of [{ config: { mode: 'full-auto' }, runtime: { armed: true, killSwitch: false } }, {},
-    { config: { mode: 'dry-run' }, runtime: { armed: true, killSwitch: false } }]) {
-    const sent = [];
-    await assert.rejects(execute(async (_name, run) => { try { await run(); } catch {} }, { ev: async () => stored }, { ev: async () => 'dry-run' }, assert.deepEqual,
-      async name => sent.push(name)));
-    assert.deepEqual(sent, []);
+  const execute = fixtureFunction('check', 'sw', 'popup', 'eq', 'send', 'browser', 'assert',
+    `return (async () => { ${block}; await send('tick'); })()`);
+  const safe = { config: { mode: 'dry-run' }, runtime: { armed: false, killSwitch: false } };
+  const sent = [];
+  const runInstall = (...snapshots) => execute(async (_name, run) => { try { await run(); } catch {} },
+    { ev: async () => snapshots.shift() ?? {} }, { ev: async () => 'dry-run' }, assert.deepEqual,
+    async name => sent.push(name), { waitFor: async read => await read() || await read() || await read() }, assert.ok);
+  await assert.rejects(runInstall({}), /installation safety prerequisite/);
+  for (const stored of [{ config: { mode: 'full-auto' }, runtime: { armed: true, killSwitch: false } },
+    { config: { mode: 'dry-run' }, runtime: { armed: true, killSwitch: false } }, { config: { mode: 'full-auto' } },
+    { runtime: { armed: false, killSwitch: true } }, { runtime: {} }]) {
+    await assert.rejects(runInstall(stored, safe), /installation safety prerequisite/);
   }
+  assert.deepEqual(sent, []);
+  await runInstall({}, { runtime: safe.runtime }, safe);
+  assert.deepEqual(sent, ['tick']);
 });
 
 test('CDO-b9c31bc0e4 lost click acknowledgement still enters test-owned cleanup', async () => {

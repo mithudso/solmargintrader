@@ -2,6 +2,9 @@
 
 ## Scalp paper bot outcomes
 
+Version: 863
+Delta: v862 to v863. The final Scalp run passed 26 checks. The first GitHub browser job stopped earlier in the general install test with “installed mode: expected "dry-run", got undefined”. It read storage before the asynchronous install finished. The test now waits for missing keys and the install event, rejecting unsafe values immediately even in partial snapshots. The isolation regression covers delayed startup, timeout and unsafe state followed by safe state. No runtime safety checks changed. Recheck the final revision, merge and synchronize via https://github.com/mithudso/solmargintrader/pull/488
+
 Version: 862
 Delta: v861 to v862. Extension 0.54.0 gives Paper bots the full width of Scalp. The old sidebar clipped its metrics and used session tallies only. Compare retained or current-window closes for the coin and venue, sort results, inspect settings and exits, manage bots and export filtered history. New records include botId. Unique legacy names still match. Removed and ambiguous records stay visible. The startup rules and live permissions are unchanged.
 
