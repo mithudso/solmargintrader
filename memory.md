@@ -1,5 +1,18 @@
 # Work continuation
 
+## Eight trading experiments
+
+Version: 845
+Delta: v844 to v845. Implemented the eight offline tests and the combination. See /Users/mitch/dev/solmargintrader/docs/SIGNAL-EXPERIMENTS.md and /Users/mitch/dev/solmargintrader/research/results/signal_suite.json. Full replay and 55 new tests passed. The 298-test opportunity suite skipped one optional sequence-model test. The separate 2021 exposure calibration and receipt sample are exploratory supplements. No primary adjusted lower bound above zero. No candidate passed the combined price filters. IDs 6 and 7 require continuous depth and simultaneous route data. No sealed trial, live service or trading changes.
+
+The research-library document solmargintrader-signal-experiments-2026-12-18 revision 1 was read back with 21 source URLs and content SHA-256 104c111ffe0833c546b984840d76cecde1f3b3150b95eb8aba187132e0a0f72a. Independent review checked 20 excerpts from 19 URLs. The connector offered seven document and wiki tools. The canonical full-suite inventory, leases, evidence finalization and compilation remain unavailable. No canonical run was created. On restoration, start at inventory and ownership for all eight plus the combination, preserve all holds and rebind sources before seeking qualification.
+
+Version: 844
+Delta: v843 to v844. Freeze the historical screen before scoring. Use Kraken 2022–25 and separately January–September 2026 from cash with no inherited trades, equal-weight nine-peer daily basket or hourly SOL. Next open plus 82 bp each way for comparability with the earlier study. Stress one more bar and 110 bp. Compare 1 against final strength, 2 against a 2021-calibrated buffer, 3 against rotation, 4 against current resilience, 5 against a 5% trailing stop on the 20/100-hour trend. Compare 8 with momentum after premium compression on Binance 2024, using lagged open interest and an extra five-minute wait. The 82 bp is a scenario there too. Use 28-day paired blocks, omit best spell, show missingness and cash. Test the combination on a new round-trip entry during a durable BTC spell with leadership in the last seven completed daily decisions. Require the liquidity gate. Exit on defensive failure or BTC turning off. Show a separate version without liquidity when unavailable. All historical comparisons are exploratory.
+
+Version: 843
+Delta: v842 to v843. Start the eight paper experiments and combined strategy from /Users/mitch/dev/solmargintrader/docs/TRADING-SIGNAL-IDEAS.md. Preserve sealed trials. Check coverage before scoring and document missing inputs.
+
 ## Trading signal brainstorm
 
 Version: 842

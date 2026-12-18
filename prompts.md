@@ -1,5 +1,12 @@
 # Prompt history
 
+## Eight trading experiments
+
+Version: 426
+Delta: v425 to v426. Record research and implementation scope.
+
+> Research all of the proposed concepts using the full-suite skill in a fanout of agents, and design and implement the tests you recommended.
+
 ## Trading signal brainstorm
 
 Version: 425

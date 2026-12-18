@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T04:48:41+00:00",
+  "generatedAt": "2026-12-18T06:17:03+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "f7396a6",
+  "commit": "db3ded7",
   "counts": {
-    "files": 8492,
-    "bytes": 437444081,
+    "files": 8504,
+    "bytes": 437587160,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1482,
-      "test": 690,
-      "code-python": 661,
-      "result": 486,
+      "doc": 1483,
+      "test": 694,
+      "code-python": 667,
+      "result": 487,
       "config": 278,
       "code-js": 221,
       "other": 151,
@@ -22,11 +22,11 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5047,
+      "research": 5058,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
-      "docs": 186,
+      "docs": 187,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7819
+    "withSummary": 7831
   },
   "files": [
     {
@@ -64962,6 +64962,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/SIGNAL-EXPERIMENTS.md",
+      "path": "docs/SIGNAL-EXPERIMENTS.md",
+      "dir": "docs",
+      "name": "SIGNAL-EXPERIMENTS.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Eight paper trading experiments",
+      "summary": "Version 1.0.0 \u00b7 December 18, 2026 \u00b7 Initial implementation and historical replay Percentages are cumulative changes in starting wealth, including idle cash and final liquidation. Numbers in parentheses are completed holding periods. Each comparison starts in cash. Kraken spot prices cover both columns below. The hourly rules and their controls trade SOL alone.",
+      "summarySource": "opening-prose",
+      "bytes": 12623,
+      "lines": 90,
+      "sha1": "67226785b4b700fb60b30975228c503c5edbc4d8",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/STATISTICAL-GATES.md",
       "path": "docs/STATISTICAL-GATES.md",
       "dir": "docs",
@@ -82920,11 +82938,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 842 Delta: v841 to v842. Documented eight untested paper ideas and controls in /Users/mitch/dev/solmargintrader/docs/TRADING-SIGNAL-IDEAS.md. Verified two SOL paths, the seven-day moving-average example, all 84 six-of-nine combinations and the prior BTC episode figures. No backtest, data collection or trading changes.",
+      "summary": "Version: 845 Delta: v844 to v845. Implemented the eight offline tests and the combination. See /Users/mitch/dev/solmargintrader/docs/SIGNAL-EXPERIMENTS.md and /Users/mitch/dev/solmargintrader/research/results/signal_suite.json. Full replay and 55 new tests passed. The 298-test opportunity suite skipped one optional sequence-model test.",
       "summarySource": "opening-prose",
-      "bytes": 1125999,
-      "lines": 6434,
-      "sha1": "1d60ed019e21964c07eac9c9118ebf35a7673008",
+      "bytes": 1128554,
+      "lines": 6447,
+      "sha1": "d912deac0b8a0e4cca73ed6cdc2d6ddb4d98ca0a",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87598,11 +87616,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 425 Delta: v424 to v425. Record the request for trading ideas. Version: 424",
+      "summary": "Version: 426 Delta: v425 to v426. Record research and implementation scope. Version: 425",
       "summarySource": "opening-prose",
-      "bytes": 365474,
-      "lines": 6038,
-      "sha1": "fe01cce11bdda9ec40ff36bf1aa0e9b54cd211c4",
+      "bytes": 365724,
+      "lines": 6045,
+      "sha1": "f0712078905abf96e3f4b326334d8477f44ccefa",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -97921,6 +97939,38 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/daily_signals.py",
+      "path": "research/opportunities/daily_signals.py",
+      "dir": "research/opportunities",
+      "name": "daily_signals.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "daily_signals",
+      "summary": "Daily BTC crossover and leadership tests. Each target is known after close.",
+      "summarySource": "docstring",
+      "bytes": 7766,
+      "lines": 198,
+      "sha1": "72e99a7fe6533ea3986cc9ecc228e86cea23687c",
+      "symbols": [
+        "PEERS",
+        "_stress_gap()",
+        "_buffer()",
+        "_gap_overlap()",
+        "_crossovers()",
+        "_match()",
+        "_breadth()",
+        "build()"
+      ],
+      "imports": [
+        "__future__",
+        "btc_rules",
+        "numpy",
+        "pandas"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/day_check.mjs",
       "path": "research/opportunities/day_check.mjs",
       "dir": "research/opportunities",
@@ -98821,6 +98871,40 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/market_signals.py",
+      "path": "research/opportunities/market_signals.py",
+      "dir": "research/opportunities",
+      "name": "market_signals.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "market_signals",
+      "summary": "Offline SOL spot experiments 6\u20138. Times are UTC decisions after data receipt. Use DatetimeIndex and one immutable venue, quote currency and SOL size per run. Inputs are point-in-time observations. Do not backfill or round late receipts down to earlier decisions. Missing readings are NaN. The caller must establish sequence continuity, pool identities and time of availability before ingestion.",
+      "summarySource": "docstring",
+      "bytes": 14346,
+      "lines": 354,
+      "sha1": "90382e12e7e5d2edd29467413f7228d31a2e925f",
+      "symbols": [
+        "_check()",
+        "premium_signals()",
+        "_market()",
+        "_fresh()",
+        "liquidity_gate()",
+        "liquidity_signals()",
+        "_pools()",
+        "route_signals()",
+        "replay()"
+      ],
+      "imports": [
+        "__future__",
+        "itertools",
+        "math",
+        "numpy",
+        "pandas"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/microstructure_study.py",
       "path": "research/opportunities/microstructure_study.py",
       "dir": "research/opportunities",
@@ -99377,6 +99461,144 @@
       "sha1": "3eb28b969f093bc7158dd319f565f29386aa1800",
       "symbols": [],
       "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/shock_paths.py",
+      "path": "research/opportunities/shock_paths.py",
+      "dir": "research/opportunities",
+      "name": "shock_paths.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Tolerate binary representation noise at the decision thresholds.",
+      "summary": "Hourly SOL paper decisions conditional on BTC shocks. No network or order I/O.",
+      "summarySource": "docstring",
+      "bytes": 13912,
+      "lines": 367,
+      "sha1": "6d69e87effb820ba93fac549f48f02a273c5a40c",
+      "symbols": [
+        "EPS",
+        "COST",
+        "ARMS",
+        "class Event",
+        "_matches()",
+        "_round_trips()",
+        "_second_shocks()",
+        "_protection()",
+        "_trend_exits()",
+        "_rebounds()",
+        "build()",
+        "calibrated_stop()"
+      ],
+      "imports": [
+        "__future__",
+        "collections",
+        "dataclasses",
+        "numpy",
+        "pandas"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/signal_portfolio.py",
+      "path": "research/opportunities/signal_portfolio.py",
+      "dir": "research/opportunities",
+      "name": "signal_portfolio.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "signal_portfolio",
+      "summary": "Fixed paper portfolio arithmetic for the eight-signal comparison.",
+      "summarySource": "docstring",
+      "bytes": 8068,
+      "lines": 196,
+      "sha1": "3bee6f992ca48be81084e49f5967282fb9805cdd",
+      "symbols": [
+        "combine()",
+        "path()",
+        "intervals()",
+        "score()"
+      ],
+      "imports": [
+        "__future__",
+        "numpy",
+        "pandas"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/signal_receipts.py",
+      "path": "research/opportunities/signal_receipts.py",
+      "dir": "research/opportunities",
+      "name": "signal_receipts.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "signal_receipts",
+      "summary": "Optional SOLUSDT receipt-time check using the pinned first-of-month panel. The private 2023\u201325 archive records Binance spot depth and USD-M derivative ticker data from Tardis. The derivative price is the mark, not a trade. No downloads, orders or writes. run(path) accepts observations_5m.csv.gz.",
+      "summarySource": "docstring",
+      "bytes": 4034,
+      "lines": 118,
+      "sha1": "3f4f98eb8a06db4fb63d39261ceb7642caf20899",
+      "symbols": [
+        "SHA256",
+        "STEP_US",
+        "SIZE",
+        "FEE_BP",
+        "prepare()",
+        "run()"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "io",
+        "market_signals",
+        "numpy",
+        "pandas",
+        "pathlib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/signal_suite.py",
+      "path": "research/opportunities/signal_suite.py",
+      "dir": "research/opportunities",
+      "name": "signal_suite.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "signal_suite",
+      "summary": "Offline historical tests. No downloads or interaction with funded accounts.",
+      "summarySource": "docstring",
+      "bytes": 7892,
+      "lines": 224,
+      "sha1": "f611c6e59bd25c368ba73da1ac28928eaef415eb",
+      "symbols": [
+        "OUTPUT",
+        "DATES",
+        "histories()",
+        "kraken()",
+        "metrics()",
+        "binance_inputs()",
+        "takeover()",
+        "run()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "contextlib",
+        "hashlib",
+        "io",
+        "json",
+        "kraken_replay",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "signal_portfolio",
+        "zipfile"
+      ],
       "internalImports": [],
       "frontmatter": {}
     },
@@ -115394,6 +115616,24 @@
         "redundant"
       ],
       "csvRows": 276
+    },
+    {
+      "id": "research/results/signal_suite.json",
+      "path": "research/results/signal_suite.json",
+      "dir": "research/results",
+      "name": "signal_suite.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "signal_suite",
+      "summary": "Generated JSON object, 5 keys (binance_2024, inventories, kraken, receipt_sample, unavailable).",
+      "summarySource": "derived",
+      "bytes": 37408,
+      "lines": 1281,
+      "sha1": "57fbc1fb848ce2f8486096cab52bc064a782856b",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
     },
     {
       "id": "research/results/spot_check.json",
@@ -243340,6 +243580,37 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_daily_signals.py",
+      "path": "research/tests/test_opportunity_daily_signals.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_daily_signals.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_daily_signals",
+      "summary": "Synthetic checks for daily crossover and breadth experiments.",
+      "summarySource": "docstring",
+      "bytes": 6744,
+      "lines": 172,
+      "sha1": "2f0e1e1ecb0632cc7aac8d9c3fd076aadb4fd38e",
+      "symbols": [
+        "panel()",
+        "fragile()",
+        "select()",
+        "class DailySignals"
+      ],
+      "imports": [
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_depth_complement.py",
       "path": "research/tests/test_opportunity_depth_complement.py",
       "dir": "research/tests",
@@ -243734,6 +244005,41 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_market_signals.py",
+      "path": "research/tests/test_opportunity_market_signals.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_market_signals.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_market_signals",
+      "summary": "Causal replay checks for depth, on-chain paths and spot takeover.",
+      "summarySource": "docstring",
+      "bytes": 10909,
+      "lines": 286,
+      "sha1": "4d4853c036372e36ad3ebf3dee54ca715a83b2fc",
+      "symbols": [
+        "times()",
+        "book()",
+        "class Curvature",
+        "class SeparatePools",
+        "jump()",
+        "class Takeover",
+        "class Replay",
+        "class ReceiptPanel"
+      ],
+      "imports": [
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_microstructure_study.py",
       "path": "research/tests/test_opportunity_microstructure_study.py",
       "dir": "research/tests",
@@ -244034,6 +244340,68 @@
         "tempfile",
         "unittest",
         "zipfile"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_shock_paths.py",
+      "path": "research/tests/test_opportunity_shock_paths.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_shock_paths.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_shock_paths",
+      "summary": "Fixtures for the BTC shock path experiments. No market data or network.",
+      "summarySource": "docstring",
+      "bytes": 10193,
+      "lines": 249,
+      "sha1": "4706ed1622df1fa9e5a5b6d7c254e0e34266411a",
+      "symbols": [
+        "_bars()",
+        "_trend()",
+        "class TestShockPaths",
+        "class TestExposureStop"
+      ],
+      "imports": [
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_signal_suite.py",
+      "path": "research/tests/test_opportunity_signal_suite.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_signal_suite.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_signal_suite",
+      "summary": "Offline chronology, portfolio accounting and frozen outcome checks.",
+      "summarySource": "docstring",
+      "bytes": 6379,
+      "lines": 151,
+      "sha1": "9e936541cbf0d311880aeb1640c1551bf1c4bdf0",
+      "symbols": [
+        "class Portfolio",
+        "class Combination",
+        "class Limits"
+      ],
+      "imports": [
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
       ],
       "internalImports": [
         "research"
@@ -260911,5 +261279,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "e416003db4212bbe34daee452b13e0d687923c62fcc6553821d2ecce433b7fb6"
+  "textSha256": "bd9938f98e99fd3dea449994b264b9f8ce35e9aad82cad1a6dc67c83d61ddb2d"
 }
