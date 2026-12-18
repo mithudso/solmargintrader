@@ -46,6 +46,30 @@ test('CDO-a9af9ac907 target interception exists before initial and replacement s
   } finally { delete globalThis.__cdpSpawn; delete globalThis.__cdpFS; }
 });
 
+test('browser checks wait for the intended document and its extension runtime', async () => {
+  const source = await sourceText('tools/e2e.mjs');
+  const block = source.slice(source.indexOf('async function openPage('), source.indexOf('/** Send one allowlisted'));
+  const origin = 'chrome-extension://fixture', url = origin + '/popup.html';
+  const open = fixtureFunction('browser', 'origin', 'assert', `${block}; return openPage('popup.html');`);
+  const runtime = { id: 'fixture', getURL() {} };
+  const run = (...contexts) => open({
+    extensionId: 'fixture', call: async () => ({ targetId: 'page' }), attach: async () => 'session',
+    waitFor: async read => {
+      while (contexts.length) if (await read()) return true;
+      return null;
+    },
+    evaluate: async (_session, expression) => {
+      const [href, readyState, api] = contexts.shift();
+      return fixtureFunction('location', 'document', 'globalThis', `return (${expression});`)(
+        { href }, { readyState }, { chrome: { runtime: api } });
+    },
+  }, origin, assert.ok);
+  const pending = [['about:blank', 'complete', runtime], [url, 'loading', runtime], [url, 'complete'],
+    [url, 'complete', { id: 'fixture' }], [url, 'complete', { ...runtime, id: 'other' }]];
+  await assert.rejects(run(...pending), /extension page did not become ready/);
+  assert.equal((await run(...pending, [url, 'interactive', runtime])).sessionId, 'session');
+});
+
 test('CDO-f6d08a1598 an observed unsafe installation aborts dependent dispatch', async () => {
   const source = await sourceText('tools/e2e.mjs');
   const marker = source.indexOf("await check('installs disarmed,");

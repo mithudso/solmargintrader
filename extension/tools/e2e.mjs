@@ -202,10 +202,18 @@ async function findTarget(pred) {
 }
 
 async function openPage(file) {
-  const { targetId } = await browser.call('Target.createTarget', { url: `${origin}/${file}` });
+  const url = `${origin}/${file}`;
+  const { targetId } = await browser.call('Target.createTarget', { url });
   const sessionId = await browser.attach(targetId);
   await browser.call('Runtime.enable', {}, sessionId);
   await browser.call('Log.enable', {}, sessionId);
+  // Chrome can attach to the initial blank document before navigation commits.
+  const ready = await browser.waitFor(() => browser.evaluate(sessionId, `
+    location.href === ${JSON.stringify(url)} && document.readyState !== 'loading' &&
+    globalThis.chrome?.runtime?.id === ${JSON.stringify(browser.extensionId)} &&
+    typeof globalThis.chrome.runtime.getURL === 'function'
+  `).catch(() => false));
+  assert(ready, `extension page did not become ready: ${file}`);
   return { targetId, sessionId, ev: (expr) => browser.evaluate(sessionId, expr) };
 }
 

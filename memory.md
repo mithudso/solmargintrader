@@ -2,6 +2,9 @@
 
 ## Scalp paper bot outcomes
 
+Version: 864
+Delta: v863 to v864. The second browser run reached the popup before navigation finished and failed reading getURL. The harness now checks the expected URL, document state, extension ID and runtime API before interacting with a new page. Fixtures cover a blank page, an unfinished document, a missing API and another extension. The 1,087 extension tests, seven isolation cases and 28 general Chrome checks passed locally. The Scalp runtime is unchanged from the verified 0.54.0 build. Finish CI, merge and verify the shared checkout through https://github.com/mithudso/solmargintrader/pull/488
+
 Version: 863
 Delta: v862 to v863. The final Scalp run passed 26 checks. The first GitHub browser job stopped earlier in the general install test with “installed mode: expected "dry-run", got undefined”. It read storage before the asynchronous install finished. The test now waits for missing keys and the install event, rejecting unsafe values immediately even in partial snapshots. The isolation regression covers delayed startup, timeout and unsafe state followed by safe state. No runtime safety checks changed. Recheck the final revision, merge and synchronize via https://github.com/mithudso/solmargintrader/pull/488
 
