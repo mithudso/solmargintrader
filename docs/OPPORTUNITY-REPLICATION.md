@@ -1,6 +1,69 @@
 # What survives realistic trading costs?
 
-Version 1.2.0 · December 17, 2026 · Add Kraken spot prices, execution samples and rebalance tests
+Version 1.3.0 · December 17, 2026 · Verify Kraken+ terms, extend market history and compare fee schedules
+
+## Would Kraken+ eliminate these costs?
+
+**Skip Kraken+ for automated trading.** The subscription saves nothing on Kraken Pro spot, futures, API or OTC orders. This project uses Kraken for price and fee research. The extension has no live Kraken adapter. The starting Pro spot rate used in the prior study is correct for the published December 17 schedule. The extra two basis points per side were a simulation assumption.
+
+| USD order type | Published fee | Kraken+ benefit |
+|---|---:|---|
+| Pro spot maker / taker, first tier | 0.40% / 0.80% | None |
+| Pro spot maker / taker at $2,500 rolling spot volume | 0.30% / 0.60% | None |
+| Pro spot maker / taker at $10,000 rolling spot volume | 0.22% / 0.38% | None |
+| Standard Kraken instant and recurring | 1% | Eligible trading fee waived up to the shared monthly cap |
+| Standard Kraken custom order | 1.5% | Same cap |
+
+All 17 spot volume thresholds and taker rates matched the prior schedule. None of the four USD markets appeared in the 634 discounted pairs. The schedule changed July 9, 2026. We applied the current fees retroactively, with no claim about past rates or a personal tier. Eligible assets can also lower fees. The published Pro page additionally lists futures volume where applicable. Instant Buy volume does not build Pro tiers.
+
+### Manual app and web trades
+
+Kraken+ costs $4.99 monthly or $49.99 yearly in USD before any applicable additional tax. The web signup currently offers annual plans only. Mobile offers both. Eligible monthly trials renew automatically. A paid full year costs $9.89 less than twelve monthly payments. Ignore trials, reward benefits and promotions for this comparison.
+
+The waiver covers eligible Buy, Sell and Convert activity, including recurring and custom orders, up to $10,000 per month combined. A crossing trade incurs fees on its excess only. Both legs count. Spreads and payment processing charges remain. Standard 1% trades break even at $499 monthly or $4,999 of covered volume over a paid year. For 1.5% custom orders the corresponding amounts are $332.67 and $3,332.67. Small instant trades can cost up to $2 instead of 1%. For those, sum the actual eligible fees shown at checkout. The separate small-balance conversion feature is excluded from the model.
+
+### What the strategy would have paid
+
+Replay from January 1 through December 17, 2026, with equal initial amounts in BTC, ETH, SOL and ZEC, no transfers between assets and the five-point band. Hold the dollar amount of each trade fixed from the 82 bp Pro paper path, including opening and terminal sales. Pool turnover across assets before applying one subscription and calendar-month cap. Charge all twelve months or one year, even though December is partial. A subscription billing month could start on a different date. These are hypothetical fee comparisons. The simulation cannot establish that the app would fill the same orders or allow every size.
+
+| Starting total | Traded USD | Standard 1% fees | Annual plan savings vs 1% | Annual plan savings vs 1.5% | Pro volume-tier cost including 2 bp |
+|---|---:|---:|---:|---:|---:|
+| $1,000 | $4,404.78 | $44.05 | −$5.94 | $16.08 | $36.12 |
+| $10,000 | $44,047.78 | $440.48 | $390.49 | $610.73 | $315.94 |
+
+Neither example exceeded the monthly cap. Of 214 asset-days with trades at the smaller size, 169 totaled less than $20. That amount illustrates size, with no assumed cutoff for special fees. At the larger size, the annual plan could absorb about 60.38 bp of average app spread and payment costs before losing its advantage over modeled Pro. At the smaller size Pro already cost less than the subscription alone. Pro estimates use the prior 30 complete UTC dates of eligible volume, starting from zero, ignoring other activity, assets and within-day tier changes. The actual app quote is essential to a routing decision.
+
+### Newly available prices and depth
+
+The public feed added 78 daily candles per asset from October 1 through December 17. The extension of the 2026 study starts flat at the beginning of January with earlier data for signal warm-up. Of the original 72 daily paths, 20 beat cash at 82 bp per side. The band is a separate comparison.
+
+| 2026 through December 17 | Daily targeting | Five-point band | Slower control | BTC-filtered rule 15 |
+|---|---:|---:|---:|---:|
+| BTC | −41.79% | −40.19% | −42.84% | +2.53% |
+| ETH | −35.01% | −33.67% | −31.67% | −9.53% |
+| SOL | −35.99% | −33.39% | −30.83% | +5.78% |
+| ZEC | +29.11% | +26.89% | +16.03% | +6.49% |
+
+Equal starting amounts returned −20.09% with the band against −20.92% daily. Lower fees did not make this portfolio profitable. The earlier January–September results below retain their original cutoff.
+
+The last incomplete candle was removed from every public OHLC response. We recovered 215 of the missing ZEC and BTC hours through November 26, leaving 1,153 hours missing between October 1 and November 18 00:00 UTC inclusive. The restarted hourly rules had no trades through the old cutoff. All 720 completed hours through December 18 00:00 UTC produced two trips per active rule. Original and compression lost 5.73% and third-flat lost 10.81%. The 468 four-hour candles beginning October 1 produced no active trades in a separate bar-frequency diagnostic. These bars cannot replace missing hourly signals. The three historical quote days still reproduce. No additional matched quote days or labeled event stream were available.
+
+One 100-level public order book per market at 01:54 UTC December 18 tests the two-basis-point allowance. Walk each side separately for 0.1 unit and quantities worth $100, $1,000 and $10,000 at midpoint. Three of 32 estimates exceeded 2 bp, all ZEC. A $1,000 sale cost 5.31 bp relative to midpoint. A $10,000 sale cost 9.59 bp and a purchase 2.04 bp. These snapshots exclude latency, rounding and commissions. They cannot measure historical fills or the retail app spread.
+
+### Evidence and replay
+
+- https://www.kraken.com/app/fees
+- https://www.kraken.com/pro/fees
+- https://www.kraken.com/app/kraken-plus
+- https://support.kraken.com/articles/kraken-faq-subscription-service-overview
+- https://support.kraken.com/articles/cross-platform-fee-tier-changes
+
+The public result at /Users/mitch/dev/solmargintrader/research/results/kraken_plus.json lists source URLs, hashes and all 16 portfolio scenarios. Rolling API responses and web snapshots stay in the local evidence archive. The earlier daily cache under /Users/mitch/.cache/solmargintrader/opportunity-frontier/kraken-2026q3 is also backed up in the archive. The reproduction check reads the cache and the archived snapshots offline.
+
+```sh
+cd /Users/mitch/dev/solmargintrader
+/Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.kraken_plus /Users/mitch/Downloads/Kraken-2026-12-17-inputs.zip --check
+```
 
 ## What changed with Kraken prices?
 

@@ -1,0 +1,1287 @@
+{
+  "2022_2025": {
+    "same_volume": {
+      "band": {
+        "1000": {
+          "asset_days_below_20_usd": 524,
+          "covered_usd": 15111.92597436,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": -50.3193353,
+            "annual_plan_saving_usd": 26.71888962,
+            "monthly_plan_max_extra_app_bp_vs_pro": -76.49733542,
+            "monthly_plan_saving_usd": -12.84111038,
+            "months_above_monthly_cost": 18
+          },
+          "monthly_usd": [
+            555.04047743,
+            155.05733793,
+            156.4593099,
+            98.95077688,
+            105.47038341,
+            79.25496224,
+            155.99809601,
+            117.58110592,
+            91.71644066,
+            223.82714832,
+            318.95358744,
+            145.54885563,
+            321.66320624,
+            157.79356583,
+            219.1718915,
+            183.21623668,
+            274.8307013,
+            344.16702434,
+            376.21691869,
+            329.39893742,
+            220.67108932,
+            442.86262445,
+            410.9923632,
+            294.76685584,
+            225.76174545,
+            441.9407374,
+            353.09166231,
+            188.06237666,
+            348.79185131,
+            399.91918836,
+            308.45615336,
+            384.80466142,
+            191.35934492,
+            321.22185382,
+            558.47589088,
+            239.64266862,
+            459.78937307,
+            390.12488078,
+            303.13658759,
+            208.05724614,
+            440.60807619,
+            524.23974039,
+            314.09006682,
+            395.6838795,
+            233.03274194,
+            566.56264335,
+            203.87717278,
+            1331.58553475
+          ],
+          "rolling_pro_plus_2bp_usd": 123.91779299,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": -50.3193353,
+            "annual_plan_saving_usd": -48.84074026,
+            "monthly_plan_max_extra_app_bp_vs_pro": -76.49733542,
+            "monthly_plan_saving_usd": -88.40074026,
+            "months_above_monthly_cost": 5
+          },
+          "total_usd": 15111.92597436,
+          "traded_asset_days": 766
+        },
+        "10000": {
+          "asset_days_below_20_usd": 0,
+          "covered_usd": 147803.40439615,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": 52.14979041,
+            "annual_plan_saving_usd": 2017.09106594,
+            "monthly_plan_max_extra_app_bp_vs_pro": 49.53199039,
+            "monthly_plan_saving_usd": 1977.53106594,
+            "months_above_monthly_cost": 48
+          },
+          "monthly_usd": [
+            5550.40477434,
+            1550.57337928,
+            1564.59309902,
+            989.50776883,
+            1054.70383407,
+            792.5496224,
+            1559.98096009,
+            1175.81105919,
+            917.16440655,
+            2238.27148319,
+            3189.53587442,
+            1455.48855626,
+            3216.63206239,
+            1577.93565826,
+            2191.71891504,
+            1832.1623668,
+            2748.30701301,
+            3441.67024338,
+            3762.16918686,
+            3293.98937419,
+            2206.71089318,
+            4428.62624449,
+            4109.92363199,
+            2947.66855841,
+            2257.61745451,
+            4419.40737399,
+            3530.91662306,
+            1880.62376661,
+            3487.91851308,
+            3999.19188361,
+            3084.56153363,
+            3848.04661417,
+            1913.59344919,
+            3212.21853819,
+            5584.75890875,
+            2396.42668617,
+            4597.89373067,
+            3901.24880783,
+            3031.36587595,
+            2080.5724614,
+            4406.08076186,
+            5242.39740387,
+            3140.90066822,
+            3956.83879499,
+            2330.32741938,
+            5665.62643354,
+            2038.77172783,
+            13315.85534749
+          ],
+          "rolling_pro_plus_2bp_usd": 1037.7816024,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": 53.24688926,
+            "annual_plan_saving_usd": 1278.07404396,
+            "monthly_plan_max_extra_app_bp_vs_pro": 50.62908925,
+            "monthly_plan_saving_usd": 1238.51404396,
+            "months_above_monthly_cost": 48
+          },
+          "total_usd": 151119.25974365,
+          "traded_asset_days": 766
+        }
+      },
+      "btc": {
+        "1000": {
+          "asset_days_below_20_usd": 931,
+          "covered_usd": 44853.11362444,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": 35.72493548,
+            "annual_plan_saving_usd": 472.83670437,
+            "monthly_plan_max_extra_app_bp_vs_pro": 26.90503496,
+            "monthly_plan_saving_usd": 433.27670437,
+            "months_above_monthly_cost": 30
+          },
+          "monthly_usd": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1624.8370821,
+            1940.49201105,
+            1153.02494748,
+            2086.6764319,
+            500.75014166,
+            2231.53564442,
+            2437.65556363,
+            241.41335224,
+            0.0,
+            921.78473687,
+            2155.1574725,
+            2594.25957577,
+            1444.66115834,
+            1273.50995468,
+            1392.52794616,
+            748.92964274,
+            1675.5687078,
+            1436.00554665,
+            732.95550278,
+            945.73637037,
+            1673.65463753,
+            2348.59302756,
+            2231.99325498,
+            1015.64203497,
+            647.96753671,
+            320.44677982,
+            277.68308848,
+            366.73368073,
+            1600.77705927,
+            1449.59805452,
+            1598.22477484,
+            1402.55840843,
+            1754.46475946,
+            532.2019978,
+            95.09274019,
+            0.0
+          ],
+          "rolling_pro_plus_2bp_usd": 360.19745901,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": 35.72493548,
+            "annual_plan_saving_usd": 248.57113624,
+            "monthly_plan_max_extra_app_bp_vs_pro": 26.90503496,
+            "monthly_plan_saving_usd": 209.01113624,
+            "months_above_monthly_cost": 29
+          },
+          "total_usd": 44853.11362444,
+          "traded_asset_days": 1308
+        },
+        "10000": {
+          "asset_days_below_20_usd": 468,
+          "covered_usd": 283316.955704,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": -12.88939989,
+            "annual_plan_saving_usd": 4049.79433556,
+            "monthly_plan_max_extra_app_bp_vs_pro": -13.77138994,
+            "monthly_plan_saving_usd": 4010.23433556,
+            "months_above_monthly_cost": 34
+          },
+          "monthly_usd": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            16248.37082102,
+            19404.9201105,
+            11530.24947477,
+            20866.76431904,
+            5007.50141659,
+            22315.35644422,
+            24376.55563629,
+            2414.13352243,
+            0.0,
+            9217.84736874,
+            21551.57472498,
+            25942.59575767,
+            14446.61158342,
+            12735.09954678,
+            13925.27946164,
+            7489.29642736,
+            16755.68707801,
+            14360.05546648,
+            7329.55502777,
+            9457.36370371,
+            16736.54637529,
+            23485.93027563,
+            22319.9325498,
+            10156.42034971,
+            6479.67536711,
+            3204.46779825,
+            2776.83088476,
+            3667.3368073,
+            16007.77059265,
+            14495.98054517,
+            15982.24774843,
+            14025.5840843,
+            17544.64759458,
+            5322.01997804,
+            950.92740195,
+            0.0
+          ],
+          "rolling_pro_plus_2bp_usd": 2100.04299018,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": 5.52784778,
+            "annual_plan_saving_usd": 2633.20955704,
+            "monthly_plan_max_extra_app_bp_vs_pro": 4.64585773,
+            "monthly_plan_saving_usd": 2593.64955704,
+            "months_above_monthly_cost": 34
+          },
+          "total_usd": 448531.13624437,
+          "traded_asset_days": 1308
+        }
+      },
+      "vol_only": {
+        "1000": {
+          "asset_days_below_20_usd": 5579,
+          "covered_usd": 25375.52128881,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": 3.19964838,
+            "annual_plan_saving_usd": 180.67281933,
+            "monthly_plan_max_extra_app_bp_vs_pro": -12.39017913,
+            "monthly_plan_saving_usd": 141.11281933,
+            "months_above_monthly_cost": 41
+          },
+          "monthly_usd": [
+            745.60192239,
+            322.635618,
+            411.16615992,
+            332.57411675,
+            336.90574976,
+            248.62025572,
+            282.58223265,
+            305.20445788,
+            261.06796286,
+            332.80834457,
+            410.2793627,
+            225.71971635,
+            441.0053061,
+            340.03060171,
+            383.00565334,
+            355.06659828,
+            422.84429284,
+            495.72455814,
+            483.79919224,
+            402.62084897,
+            344.96766642,
+            629.513854,
+            598.14738767,
+            520.04740149,
+            509.05295115,
+            645.00427765,
+            646.74459677,
+            374.33836857,
+            679.2131661,
+            500.97184777,
+            650.51071491,
+            614.35363267,
+            380.37296809,
+            641.13509855,
+            902.69166282,
+            596.89290808,
+            660.24090849,
+            603.40733343,
+            550.75315152,
+            532.24702433,
+            700.72938299,
+            737.82111827,
+            628.98488404,
+            752.0615965,
+            506.10935479,
+            892.13890687,
+            613.40677027,
+            1424.39940341
+          ],
+          "rolling_pro_plus_2bp_usd": 208.07927457,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": 3.19964838,
+            "annual_plan_saving_usd": 53.79521289,
+            "monthly_plan_max_extra_app_bp_vs_pro": -12.39017913,
+            "monthly_plan_saving_usd": 14.23521289,
+            "months_above_monthly_cost": 26
+          },
+          "total_usd": 25375.52128881,
+          "traded_asset_days": 5735
+        },
+        "10000": {
+          "asset_days_below_20_usd": 2088,
+          "covered_usd": 249511.21885398,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": 52.47472379,
+            "annual_plan_saving_usd": 3542.70828281,
+            "monthly_plan_max_extra_app_bp_vs_pro": 50.91574104,
+            "monthly_plan_saving_usd": 3503.14828281,
+            "months_above_monthly_cost": 48
+          },
+          "monthly_usd": [
+            7456.01922394,
+            3226.35617998,
+            4111.66159916,
+            3325.74116749,
+            3369.05749761,
+            2486.20255723,
+            2825.82232654,
+            3052.04457885,
+            2610.67962859,
+            3328.08344565,
+            4102.79362705,
+            2257.19716349,
+            4410.05306102,
+            3400.30601711,
+            3830.05653341,
+            3550.66598279,
+            4228.44292845,
+            4957.24558138,
+            4837.99192241,
+            4026.20848969,
+            3449.67666419,
+            6295.13854004,
+            5981.47387666,
+            5200.4740149,
+            5090.52951154,
+            6450.0427765,
+            6467.44596769,
+            3743.38368574,
+            6792.13166096,
+            5009.7184777,
+            6505.10714911,
+            6143.53632666,
+            3803.7296809,
+            6411.3509855,
+            9026.91662816,
+            5968.92908076,
+            6602.40908493,
+            6034.07333431,
+            5507.53151515,
+            5322.47024335,
+            7007.29382988,
+            7378.21118271,
+            6289.84884042,
+            7520.61596501,
+            5061.09354792,
+            8921.38906872,
+            6134.0677027,
+            14243.99403411
+          ],
+          "rolling_pro_plus_2bp_usd": 1595.19338123,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": 53.3109616,
+            "annual_plan_saving_usd": 2295.15218854,
+            "monthly_plan_max_extra_app_bp_vs_pro": 51.75197884,
+            "monthly_plan_saving_usd": 2255.59218854,
+            "months_above_monthly_cost": 48
+          },
+          "total_usd": 253755.21288809,
+          "traded_asset_days": 5735
+        }
+      },
+      "vol_only_control": {
+        "1000": {
+          "asset_days_below_20_usd": 5825,
+          "covered_usd": 12185.29133551,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": -82.09948231,
+            "annual_plan_saving_usd": -17.18062997,
+            "monthly_plan_max_extra_app_bp_vs_pro": -114.56485299,
+            "monthly_plan_saving_usd": -56.74062997,
+            "months_above_monthly_cost": 9
+          },
+          "monthly_usd": [
+            491.51956105,
+            195.54599734,
+            242.64425726,
+            203.6222263,
+            308.33730276,
+            227.10863865,
+            181.2405748,
+            149.35963411,
+            143.9759908,
+            96.02021581,
+            201.92598764,
+            99.4126682,
+            152.88686565,
+            134.1176005,
+            172.72337683,
+            107.25063769,
+            101.79237242,
+            134.28938568,
+            113.18103675,
+            98.52535338,
+            73.93762987,
+            106.2254953,
+            177.37308702,
+            203.96003916,
+            206.9993414,
+            182.32484237,
+            338.7258856,
+            269.54458376,
+            258.12291132,
+            188.92606924,
+            278.18551952,
+            301.27085862,
+            209.63680747,
+            217.96468546,
+            352.7124056,
+            349.77594485,
+            324.40332653,
+            296.29430115,
+            368.16657233,
+            274.55035001,
+            254.01421044,
+            230.60115107,
+            219.89856652,
+            348.84066464,
+            265.61744058,
+            573.77131271,
+            522.74682067,
+            1235.22082867
+          ],
+          "rolling_pro_plus_2bp_usd": 99.91938895,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": -82.09948231,
+            "annual_plan_saving_usd": -78.10708664,
+            "monthly_plan_max_extra_app_bp_vs_pro": -114.56485299,
+            "monthly_plan_saving_usd": -117.66708664,
+            "months_above_monthly_cost": 3
+          },
+          "total_usd": 12185.29133551,
+          "traded_asset_days": 5844
+        },
+        "10000": {
+          "asset_days_below_20_usd": 4048,
+          "covered_usd": 119500.70506833,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": 52.56278755,
+            "annual_plan_saving_usd": 1592.55057603,
+            "monthly_plan_max_extra_app_bp_vs_pro": 49.31625048,
+            "monthly_plan_saving_usd": 1552.99057603,
+            "months_above_monthly_cost": 48
+          },
+          "monthly_usd": [
+            4915.19561046,
+            1955.45997336,
+            2426.44257256,
+            2036.222263,
+            3083.37302765,
+            2271.08638655,
+            1812.40574801,
+            1493.59634109,
+            1439.75990797,
+            960.20215808,
+            2019.25987642,
+            994.12668201,
+            1528.86865653,
+            1341.17600497,
+            1727.23376835,
+            1072.50637693,
+            1017.92372416,
+            1342.89385682,
+            1131.81036752,
+            985.25353384,
+            739.37629868,
+            1062.25495304,
+            1773.73087016,
+            2039.60039156,
+            2069.99341403,
+            1823.24842371,
+            3387.25885601,
+            2695.4458376,
+            2581.22911316,
+            1889.26069239,
+            2781.85519523,
+            3012.70858616,
+            2096.36807469,
+            2179.64685462,
+            3527.12405601,
+            3497.75944855,
+            3244.03326528,
+            2962.94301145,
+            3681.66572329,
+            2745.50350012,
+            2540.14210444,
+            2306.01151068,
+            2198.98566523,
+            3488.40664636,
+            2656.17440581,
+            5737.71312706,
+            5227.46820673,
+            12352.20828673
+          ],
+          "rolling_pro_plus_2bp_usd": 875.73600401,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": 53.52797099,
+            "annual_plan_saving_usd": 995.04705068,
+            "monthly_plan_max_extra_app_bp_vs_pro": 50.28143392,
+            "monthly_plan_saving_usd": 955.48705068,
+            "months_above_monthly_cost": 48
+          },
+          "total_usd": 121852.91335507,
+          "traded_asset_days": 5844
+        }
+      }
+    },
+    "tier_one_net_pct": {
+      "BTC": {
+        "20/ewma": 30.63232099,
+        "20/month": 34.54814582,
+        "30/month": 55.04272627,
+        "40/ewma": 60.84291912,
+        "40/month": 69.08131269,
+        "band": 60.55292199,
+        "btc": -19.84810196,
+        "btc_control": -32.46743274,
+        "drawdown": -32.51101933,
+        "drawdown_control": -37.31744378,
+        "original": -41.00974302,
+        "passive": 86.51521055,
+        "scaled": -31.36994375,
+        "up": -58.4622577,
+        "up_control": -27.29634865,
+        "vol_cap": -26.07965839,
+        "vol_cap_control": -26.10904911,
+        "vol_only": 48.45133558,
+        "vol_only_control": 95.95946881
+      },
+      "ETH": {
+        "20/ewma": 12.58451366,
+        "20/month": 14.50948318,
+        "30/month": 21.81888924,
+        "40/ewma": 13.32320538,
+        "40/month": 24.57289265,
+        "band": 25.46233338,
+        "btc": -0.08546375,
+        "btc_control": -14.87742944,
+        "drawdown": -21.83574275,
+        "drawdown_control": -16.76486655,
+        "original": -15.66688032,
+        "passive": -20.59563263,
+        "scaled": -10.43629061,
+        "up": -11.56733884,
+        "up_control": -8.54719903,
+        "vol_cap": -13.50342835,
+        "vol_cap_control": -7.76588172,
+        "vol_only": 16.12799208,
+        "vol_only_control": 27.34965688
+      },
+      "SOL": {
+        "20/ewma": 29.32278049,
+        "20/month": 31.16421851,
+        "30/month": 41.59632529,
+        "40/ewma": 43.69825055,
+        "40/month": 46.64400919,
+        "band": 49.37475043,
+        "btc": 40.65821971,
+        "btc_control": 34.04778927,
+        "drawdown": 3.34939658,
+        "drawdown_control": 17.34376777,
+        "original": 9.97716496,
+        "passive": -27.96684208,
+        "scaled": 8.58566213,
+        "up": -16.58996221,
+        "up_control": 7.27615205,
+        "vol_cap": 9.17500285,
+        "vol_cap_control": 8.78462717,
+        "vol_only": 39.02580105,
+        "vol_only_control": 59.89039474
+      },
+      "ZEC": {
+        "20/ewma": 14.60623296,
+        "20/month": 18.5137627,
+        "30/month": 20.66285581,
+        "40/ewma": 10.94288071,
+        "40/month": 19.39212851,
+        "band": 24.97474172,
+        "btc": 0.81416129,
+        "btc_control": 17.28920656,
+        "drawdown": 0.90926595,
+        "drawdown_control": 5.13922718,
+        "original": -0.10711569,
+        "passive": 243.40725646,
+        "scaled": 1.02463124,
+        "up": -31.05546395,
+        "up_control": 2.39067733,
+        "vol_cap": -0.4793326,
+        "vol_cap_control": 2.96633995,
+        "vol_only": 15.12373306,
+        "vol_only_control": 140.98417145
+      }
+    }
+  },
+  "2026_through_dec17": {
+    "same_volume": {
+      "band": {
+        "1000": {
+          "asset_days_below_20_usd": 169,
+          "covered_usd": 4404.77834515,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": -31.49038722,
+            "annual_plan_saving_usd": 16.08167518,
+            "monthly_plan_max_extra_app_bp_vs_pro": -53.94327639,
+            "monthly_plan_saving_usd": 6.19167518,
+            "months_above_monthly_cost": 5
+          },
+          "monthly_usd": [
+            896.30755365,
+            282.2910438,
+            128.53735025,
+            218.2232364,
+            241.98552155,
+            311.3099068,
+            243.13232063,
+            615.0617749,
+            371.86548439,
+            346.16529109,
+            325.73248665,
+            424.16637503
+          ],
+          "rolling_pro_plus_2bp_usd": 36.11918243,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": -31.49038722,
+            "annual_plan_saving_usd": -5.94221655,
+            "monthly_plan_max_extra_app_bp_vs_pro": -53.94327639,
+            "monthly_plan_saving_usd": -15.83221655,
+            "months_above_monthly_cost": 2
+          },
+          "total_usd": 4404.77834515,
+          "traded_asset_days": 214
+        },
+        "10000": {
+          "asset_days_below_20_usd": 0,
+          "covered_usd": 44047.78345151,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": 60.37732725,
+            "annual_plan_saving_usd": 610.72675177,
+            "monthly_plan_max_extra_app_bp_vs_pro": 58.13203833,
+            "monthly_plan_saving_usd": 600.83675177,
+            "months_above_monthly_cost": 12
+          },
+          "monthly_usd": [
+            8963.07553649,
+            2822.91043798,
+            1285.37350253,
+            2182.23236404,
+            2419.8552155,
+            3113.09906804,
+            2431.32320628,
+            6150.61774905,
+            3718.65484388,
+            3461.65291095,
+            3257.32486653,
+            4241.66375026
+          ],
+          "rolling_pro_plus_2bp_usd": 315.9387436,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": 60.37732725,
+            "annual_plan_saving_usd": 390.48783452,
+            "monthly_plan_max_extra_app_bp_vs_pro": 58.13203833,
+            "monthly_plan_saving_usd": 380.59783452,
+            "months_above_monthly_cost": 12
+          },
+          "total_usd": 44047.78345151,
+          "traded_asset_days": 214
+        }
+      },
+      "btc": {
+        "1000": {
+          "asset_days_below_20_usd": 74,
+          "covered_usd": 4381.72918123,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": -35.25670834,
+            "annual_plan_saving_usd": 15.73593772,
+            "monthly_plan_max_extra_app_bp_vs_pro": -57.8277062,
+            "monthly_plan_saving_usd": 5.84593772,
+            "months_above_monthly_cost": 3
+          },
+          "monthly_usd": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            987.99664695,
+            2409.6817362,
+            714.9603053,
+            269.09049279,
+            0.0
+          ],
+          "rolling_pro_plus_2bp_usd": 34.54146522,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": -35.25670834,
+            "annual_plan_saving_usd": -6.17270819,
+            "monthly_plan_max_extra_app_bp_vs_pro": -57.8277062,
+            "monthly_plan_saving_usd": -16.06270819,
+            "months_above_monthly_cost": 3
+          },
+          "total_usd": 4381.72918123,
+          "traded_asset_days": 108
+        },
+        "10000": {
+          "asset_days_below_20_usd": 45,
+          "covered_usd": 29720.47445036,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": -9.22260866,
+            "annual_plan_saving_usd": 395.81711676,
+            "monthly_plan_max_extra_app_bp_vs_pro": -11.47970844,
+            "monthly_plan_saving_usd": 385.92711676,
+            "months_above_monthly_cost": 4
+          },
+          "monthly_usd": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            9879.96646945,
+            24096.81736198,
+            7149.603053,
+            2690.90492791,
+            0.0
+          ],
+          "rolling_pro_plus_2bp_usd": 221.03128695,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": 6.86329805,
+            "annual_plan_saving_usd": 247.2147445,
+            "monthly_plan_max_extra_app_bp_vs_pro": 4.60619826,
+            "monthly_plan_saving_usd": 237.3247445,
+            "months_above_monthly_cost": 4
+          },
+          "total_usd": 43817.29181234,
+          "traded_asset_days": 108
+        }
+      },
+      "vol_only": {
+        "1000": {
+          "asset_days_below_20_usd": 1324,
+          "covered_usd": 6811.1048873,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": 8.60515316,
+            "annual_plan_saving_usd": 52.17657331,
+            "monthly_plan_max_extra_app_bp_vs_pro": -5.91525162,
+            "monthly_plan_saving_usd": 42.28657331,
+            "months_above_monthly_cost": 12
+          },
+          "monthly_usd": [
+            1232.00603378,
+            409.53376739,
+            336.37044379,
+            419.27501393,
+            437.64159103,
+            533.09920791,
+            400.43212577,
+            814.21364563,
+            605.98324314,
+            537.79407604,
+            536.45074894,
+            548.30498995
+          ],
+          "rolling_pro_plus_2bp_usd": 55.85106008,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": 8.60515316,
+            "annual_plan_saving_usd": 18.12104887,
+            "monthly_plan_max_extra_app_bp_vs_pro": -5.91525162,
+            "monthly_plan_saving_usd": 8.23104887,
+            "months_above_monthly_cost": 7
+          },
+          "total_usd": 6811.1048873,
+          "traded_asset_days": 1372
+        },
+        "10000": {
+          "asset_days_below_20_usd": 365,
+          "covered_usd": 65790.9885352,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": 50.64209601,
+            "annual_plan_saving_usd": 936.87482803,
+            "monthly_plan_max_extra_app_bp_vs_pro": 49.19005554,
+            "monthly_plan_saving_usd": 926.98482803,
+            "months_above_monthly_cost": 12
+          },
+          "monthly_usd": [
+            12320.06033781,
+            4095.33767393,
+            3363.7044379,
+            4192.75013928,
+            4376.41591027,
+            5330.9920791,
+            4004.32125769,
+            8142.1364563,
+            6059.83243144,
+            5377.94076042,
+            5364.50748937,
+            5483.04989949
+          ],
+          "rolling_pro_plus_2bp_usd": 429.71953274,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": 52.34524138,
+            "annual_plan_saving_usd": 607.91988535,
+            "monthly_plan_max_extra_app_bp_vs_pro": 50.8932009,
+            "monthly_plan_saving_usd": 598.02988535,
+            "months_above_monthly_cost": 12
+          },
+          "total_usd": 68111.04887301,
+          "traded_asset_days": 1372
+        }
+      },
+      "vol_only_control": {
+        "1000": {
+          "asset_days_below_20_usd": 1396,
+          "covered_usd": 2824.68577195,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": -94.9754374,
+            "annual_plan_saving_usd": -7.61971342,
+            "monthly_plan_max_extra_app_bp_vs_pro": -129.98818146,
+            "monthly_plan_saving_usd": -17.50971342,
+            "months_above_monthly_cost": 2
+          },
+          "monthly_usd": [
+            650.26951473,
+            204.64897895,
+            154.7176045,
+            137.66735103,
+            151.58909632,
+            192.03821531,
+            119.91715125,
+            163.26161425,
+            216.50142742,
+            142.88163907,
+            177.04257433,
+            514.15060478
+          ],
+          "rolling_pro_plus_2bp_usd": 23.16242333,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": -94.9754374,
+            "annual_plan_saving_usd": -21.74314228,
+            "monthly_plan_max_extra_app_bp_vs_pro": -129.98818146,
+            "monthly_plan_saving_usd": -31.63314228,
+            "months_above_monthly_cost": 2
+          },
+          "total_usd": 2824.68577195,
+          "traded_asset_days": 1404
+        },
+        "10000": {
+          "asset_days_below_20_usd": 1074,
+          "covered_usd": 28246.8577195,
+          "custom": {
+            "annual_plan_max_app_bp_vs_pro": 63.15504623,
+            "annual_plan_saving_usd": 373.71286579,
+            "monthly_plan_max_extra_app_bp_vs_pro": 59.65377182,
+            "monthly_plan_saving_usd": 363.82286579,
+            "months_above_monthly_cost": 12
+          },
+          "monthly_usd": [
+            6502.69514732,
+            2046.48978953,
+            1547.176045,
+            1376.6735103,
+            1515.89096323,
+            1920.38215314,
+            1199.17151248,
+            1632.61614247,
+            2165.01427424,
+            1428.81639066,
+            1770.42574333,
+            5141.50604779
+          ],
+          "rolling_pro_plus_2bp_usd": 228.38316051,
+          "standard_1pct": {
+            "annual_plan_max_app_bp_vs_pro": 63.15504623,
+            "annual_plan_saving_usd": 232.47857719,
+            "monthly_plan_max_extra_app_bp_vs_pro": 59.65377182,
+            "monthly_plan_saving_usd": 222.58857719,
+            "months_above_monthly_cost": 12
+          },
+          "total_usd": 28246.8577195,
+          "traded_asset_days": 1404
+        }
+      }
+    },
+    "tier_one_net_pct": {
+      "BTC": {
+        "20/ewma": -29.29607537,
+        "20/month": -29.70111061,
+        "30/month": -39.95352408,
+        "40/ewma": -47.17342769,
+        "40/month": -45.02800627,
+        "band": -40.19075695,
+        "btc": 2.52968934,
+        "btc_control": -7.32921245,
+        "drawdown": -16.87360403,
+        "drawdown_control": -17.94593123,
+        "original": -21.07430195,
+        "passive": -49.66152206,
+        "scaled": -15.89142027,
+        "up": -21.06877101,
+        "up_control": -6.97554403,
+        "vol_cap": -14.25464625,
+        "vol_cap_control": -14.36862771,
+        "vol_only": -41.79076851,
+        "vol_only_control": -42.83525669
+      },
+      "ETH": {
+        "20/ewma": -24.02009337,
+        "20/month": -26.17775655,
+        "30/month": -37.60552368,
+        "40/ewma": -45.45029385,
+        "40/month": -46.13027031,
+        "band": -33.67362378,
+        "btc": -9.52526587,
+        "btc_control": -5.51026558,
+        "drawdown": -24.62312042,
+        "drawdown_control": -17.98128893,
+        "original": -25.85772769,
+        "passive": -52.40954804,
+        "scaled": -19.62616713,
+        "up": -11.53619476,
+        "up_control": -7.72054951,
+        "vol_cap": -15.83040519,
+        "vol_cap_control": -16.11818935,
+        "vol_only": -35.01207625,
+        "vol_only_control": -31.6682465
+      },
+      "SOL": {
+        "20/ewma": -24.9082055,
+        "20/month": -25.46730211,
+        "30/month": -36.70299438,
+        "40/ewma": -46.74751284,
+        "40/month": -48.12794176,
+        "band": -33.38840391,
+        "btc": 5.7783143,
+        "btc_control": -2.52394966,
+        "drawdown": 3.57411879,
+        "drawdown_control": 1.27127704,
+        "original": -1.79484002,
+        "passive": -55.70235519,
+        "scaled": -1.02753785,
+        "up": -15.97996669,
+        "up_control": -5.11457471,
+        "vol_cap": -0.58443471,
+        "vol_cap_control": -0.27536118,
+        "vol_only": -35.98670592,
+        "vol_only_control": -30.8343849
+      },
+      "ZEC": {
+        "20/ewma": 19.73946625,
+        "20/month": 20.63209236,
+        "30/month": 30.44705891,
+        "40/ewma": 37.87536673,
+        "40/month": 39.62705308,
+        "band": 26.88872953,
+        "btc": 6.48529304,
+        "btc_control": -3.87241196,
+        "drawdown": 11.42914678,
+        "drawdown_control": 9.45649009,
+        "original": 13.54733569,
+        "passive": 26.12227658,
+        "scaled": 10.38732975,
+        "up": -6.84646103,
+        "up_control": 2.17557654,
+        "vol_cap": 4.78780734,
+        "vol_cap_control": 8.92728904,
+        "vol_only": 29.11256463,
+        "vol_only_control": 16.03317901
+      }
+    }
+  },
+  "archive_manifest_sha256": "f706563683fbf70d2582901ad687e30c862d767206dfa74c7c7828dd99c6d8e7",
+  "depth": {
+    "BTC": {
+      "cost_bp_from_mid": {
+        "units_0.1/asks": 0.01104329,
+        "units_0.1/bids": 0.57888942,
+        "usd_100/asks": 0.01104329,
+        "usd_100/bids": 0.01104329,
+        "usd_1000/asks": 0.01104329,
+        "usd_1000/bids": 0.01104329,
+        "usd_10000/asks": 0.01104329,
+        "usd_10000/bids": 0.70326039
+      },
+      "receipt": {
+        "end_s": 1797558873.8147252,
+        "http_age_s": 0,
+        "http_date": "Fri, 18 Dec 2026 01:54:33 GMT",
+        "sha256": "56de4bab2104a7b4681e5f313f0ac6c288395e21857e96d0c2b93d6b888164da",
+        "start_s": 1797558873.7455978,
+        "url": "https://api.kraken.com/0/public/Depth?pair=XBTUSD&count=100"
+      }
+    },
+    "ETH": {
+      "cost_bp_from_mid": {
+        "units_0.1/asks": 0.03448335,
+        "units_0.1/bids": 0.03448335,
+        "usd_100/asks": 0.03448335,
+        "usd_100/bids": 0.03448335,
+        "usd_1000/asks": 0.03448335,
+        "usd_1000/bids": 0.03448335,
+        "usd_10000/asks": 0.47377724,
+        "usd_10000/bids": 1.07043419
+      },
+      "receipt": {
+        "end_s": 1797558874.881069,
+        "http_age_s": 0,
+        "http_date": "Fri, 18 Dec 2026 01:54:34 GMT",
+        "sha256": "ba4a8efaf3b3c0f06a29b3f1947317380d5aea20cb0d5b8cbbad5148bd95f933",
+        "start_s": 1797558874.816724,
+        "url": "https://api.kraken.com/0/public/Depth?pair=ETHUSD&count=100"
+      }
+    },
+    "SOL": {
+      "cost_bp_from_mid": {
+        "units_0.1/asks": 0.88880988,
+        "units_0.1/bids": 0.88880988,
+        "usd_100/asks": 0.88880988,
+        "usd_100/bids": 0.88880988,
+        "usd_1000/asks": 0.88880988,
+        "usd_1000/bids": 0.88880988,
+        "usd_10000/asks": 0.88880988,
+        "usd_10000/bids": 1.80721965
+      },
+      "receipt": {
+        "end_s": 1797558876.055373,
+        "http_age_s": 0,
+        "http_date": "Fri, 18 Dec 2026 01:54:36 GMT",
+        "sha256": "993a9a68a3d89056c19dbb6cac369c82c1f7c0515d304b84061ab340ffd0898b",
+        "start_s": 1797558875.883393,
+        "url": "https://api.kraken.com/0/public/Depth?pair=SOLUSD&count=100"
+      }
+    },
+    "ZEC": {
+      "cost_bp_from_mid": {
+        "units_0.1/asks": 0.38842906,
+        "units_0.1/bids": 0.37932526,
+        "usd_100/asks": 0.43705536,
+        "usd_100/bids": 1.07014874,
+        "usd_1000/asks": 0.61931556,
+        "usd_1000/bids": 5.30800895,
+        "usd_10000/asks": 2.04232669,
+        "usd_10000/bids": 9.59098325
+      },
+      "receipt": {
+        "end_s": 1797558877.230597,
+        "http_age_s": 0,
+        "http_date": "Fri, 18 Dec 2026 01:54:37 GMT",
+        "sha256": "de76bcf635b5f7df7f8e355d0d15a89fcd1e7386926d2ae73f8426c98723eff3",
+        "start_s": 1797558877.060683,
+        "url": "https://api.kraken.com/0/public/Depth?pair=ZECUSD&count=100"
+      }
+    }
+  },
+  "intraday": {
+    "240/2026-11-26": {
+      "bars": 342,
+      "first": "2026-10-01T00:00:00+00:00",
+      "last": "2026-11-26T20:00:00+00:00",
+      "paths": {
+        "compression": {
+          "episodes": 0,
+          "net_pct": 0.0
+        },
+        "original": {
+          "episodes": 0,
+          "net_pct": 0.0
+        },
+        "passive": {
+          "episodes": 1,
+          "net_pct": -52.91026678
+        },
+        "third_flat": {
+          "episodes": 0,
+          "net_pct": 0.0
+        }
+      }
+    },
+    "240/2026-12-18": {
+      "bars": 468,
+      "first": "2026-10-01T00:00:00+00:00",
+      "last": "2026-12-17T20:00:00+00:00",
+      "paths": {
+        "compression": {
+          "episodes": 0,
+          "net_pct": 0.0
+        },
+        "original": {
+          "episodes": 0,
+          "net_pct": 0.0
+        },
+        "passive": {
+          "episodes": 1,
+          "net_pct": -54.67952423
+        },
+        "third_flat": {
+          "episodes": 0,
+          "net_pct": 0.0
+        }
+      }
+    },
+    "60/2026-11-26": {
+      "bars": 215,
+      "first": "2026-11-18T01:00:00+00:00",
+      "last": "2026-11-26T23:00:00+00:00",
+      "paths": {
+        "compression": {
+          "episodes": 0,
+          "net_pct": 0.0
+        },
+        "original": {
+          "episodes": 0,
+          "net_pct": 0.0
+        },
+        "passive": {
+          "episodes": 1,
+          "net_pct": -29.30187404
+        },
+        "third_flat": {
+          "episodes": 0,
+          "net_pct": 0.0
+        }
+      }
+    },
+    "60/2026-12-18": {
+      "bars": 720,
+      "first": "2026-11-18T01:00:00+00:00",
+      "last": "2026-12-18T00:00:00+00:00",
+      "paths": {
+        "compression": {
+          "episodes": 2,
+          "net_pct": -5.73026057
+        },
+        "original": {
+          "episodes": 2,
+          "net_pct": -5.73026057
+        },
+        "passive": {
+          "episodes": 1,
+          "net_pct": -31.41590238
+        },
+        "third_flat": {
+          "episodes": 2,
+          "net_pct": -10.80696481
+        }
+      }
+    }
+  },
+  "pro": {
+    "discounted_pairs_checked": 634,
+    "verified_tiers": 17
+  },
+  "scope": "Fixed 82 bp Kraken Pro paper orders. Equal starting USD across four assets. Separate same-volume app scenarios assume qualifying percentage fees, calendar-month caps, no taxes, payment charges, small-trade pricing or trial. Live account terms unknown.",
+  "sources": {
+    "ETH.json": {
+      "sha256": "e98a9b9a9992d74c025964079986325111b73d7807df58f6c6ebf74c79f33e7b",
+      "url": "https://api.kraken.com/0/public/OHLC?pair=ETHUSD&interval=1440&since=1790812800"
+    },
+    "SOL.json": {
+      "sha256": "13a739607ffa663c45596de86d4be931bd9e023e53b64569cd1e08767624a722",
+      "url": "https://api.kraken.com/0/public/OHLC?pair=SOLUSD&interval=1440&since=1790812800"
+    },
+    "XBT.json": {
+      "sha256": "3035adb293fc2d43c69177d7dd0498c207e1ed5b5a373d6f555e7ddd8cda8f27",
+      "url": "https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1440&since=1790812800"
+    },
+    "XBTUSD_240.json": {
+      "sha256": "5e1d13d5ec86958bd4fb71ee5fa9aa1af0cc3eddbfaf7a79ce3c67aa2aa6b94e",
+      "url": "https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=240&since=1790812800"
+    },
+    "XBTUSD_60.json": {
+      "sha256": "c99aa954fb251fbb3e7a9d9286ff5bda6a312bbf1efc74474a530c9fec81ea4e",
+      "url": "https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=60&since=1790812800"
+    },
+    "ZEC.json": {
+      "sha256": "991748f4b713ccede65daa07129caa41b6a8716c0caac366055be4f214d14f84",
+      "url": "https://api.kraken.com/0/public/OHLC?pair=ZECUSD&interval=1440&since=1790812800"
+    },
+    "ZECUSD_240.json": {
+      "sha256": "b6f9ce94e538285970cb1e53ac3a0919be5b4eea38e207a2ec6b2acd769b8e3c",
+      "url": "https://api.kraken.com/0/public/OHLC?pair=ZECUSD&interval=240&since=1790812800"
+    },
+    "ZECUSD_60.json": {
+      "sha256": "1b1ba030434cb0e0eb2fc866005da6403513d8e7506dc3417d11c2c805e3a71b",
+      "url": "https://api.kraken.com/0/public/OHLC?pair=ZECUSD&interval=60&since=1790812800"
+    },
+    "app-fees": {
+      "sha256": "038a7b26f7c50985adfbd861250f456f4ab8c79d22d71feee01da9d6b4542fb4",
+      "url": "https://www.kraken.com/app/fees"
+    },
+    "cross-platform-fee-tier-changes": {
+      "sha256": "73372c7bacac74dc96617b84f25f58fce4cdae713b0d18562cf4eb6c4f3e23cd",
+      "url": "https://support.kraken.com/articles/cross-platform-fee-tier-changes"
+    },
+    "kraken-faq-subscription-service-overview": {
+      "sha256": "86f4c18fbabf840103d79964262c32ddcf0b2d215e9952f05701b4f6e1930e0f",
+      "url": "https://support.kraken.com/articles/kraken-faq-subscription-service-overview"
+    },
+    "kraken-plus": {
+      "sha256": "e208e27511f1eeea4df3ecd69e867ca19ecd4ce8b775d153cd5b75a327a28b06",
+      "url": "https://www.kraken.com/app/kraken-plus"
+    },
+    "pro-fees": {
+      "sha256": "90b895acf1372d8e7b761085882ac902b663095b289fbff680e849e647d4d837",
+      "url": "https://www.kraken.com/pro/fees"
+    }
+  },
+  "terms_usd": {
+    "annual": 49.99,
+    "monthly": 4.99,
+    "monthly_cap": 10000
+  }
+}
