@@ -1,5 +1,17 @@
 # Work continuation
 
+## Testing when to reverse a signal
+
+Version: 854
+Delta: v853 to v854. Implemented and replayed the fixed paper test. See /Users/mitch/dev/solmargintrader/docs/REGIME-INVERSION.md and /Users/mitch/dev/solmargintrader/research/results/regime_inversion.json. In 2022–25 conditional ETH RSI plus lower band made 19.53% on six trades, LINK lost 5.48% and ETH Hurst made 7.58% on one trade. For January through September 2026 every selected entry was a short. Removing June 3 leaves 0.73%, 2.77% and 0.29% respectively. Both eight-asset comparisons lost after costs in both periods. All 26 estimable intervals cover zero, with four exact ties.
+
+The three research concepts passed independent review with 27 single-source claims. The October–December ETH check, full signal parity and all 27 new offline tests passed. The broader opportunity suite ran 371 tests with one optional skip. No sealed sample or live action. The tracker and Mongo run hold delivery and evidence receipts. Next evidence would require fresh, independent market moves with observed borrow and execution quotes. Keep the rule on paper.
+
+Version: 853
+Delta: v852 to v853. Before scoring, fix the paper comparison for daily Kraken USD signals. Follow buys after seven consecutive BTC closes above the 200-day mean with that mean rising over 20 days. Short under the symmetric bear condition. Otherwise stay in cash. Freeze direction at each signal onset until the original exit. Compare cash, fixed directions, each active side alone, the sign of the BTC gap alone and the opposite mapping.
+
+The earlier 240-pair screen selected ETH and LINK RSI below 30 with a lower Bollinger Band touch and the ETH Hurst switch. Preserve their earlier histories. Check other markets, each oversold condition alone, common shocks, fees, borrow, one extra day of delay and best-trade dependence. Use 82 bp each side plus 2 bp at short entry and every four hours. Start flat in 2022–25 and January–September 2026 separately. Check the later ETH archive separately. No untouched test period, trading, sealed trials or tuning. Next implement and replay the fixed comparisons, verify the evidence and report uncertainty.
+
 ## Strategy and experiment review
 
 Version: 852
