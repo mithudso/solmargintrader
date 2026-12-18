@@ -46,19 +46,51 @@ test('CDO-a9af9ac907 target interception exists before initial and replacement s
   } finally { delete globalThis.__cdpSpawn; delete globalThis.__cdpFS; }
 });
 
+test('browser checks wait for the intended document and its extension runtime', async () => {
+  const source = await sourceText('tools/e2e.mjs');
+  const block = source.slice(source.indexOf('async function openPage('), source.indexOf('/** Send one allowlisted'));
+  const origin = 'chrome-extension://fixture', url = origin + '/popup.html';
+  const open = fixtureFunction('browser', 'origin', 'assert', `${block}; return openPage('popup.html');`);
+  const runtime = { id: 'fixture', getURL() {} };
+  const run = (...contexts) => open({
+    extensionId: 'fixture', call: async () => ({ targetId: 'page' }), attach: async () => 'session',
+    waitFor: async read => {
+      while (contexts.length) if (await read()) return true;
+      return null;
+    },
+    evaluate: async (_session, expression) => {
+      const [href, readyState, api] = contexts.shift();
+      return fixtureFunction('location', 'document', 'globalThis', `return (${expression});`)(
+        { href }, { readyState }, { chrome: { runtime: api } });
+    },
+  }, origin, assert.ok);
+  const pending = [['about:blank', 'complete', runtime], [url, 'loading', runtime], [url, 'complete'],
+    [url, 'complete', { id: 'fixture' }], [url, 'complete', { ...runtime, id: 'other' }]];
+  await assert.rejects(run(...pending), /extension page did not become ready/);
+  assert.equal((await run(...pending, [url, 'interactive', runtime])).sessionId, 'session');
+});
+
 test('CDO-f6d08a1598 an observed unsafe installation aborts dependent dispatch', async () => {
   const source = await sourceText('tools/e2e.mjs');
   const marker = source.indexOf("await check('installs disarmed,");
   const prefix = source.lastIndexOf('  let installSafe', marker);
   const block = source.slice(prefix >= 0 ? prefix : marker, source.indexOf("  await check('onInstalled logged", marker));
-  const execute = fixtureFunction('check', 'sw', 'popup', 'eq', 'send', `return (async () => { ${block}; await send('tick'); })()`);
-  for (const stored of [{ config: { mode: 'full-auto' }, runtime: { armed: true, killSwitch: false } }, {},
-    { config: { mode: 'dry-run' }, runtime: { armed: true, killSwitch: false } }]) {
-    const sent = [];
-    await assert.rejects(execute(async (_name, run) => { try { await run(); } catch {} }, { ev: async () => stored }, { ev: async () => 'dry-run' }, assert.deepEqual,
-      async name => sent.push(name)));
-    assert.deepEqual(sent, []);
+  const execute = fixtureFunction('check', 'sw', 'popup', 'eq', 'send', 'browser', 'assert',
+    `return (async () => { ${block}; await send('tick'); })()`);
+  const safe = { config: { mode: 'dry-run' }, runtime: { armed: false, killSwitch: false } };
+  const sent = [];
+  const runInstall = (...snapshots) => execute(async (_name, run) => { try { await run(); } catch {} },
+    { ev: async () => snapshots.shift() ?? {} }, { ev: async () => 'dry-run' }, assert.deepEqual,
+    async name => sent.push(name), { waitFor: async read => await read() || await read() || await read() }, assert.ok);
+  await assert.rejects(runInstall({}), /installation safety prerequisite/);
+  for (const stored of [{ config: { mode: 'full-auto' }, runtime: { armed: true, killSwitch: false } },
+    { config: { mode: 'dry-run' }, runtime: { armed: true, killSwitch: false } }, { config: { mode: 'full-auto' } },
+    { runtime: { armed: false, killSwitch: true } }, { runtime: {} }]) {
+    await assert.rejects(runInstall(stored, safe), /installation safety prerequisite/);
   }
+  assert.deepEqual(sent, []);
+  await runInstall({}, { runtime: safe.runtime }, safe);
+  assert.deepEqual(sent, ['tick']);
 });
 
 test('CDO-b9c31bc0e4 lost click acknowledgement still enters test-owned cleanup', async () => {

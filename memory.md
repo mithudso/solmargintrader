@@ -1,5 +1,24 @@
 # Work continuation
 
+## Scalp paper bot outcomes
+
+Version: 865
+Delta: v864 to v865. The browser job passed the install and popup checks. The Scalp fixture timed out starting Paper after changing tabs, before the price ramp could produce the trade for the history and reload checks. The test now confirms A is running and saved while Auto remains off. It checks the Paper radio under the pointer at two stable positions before one trusted click and reports the Auto status on failure. Repeat Scalp and the generated checks, verify all GitHub jobs on the final revision and sync the merged tree. Delivery record and checks are on https://github.com/mithudso/solmargintrader/pull/488
+
+Version: 864
+Delta: v863 to v864. The second browser run reached the popup before navigation finished and failed reading getURL. The harness now checks the expected URL, document state, extension ID and runtime API before interacting with a new page. Fixtures cover a blank page, an unfinished document, a missing API and another extension. The 1,087 extension tests, seven isolation cases and 28 general Chrome checks passed locally. The Scalp runtime is unchanged from the verified 0.54.0 build. Finish CI, merge and verify the shared checkout through https://github.com/mithudso/solmargintrader/pull/488
+
+Version: 863
+Delta: v862 to v863. The final Scalp run passed 26 checks. The first GitHub browser job stopped earlier in the general install test with “installed mode: expected "dry-run", got undefined”. It read storage before the asynchronous install finished. The test now waits for missing keys and the install event, rejecting unsafe values immediately even in partial snapshots. The isolation regression covers delayed startup, timeout and unsafe state followed by safe state. No runtime safety checks changed. Recheck the final revision, merge and synchronize via https://github.com/mithudso/solmargintrader/pull/488
+
+Version: 862
+Delta: v861 to v862. Extension 0.54.0 gives Paper bots the full width of Scalp. The old sidebar clipped its metrics and used session tallies only. Compare retained or current-window closes for the coin and venue, sort results, inspect settings and exits, manage bots and export filtered history. New records include botId. Unique legacy names still match. Removed and ambiguous records stay visible. The startup rules and live permissions are unchanged.
+
+Verified 1,086 extension tests, 28 general Chrome checks, offline dry run and keyless endpoints. Isolated Chrome checked a 34-trade fixture, nine exclusions, the controls, both older name formats, 25-row pagination and a 1,000-trade stress case across ten widths from 320 to 980 px. The initial Scalp browser run passed 26 checks. After refining the names, filter label, price formatting and very large totals, confirm the repeat run and repository checks, then merge and verify the default branch. No owner browser or live trades were used.
+
+Version: 861
+Delta: v860 to v861. Move paper bot management and outcomes out of the crowded order sidebar. Verify saved results, startup, Sniper navigation and readability across window sizes. Preserve live controls and other work.
+
 ## Automatic Scalp paper bots
 
 Version: 860

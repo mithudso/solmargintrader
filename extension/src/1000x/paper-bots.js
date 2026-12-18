@@ -45,6 +45,13 @@ function sniperAllows({ id, step, asset }, scan, call, nowMs) {
   return matches.length === 1 && row.status === 'long' && Number.isFinite(row.weight) && row.weight > 0 && row.weight <= 1;
 }
 
+function activity(auto) {
+  if (auto.mode === 'off') return 'Stopped';
+  const p = auto.position;
+  if (p) return `${p.side === 'long' ? 'Long' : 'Short'} from ${p.entry}${p.closing ? ' · closing' : ''}`;
+  return auto.busy ? 'Opening' : 'Waiting for signal';
+}
+
 export class PaperBots {
   #bots = new Map();
   #random;
@@ -147,7 +154,7 @@ export class PaperBots {
   list(nowMs = null) {
     return [...this.#bots.values()].map(bot => ({ id: bot.id, name: bot.name, origin: bot.origin, note: bot.note, running: bot.auto.mode !== 'off',
       ...(bot.sniper ? { sniper: { ...bot.sniper } } : {}),
-      status: bot.auto.status(nowMs), error: bot.error, options: { ...bot.options }, payout: { ...bot.payout }, timing: { ...bot.timing },
+      activity: activity(bot.auto), status: bot.auto.status(nowMs), error: bot.error, options: { ...bot.options }, payout: { ...bot.payout }, timing: { ...bot.timing },
       tally: { ...bot.tally, meanNetPct: bot.tally.trades ? bot.tally.netPct / bot.tally.trades : null } }));
   }
 

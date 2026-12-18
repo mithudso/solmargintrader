@@ -202,10 +202,18 @@ async function findTarget(pred) {
 }
 
 async function openPage(file) {
-  const { targetId } = await browser.call('Target.createTarget', { url: `${origin}/${file}` });
+  const url = `${origin}/${file}`;
+  const { targetId } = await browser.call('Target.createTarget', { url });
   const sessionId = await browser.attach(targetId);
   await browser.call('Runtime.enable', {}, sessionId);
   await browser.call('Log.enable', {}, sessionId);
+  // Chrome can attach to the initial blank document before navigation commits.
+  const ready = await browser.waitFor(() => browser.evaluate(sessionId, `
+    location.href === ${JSON.stringify(url)} && document.readyState !== 'loading' &&
+    globalThis.chrome?.runtime?.id === ${JSON.stringify(browser.extensionId)} &&
+    typeof globalThis.chrome.runtime.getURL === 'function'
+  `).catch(() => false));
+  assert(ready, `extension page did not become ready: ${file}`);
   return { targetId, sessionId, ev: (expr) => browser.evaluate(sessionId, expr) };
 }
 
@@ -268,25 +276,35 @@ try {
 
   let installSafe = false;
   await check('installs disarmed, kill switch clear, mode equals DEFAULT_CONFIG.mode (dry-run)', async () => {
-    const stored = await sw.ev(`chrome.storage.local.get(['config','runtime'])`);
     const expected = await popup.ev(
       `import(chrome.runtime.getURL('src/storage/store.js')).then(m => m.DEFAULT_CONFIG.mode)`,
     );
     eq(expected, 'dry-run', 'DEFAULT_CONFIG.mode');
-    eq(stored.config?.mode, expected, 'installed mode');
-    eq(stored.runtime?.armed, false, 'runtime.armed');
-    eq(stored.runtime?.killSwitch, false, 'runtime.killSwitch');
+    // onInstalled writes the two keys asynchronously. Only absence can
+    // wait. Any unsafe value, even in a partial snapshot, fails at once.
+    const ready = await browser.waitFor(async () => {
+      const stored = await sw.ev(`chrome.storage.local.get(['config','runtime'])`);
+      if (Object.hasOwn(stored, 'config')) eq(stored.config?.mode, expected, 'installed mode');
+      if (Object.hasOwn(stored, 'runtime')) {
+        eq(stored.runtime?.armed, false, 'runtime.armed');
+        eq(stored.runtime?.killSwitch, false, 'runtime.killSwitch');
+      }
+      return Object.hasOwn(stored, 'config') && Object.hasOwn(stored, 'runtime');
+    });
+    assert(ready, 'onInstalled did not finish writing config and runtime');
     installSafe = true;
   });
   if (!installSafe) throw new Error('installation safety prerequisite failed');
 
   await check('onInstalled logged an install event and scheduled the tick alarm', async () => {
+    const installed = await browser.waitFor(async () => {
+      const data = await send('data');
+      assert(data.ok, 'data command failed');
+      return data.events.find(e => e.type === 'installed');
+    });
+    assert(installed, 'onInstalled did not log the install event');
     const alarms = await sw.ev(`chrome.alarms.getAll()`);
     assert(alarms.some((a) => a.name === 'solmargintrader-tick'), `no tick alarm in ${JSON.stringify(alarms)}`);
-    const data = await send('data');
-    assert(data.ok, 'data command failed');
-    const installed = data.events.find((e) => e.type === 'installed');
-    assert(installed, `no "installed" event in ${JSON.stringify(data.events.map((e) => e.type))}`);
     eq([installed.armed, installed.mode, installed.reason], [false, 'dry-run', 'install'], 'install event');
   });
 

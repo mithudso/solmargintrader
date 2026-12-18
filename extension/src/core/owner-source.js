@@ -19,6 +19,7 @@ export const OWNER_SOURCE_FILES = [
   "src/1000x/scalp-shapes-data.js",
   "src/1000x/very-strong.js",
   "src/1000x/live-results.js",
+  "src/1000x/paper-bot-view.js",
   "src/1000x/paper-bots.js",
   "src/1000x/blitz-paper.js",
   "src/1000x/fill-delay.js",

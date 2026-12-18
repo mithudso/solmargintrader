@@ -1,6 +1,6 @@
 # Jupiter 1000x: 1s scalp window and exit guard
 
-Version 2.37.0 · Extension 0.52.0 adds closed spot readings and optional Sniper paper bots.
+Version 2.38.0 · Extension 0.54.0 adds a dedicated Paper bots tab with saved outcomes and trade history.
 
 ## What it is
 
@@ -617,16 +617,40 @@ Rails, all in code (`scalp-auto.js`, `exit-guard.js`):
 - Closing the window while Live is on asks for confirmation.
 - **Live is for 1000x only.** On the Perps page's HYPE and ZEC markets Live is refused and Paper works, because neither an open nor a close from this window has been exercised on that page, even by hand.
 
-**Paper bots** (0.53.1). The six built-ins and saved custom bots start On
-when Scalp opens. New custom and Sniper bots start On immediately. Scalp
-remembers explicit stops per coin and venue. **Start all** clears those
-stops. A missing price at entry drops that simulated fill and the bot waits
-for a new signal. Keep one Scalp window open per market to collect data.
-Reopening starts fresh session tallies and drops unfinished simulations.
-The trades table keeps the last 1,000 closed records per coin. Auto and
-Paper Blitz still require separate starts.
+#### Paper bots
 
-Several paper strategies run at once, each on its own Auto engine (`src/1000x/paper-bots.js`), fed the same calls and prices as the Auto box and pressing nothing on the page. The **Paper bots** box lists them with their trades, how many came out ahead, mean and total net % since the window opened, and the backtest's figures. **Start all** and **Stop all** act on every bot; **On**/**Off** on one. **Add from Auto settings** keeps a bot with the Auto box's current settings (up to six, kept between windows). Every bot trade goes into the trades table as `bot A` and so on, with the bot's name in the export.
+Open **Paper bots** beside **Sniper**, or use the shortcut in the order
+panel. The tab uses the full window width. On narrow windows each bot has
+a separate block with labelled results. The order controls remain below
+the tab. An active live watch has a shortcut back to those controls.
+
+- **Manage**. The six built-ins, custom bots and added Sniper filters start
+  On. Switch a bot off to pause it for this market. **Stop all** discards
+  unfinished simulations. **Start all** clears those stops.
+  **Add from Auto settings** starts a paper copy with the current settings
+  (up to six custom bots). **To Auto** copies settings while Auto is off
+  and leaves its take profit and stop loss alone. Sniper bots have no
+  **To Auto** action. Keep one Scalp window open per market to collect data.
+- **Compare**. Sort by total net or trade count. Each row shows the current
+  state, closed trades, win rate, average net, total net and last close.
+  Win rate counts positive net results divided by all closed trades, including
+  flat trades. Total net adds each return as a percentage of one trade’s
+  collateral. It assumes equal collateral and does not compound. A dash means
+  there is no measured result. **Settings** includes liquidation counts, exits,
+  timing and, for built-ins, separate historical backtest evidence.
+- **Choose a period**. **Saved history** uses the last 1,000 records shared
+  by the coin’s trades table. Only completed, priced paper bot trades for
+  this coin and venue count. Manual trades, Auto and Blitz are excluded.
+  **This window** shows the last 1,000 bot closes recorded by this window
+  since opening it. Unfinished simulations reset on reload. A missing price
+  at entry discards that attempted fill and the bot waits for a new signal.
+- **Inspect trades**. Choose **Trades** on a row to filter the history.
+  Each row shows local close time, side, entry, exit, duration, exit reason
+  and net. **Download CSV** exports all pages in the filter. New trades
+  keep a bot ID. Older trades match by exact name only when unique.
+  Unmatched records remain in **Removed or unmatched bots** and count in
+  the overall results. Removing a bot keeps its closed records. Clearing
+  the coin’s trades table also clears its saved paper history.
 
 The six built-in bots (`src/1000x/scalp-bots-data.js`, chosen by `tools/scalp-bots-suite.mjs` from the backtest by a fixed rule): **A** the simplest setting as a control (enter on any strong call, reversal, the call showing, 60 s cooldown, 1,000×); **B** the best of the three above zero on both base halves (enter strong, second opposite, a new signal, no cooldown, swing with the 5 s slope, 1,000×); **C**, **D**, **E** the three least bad by their worst sample among the leverages 1000x offers (enter on any strong call, the next strong opposite call with take what you can get, a new signal after the hold, 60 s, a swing, at 500×; C is the window's defaults); **F** the best Turn entry by its worst sample (second opposite with take what you can get, 500×). Since 0.37.0 the suite holds only strategies 1000x can trade (500× to 1,000×). **None of them won the backtest**: they are there to be tested forward on live prices. In the window Very strong also counts the crowd, which the backtest could not, so C's swing into a Very strong call happens less often there.
 
@@ -655,7 +679,7 @@ The lower the leverage, the further away the liquidation. A paper trade is liqui
 
 Every finished Auto trade on the coin, paper and live, newest at the top, kept in this browser between windows (the last 1,000 per coin, under `jupiter1000xScalpTrades.<coin>`). The table shows the call time, side, entry and exit, the move, the furthest the price went for and against the trade while it was open, the leverage and payout it was paid at, the net result, what closed it and how long it took from the call. **Live and hand trades (since 0.34.0).** A position this window opens with Long or Short (by hand or by live Auto) gets a row when it leaves the page's list: *hand* or *live* in the Mode column. Its real result is then read from Jupiter's public history of the wallet's closed positions, the data behind the page's own History tab: the price the close filled at (Exit), the realized PnL after fees, the margin put up and what was paid back. Net % is that PnL over the margin. These are marked ✓, and the totals line adds them up in dollars. To read the history the window needs the wallet and the position's id. It finds both in Jupiter's public list of open positions, which it already reads every second for the crowd: the one new position that matches the one it just opened (market, side, leverage, the entry the page shows to its last decimal, opened after the press, the margin for a $ entry, and the wallet once known). The first match teaches the wallet; the line under the totals shows it, and **Forget wallet** clears it. The wallet is kept in this browser only and sent only to Jupiter's own API, which the page itself calls with it. Anything ambiguous matches nothing, and the row keeps the estimate from the last price seen. A result not in the history within three minutes says *not found*. A position opened on the Jupiter page itself, not from this window, is not logged.
 
-**Download CSV** saves every row with every field a result was worked out from (40 columns, times in UTC; the field list is `TRADE_FIELDS` in `extension/src/1000x/scalp-trades.js`); **Copy** puts the same on the clipboard as tab-separated text for a spreadsheet; **Clear** empties the coin's table, and **Undo** brings it back until the window closes. A text cell a spreadsheet would read as a formula is prefixed with an apostrophe.
+**Download CSV** saves every row with every field a result was worked out from (65 columns including `botId`, times in UTC); **Copy** puts the same on the clipboard as tab-separated text for a spreadsheet; **Clear** empties the coin's table, and **Undo** brings it back until the window closes. A text cell a spreadsheet would read as a formula is prefixed with an apostrophe.
 
 #### Signal shadow
 

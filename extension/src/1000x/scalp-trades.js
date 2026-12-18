@@ -67,6 +67,7 @@ export function tradeRecord(result, { symbol, page, timeframeS }) {
     fillBlockS: finite(r.fillBlockS) ? r.fillBlockS : null, fillFirstS: finite(r.fillFirstS) ? r.fillFirstS : null,
     // The paper bot that made the trade (paper-bots.js), or null for the Auto box and hand trades.
     bot: typeof r.bot === 'string' && r.bot.trim() ? r.bot.trim().slice(0, 80) : null,
+    botId: r.paper && typeof r.botId === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(r.botId) ? r.botId : null,
   };
 }
 
@@ -98,6 +99,7 @@ export const TRADE_FIELDS = Object.freeze([
   ['realCloseReason', 'Live and hand: why Jupiter says it closed'], ['reconciled', 'Live and hand: the real result was found (false: not within 3 minutes)'],
   ['fillBlockS', 'Live and hand: seconds from the press to the block it landed in'], ['fillFirstS', 'Live and hand: seconds from the press to the first tick at its fill price'],
   ['bot', 'The paper bot that made the trade, if one did'],
+  ['botId', 'Paper bot identifier, empty on older records'],
 ].map(([key, meaning]) => Object.freeze({ key, meaning })));
 
 /**
@@ -130,6 +132,43 @@ export function toTsv(records) {
 export function cleanRecords(stored) {
   if (!Array.isArray(stored)) return [];
   return stored.filter(row => row && typeof row === 'object' && (row.side === 'long' || row.side === 'short') && typeof row.closeAt === 'string').slice(-TRADES_KEPT);
+}
+
+/** Retained paper results for this market. A name is a safe fallback only
+ * for a legacy row with exactly one matching bot. Keep other rows visible
+ * in the history without crediting a replacement bot for past trades. */
+export function botOutcomes(records, roster, { symbol, page }) {
+  const byId = new Map(), byName = new Map(), archived = [];
+  for (const { id, name, displayName } of roster) {
+    byId.set(id, { trades: 0, wins: 0, losses: 0, flat: 0, liquidated: 0, netPct: 0, meanNetPct: null, rows: [] });
+    // Earlier bot names were capped at 60 characters. Also recognize the
+    // complete suite name, only when it identifies a single bot.
+    for (const label of new Set([name, displayName].filter(Boolean))) {
+      byName.set(label, byName.has(label) ? null : id);
+    }
+  }
+  const rows = cleanRecords(records).filter(row =>
+    row.mode === 'paper' && row.symbol === symbol && row.page === page &&
+    typeof row.bot === 'string' && row.bot.trim() && !/^Blitz\b/.test(row.bot) &&
+    finite(Date.parse(row.closeAt)) && finite(row.netPct) &&
+    finite(row.entry) && row.entry > 0 && finite(row.exit) && row.exit > 0
+  ).sort((a, b) => b.closeAt.localeCompare(a.closeAt) || b.id - a.id);
+  for (const row of rows) {
+    const tally = byId.get(row.botId ?? byName.get(row.bot));
+    if (!tally) { archived.push(row); continue; }
+    tally.rows.push(row);
+    tally.trades++;
+    if (row.netPct > 0) tally.wins++;
+    else if (row.netPct < 0) tally.losses++;
+    else tally.flat++;
+    if (row.liquidated === true) tally.liquidated++;
+    tally.netPct += row.netPct;
+  }
+  for (const tally of byId.values()) {
+    tally.netPct = round(tally.netPct, 4);
+    if (tally.trades) tally.meanNetPct = tally.netPct / tally.trades;
+  }
+  return { byId, archived, rows };
 }
 
 /** Totals for the table's caption: trades, how many made money after fees, the total, and liquidations. */

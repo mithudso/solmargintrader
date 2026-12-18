@@ -26,6 +26,7 @@ import { readShapes, recordedAfter, SHAPE_TEXT } from './scalp-shapes.js';
 import { HISTORY_URL, MATCH_WINDOW_MS, RECONCILE_MS, walletOk, openPositions, matchOpened, closedResult } from './live-results.js';
 import { sniperPanel } from './sniper.js';
 import { PaperBots } from './paper-bots.js';
+import { paperBotView } from './paper-bot-view.js';
 import { BlitzPaper, BLITZ_DEFAULTS, blitzErrors, rv60 } from './blitz-paper.js';
 import { TickTape, measureFill, fillSummary, cleanFills, newRowFor } from './fill-delay.js';
 import { SCALP_BOT_SUITE } from './scalp-bots-data.js';
@@ -180,6 +181,9 @@ const sniper = !PERPS && SYMBOL_OK ? sniperPanel({
 }) : null;
 const readoutTabs = sniper ? ['live', 'experiments', 'sniper'] : ['live', 'experiments'];
 $('tab-sniper').hidden = !sniper;
+const showPaper = SYMBOL_OK && !VIEW_ONLY;
+if (showPaper) readoutTabs.push('bots');
+$('tab-bots').hidden = $('bots-link').hidden = !showPaper;
 // Paper Blitz (blitz-paper.js): 1000x's fixed-timer mode on paper, beside Auto and the bots.
 const blitz = new BlitzPaper();
 let blitzKey = '', blitzNote = '';
@@ -650,6 +654,7 @@ function showTab(name) {
   }
   sniper?.show(name === 'sniper');
   if (name === 'experiments') drawExperiments();
+  if (name === 'bots') drawBots();
   if (name === 'live') { drawRibbon(); queueDraw(); }
 }
 /** Apply the chosen switch rule: by default a tile takes the setting of its kind with the highest hit rate, once both are known and it is a point ahead. */
@@ -1632,6 +1637,7 @@ async function addTrade(result) {
   const nextId = rows => Math.max(0, ...rows.map(row => row.id ?? 0), ...(clearedTrades ?? []).map(row => row.id ?? 0)) + 1;
   const saved = await changeTrades(stored => { record = { ...record, id: nextId(stored) }; return cleanRecords([...stored, record]); });
   if (!saved) record = { ...record, id: nextId(trades) };
+  if (record.botId) sessionBotTrades = cleanRecords([...sessionBotTrades, record]);
   trades = saved ?? cleanRecords([...trades, record]);
   tradesKey = '';
   drawTrades();
@@ -1698,11 +1704,11 @@ function drawTrades() {
   }));
 }
 
-function downloadTrades() {
-  if (!trades.length) return;
-  const url = URL.createObjectURL(new Blob([toCsv(trades)], { type: 'text/csv;charset=utf-8' }));
+function downloadTrades(records = trades, label = 'trades') {
+  if (!records.length) return;
+  const url = URL.createObjectURL(new Blob([toCsv(records)], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a'), stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
-  link.href = url; link.download = `scalp-trades-${SYMBOL}-${stamp}.csv`;
+  link.href = url; link.download = `scalp-${label}-${SYMBOL}-${stamp}.csv`;
   document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
@@ -1813,7 +1819,7 @@ function drawShapes() {
 /* ------------------------------------------------------------- paper bots -- */
 
 const botOptions = () => { const { hasStop, maxTrades, forever, ...options } = autoOptions(); return options; };
-const sign2 = value => value > 0 ? 'up' : value < 0 ? 'down' : '';
+let sessionBotTrades = [], displayedRecords;
 
 // Save only explicit stops and filter identities. Never restore a market
 // reading, pending entry, open position, Auto mode or page permission.
@@ -1840,7 +1846,6 @@ function startAddedBot(id, name, custom = false) {
   pausedBots.delete(id);
   const result = bots.start(id, { call: view?.call ?? null, nowMs: Date.now() });
   botsNote = result.ok ? `${name} is On and waiting for a new signal.` : `${name} did not start. ${result.errors.join(' ')}`;
-  $('paper-bots').open = true;
   saveBots(custom);
   return botsNote;
 }
@@ -1858,7 +1863,7 @@ function addSniperBot(row, step, label) {
   const id = sniperId(row.id, step), name = `Sniper ${row.id} · ${label} · ${row.name}`;
   const running = bots.runningState(id);
   if (running) {
-    $('paper-bots').open = true;
+    showTab('bots');
     const tr = $('bots-table').querySelector(`[data-bot-id="${id}"]`);
     tr.scrollIntoView({ block: 'center' });
     tr.focus({ preventScroll: true });
@@ -1892,9 +1897,6 @@ function loadBots(saved) {
   }
   startBots();
 }
-
-// Bots whose settings row is open. The owner, 2026-11-30: "I can't expand it to see what the actual settings are".
-const openBots = new Set();
 
 /** A bot's settings in plain words, one [label, value] per line, for its expanded row. */
 function botSettingRows(bot) {
@@ -1992,57 +1994,29 @@ async function runSides(event) {
   drawSides(sidesEnvelope(reply), Date.now() - started);
 }
 
+const renderBots = paperBotView({
+  symbol: SYMBOL, page: PAGE_NAME, settings: botSettingRows, title: botTitle,
+  toggle: toggleBot, copy: copyBotToAuto, remove: removeBot,
+  download: rows => downloadTrades(rows, 'paper-bots'),
+  reason: code => Object.hasOwn(REASON_LABEL, code) ? REASON_LABEL[code] : 'Unknown',
+});
+
 function drawBots() {
-  const list = bots.list(Date.now());
-  const key = JSON.stringify(list.map(bot => [bot.id, bot.running, bot.tally.trades, bot.error, openBots.has(bot.id)])) + botsNote;
-  if (key === botsKey) return;
-  botsKey = key;
+  if (!showPaper) return;
+  const list = bots.list();
+  const records = $('bots-scope').value === 'session' ? sessionBotTrades : trades;
+  const key = JSON.stringify(list.map(bot => [bot.id, bot.running, bot.activity, bot.tally.trades, bot.error])) + botsNote + tradesNote;
+  if (key === botsKey && displayedRecords === records) return;
+  // Scan refresh remains independent of the selected tab.
   sniper?.sync();
   $('bots-count').textContent = `${bots.running} of ${bots.size} running`;
-  $('bots-note').textContent = botsNote || 'Paper only. Bots start On and remember your choices for this market. Keep Scalp open to collect trades. The suite is unproven.';
-  $('bots-table').tBodies[0].replaceChildren(...list.flatMap(bot => {
-    const tr = document.createElement('tr'), suite = SCALP_BOT_SUITE.bots.find(row => row.id === bot.id), open = openBots.has(bot.id);
-    tr.dataset.botId = bot.id;
-    tr.tabIndex = -1;
-    tr.dataset.running = String(bot.running);
-    const name = document.createElement('td'), expand = document.createElement('button');
-    expand.type = 'button'; expand.className = 'bot-expand'; expand.textContent = open ? '▾' : '▸';
-    expand.setAttribute('aria-expanded', String(open));
-    expand.title = open ? 'Hide this bot\'s settings.' : 'Show this bot\'s settings, its backtest and its record in this window.';
-    expand.addEventListener('click', () => { if (openBots.has(bot.id)) openBots.delete(bot.id); else openBots.add(bot.id); botsKey = ''; drawBots(); });
-    const copy = document.createElement('button');
-    copy.type = 'button'; copy.textContent = 'To Auto'; copy.className = 'bot-to-auto';
-    copy.title = `Copy ${bot.name.split(' · ')[0]}'s settings into the Auto box: entry, closing rules, after the hold, cooldown, swing, paper payout and paper timing. Only while Auto is off. Auto's take profit and stop loss stay as they are.`;
-    copy.addEventListener('click', () => copyBotToAuto(bot.id));
-    // To Auto sits by the name: the narrow Run column has no room for it, and the name is clipped anyway (full in its row).
-    name.append(expand);
-    if (!bot.sniper) name.append(copy);
-    name.append(` ${bot.name}`); name.title = botTitle(bot);
-    const run = document.createElement('td'), button = document.createElement('button');
-    button.type = 'button'; button.textContent = bot.running ? 'On' : 'Off';
-    button.title = bot.running ? 'Running: press to stop this bot.' : 'Off: press to start this bot.';
-    button.addEventListener('click', () => toggleBot(bot.id));
-    run.append(button);
-    if (bot.origin === 'custom' || bot.sniper) {
-      const remove = document.createElement('button');
-      remove.type = 'button'; remove.textContent = '×'; remove.title = 'Remove this bot.';
-      remove.addEventListener('click', () => removeBot(bot.id));
-      run.append(' ', remove);
-    }
-    const cell = (text, signValue = null) => { const td = document.createElement('td'); td.textContent = text; if (signValue) td.dataset.sign = sign2(signValue); return td; };
-    const t = bot.tally;
-    tr.append(name, run, cell(String(t.trades)), cell(t.trades ? `${t.ahead}` : '–'), cell(t.meanNetPct === null ? '–' : signed(t.meanNetPct, 2), t.meanNetPct),
-      cell(t.trades ? signed(t.netPct, 1) : '–', t.netPct), cell(suite ? suite.backtest.slice(1).map(b => signed(b.meanNetPct, 1)).join(' / ') : '–'));
-    if (!open) return [tr];
-    const detail = document.createElement('tr'), td = document.createElement('td'), dl = document.createElement('dl');
-    detail.className = 'bot-detail'; td.colSpan = tr.children.length;
-    for (const [label, value] of botSettingRows(bot)) {
-      const dt = document.createElement('dt'), dd = document.createElement('dd');
-      dt.textContent = label; dd.textContent = value; dl.append(dt, dd);
-    }
-    td.append(dl); detail.append(td);
-    return [tr, detail];
-  }));
+  $('bots-link-count').textContent = `${bots.running}/${bots.size} On`;
+  $('bots-note').textContent = botsNote;
+  $('bots-warning').textContent = tradesNote;
+  for (const bot of list) bot.displayName = SCALP_BOT_SUITE.bots.find(row => row.id === bot.id)?.name ?? bot.name;
+  renderBots(list, records);
+  botsKey = key;
+  displayedRecords = records;
 }
 
 /**
@@ -2096,7 +2070,6 @@ function toggleBot(id) {
 function removeBot(id) {
   if (!bots.remove(id, Date.now())) return;
   pausedBots.delete(id);
-  openBots.delete(id);
   botsNote = '';
   $('sniper-note').textContent = '';
   const custom = id.startsWith('custom-');
@@ -2114,7 +2087,9 @@ function addBotFromAuto() {
     ...paperTimingErrors(timing), ...tradeablePayoutErrors(payout)];
   if (errors.length) { botsNote = `Not added: ${errors.join(' ')}`; botsKey = ''; drawBots(); return; }
   const id = `custom-${Date.now()}`, rules = [options.closeOnReversal && 'reversal', options.closeOnOpposite && 'opposite', options.closeOnSecondOpposite && 'second', options.closeOnTake && `take${options.takeSlopeS}`].filter(Boolean).join('+');
-  const name = `Custom ${settings.bots.length + 1} · enter ${options.entryNeed} · ${rules} · ${options.afterHold} · cd${options.cooldownS} · ${payout.leverage}x`;
+  let number = 1;
+  while (settings.bots.some(bot => bot.name?.startsWith?.(`Custom ${number} ·`))) number++;
+  const name = `Custom ${number} · enter ${options.entryNeed} · ${rules} · ${options.afterHold} · cd${options.cooldownS} · ${payout.leverage}x`;
   const result = bots.add({ id, name, options, timing, payout, origin: 'custom' });
   if (!result.ok) { botsNote = result.errors.join(' '); botsKey = ''; drawBots(); return; }
   settings = { ...settings, bots: [...settings.bots, { id, name, options, timing, payout: storedPayout(payout) }] };
@@ -2351,7 +2326,7 @@ function tick() {
   try { if (mover.step({ nowMs: now, price: currentPrice() }) === 'open') chime(); } catch { mover.reset(); }
   // A paper entry or close lands on time even when no bar closes at that moment.
   void pollCrowd(now);
-  try { for (const { bot, result } of bots.paperStep({ nowMs: now, price: currentPrice() })) void addTrade({ ...result, bot: bot.name }); }
+  try { for (const { bot, result } of bots.paperStep({ nowMs: now, price: currentPrice() })) void addTrade({ ...result, bot: bot.name, botId: bot.id }); }
   catch (error) { bots.stopAll(now, 'internal error'); botsNote = `The bots stopped after an internal error (${String(error?.message ?? error).slice(0, 80)}).`; }
   try { const done = blitz.paperStep({ nowMs: now, price: currentPrice() }); if (done) for (const leg of done.legs) void addTrade(blitzTrade(done, leg)); }
   catch (error) { blitz.stop('of an internal error'); blitzNote = `Paper Blitz stopped after an internal error (${String(error?.message ?? error).slice(0, 80)}).`; }
@@ -2401,6 +2376,11 @@ function draw() {
   }
   drawGuard();
   drawMove(); drawAuto();
+  if (activeTab === 'bots') {
+    const watch = liveWatchWhat();
+    $('bots-watch').hidden = !watch;
+    if (watch) $('bots-watch').textContent = `Watching ${watch} · View live controls →`;
+  }
 }
 function queueDraw() {
   if (drawQueued || disposed) return;
@@ -2594,7 +2574,7 @@ $('auto-watch-stop').addEventListener('click', event => {
 });
 for (const input of document.querySelectorAll('input[name="paper-payout"]')) input.addEventListener('change', () => { saveSettings(); drawAuto(); });
 for (const id of PAYOUT_INPUTS) $(id).addEventListener('input', () => { saveSettings(); drawAuto(); });
-$('trades-csv').addEventListener('click', downloadTrades);
+$('trades-csv').addEventListener('click', () => downloadTrades());
 $('trades-copy').addEventListener('click', () => void copyTrades());
 $('trades-clear').addEventListener('click', () => void clearTrades());
 $('trades-undo').addEventListener('click', () => void undoClear());
@@ -2610,6 +2590,17 @@ $('blitz-start').addEventListener('click', startBlitz);
 $('blitz-stop').addEventListener('click', () => { blitz.stop('you stopped it'); blitzNote = ''; blitzKey = ''; drawBlitz(); });
 for (const el of document.querySelectorAll('#paper-blitz select, #paper-blitz input')) el.addEventListener('change', () => { blitzNote = ''; saveSettings(); blitzKey = ''; drawBlitz(); });
 $('sides-run').addEventListener('click', event => { void runSides(event); });
+$('bots-link').addEventListener('click', () => {
+  showTab('bots');
+  $('tab-bots').focus();
+  $('tab-bots').scrollIntoView({ block: 'start' });
+});
+$('bots-watch').addEventListener('click', () => {
+  showTab('live');
+  $('tab-live').focus();
+  $('guard').scrollIntoView({ block: 'start' });
+});
+$('bots-scope').addEventListener('change', () => { botsKey = ''; drawBots(); });
 $('bots-start').addEventListener('click', () => {
   pausedBots.clear();
   $('sniper-note').textContent = '';

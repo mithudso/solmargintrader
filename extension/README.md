@@ -195,7 +195,10 @@ See [the window, its rails and its limits](../docs/JUPITER-1000X-SCALP.md) and
 [the study](../research/papers/SCALP-1S-STUDY.md). Run `npm run e2e:scalp` for
 the real-browser gate.
 
-**Paper bots** (0.53.1) start On. The six built-ins, custom bots and any
+The **Paper bots** tab (0.54.0) shows closed trades, win rate, average
+and total net, and each bot’s latest result. Choose **Trades** for its
+history and filtered CSV. **Saved history** survives restarts. Choose
+**This window** to isolate the current session. Bots start On. The six built-ins, custom bots and any
 added Sniper rules resume when you reopen Scalp unless you switched them
 off for that market. Keep the window open to collect trades. Closed trades
 persist across restarts. Open simulations and session tallies reset.
