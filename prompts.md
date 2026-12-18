@@ -1,5 +1,12 @@
 # Prompt history
 
+## Strategy and experiment review
+
+Version: 429
+Delta: v428 to v429. Record the repository review and concept research request.
+
+> do a complete review of all the strategies, indicators, and experiments, and do a full-suite research on any recommended concepts
+
 ## Signal experiment follow-up
 
 Version: 428

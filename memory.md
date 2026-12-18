@@ -1,5 +1,15 @@
 # Work continuation
 
+## Strategy and experiment review
+
+Version: 852
+Delta: v851 to v852. Reviewed 5420db9 in /Users/mitch/dev/solmargintrader/docs/STRATEGY-REVIEW.md with the ID and evidence registers linked there. Matched the 68 default rows and 996 daily indicator cells. The opportunity suite ran 344 tests with one optional skip. Reproduced the signal suite, rejected shorts and signal transfer. Four of 68 directional paths gained in each separate friction scenario. None of the four remained positive after subtracting the two best base contributions. Only the 2025-10-19 BTC decision separated the main filters. No trading settings or protected trials changed.
+
+The three new methodology studies passed independent publication with 25 single-source claims, all low confidence. Verified 36 compiled outputs including the family against the source records. The research run holds the prompt, exact ledger, artifacts and continuation. Native keyword and semantic coverage are separate from publication. At review time the three batches had no confirmed units. Refresh only the saved requests for missing coverage. No local embedding or inference service was resumed. Next paper work requires independent disagreements and observed execution data. Use the merged review and the project tracker for delivery status.
+
+Version: 851
+Delta: v850 to v851. Review strategy, indicator and experiment evidence at 5420db9. Inventory definitions and trials, test the evidence, then research recommended concepts using the shared research library. Preserve protected samples and the original working tree. Verification and delivery pending.
+
 ## Signal experiment follow-up
 
 Version: 850
