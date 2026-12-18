@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T02:00:09+00:00",
+  "generatedAt": "2026-12-18T02:52:00+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "32fe2af",
+  "commit": "116d899",
   "counts": {
-    "files": 8484,
-    "bytes": 437203412,
+    "files": 8491,
+    "bytes": 437434934,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1480,
-      "test": 688,
-      "code-python": 659,
-      "result": 484,
+      "doc": 1481,
+      "test": 690,
+      "code-python": 661,
+      "result": 486,
       "config": 278,
       "code-js": 221,
       "other": 151,
@@ -22,11 +22,11 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5041,
+      "research": 5047,
       "backtester": 1683,
       "extension": 297,
       "soltui": 217,
-      "docs": 184,
+      "docs": 185,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -60,7 +60,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7811
+    "withSummary": 7818
   },
   "files": [
     {
@@ -63954,6 +63954,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/BTC-FILTER.md",
+      "path": "docs/BTC-FILTER.md",
+      "dir": "docs",
+      "name": "BTC-FILTER.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Is the Bitcoin filter earning its keep?",
+      "summary": "Version 1.0.1 \u00b7 December 17, 2026 \u00b7 Clarify staged purchases and daily rebalancing in the ten-market comparison A delay of one hour preserved the gains on both groups. One extra day cut the 2022\u201325 gain on the original markets roughly in half and wiped it out on the others. The most useful next experiment is to measure what a real order could capture at **the first executable quote**.",
+      "summarySource": "opening-prose",
+      "bytes": 20016,
+      "lines": 169,
+      "sha1": "262b0cd33c2ceceb8fc55e445d95b2055595883c",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/CASH-COMPARISON.md",
       "path": "docs/CASH-COMPARISON.md",
       "dir": "docs",
@@ -64645,11 +64663,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "What survives realistic trading costs?",
-      "summary": "Version 1.3.0 \u00b7 December 17, 2026 \u00b7 Verify Kraken+ terms, extend market history and compare fee schedules All 17 spot volume thresholds and taker rates matched the prior schedule. None of the four USD markets appeared in the 634 discounted pairs. The schedule changed July 9, 2026. We applied the current fees retroactively, with no claim about past rates or a personal tier.",
+      "summary": "Version 1.4.0 \u00b7 December 17, 2026 \u00b7 Add BTC timing and concentration tests on ten Kraken markets In 2022\u201325, the BTC condition moved the original four-asset return from \u221211.70% to +5.38% after costs. The same rule lost 19.05% across six additional markets.",
       "summarySource": "opening-prose",
-      "bytes": 39415,
-      "lines": 345,
-      "sha1": "6dc622b541a68ffcd99fb894ffa944eada5f9e2c",
+      "bytes": 39844,
+      "lines": 349,
+      "sha1": "41f6cfd49099f24c101ef1daf9ee7bb9d697f3ce",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -82884,11 +82902,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 838 Delta: v837 to v838. Saved the prior answer in /Users/mitch/Downloads/Kraken-previous-response-2026-12-17.md and public input snapshots in /Users/mitch/Downloads/Kraken-2026-12-17-inputs.zip. Reproduced 17 Pro tiers, 16 subscription scenarios, 72 daily paths plus the band through December 17, 720 hourly bars, 468 four-hour bars per intraday asset and four depth snapshots.",
+      "summary": "Version: 840 Delta: v839 to v840. Completed the historical comparison in /Users/mitch/dev/solmargintrader/docs/BTC-FILTER.md with six extra daily and eight extra hourly archive members. All 243 opportunity tests, including 20 new checks, passed. Reproduced five panels from the archive and six with the pinned public extension. The joint rule failed all six screens.",
       "summarySource": "opening-prose",
-      "bytes": 1123452,
-      "lines": 6414,
-      "sha1": "3ceca8159eaaab08741635576a836938b6f5d8af",
+      "bytes": 1125378,
+      "lines": 6426,
+      "sha1": "10131ad7a206cc39d595d68e6904ea983c1e0b62",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87562,11 +87580,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 423 Delta: v422 to v423. Verify Kraken fees and available data. Version: 422",
+      "summary": "Version: 424 Delta: v423 to v424. Investigate BTC timing and new strategies. Version: 423",
       "summarySource": "opening-prose",
-      "bytes": 364942,
-      "lines": 6024,
-      "sha1": "c6d0abe771df161ce05ad2770772d97cf9641e22",
+      "bytes": 365307,
+      "lines": 6031,
+      "sha1": "5c4e2efc6bd2b18807dc38031f5a73d3dfcae638",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -97742,6 +97760,87 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/btc_filter.py",
+      "path": "research/opportunities/btc_filter.py",
+      "dir": "research/opportunities",
+      "name": "btc_filter.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "btc_filter",
+      "summary": "Paper-only comparison of BTC entry and exit decisions on Kraken USD.",
+      "summarySource": "docstring",
+      "bytes": 19850,
+      "lines": 502,
+      "sha1": "619b16ca54735e484b29769ab6ae52b1fb6d9ce8",
+      "symbols": [
+        "SOURCES",
+        "OUTPUT",
+        "EXTRA",
+        "WEEK",
+        "ARMS",
+        "TRIALS",
+        "FOLLOW_UP",
+        "PRIMARY",
+        "panels()",
+        "orders()",
+        "simulate()",
+        "phase_check()",
+        "spells()",
+        "gate_audit()",
+        "timed_trips()",
+        "hourly_check()",
+        "growth()",
+        "portfolio()",
+        "follow_up()",
+        "comparison()",
+        "qualify()",
+        "run()"
+      ],
+      "imports": [
+        "argparse",
+        "frontier",
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "timing_replication",
+        "zipfile"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/btc_rules.py",
+      "path": "research/opportunities/btc_rules.py",
+      "dir": "research/opportunities",
+      "name": "btc_rules.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "btc_rules",
+      "summary": "Daily spot filter experiments. All weights are decided at the bar close.",
+      "summarySource": "docstring",
+      "bytes": 5051,
+      "lines": 137,
+      "sha1": "afccd77ac9da70106b8d095e865deee28c823c00",
+      "symbols": [
+        "_daily()",
+        "_latched()",
+        "_staged()",
+        "_weekly()",
+        "decisions()"
+      ],
+      "imports": [
+        "__future__",
+        "numpy",
+        "pandas",
+        "replay",
+        "signals"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/check_replications.sh",
       "path": "research/opportunities/check_replications.sh",
       "dir": "research/opportunities",
@@ -98435,17 +98534,18 @@
       "ext": ".py",
       "kind": "code-python",
       "title": "kraken_data",
-      "summary": "Pinned Kraken OHLCVT archive, release generated 2026-10-01. Fetch only the six raw DEFLATE streams in the multipart ZIP. The member ranges come from the central directory plus each ZIP64 local header. An archive refresh requires new receipts, never a silent substitution.",
+      "summary": "Pinned Kraken OHLCVT archive, release generated 2026-10-01. Fetch only the requested raw DEFLATE streams in the multipart ZIP. The member ranges come from the central directory plus each ZIP64 local header. An archive refresh requires new receipts, never a silent substitution.",
       "summarySource": "docstring",
-      "bytes": 2945,
-      "lines": 93,
-      "sha1": "5a8cbf709d3580928ad18ae608857056a8250a25",
+      "bytes": 3089,
+      "lines": 98,
+      "sha1": "8560402e8e2ffde989107e3e05abe3c626527643",
       "symbols": [
         "ROOT",
         "SOURCES",
         "checked()",
         "download()",
-        "load()"
+        "load()",
+        "fetch()"
       ],
       "imports": [
         "argparse",
@@ -112507,6 +112607,42 @@
       "bytes": 1623,
       "lines": 27,
       "sha1": "34c1d91b539f484d589ebcfa9d19da68fce892f7",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/btc_filter.json",
+      "path": "research/results/btc_filter.json",
+      "dir": "research/results",
+      "name": "btc_filter.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "btc_filter",
+      "summary": "Generated JSON object, 3 keys (input_sha256, panels, scope).",
+      "summarySource": "derived",
+      "bytes": 157215,
+      "lines": 5359,
+      "sha1": "c168aea9251f4002998a8e08268dbea0bb685882",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/btc_filter_sources.json",
+      "path": "research/results/btc_filter_sources.json",
+      "dir": "research/results",
+      "name": "btc_filter_sources.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "btc_filter_sources",
+      "summary": "Generated JSON object, 14 keys (ADAUSD_1440.csv, ADAUSD_60.csv, BCHUSD_1440.csv, BCHUSD_60.csv, DOTUSD_1440.csv, DOTUSD_60.csv...).",
+      "summarySource": "derived",
+      "bytes": 5060,
+      "lines": 115,
+      "sha1": "8e08f50299118ab7767ce6675727bd1cfdeeb79f",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -243068,6 +243204,65 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_btc_filter.py",
+      "path": "research/tests/test_opportunity_btc_filter.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_btc_filter.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_btc_filter",
+      "summary": "Offline numerical and provenance checks for the Kraken BTC comparison.",
+      "summarySource": "docstring",
+      "bytes": 10773,
+      "lines": 233,
+      "sha1": "b6023eb42a73ace836543555d1c3497802358b6b",
+      "symbols": [
+        "class BtcFilter"
+      ],
+      "imports": [
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "research",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_btc_rules.py",
+      "path": "research/tests/test_opportunity_btc_rules.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_btc_rules.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_btc_rules",
+      "summary": "Close-time BTC gates and entry schedules. Synthetic prices only.",
+      "summarySource": "docstring",
+      "bytes": 10693,
+      "lines": 242,
+      "sha1": "3f0aa573ce2db34ddba9ecd4e2d6653e1ae87a13",
+      "symbols": [
+        "forced_trend()",
+        "class BtcRules"
+      ],
+      "imports": [
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_cost_validation.py",
       "path": "research/tests/test_opportunity_cost_validation.py",
       "dir": "research/tests",
@@ -260698,5 +260893,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "d805d60028cbf3444fcc5bf823b3ef4baa7a4dddbd650810354286d5458505ed"
+  "textSha256": "cb2b177fb32ef9f047257e8f92ec8514fc47a3e206c19be7b4ef464e068b99d3"
 }

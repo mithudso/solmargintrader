@@ -1,6 +1,6 @@
 """Pinned Kraken OHLCVT archive, release generated 2026-10-01.
 
-Fetch only the six raw DEFLATE streams in the multipart ZIP. The member
+Fetch only the requested raw DEFLATE streams in the multipart ZIP. The member
 ranges come from the central directory plus each ZIP64 local header.
 An archive refresh requires new receipts, never a silent substitution.
 """
@@ -55,9 +55,9 @@ def download(record):
     return checked(zlib.decompress(block, -15), record)
 
 
-def load(asset, minutes):
+def load(asset, minutes, *, manifest=SOURCES):
     name = f"{'XBT' if asset == 'BTC' else asset}USD_{minutes}.csv"
-    record = json.loads(SOURCES.read_bytes())[name]
+    record = json.loads(manifest.read_bytes())[name]
     raw = checked((ROOT / name).read_bytes(), record)
     frame = pd.read_csv(io.BytesIO(raw), header=None)
     frame.columns = ["time", "open", "high", "low", "close", "volume", "trades"]
@@ -77,12 +77,10 @@ def load(asset, minutes):
     return frame
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fetch", action="store_true", required=True)
-    parser.parse_args()
+def fetch(manifest=SOURCES):
+    """Download missing pinned members only and verify cached bytes."""
     ROOT.mkdir(parents=True, exist_ok=True)
-    for name, record in json.loads(SOURCES.read_bytes()).items():
+    for name, record in json.loads(manifest.read_bytes()).items():
         path = ROOT / name
         if not path.exists():
             data = download(record)
@@ -90,3 +88,10 @@ if __name__ == "__main__":
                 out.write(data)
         checked(path.read_bytes(), record)
         print(name, record["sha256"])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fetch", action="store_true", required=True)
+    parser.parse_args()
+    fetch()
