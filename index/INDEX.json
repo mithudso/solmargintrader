@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-18T10:30:58+00:00",
+  "generatedAt": "2026-12-18T10:38:00+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "82c10a1",
+  "commit": "58c5ca3",
   "counts": {
     "files": 8541,
-    "bytes": 438605020,
+    "bytes": 438606075,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1490,
@@ -78646,9 +78646,9 @@
       "title": "1000x-e2e",
       "summary": "Read-only 1000x overlay browser gate. No dependencies; uses real CfT and the repository CDP transport. Default is a deterministic public-contract fixture. --live separately visits the actual public portal; it never connects a wallet. Fixture: real browser fetch + native WebSocket to an ephemeral loopback server. Only the exact public stream URL is mapped; source modules are never replaced.",
       "summarySource": "docstring",
-      "bytes": 91394,
-      "lines": 916,
-      "sha1": "8e20fdfbc1eca360432f64eec26ca6ba04bd0f9c",
+      "bytes": 91903,
+      "lines": 926,
+      "sha1": "73dee64ab3be1bf6f1d9438d3b569dfde3210f79",
       "symbols": [
         "CATALOG",
         "EXT",
@@ -83130,11 +83130,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 859 Delta: v858 to v859. Extension 0.53.1 starts the six built-ins, saved custom bots and added Snipers in paper mode. The old shared cap rejected Snipers with six custom bots. Otherwise Add created a stopped row below the visible rows that disappeared on close. Each eligible Sniper now has its own slot per interval. Add shows On \u00b7 View and restores the definition for this market.",
+      "summary": "Version: 860 Delta: v859 to v860. The first CI run stopped before Scalp with \u201cselected history resolution absent\u201d in the chart overlay check. The general live badge can belong to the previous chart until the next paint. The test now waits for the selected interval\u2019s fresh readings before checking the history request, learner and shared connection. No overlay runtime code changed.",
       "summarySource": "opening-prose",
-      "bytes": 1139334,
-      "lines": 6515,
-      "sha1": "2d4b7e7c9ebd8a2fb3ac0cee32c1a4b5a3951063",
+      "bytes": 1139880,
+      "lines": 6518,
+      "sha1": "a21e614ee9f47c8067e936c2f40e0febbbc6325a",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -262364,5 +262364,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "b0d9eea86cb703359746551d1b956de0de6ea0e6489977a8f152dba537a703bc"
+  "textSha256": "4b85e34e488d57d62773725f76ff4f8ef20d91c31d73f31d53f51458d2a6d6ce"
 }

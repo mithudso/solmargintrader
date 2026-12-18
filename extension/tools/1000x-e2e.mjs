@@ -416,9 +416,19 @@ try {
       for (const seconds of [300, 600, 900, 1200, 3600, 60]) {
         const before = fixture.historyRequests.length;
         await ev(panel, `(()=>{const s=document.querySelector('#timeframe');s.value=${JSON.stringify(String(seconds))};s.dispatchEvent(new Event('change'))})()`);
+        // The general status can still say live until the next paint. The
+        // interval change clears the immediate readings synchronously.
+        const label = TIMEFRAMES.find(entry => entry.seconds === seconds).label;
+        await until(async () => {
+          const reading = await immediateSnapshot(panel);
+          return reading.state === 'live' && reading.status === `${label} developing candle`;
+        }, `fresh readings for the selected ${label} chart`);
         const current = await fresh(); same(current.interval, String(seconds), 'selected interval'); const sourceSeconds = [600, 1200].includes(seconds) ? 300 : seconds;
         same(current.oracle.horizon, seconds, 'selected learner detail'); same(current.oracle.overview.length, 6, 'all horizon rows');
-        const url = fixture.historyRequests.slice(before).map(url => new URL(url)).find(url => url.searchParams.get('resolution') === String(sourceSeconds / 60)); assert(url, 'selected history resolution absent'); await until(() => fixture.sockets.size === 1, 'one current stream'); intervals.push({ seconds, source_seconds: sourceSeconds, history_url: url.href, ui: current.interval });
+        const url = fixture.historyRequests.slice(before).map(url => new URL(url)).find(url => url.searchParams.get('resolution') === String(sourceSeconds / 60));
+        assert(url, `selected ${label} history resolution absent`);
+        await until(() => fixture.sockets.size === 1, 'one current stream');
+        intervals.push({ seconds, source_seconds: sourceSeconds, history_url: url.href, ui: current.interval });
       }
       same(fixture.state.upgrades, upgrades, 'chart selection replaced the shared stream');
       return intervals;

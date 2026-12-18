@@ -2,6 +2,9 @@
 
 ## Automatic Scalp paper bots
 
+Version: 860
+Delta: v859 to v860. The first CI run stopped before Scalp with “selected history resolution absent” in the chart overlay check. The general live badge can belong to the previous chart until the next paint. The test now waits for the selected interval’s fresh readings before checking the history request, learner and shared connection. No overlay runtime code changed. Verify the complete browser job and remaining checks, then merge and synchronize the reviewed tree via https://github.com/mithudso/solmargintrader/pull/487
+
 Version: 859
 Delta: v858 to v859. Extension 0.53.1 starts the six built-ins, saved custom bots and added Snipers in paper mode. The old shared cap rejected Snipers with six custom bots. Otherwise Add created a stopped row below the visible rows that disappeared on close. Each eligible Sniper now has its own slot per interval. Add shows On · View and restores the definition for this market. Explicit stops survive reloads. The window requests fresh scans before the Sniper tab opens and retains closed trades. Keep Scalp open to collect. Open simulations and session totals reset.
 
