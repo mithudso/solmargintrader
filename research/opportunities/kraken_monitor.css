@@ -689,6 +689,25 @@ tbody tr:last-child td:last-child {
   display: block;
   margin-top: 3px;
 }
+#descriptions {
+  margin-left: auto;
+  color: var(--accent);
+  min-height: 26px;
+}
+#descriptions:hover {
+  text-decoration: underline;
+}
+.brief {
+  display: none;
+}
+.expanded .brief {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 430;
+  color: var(--text);
+}
 .account .studyicon {
   width: 31px;
 }
@@ -723,10 +742,11 @@ footer {
   font-size: 13px;
 }
 dialog {
-  width: min(550px, 95%);
-  padding: 24px;
+  width: min(1010px, 95%);
+  padding: 0;
   color: var(--text);
   max-height: 92dvh;
+  overscroll-behavior: contain;
 }
 dialog::backdrop {
   background: rgba(14, 20, 40, 0.4);
@@ -735,9 +755,90 @@ dialog::backdrop {
 body:has(dialog[open]) {
   overflow: hidden;
 }
-#detailTitle {
+.detail-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel);
+  padding: 20px 25px 15px;
+  border-bottom: 1px solid var(--rule);
+}
+.detail-head p {
+  margin-top: 4px;
+  font-size: 13px;
   overflow-wrap: anywhere;
-  font-size: 20px;
+}
+#strategyName {
+  overflow-wrap: anywhere;
+  font-size: 22px;
+  line-height: 1.25;
+}
+.detail-body {
+  padding: 18px 25px 24px;
+}
+#summary {
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--heading);
+}
+.position {
+  margin: 15px 0 20px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.position .row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.position h3,
+.position time {
+  color: var(--accent);
+}
+.position p {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.position time {
+  font-size: 12px;
+}
+.detail-body h3,
+#guide dt {
+  font-size: 14px;
+  font-weight: 650;
+  margin: 0;
+}
+#guide dt,
+#inspector h3 {
+  color: var(--heading);
+}
+#guide dd {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.48;
+  letter-spacing: normal;
+  margin-top: 3px;
+}
+#guide dl {
+  display: grid;
+  gap: 14px;
+}
+.detail-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.detail-switch {
+  display: none;
+}
+#inspector {
+  border-left: 1px solid var(--rule);
+  padding-left: 24px;
+}
+#detailWarning {
+  margin-top: 10px;
 }
 #close {
   flex: none;
@@ -749,8 +850,8 @@ body:has(dialog[open]) {
 .detail-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 17px 10px;
-  padding: 20px 0;
+  gap: 13px 10px;
+  padding: 15px 0;
 }
 .detail-grid dd {
   font-size: 17px;
@@ -760,7 +861,44 @@ body:has(dialog[open]) {
   font-size: 21px;
 }
 #line {
-  height: 152px;
+  height: 138px;
+}
+@media (max-width: 900px) {
+  dialog {
+    width: min(570px, 95%);
+  }
+  .detail-head {
+    padding: 16px 18px 12px;
+  }
+  .detail-body {
+    padding: 16px 18px 20px;
+  }
+  .detail-panes {
+    display: block;
+  }
+  .detail-switch {
+    display: flex;
+    margin-top: 13px;
+    width: 100%;
+  }
+  #detail[data-view="rules"] #inspector,
+  #detail[data-view="results"] #guide {
+    display: none;
+  }
+  #inspector {
+    border: none;
+    padding-left: 0;
+  }
+  #strategyName {
+    font-size: 19px;
+  }
+  #close {
+    width: 44px;
+    height: 44px;
+  }
+  .position {
+    padding: 12px;
+  }
 }
 
 @media (max-width: 1150px) {
@@ -993,8 +1131,9 @@ body:has(dialog[open]) {
   .account .studyicon {
     display: none;
   }
-  dialog {
-    padding: 17px;
+  #descriptions {
+    margin-left: 0;
+    min-height: 40px;
   }
 }
 @media (max-width: 525px) {

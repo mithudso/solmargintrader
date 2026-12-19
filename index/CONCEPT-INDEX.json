@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T10:32:45+00:00",
+  "generatedAt": "2026-12-19T11:30:12+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4073,
+      "matchingFiles": 4075,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3925,
+      "matchingFiles": 3926,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2105,
+      "matchingFiles": 2113,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1802,
+      "matchingFiles": 1806,
       "shown": 30,
       "files": [
         {
@@ -786,7 +786,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 114
+          "hits": 115
         },
         {
           "path": "research/strategy_experiment/candidate/core/gridsim.py",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1763,
+      "matchingFiles": 1767,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1597,
+      "matchingFiles": 1598,
       "shown": 30,
       "files": [
         {
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 1005,
+      "matchingFiles": 1009,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 956,
+      "matchingFiles": 958,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 646,
+      "matchingFiles": 648,
       "shown": 30,
       "files": [
         {

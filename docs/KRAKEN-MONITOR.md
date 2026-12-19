@@ -1,12 +1,20 @@
 # Kraken paper test monitor
 
-Version 1.0.0 · December 19, 2026
+Version 1.1.0 · December 19, 2026
 
 Open the monitor in a browser on the study Mac.
 
 /Users/mitch/.local/share/solmargintrader/kraken-monitor/index.html
 
 The monitor reads the two local Kraken paper studies. The forward walk has 136 independent accounts, including the strict execution and Kraken+ comparisons. The grid study has 29 accounts, including controls. Each starts with $2,500. The counts describe simulations and do not represent a single portfolio. Historical sweeps do not enter the monitor.
+
+## Understand a strategy
+
+Each row starts with a short description. **Hide descriptions** switches to the compact table. Select any row to see how the strategy picks coins, enters, sizes and exits trades, when it checks prices, how fills are simulated and why the account is being tested. On smaller screens, use **Strategy** and **Performance** to switch views. Search includes account IDs and the text of the rules. Try `turnover:basket`, `168 consecutive` or `monthly sale`.
+
+**Last recorded position** shows the saved state at the displayed time. The walk distinguishes coins held, unfilled orders and target weights. A target can differ from what filled. A missing target means the collector did not retain one. The grid shows the marked inventory value and latest available close. Trend and combined grids also compare that close with the 168-hour average when all observations are available. Meeting this condition does not guarantee a bid or fill.
+
+For example, the turnover basket targets 98% split equally across BTC, ETH and SOL. The passive hold targets $750 in each coin. Both let weights drift after initial purchases. The grid instead fixes its coin, spacing and markup at registration. It tests the same settings under both fill models. Its **Pass criteria** apply only at the end of the complete 90-day study.
 
 ## Read the results
 

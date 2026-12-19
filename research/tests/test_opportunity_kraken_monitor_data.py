@@ -55,6 +55,11 @@ class MonitorSnapshot(unittest.TestCase):
         self.assertEqual((grid["start"], grid["next"]), (T, T + H))
         self.assertEqual(len(grid["rows"]), 29)
         self.assertFalse(grid["activity"])
+        for row in grid["rows"]:
+            self.assertIn("Waiting for the first measured hour", row["position"])
+            if row["family"] in ("trend", "combined"):
+                self.assertIn("warm-up close", row["position"])
+                self.assertIn("needs 168 consecutive", row["position"])
         self.assertTrue(
             all(
                 not r["history"]
@@ -93,6 +98,16 @@ class MonitorSnapshot(unittest.TestCase):
         self.assertIsNone(rows["app/catch_up"]["tier"])
         self.assertEqual(rows["app/catch_up"]["family"], "turnover")
         self.assertEqual(rows["strict/passive:inventory"]["profile"], "strict")
+        self.assertIn("Holds BTC.", rows["passive:inventory"]["position"])
+        self.assertIn("Resting buy orders", rows["passive:inventory"]["position"])
+        self.assertIn("32.67% ETH", rows["turnover:basket"]["position"])
+        self.assertIn("Last target was all cash", rows["app/catch_up"]["position"])
+        self.assertEqual(rows["cash"]["position"], "Cash only.")
+        self.assertEqual(monitor.WALK_COINS, walk.COINS)
+        self.assertEqual(
+            {name: row["rule"] for name, row in rows.items()},
+            {name: spec[0] for name, spec in walk.roster().items()},
+        )
         for name, row in rows.items():
             self.assertEqual(
                 row["history"],
@@ -106,6 +121,48 @@ class MonitorSnapshot(unittest.TestCase):
             "stale",
         )
 
+    def test_saved_target_differs_from_holdings_and_absent_target_is_unknown(self):
+        r = {"held": {"ETH": 55}, "resting": 0}
+        wallet = {
+            "policy": {"weights": [0.95, 0.0, 0.0]},
+            "positions": [[1, 0, {"lots": 55}]],
+        }
+        self.assertEqual(
+            monitor._walk_position("turnover:trend", r, wallet),
+            "Holds ETH. Last target was 95.00% BTC.",
+        )
+        wallet["policy"].pop("weights")
+        self.assertEqual(
+            monitor._walk_position("turnover:trend", r, wallet),
+            "Holds ETH. No target saved.",
+        )
+        r["resting"] = 2
+        wallet["open"] = [
+            {"left": 4, "order": {"asset": 1, "buy": False}},
+            {"left": 5, "order": {"asset": 2, "buy": True}},
+        ]
+        self.assertEqual(
+            monitor._walk_position("passive:inventory", r, wallet),
+            "Holds ETH. Resting buy orders for SOL. Resting sell orders for ETH.",
+        )
+        wallet["positions"] = []
+        with self.assertRaisesRegex(ValueError, "Unexpected walk holdings"):
+            monitor._walk_position("passive:inventory", r, wallet)
+
+    def test_invalid_selection_fails_only_the_walk(self):
+        db = self.start_walk()
+        walk.step(db, sample(T))
+        self.grid_step()
+        state, _ = walk.read(db)
+        for weights in ([0.3, 0.5, 0.6], [0, 0, "private diagnostic"], [-1, 0, 1]):
+            state["accounts"]["turnover:basket"]["policy"]["weights"] = weights
+            db.execute("UPDATE walk SET state=?", (walk.pack(state),))
+            db.commit()
+            panels = monitor.snapshot(self.root, T)
+            self.assertEqual(panels["walk"]["state"], "error")
+            self.assertNotIn("private diagnostic", json.dumps(panels))
+            self.assertEqual(len(panels["grid"]["rows"]), 29)
+
     def test_paused_walk_redacts_errors_and_resumes_without_inventing_prices(self):
         db = self.start_walk()
         walk.step(db, sample(T))
@@ -114,6 +171,7 @@ class MonitorSnapshot(unittest.TestCase):
         self.assertEqual(paused["state"], "error")
         self.assertNotIn("private diagnostic", json.dumps(paused))
         self.assertEqual(len(paused["rows"]), 136)
+        self.assertTrue(all("Resting" not in r["position"] for r in paused["rows"]))
         walk.step(db, sample(T + 30 * H, False))
         after = monitor.snapshot(self.root, T + 30 * H + 1)["walk"]
         self.assertEqual((after["state"], after["gaps"]), ("warning", 1))
@@ -142,6 +200,9 @@ class MonitorSnapshot(unittest.TestCase):
             both = monitor.snapshot(self.root, T + 30)
             self.assertEqual(both["grid"]["state"], "error")
             self.assertEqual(both["walk"]["state"], "ok")
+        state["report"]["accounts"][1]["inventory_usd"] = 5
+        self.paper.write_bytes(paper._sealed(state))
+        self.assertEqual(monitor.snapshot(self.root, T + 30)["grid"]["state"], "error")
         self.paper.write_bytes(before)
         db.execute("UPDATE walk SET status=?", (b"invalid",))
         db.commit()
@@ -167,6 +228,26 @@ class MonitorSnapshot(unittest.TestCase):
             monitor.snapshot(self.root, T - H + 20)["grid"]["state"], "error"
         )
 
+    def test_trend_comparison_uses_exact_ticks_and_last_168_hours_only(self):
+        row = {"assets": "BCH", "variant": "combined", "inventory_usd": 100.5}
+        close = [10000, 10001, 9999, 10000, 100]
+        tape = {"BCH": [paper.GAP] + [close.copy() for _ in range(168)]}
+        for old, result in [(10001, "below"), (9999, "above"), (10000, "equal to")]:
+            # Just one tick of difference in the full sum. Rounding the mean
+            # to cents before comparing it to the last close would lose it.
+            tape["BCH"][1][3] = old
+            text = monitor._grid_position(row, 1, tape)
+            self.assertIn("BCH inventory marked at $100.50", text)
+            self.assertIn("hourly close was $100.00", text)
+            self.assertIn(f"was {result} the 168-hour average", text)
+        tape["BCH"][1] = paper.GAP
+        self.assertIn("needs 168 consecutive", monitor._grid_position(row, 1, tape))
+        tape["BCH"][-1] = paper.GAP
+        text = monitor._grid_position(row, 1, tape)
+        self.assertIn("close missing", text)
+        self.assertNotIn("average", text)
+        self.assertEqual({paper.engine.SCALES[c] for c in paper.COINS}, {100})
+
     @unittest.skipUnless(shutil.which("c++"), "requires C++17")
     def test_grid_daily_and_partial_marks_tiers_and_actual_hourly_fills(self):
         self.grid_step()
@@ -185,6 +266,15 @@ class MonitorSnapshot(unittest.TestCase):
                 ],
             )
             self.assertEqual(actual["tier"], r["peak_tier"])
+            self.assertEqual(actual["rule"], r["strategy"])
+            if r["strategy"] == "cash":
+                self.assertEqual(actual["position"], "Cash only.")
+            else:
+                self.assertIn("hourly close was $100.24", actual["position"])
+                self.assertEqual(
+                    "above the 168-hour average" in actual["position"],
+                    r["variant"] in ("combined", "trend"),
+                )
             self.assertEqual(actual["volume"], r["end_volume_usd"])
             self.assertEqual(actual["maker"], r["fills"])
             self.assertEqual(actual["taker"], 0)

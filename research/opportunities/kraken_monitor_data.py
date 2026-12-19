@@ -41,6 +41,8 @@ GRID_SOURCES = [
 HOUR = 3600
 WALK_TIMEOUT = 120  # kraken_walk.MAX_GAP
 GRID_TIMEOUT = 35 * 60  # Two missed 15-minute polls plus a grace period.
+WALK_COINS = ("BTC", "ETH", "SOL")  # Saved allocation and order indices.
+TREND_HOURS = 168
 
 
 def _panel(state: str, message: str, **values) -> dict:
@@ -115,7 +117,51 @@ def _bins(start: int, last: int) -> dict[int, int]:
     return {t * HOUR: 0 for t in range(max(start // HOUR, end - 23), end + 1)}
 
 
-def _walk_row(name, rule, profile, r, history) -> dict:
+def _walk_position(rule: str, r: dict, wallet: dict) -> str:
+    """Describe holdings, strategy targets and unfilled orders separately."""
+    holdings = r["held"]
+    held = Counter()
+    for asset, _, position in wallet["positions"]:
+        held[WALK_COINS[_count(asset)]] += _count(position["lots"])
+    if held != holdings or not all(_count(n) for n in holdings.values()):
+        raise ValueError("Unexpected walk holdings")
+    parts = ["Holds " + ", ".join(sorted(holdings)) + "." if holdings else "Cash only."]
+    if rule.startswith("turnover:"):
+        # The collector clears incomplete allocations so they can be retried.
+        weights = wallet["policy"].get("weights")
+        if weights is None:
+            parts.append("No target saved.")
+        else:
+            if (
+                len(weights) != len(WALK_COINS)
+                or any(_number(w) < 0 for w in weights)
+                or sum(weights) > 1
+            ):
+                raise ValueError("Invalid allocation")
+            targets = [
+                f"{w:.2%} {coin}" if w >= 0.0001 else f"under 0.01% {coin}"
+                for coin, w in zip(WALK_COINS, weights, strict=True)
+                if w
+            ]
+            parts.append("Last target was " + (", ".join(targets) or "all cash") + ".")
+
+    pending = wallet.get("open", [])
+    if len(pending) != _count(r["resting"]):
+        raise ValueError("Inconsistent open orders")
+    by_side = {True: set(), False: set()}
+    for ticket in pending:
+        order = ticket["order"]
+        if type(order["buy"]) is not bool or not _count(ticket["left"]):
+            raise ValueError("Invalid open order")
+        by_side[order["buy"]].add(WALK_COINS[_count(order["asset"])])
+    for buy, coins in by_side.items():
+        if coins:
+            side = "buy" if buy else "sell"
+            parts.append(f"Resting {side} orders for {', '.join(sorted(coins))}.")
+    return " ".join(parts)
+
+
+def _walk_row(name, rule, profile, r, history, wallet) -> dict:
     maker, taker = _count(r["maker"]), _count(r["taker"])
     warning = "Unpriced inventory excluded from exit value." if r["unpriced"] else ""
     fields = {
@@ -130,10 +176,10 @@ def _walk_row(name, rule, profile, r, history) -> dict:
             "delta_30d",
         )
     }
-    if not r["held"].keys() <= {"BTC", "ETH", "SOL"}:
-        raise ValueError("Unexpected walk holdings")
     return dict(
         id=name,
+        rule=rule,
+        position=_walk_position(rule, r, wallet),
         family=rule.partition(":")[0],
         profile=profile,
         model="",
@@ -161,8 +207,8 @@ def _walk(directory: Path, now: int) -> dict:
     # SQLite autocommit can otherwise mix the checkpoint and the following poll.
     with closing(sqlite3.connect(uri, uri=True, timeout=1)) as db:
         db.execute("BEGIN")
-        manifest, status = db.execute(
-            "SELECT manifest,status FROM walk WHERE id=1"
+        manifest, status, checkpoint = db.execute(
+            "SELECT manifest,status,state FROM walk WHERE id=1"
         ).fetchone()
         s = json.loads(zlib.decompress(status))
         m = json.loads(manifest)
@@ -189,7 +235,15 @@ def _walk(directory: Path, now: int) -> dict:
         ).fetchall()
 
     specs = m["accounts"]
-    if len(specs) != 136 or s["accounts"].keys() != specs.keys():
+    saved = json.loads(zlib.decompress(checkpoint))
+    if (
+        len(specs) != 136
+        or s["accounts"].keys() != specs.keys()
+        or saved["accounts"].keys() != specs.keys()
+        or saved["at"] != at
+        or saved["suspended"] != s["suspended"]
+        or saved["observations"] != s["observations"]
+    ):
         raise ValueError("Incomplete walk")
     for (detail,) in fills:
         hour = int(_number(json.loads(detail)["at"]) // HOUR) * HOUR
@@ -210,13 +264,24 @@ def _walk(directory: Path, now: int) -> dict:
     rows = []
     for name, (rule, profile) in specs.items():
         r = s["accounts"][name]
+        expected_rule = (
+            "turnover:" + name.removeprefix("app/")
+            if profile == "app"
+            else name.removeprefix("strict/")
+        )
         if (
             profile not in ("app", "strict", "pro", "cash")
+            or (profile == "strict") != name.startswith("strict/")
+            or (profile == "app") != name.startswith("app/")
+            or (profile == "cash") != (name == "cash")
+            or rule != expected_rule
             or abs(_number(r["nav"]) - m["start_usd"] - _number(r["net"])) > 0.0001
         ):
             raise ValueError("Inconsistent account")
         history[name].append([at, r["net"]])
-        rows.append(_walk_row(name, rule, profile, r, history[name]))
+        rows.append(
+            _walk_row(name, rule, profile, r, history[name], saved["accounts"][name])
+        )
 
     state, message = "ok", "Receiving public market data."
     if s.get("suspended") or s.get("error"):
@@ -244,9 +309,46 @@ def _walk(directory: Path, now: int) -> dict:
     )
 
 
-def _grid_row(r: dict, start: int, hours: int) -> dict:
+def _grid_position(r: dict, hours: int, tape: dict) -> str:
+    """Use only completed candles. A missing close invalidates the weekly check."""
+    coin = r["assets"]
+    inventory = _number(r["inventory_usd"])
+    if inventory < 0 or (inventory and (not hours or not coin)):
+        raise ValueError("Invalid grid inventory")
+    if inventory:
+        value = f"${inventory:,.2f}" if inventory >= 0.01 else "less than $0.01"
+        parts = [f"{coin} inventory marked at {value}."]
+    else:
+        parts = ["Cash only."]
+    if not hours:
+        parts.append("Waiting for the first measured hour.")
+    if coin:
+        # Both registered pairs store prices in cents. Match Market::prepare
+        # exactly using the inclusive trailing sum, before rounding for display.
+        closes = [_count(bar[3]) for bar in tape[coin][-TREND_HOURS:]]
+        label = "hourly" if hours else "warm-up"
+        if not closes or not closes[-1]:
+            parts.append(f"Latest {coin} {label} close missing.")
+        else:
+            parts.append(f"Last {coin} {label} close was ${closes[-1] / 100:,.2f}.")
+        if r["variant"] in ("trend", "combined"):
+            if len(closes) < TREND_HOURS or not all(closes):
+                parts.append("Trend check needs 168 consecutive hourly closes.")
+            else:
+                delta = closes[-1] * TREND_HOURS - sum(closes)
+                relation = (
+                    "above" if delta > 0 else "below" if delta < 0 else "equal to"
+                )
+                parts.append(f"That close was {relation} the 168-hour average.")
+    return " ".join(parts)
+
+
+def _grid_row(r: dict, start: int, hours: int, tape: dict) -> dict:
     fills = _count(r["fills"])
     nav = _number(r["equity_usd"])
+    cash = _number(r["cash_usd"])
+    if abs(cash + _number(r["inventory_usd"]) - nav) > 0.0001:
+        raise ValueError("Grid inventory does not reconcile")
     initial = r["initial_usd"]
     # Daily marks cover 24-hour blocks from the start and any final partial block.
     daily = r.get("daily", [])
@@ -259,6 +361,8 @@ def _grid_row(r: dict, start: int, hours: int) -> dict:
     family = r["variant"] if r["strategy"] == "grid" else r["strategy"]
     return {
         "id": r["case_id"],
+        "rule": r["strategy"],
+        "position": _grid_position(r, hours, tape),
         "family": family,
         "model": r["model"],
         "coin": r["assets"],
@@ -274,7 +378,7 @@ def _grid_row(r: dict, start: int, hours: int) -> dict:
         "taker": 0,
         "tier": _count(r["peak_tier"]),
         "volume": _number(r["end_volume_usd"]) if hours else None,
-        "cash": _number(r["cash_usd"]),
+        "cash": cash,
         "open": None,
         "cycles": _count(r["cycles"]),
         "warning": "Last mark is stale." if r.get("stale_end") else "",
@@ -370,7 +474,7 @@ def _grid(directory: Path, now: int) -> dict:
             or any(r[k] != value for k, value in spec.items())
         ):
             raise ValueError("Grid parameters changed")
-        rows.append(_grid_row(r, start, hours))
+        rows.append(_grid_row(r, start, hours, data["tape"]))
 
     state, message = "ok", "Collecting completed hourly candles."
     if final:

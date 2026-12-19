@@ -63,6 +63,26 @@ async function checkMonitor(browser, url, width) {
   assert.equal(await auto.getAttribute("aria-pressed"), "true");
   await auto.click();
   assert.equal(await auto.getAttribute("aria-pressed"), "false");
+  assert.equal(await page.locator("#descriptions").getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator("#rows .brief:visible").count(), total);
+  assert.equal(
+    await page
+      .locator("#rows .brief")
+      .evaluateAll((briefs) => briefs.every((b) => b.textContent.trim().length > 0)),
+    true,
+  );
+  await checkLayout(page);
+  await page.fill("#query", "168 consecutive");
+  assert.equal(await rows.count(), 12, "Trend and combined grids under both execution models");
+  await page.locator('[data-id="combined-forward-BCH-stress-g25-s81"] button').click();
+  assert.match(await page.innerText("#guide"), /0\.25% spacing/);
+  assert.match(await page.innerText("#guide"), /0\.81% above entry/);
+  assert.match(await page.innerText("#guide"), /30 cycles/);
+  assert.match(await page.innerText("#position"), /168/);
+  await page.keyboard.press("Escape");
+  await page.click("#reset");
+  await page.click("#descriptions");
+  assert.equal(await page.locator("#rows .brief:visible").count(), 0);
   if (width >= 1024) await checkSorting(page);
   await page.locator("#theme").click();
   await page.locator('[data-plot="activity"]').click();
@@ -90,6 +110,17 @@ async function checkMonitor(browser, url, width) {
   await basket.locator("button").first().click();
   await detail.waitFor();
   assert.ok((await detail.innerText()).includes(id));
+  assert.match(await page.innerText("#guide"), /split 98%/);
+  assert.match(await page.innerText("#guide"), /32\.67%/);
+  assert.equal(await page.locator("#guide dd").count(), 6);
+  assert.ok((await page.innerText("#position")).trim());
+  assert.ok(await detail.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+  if (width <= 900) {
+    await page.click('[data-pane="results"]');
+    assert.ok(await page.locator("#line svg").isVisible());
+    await page.click('[data-pane="rules"]');
+    assert.ok(await page.locator("#guide").isVisible());
+  }
   await checkLayout(page);
   await page.keyboard.press("Escape");
   await detail.waitFor({ state: "hidden" });

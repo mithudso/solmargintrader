@@ -1,5 +1,15 @@
 # Work continuation
 
+## Kraken strategy guide delivery
+
+Version: 885
+Delta: v884 to v885. Added searchable summaries and strategy criteria for all 136 walk and 29 grid accounts. Positions and saved allocation targets remain distinct. Checked 36 monitor tests, responsive browser behavior and every registered guide. Keep the studies frozen and verify the refreshed monitor at /Users/mitch/.local/share/solmargintrader/kraken-monitor/index.html after delivery. An older open tab requires one reload for the updated interface.
+
+## Kraken strategy descriptions
+
+Version: 884
+Delta: v883 to v884. Explain each registered paper strategy, its selection, triggers, sizing, exits and execution model in the monitor. Preserve both existing studies. Check coverage, browser rendering and the loaded dashboard.
+
 ## Kraken paper monitor delivery
 
 Version: 883

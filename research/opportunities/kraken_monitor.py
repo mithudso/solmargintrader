@@ -15,6 +15,7 @@ from pathlib import Path
 
 from . import kraken_grid_service, kraken_walk_service
 from .kraken_monitor_data import snapshot
+from .kraken_monitor_guides import describe
 from .kraken_walk_service import _checked
 
 ROOT = Path.home() / ".local/share/solmargintrader"
@@ -115,6 +116,14 @@ def refresh(root: Path) -> dict:
     data = snapshot(root, int(time.time()))
     for key in SOURCES:
         data[key]["service"] = collector(key)
+        for row in data[key]["rows"]:
+            try:
+                row["guide"] = describe(key, row)
+            except KeyError:
+                # Preserve the ledger and the other rows if a future rule is unknown.
+                row["warning"] = (
+                    row["warning"] + " Strategy description unavailable."
+                ).strip()
     data["generated"] = int(time.time())
     publish(root / MONITOR, data)
     return data
