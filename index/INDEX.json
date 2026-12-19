@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2026-12-19T05:22:28+00:00",
+  "generatedAt": "2026-12-19T06:55:05+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "3fab6da",
+  "commit": "e51814f",
   "counts": {
-    "files": 8567,
-    "bytes": 439189669,
+    "files": 8578,
+    "bytes": 439293200,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1494,
-      "test": 710,
-      "code-python": 694,
-      "result": 494,
+      "doc": 1495,
+      "test": 712,
+      "code-python": 699,
+      "result": 496,
       "config": 278,
       "code-js": 223,
-      "other": 151,
+      "other": 152,
       "data": 33,
       "code-web": 26,
       "ci": 13,
@@ -22,11 +22,11 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5102,
+      "research": 5112,
       "backtester": 1683,
       "extension": 299,
       "soltui": 217,
-      "docs": 198,
+      "docs": 199,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -61,7 +61,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7894
+    "withSummary": 7904
   },
   "files": [
     {
@@ -64477,6 +64477,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/KRAKEN-GRID-RESULTS.md",
+      "path": "docs/KRAKEN-GRID-RESULTS.md",
+      "dir": "docs",
+      "name": "KRAKEN-GRID-RESULTS.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Kraken maker-only grid results",
+      "summary": "Version 1.0.0 \u00b7 December 19, 2026 \u00b7 First completed hourly replay For the multiple-trades-a-day goal, 43 primary settings averaged at least two fills per calendar day in the later baseline. All lost money, ranging from \u221239.94% to \u221223.91%. Their median return was \u221231.74%, their median fee bill was $291.44 and their median effective maker fee was 0.2435%.",
+      "summarySource": "opening-prose",
+      "bytes": 10009,
+      "lines": 82,
+      "sha1": "8e61d353b1d4c104fdfd65c356999e4a3cac0a55",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/KRAKEN-MAKER-GRID.md",
       "path": "docs/KRAKEN-MAKER-GRID.md",
       "dir": "docs",
@@ -64484,11 +64502,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Kraken maker-only grid backtest design",
-      "summary": "Version 1.0.0 \u00b7 December 19, 2026 \u00b7 Initial experiment design One basis point (bp) is 0.01%. Margin means the geometric distance between bids. The sale target is a separate gross markup on the actual purchase. All accounts are long-only and fully funded in USD. The equal-spacing diagonal includes the classic one-step grid.",
+      "summary": "Version 1.0.1 \u00b7 December 19, 2026 \u00b7 Link the completed replay. Experiment settings remain at 1.0.0. https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-GRID-RESULTS.md One basis point (bp) is 0.01%. Margin means the geometric distance between bids. The sale target is a separate gross markup on the actual purchase. All accounts are long-only and fully funded in USD.",
       "summarySource": "opening-prose",
-      "bytes": 12122,
-      "lines": 92,
-      "sha1": "c47b302d184fbcff1a1146b82dec7be11ccfd05a",
+      "bytes": 12245,
+      "lines": 94,
+      "sha1": "575bd09d7dbe5b10337aa71150fa02e94d66ede9",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -83239,11 +83257,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 875 Delta: v874 to v875. The design in /Users/mitch/dev/solmargintrader/docs/KRAKEN-MAKER-GRID.md covers 1,152 grid settings and 6,986 planned accounts with controls. Verified ten hourly members, the published fee tiers, pair constraints, 6,986 unique CSV rows and the five contract tests. The export is /Users/mitch/Downloads/Kraken-maker-grid-plan-2026-12-19.csv. ZEC stays diagnostic.",
+      "summary": "Version: 877 Delta: v876 to v877. Completed 6,986 accounts and audited 2,109,064 fills. Fixed the hold control stopping rule, reran both windows and verified identical results for all 6,912 grids. Only BCH 1% spacing and 1% target passed development. It lost 3.64% in the later baseline. No setting passed both windows.",
       "summarySource": "opening-prose",
-      "bytes": 1148204,
-      "lines": 6591,
-      "sha1": "16d39c6d3670da670328e0df4fe8207364eb0242",
+      "bytes": 1149104,
+      "lines": 6601,
+      "sha1": "e68604c046b4e95d187cb9d9e7c4297a4d23c86a",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87917,11 +87935,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 438 Delta: v437 to v438. Specify a reproducible comparison of grid spacing, sale targets and coins. Version: 437",
+      "summary": "Version: 439 Delta: v438 to v439. Run the approved historical experiment. Version: 438",
       "summarySource": "opening-prose",
-      "bytes": 369425,
-      "lines": 6133,
-      "sha1": "108316701d4c3015e24cff02d87372c150c19ecf",
+      "bytes": 369582,
+      "lines": 6140,
+      "sha1": "4676aca5b8adb8cc5996ee445b56f7fb5ea4fafe",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -88061,11 +88079,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Research",
-      "summary": "The Kraken maker-only grid experiment defines 96 spacing and sale combinations per market, with rolling fees, volume limits and open inventory included in the score. The planner enumerates the cases for a future historical replay.",
+      "summary": "The Kraken maker-only grid replay covers 6,986 historical accounts. Only one setting passed development, and it lost money in the later baseline after marking open inventory. https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-GRID-RESULTS.md https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-MAKER-GRID.md",
       "summarySource": "opening-prose",
-      "bytes": 8191,
-      "lines": 72,
-      "sha1": "0cf50b26ee653c55d04acdb4b7e135330709ff12",
+      "bytes": 8220,
+      "lines": 74,
+      "sha1": "a43df648e6a046b6ba15bbaee45db734ed410d64",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -98998,6 +99016,97 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/kraken_grid_audit.py",
+      "path": "research/opportunities/kraken_grid_audit.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_audit.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_grid_audit",
+      "summary": "Independent fill-ledger and hourly valuation checks for the Kraken grid replay.",
+      "summarySource": "docstring",
+      "bytes": 10842,
+      "lines": 278,
+      "sha1": "4258faf2d2e71ea612be9a1aa2807d1e75e70afe",
+      "symbols": [
+        "USD",
+        "SCALE",
+        "MINIMUM",
+        "ROUNDING",
+        "VOLUME",
+        "ASSETS",
+        "_half_up()",
+        "_reconcile()",
+        "_account()",
+        "audit()"
+      ],
+      "imports": [
+        "__future__",
+        "collections",
+        "decimal",
+        "itertools",
+        "numpy",
+        "operator",
+        "pathlib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_engine.py",
+      "path": "research/opportunities/kraken_grid_engine.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_engine.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_grid_engine",
+      "summary": "Pinned Kraken hourly candles and an offline C++17 kernel for the grid experiment.",
+      "summarySource": "docstring",
+      "bytes": 5903,
+      "lines": 160,
+      "sha1": "ac0487728c1c7577f15c70119f972cd9b758380f",
+      "symbols": [
+        "KERNEL",
+        "SCALES",
+        "tape()",
+        "compile_engine()",
+        "encode()",
+        "simulate()"
+      ],
+      "imports": [
+        "__future__",
+        "concurrent",
+        "hashlib",
+        "io",
+        "json",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "subprocess",
+        "zipfile"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_kernel.cpp",
+      "path": "research/opportunities/kraken_grid_kernel.cpp",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_kernel.cpp",
+      "ext": ".cpp",
+      "kind": "other",
+      "title": "kraken_grid_kernel",
+      "summary": "",
+      "summarySource": "none",
+      "bytes": 15400,
+      "lines": 0,
+      "sha1": "8636de6225a94fb8f1329ce44d812ac5fee534d3",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/kraken_grid_plan.py",
       "path": "research/opportunities/kraken_grid_plan.py",
       "dir": "research/opportunities",
@@ -99044,6 +99153,111 @@
         "sys",
         "typing",
         "zipfile"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_replay.py",
+      "path": "research/opportunities/kraken_grid_replay.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_replay.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_grid_replay",
+      "summary": "Run, freeze and review the offline maker grid. No connection to forward accounts.",
+      "summarySource": "docstring",
+      "bytes": 9972,
+      "lines": 274,
+      "sha1": "b2872f8625c2c103951300adf79ace543df311d7",
+      "symbols": [
+        "START",
+        "sha()",
+        "save()",
+        "table()",
+        "score()",
+        "register()",
+        "prioritized()",
+        "replay()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "backtester",
+        "collections",
+        "csv",
+        "datetime",
+        "gzip",
+        "hashlib",
+        "json",
+        "kraken_grid_audit",
+        "kraken_grid_report",
+        "numpy",
+        "pathlib",
+        "shutil",
+        "tempfile"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_report.py",
+      "path": "research/opportunities/kraken_grid_report.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_report.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Restrict the export to display fields. Daily series and the audit trail stay separate.",
+      "summary": "Self-contained heatmaps and marked-account comparisons for the Kraken grid replay.",
+      "summarySource": "docstring",
+      "bytes": 15531,
+      "lines": 328,
+      "sha1": "41f34aae64ad24bd8535740927f70896f8d4a64c",
+      "symbols": [
+        "_FIELDS",
+        "render()",
+        "_PAGE"
+      ],
+      "imports": [
+        "__future__",
+        "json"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_screen.py",
+      "path": "research/opportunities/kraken_grid_screen.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_screen.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_grid_screen",
+      "summary": "Frozen maker-grid selection and paired evaluation intervals, using account marks only.",
+      "summarySource": "docstring",
+      "bytes": 7515,
+      "lines": 197,
+      "sha1": "c4ec6d2fe5104a9c93f817f25a9a9aa74d1186e5",
+      "symbols": [
+        "MODELS",
+        "GATES",
+        "UNIVERSES",
+        "START",
+        "_index()",
+        "_neighbors()",
+        "_candidate()",
+        "screen()",
+        "intervals()"
+      ],
+      "imports": [
+        "__future__",
+        "datetime",
+        "itertools",
+        "math",
+        "numpy"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -114932,6 +115146,42 @@
         "test_takes"
       ],
       "csvRows": 3894
+    },
+    {
+      "id": "research/results/kraken_grid_intervals.json",
+      "path": "research/results/kraken_grid_intervals.json",
+      "dir": "research/results",
+      "name": "kraken_grid_intervals.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "kraken_grid_intervals",
+      "summary": "Generated JSON array, 4 entries.",
+      "summarySource": "derived",
+      "bytes": 875,
+      "lines": 39,
+      "sha1": "c52d6d258555c151e3368d6b5e564d9f1f84f6f6",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/kraken_grid_summary.json",
+      "path": "research/results/kraken_grid_summary.json",
+      "dir": "research/results",
+      "name": "kraken_grid_summary.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "kraken_grid_summary",
+      "summary": "Generated JSON object, 5 keys (windows, shortlist, freeze_sha256, trial_head, accounts).",
+      "summarySource": "derived",
+      "bytes": 13982,
+      "lines": 403,
+      "sha1": "8718a968f196f644aa2085cebcae4c229292f79b",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
     },
     {
       "id": "research/results/kraken_maker_study.json",
@@ -245272,6 +245522,66 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_kraken_grid_replay.py",
+      "path": "research/tests/test_opportunity_kraken_grid_replay.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_replay.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_replay",
+      "summary": "Causal synthetic candles, execution constraints and accounting for the native replay.",
+      "summarySource": "docstring",
+      "bytes": 6019,
+      "lines": 149,
+      "sha1": "bfc9d27bcf264775a478e50648908951ea3ff521",
+      "symbols": [
+        "bar()",
+        "class GridReplay"
+      ],
+      "imports": [
+        "__future__",
+        "numpy",
+        "pathlib",
+        "research",
+        "shutil",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_grid_screen.py",
+      "path": "research/tests/test_opportunity_kraken_grid_screen.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_screen.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_screen",
+      "summary": "Synthetic tests for the historical grid screen. No market data or external state.",
+      "summarySource": "docstring",
+      "bytes": 6274,
+      "lines": 149,
+      "sha1": "e2251648739993e08b21376cff5b61349ee45403",
+      "symbols": [
+        "accounts()",
+        "mark()",
+        "class GridScreen"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_kraken_passive.py",
       "path": "research/tests/test_opportunity_kraken_passive.py",
       "dir": "research/tests",
@@ -263248,5 +263558,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "dd9f02cec99e52a474281dc85e61396a41f2b8c7b6a459005e03a393058a5b99"
+  "textSha256": "b41c0139abea38aecebd8d724545ba9521df82a2dc69e913bb09525640f9fa50"
 }

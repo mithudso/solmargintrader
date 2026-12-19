@@ -1,8 +1,10 @@
 # Kraken maker-only grid backtest design
 
-Version 1.0.0 · December 19, 2026 · Initial experiment design
+Version 1.0.1 · December 19, 2026 · Link the completed replay. Experiment settings remain at 1.0.0.
 
-**Question.** Can a $2,500 spot account earn more than both cash and holding the same coins after maker fees and losses on unsold inventory? A second question is which profitable settings, if any, average at least two fills a day. The planner generates cases and checks input coverage. Historical returns and fills remain unmeasured for this design.
+**Question.** Can a $2,500 spot account earn more than both cash and holding the same coins after maker fees and losses on unsold inventory? A second question is which profitable settings, if any, average at least two fills a day. The planner generates cases and checks input coverage. The historical replay and screening results are available here.
+
+https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-GRID-RESULTS.md
 
 ## Experiment set
 

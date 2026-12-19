@@ -1,5 +1,15 @@
 # Work continuation
 
+## Historical Kraken grid results
+
+Version: 877
+Delta: v876 to v877. Completed 6,986 accounts and audited 2,109,064 fills. Fixed the hold control stopping rule, reran both windows and verified identical results for all 6,912 grids. Only BCH 1% spacing and 1% target passed development. It lost 3.64% in the later baseline. No setting passed both windows. The report is /Users/mitch/dev/solmargintrader/docs/KRAKEN-GRID-RESULTS.md and the evidence archive is /Users/mitch/Downloads/Kraken-grid-20261219.zip. No pending historical cases. A slot-exhaustion comparison would be a separate study. The forward walk was untouched.
+
+## Kraken grid replay in progress
+
+Version: 876
+Delta: v875 to v876. Implement and test the frozen grid contract. Replay development and freeze its shortlist before later results. Audit the full matrix against controls, publish outputs and leave forward accounts unchanged.
+
 ## Kraken grid case set validated
 
 Version: 875

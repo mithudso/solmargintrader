@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T05:22:28+00:00",
+  "generatedAt": "2026-12-19T06:55:05+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4574,
+      "matchingFiles": 4575,
       "shown": 30,
       "files": [
         {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4431,
+      "matchingFiles": 4437,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 587
+          "hits": 586
         },
         {
           "path": "llms-executable.txt",
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1755,
+      "matchingFiles": 1766,
       "shown": 30,
       "files": [
         {
@@ -786,7 +786,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 100
+          "hits": 102
         },
         {
           "path": "research/strategy_experiment/candidate/core/gridsim.py",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1746,
+      "matchingFiles": 1749,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1593,
+      "matchingFiles": 1594,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 947,
+      "matchingFiles": 951,
       "shown": 30,
       "files": [
         {
@@ -1464,7 +1464,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 72
+          "hits": 74
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 801,
+      "matchingFiles": 803,
       "shown": 30,
       "files": [
         {
@@ -1582,7 +1582,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 70
+          "hits": 72
         },
         {
           "path": "docs/FILES.md",

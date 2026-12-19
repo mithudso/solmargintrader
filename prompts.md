@@ -1,5 +1,12 @@
 # Prompt history
 
+## Kraken maker-only grid historical replay
+
+Version: 439
+Delta: v438 to v439. Run the approved historical experiment.
+
+> Do the the historical simulations
+
 ## Kraken maker-only grid design
 
 Version: 438

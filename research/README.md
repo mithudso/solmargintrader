@@ -1,6 +1,8 @@
 # Research
 
-The Kraken maker-only grid experiment defines 96 spacing and sale combinations per market, with rolling fees, volume limits and open inventory included in the score. The planner enumerates the cases for a future historical replay.
+The Kraken maker-only grid replay covers 6,986 historical accounts. Only one setting passed development, and it lost money in the later baseline after marking open inventory.
+
+https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-GRID-RESULTS.md
 
 https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-MAKER-GRID.md
 
