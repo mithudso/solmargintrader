@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{HASH}}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>TradingView fee study · Kraken paper trading</title>
+  <style>{{STYLE}}</style>
+</head>
+<body>
+  <header><div class="wrap spread">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#5d41dc"/><path d="M5 21h7l4-12 5 17 3-11h7" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>
+      Kraken <span>Paper research</span>
+    </div>
+    <span class="badge">Offline · USD spot</span>
+  </div></header>
+  <main class="wrap">
+    <h1>TradingView fee study</h1>
+    <p class="intro">Historical simulations · $2,500 per account · Daily decisions · Long or cash</p>
+    <p id="loading" role="status">Loading the local study…</p>
+    <noscript>Enable JavaScript to inspect this offline study.</noscript>
+    <div id="study" hidden>
+      <div class="spread toolbar">
+        <nav aria-label="Study views">
+          <button id="results" aria-pressed="true">Backtests</button>
+          <button id="coverage" aria-pressed="false">Coverage</button>
+        </nav>
+        <button id="method">Method and limits</button>
+      </div>
+      <section class="panel" aria-label="Filters and summary">
+        <div class="filters">
+          <label>Search<input id="query" type="search" placeholder="Name, ID or rule"></label>
+          <label>Market<select id="coin"></select></label>
+          <label>Type<select id="kind"></select></label>
+          <label>Source<select id="basis"></select></label>
+          <label>Include<select id="status"></select></label>
+          <label>Period<select id="window"><option value="evaluation">2025–Sep 2026</option><option value="development">2022 – 2024</option></select></label>
+          <label>Execution<select id="model"><option value="maker">Pro · Maker</option><option value="stress">Maker stress</option><option value="taker">Pro · Taker</option><option value="app">Kraken+ · App</option></select></label>
+          <button id="reset">Reset filters</button>
+        </div>
+        <div id="metrics"></div>
+        <p id="caption"></p>
+      </section>
+      <section class="panel ledger" aria-label="Study records">
+        <div class="spread top">
+          <h2 id="count" role="status"></h2>
+          <label>Sort by<select id="sort"></select></label>
+          <button id="direction" aria-label="Reverse sorting order"></button>
+        </div>
+        <div class="scroll">
+          <table aria-describedby="caption">
+            <thead><tr id="columns"></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="spread bottom">
+          <span id="range"></span>
+          <button id="prev">Previous</button><button id="next">Next</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog id="detail" aria-labelledby="name">
+    <div class="spread dialog-head">
+      <span id="context"></span>
+      <form method="dialog"><button aria-label="Close details">Close ×</button></form>
+    </div>
+    <article><h2 id="name"></h2><div id="body"></div></article>
+  </dialog>
+  <script type="application/octet-stream" id="data">{{DATA}}</script>
+  <script>{{SCRIPT}}</script>
+</body>
+</html>

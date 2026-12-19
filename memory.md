@@ -1,5 +1,17 @@
 # Work continuation
 
+## TradingView fee replay and coverage
+
+Version: 887
+Delta: v886 to v887. Added the offline explorer, fee replays and exclusions for 1,130 publicly distributed strategy and indicator files and 127 local rules. Full-site coverage and native Pine parity remain unavailable. Verified 17,138,350 minute records against 414,720 observed hours. The 46 focused checks passed, including the retry census, account balance, signal timing and fee controls. No orders or changes to background studies.
+
+Resume from /Users/mitch/Downloads/Kraken-TradingView-20261219 with the pinned source trees. Finish missing minute-context jobs and their eligible retries before replay. The full replay refuses an incomplete census. Use /Users/mitch/dev/solmargintrader/docs/KRAKEN-TRADINGVIEW.md to reproduce the report and confirm its counts against the final private summary and archive. Treat all rankings as retrospective.
+
+## TradingView fee study
+
+Version: 886
+Delta: v885 to v886. Inventory available TradingView publications, licensed Pine sources and runnable ports. Test with $2,500 paper spot accounts and Kraken costs. Preserve unsupported cases explicitly, record all results and check for lookahead. No orders or collector changes.
+
 ## Kraken strategy guide delivery
 
 Version: 885
