@@ -1,5 +1,12 @@
 # Prompt history
 
+## TradingView strategies and indicators against Kraken fees
+
+Version: 444
+Delta: v443 to v444. Requested full script coverage and fee-aware backtests.
+
+> Download and evaluate all of the strategies and indicators  on tradingview.com and backtest them all and evaluate them against fees.
+
 ## Kraken strategy descriptions
 
 Version: 443

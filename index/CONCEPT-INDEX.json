@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T11:30:12+00:00",
+  "generatedAt": "2026-12-19T19:54:53+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4583,
+      "matchingFiles": 4586,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 193
+          "hits": 194
         },
         {
           "path": "research/results/btc_filter.json",
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4452,
+      "matchingFiles": 4456,
       "shown": 30,
       "files": [
         {
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4075,
+      "matchingFiles": 4079,
       "shown": 30,
       "files": [
         {
@@ -361,7 +361,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 30
+          "hits": 31
         },
         {
           "path": "backtester/core/engine.py",
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3926,
+      "matchingFiles": 3928,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2113,
+      "matchingFiles": 2117,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1806,
+      "matchingFiles": 1812,
       "shown": 30,
       "files": [
         {
@@ -786,7 +786,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 115
+          "hits": 114
         },
         {
           "path": "research/strategy_experiment/candidate/core/gridsim.py",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1767,
+      "matchingFiles": 1772,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1598,
+      "matchingFiles": 1603,
       "shown": 30,
       "files": [
         {
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1383,
+      "matchingFiles": 1386,
       "shown": 30,
       "files": [
         {
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 1009,
+      "matchingFiles": 1012,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 958,
+      "matchingFiles": 961,
       "shown": 30,
       "files": [
         {
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 748,
+      "matchingFiles": 749,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 648,
+      "matchingFiles": 649,
       "shown": 30,
       "files": [
         {
@@ -2349,7 +2349,7 @@
         "obv",
         "volume-flow"
       ],
-      "matchingFiles": 272,
+      "matchingFiles": 273,
       "shown": 30,
       "files": [
         {
