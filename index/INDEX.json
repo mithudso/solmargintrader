@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-19T07:34:36+00:00",
+  "generatedAt": "2026-12-19T08:31:58+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "7cc3406",
+  "commit": "bf1f1a3",
   "counts": {
-    "files": 8590,
-    "bytes": 439573283,
+    "files": 8605,
+    "bytes": 439748119,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1496,
-      "test": 717,
-      "code-python": 703,
-      "result": 498,
+      "doc": 1497,
+      "test": 724,
+      "code-python": 709,
+      "result": 499,
       "config": 278,
       "code-js": 223,
       "other": 152,
@@ -22,11 +22,11 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5123,
+      "research": 5137,
       "backtester": 1683,
       "extension": 299,
       "soltui": 217,
-      "docs": 200,
+      "docs": 201,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -61,7 +61,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7916
+    "withSummary": 7931
   },
   "files": [
     {
@@ -64477,6 +64477,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/KRAKEN-GRID-CONFIRMATION.md",
+      "path": "docs/KRAKEN-GRID-CONFIRMATION.md",
+      "dir": "docs",
+      "name": "KRAKEN-GRID-CONFIRMATION.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Kraken paper grids with a weekly trend filter and inventory sizing",
+      "summary": "Version 1.0.0 \u00b7 December 19, 2026 The earlier study tested each rule separately. The new study ran the original grid, the trend filter alone, inventory sizing alone and both together on the same markets and clock. It also defines a prospective paper comparison at three settings fixed by the earlier study. No trading keys, order endpoints, margin or live balances are involved.",
+      "summarySource": "opening-prose",
+      "bytes": 11819,
+      "lines": 136,
+      "sha1": "3e6cead9fb22057003557f1eac06b07948bc95f7",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/KRAKEN-GRID-FOLLOWUPS.md",
       "path": "docs/KRAKEN-GRID-FOLLOWUPS.md",
       "dir": "docs",
@@ -83275,11 +83293,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 879 Delta: v878 to v879. All six concepts verified under run:cb97e1a536c3723203b03956845b901adbbe25edef894266bd3979058ad179e4 and 63 compiled artifacts read back with complete keyword and semantic coverage. SKaaS research key kraken-grid-followups-2026-12-19. Completed 38,626 accounts, matched the 4,270 common controls and reference paths, and reconciled 10,629,271 fills.",
+      "summary": "Version: 881 Delta: v880 to v881. Verified 33 source attributions and 36 compiler artifacts for the timing, sizing and interaction studies. The SKaaS research family key is kraken-grid-confirmation-2026-12-19. Two 16,942-account runs reproduced the same five output digests, including 12,718 common accounts and 4,478,645 audited fills.",
       "summarySource": "opening-prose",
-      "bytes": 1150322,
-      "lines": 6611,
-      "sha1": "651075674aac7beac5b20dbb22a5c6d3dd00528d",
+      "bytes": 1151517,
+      "lines": 6621,
+      "sha1": "563b762885666eb3cf9b6aed3078705e47fd1b91",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87953,11 +87971,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 440 Delta: v439 to v440. Research, design and run the six follow-up experiments. Version: 439",
+      "summary": "Version: 441 Delta: v440 to v441. Follow up on the trend and inventory recommendations. Version: 440",
       "summarySource": "opening-prose",
-      "bytes": 369844,
-      "lines": 6147,
-      "sha1": "f44f7188cc7dbbb5fe96390300206c04ca2d7290",
+      "bytes": 370113,
+      "lines": 6154,
+      "sha1": "926a1af11c0d5edf3ae3afea8fcb772cde5c7a1a",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -88097,11 +88115,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Research",
-      "summary": "The six follow-up experiments on Kraken maker-only grids cover 38,626 historical accounts. No configuration passed both windows. The report includes the paired fee, reserve, risk and cross-market tests and reproduction commands. https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-GRID-FOLLOWUPS.md The Kraken maker-only grid replay covers 6,986 historical accounts.",
+      "summary": "The matched Kraken grid comparison runs trend filtering and inventory sizing separately and together. The historical study covers 16,942 accounts. A separate public-data collector follows 29 paper accounts at three fixed settings for 90 days.",
       "summarySource": "opening-prose",
-      "bytes": 8537,
-      "lines": 78,
-      "sha1": "0ea80a53e035310b09686c34bdbeec395bdba9e4",
+      "bytes": 8871,
+      "lines": 82,
+      "sha1": "3d32bcef6792466c2bbb40dfe23802409b2ec9f7",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -99043,9 +99061,9 @@
       "title": "kraken_grid_audit",
       "summary": "Independent fill-ledger and hourly valuation checks for the Kraken grid replay.",
       "summarySource": "docstring",
-      "bytes": 19408,
-      "lines": 499,
-      "sha1": "71aa16db592ce26a578fec478b7db505ff8816d7",
+      "bytes": 20889,
+      "lines": 528,
+      "sha1": "8f2f14516daff624b713c7204ee406b272c503db",
       "symbols": [
         "USD",
         "SCALE",
@@ -99075,6 +99093,43 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/kraken_grid_candles.py",
+      "path": "research/opportunities/kraken_grid_candles.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_candles.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_grid_candles",
+      "summary": "Read finalized public Kraken hours for the BCH and LTC paper grid. https://docs.kraken.com/api-reference/market-data/get-ohlc-data https://docs.kraken.com/api-reference/market-data/get-server-time",
+      "summarySource": "docstring",
+      "bytes": 4457,
+      "lines": 110,
+      "sha1": "7de9f5c481fd34f7e2ca781eae02d2f2147b6867",
+      "symbols": [
+        "HOUR",
+        "SYMBOLS",
+        "_PUBLIC",
+        "_URLS",
+        "class _NoRedirect",
+        "_read()",
+        "_units()",
+        "_closed()",
+        "fetch()"
+      ],
+      "imports": [
+        "__future__",
+        "decimal",
+        "email",
+        "json",
+        "kraken_grid_engine",
+        "re",
+        "time",
+        "urllib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/kraken_grid_engine.py",
       "path": "research/opportunities/kraken_grid_engine.py",
       "dir": "research/opportunities",
@@ -99084,9 +99139,9 @@
       "title": "kraken_grid_engine",
       "summary": "Pinned Kraken hourly candles and an offline C++17 kernel for the grid experiment.",
       "summarySource": "docstring",
-      "bytes": 6616,
-      "lines": 181,
-      "sha1": "427409fb2e90e4ecc9585c033e44889a45e669bf",
+      "bytes": 7178,
+      "lines": 195,
+      "sha1": "04b91b41017bb86aefb1da72fcfaf95beb481b63",
       "symbols": [
         "KERNEL",
         "SCALES",
@@ -99151,6 +99206,97 @@
         "operator",
         "pathlib",
         "statistics"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_factorial.py",
+      "path": "research/opportunities/kraken_grid_factorial.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_factorial.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Previously selected by the original, inventory and trend grids, respectively.",
+      "summary": "Offline matched 2 x 2 replay of two pre-existing Kraken grid rules.",
+      "summarySource": "docstring",
+      "bytes": 17703,
+      "lines": 462,
+      "sha1": "26d74c7750bdf58180a8b640c10f6c51422f6fda",
+      "symbols": [
+        "VERSION",
+        "PRIOR_SHA",
+        "ARMS",
+        "FIXED",
+        "RULE",
+        "MEASURES",
+        "FLAGS",
+        "EFFECT_FLAGS",
+        "cases()",
+        "interaction()",
+        "match()",
+        "check_prior()",
+        "_scenario()",
+        "_consistent()",
+        "summarize()",
+        "replay()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "backtester",
+        "collections",
+        "csv",
+        "datetime",
+        "gzip",
+        "itertools",
+        "json",
+        "kraken_grid_audit",
+        "kraken_grid_replay",
+        "math",
+        "pathlib",
+        "shutil",
+        "statistics",
+        "tempfile"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_factorial_report.py",
+      "path": "research/opportunities/kraken_grid_factorial_report.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_factorial_report.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_grid_factorial_report",
+      "summary": "Build a local, self-contained explorer for a completed Kraken grid factorial study.",
+      "summarySource": "docstring",
+      "bytes": 19544,
+      "lines": 391,
+      "sha1": "4e84b357305c1d732cf4bb2b1f7ed04f24e9c9e5",
+      "symbols": [
+        "FIELDS",
+        "_INPUTS",
+        "_checked()",
+        "_account()",
+        "_data()",
+        "render()",
+        "main()",
+        "_PAGE"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "csv",
+        "hashlib",
+        "io",
+        "json",
+        "math",
+        "pathlib"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -99239,9 +99385,9 @@
       "title": "kraken_grid_kernel",
       "summary": "",
       "summarySource": "none",
-      "bytes": 21270,
+      "bytes": 21860,
       "lines": 0,
-      "sha1": "e5482e0a520c8c7c0dbb70ca15b7032c25d97aa5",
+      "sha1": "0fdce0d8da863c2354d493b9a85d2e9ff812ac61",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -99277,6 +99423,95 @@
         "kraken_grid_screen",
         "math",
         "statistics"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_paper.py",
+      "path": "research/opportunities/kraken_grid_paper.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_paper.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_grid_paper",
+      "summary": "Prospective Kraken hourly grid comparison. Public data and paper balances only.",
+      "summarySource": "docstring",
+      "bytes": 14433,
+      "lines": 414,
+      "sha1": "906cd7391d7f519a3fab8e499b54c6be11861c40",
+      "symbols": [
+        "DEFAULT",
+        "VERSION",
+        "HOUR",
+        "WARMUP",
+        "HOURS",
+        "COINS",
+        "MODELS",
+        "GAP",
+        "utc()",
+        "_encode()",
+        "_sha()",
+        "protocol()",
+        "_write()",
+        "_validate_candles()",
+        "extend()",
+        "_qualifies()",
+        "comparisons()",
+        "_flat()",
+        "evaluate()",
+        "_load()",
+        "_sealed()",
+        "_observe()",
+        "run()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "datetime",
+        "fcntl",
+        "hashlib",
+        "json",
+        "kraken_grid_audit",
+        "kraken_grid_paper_report",
+        "kraken_walk_service",
+        "numpy",
+        "os",
+        "pathlib",
+        "tempfile",
+        "time"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_paper_report.py",
+      "path": "research/opportunities/kraken_grid_paper_report.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_paper_report.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_grid_paper_report",
+      "summary": "Self-contained progress display for the registered Kraken grid paper study.",
+      "summarySource": "docstring",
+      "bytes": 10872,
+      "lines": 222,
+      "sha1": "02772019d5b38d973ca8185923bf3d60f2219efe",
+      "symbols": [
+        "_LABELS",
+        "_STATES",
+        "_signed()",
+        "_row()",
+        "_key()",
+        "_panel()",
+        "render()",
+        "_STYLE",
+        "_SCRIPT"
+      ],
+      "imports": [
+        "__future__",
+        "html"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -99433,6 +99668,49 @@
         "itertools",
         "math",
         "numpy"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_service.py",
+      "path": "research/opportunities/kraken_grid_service.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_service.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_grid_service",
+      "summary": "Manage the macOS user LaunchAgent for the independent Kraken grid paper study.",
+      "summarySource": "docstring",
+      "bytes": 6013,
+      "lines": 168,
+      "sha1": "0fa308a3863fcbe2fb6e48a70c00b652ba847ab4",
+      "symbols": [
+        "LABEL",
+        "MODULE",
+        "ROOT",
+        "INTERVAL",
+        "ACTIONS",
+        "_document()",
+        "_control()",
+        "_probe()",
+        "_check_study()",
+        "manage()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "json",
+        "kraken_walk_service",
+        "os",
+        "pathlib",
+        "plistlib",
+        "re",
+        "subprocess",
+        "sys",
+        "tempfile",
+        "time"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -115335,6 +115613,24 @@
       "bytes": 102575,
       "lines": 2,
       "sha1": "1048242b8462d147237af68261a93036c4398b41",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/kraken_grid_factorial.json",
+      "path": "research/results/kraken_grid_factorial.json",
+      "dir": "research/results",
+      "name": "kraken_grid_factorial.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "kraken_grid_factorial",
+      "summary": "Generated JSON object, 13 keys (rule, fixed, windows, all_scenarios, both_windows, version...).",
+      "summarySource": "derived",
+      "bytes": 41900,
+      "lines": 1262,
+      "sha1": "4c9b9197a07da0a8ef5986150d9e61e87611afee",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -245733,6 +246029,71 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_kraken_grid_candles.py",
+      "path": "research/tests/test_opportunity_kraken_grid_candles.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_candles.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_candles",
+      "summary": "Offline checks of the public-only grid candle adapter.",
+      "summarySource": "docstring",
+      "bytes": 5367,
+      "lines": 155,
+      "sha1": "ef712293ed3d997c2d0e11971262ae5e209abd1a",
+      "symbols": [
+        "H",
+        "NOW",
+        "candle()",
+        "page()",
+        "class PublicGridFeed"
+      ],
+      "imports": [
+        "__future__",
+        "email",
+        "json",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_grid_combo.py",
+      "path": "research/tests/test_opportunity_kraken_grid_combo.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_combo.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_combo",
+      "summary": "The four matched arms start with the same history and empty trading ledgers.",
+      "summarySource": "docstring",
+      "bytes": 8257,
+      "lines": 187,
+      "sha1": "1cc9f8504a8b0109dafc9aa438008475b685cd1f",
+      "symbols": [
+        "UP",
+        "RISING",
+        "GAP",
+        "class GridCombination"
+      ],
+      "imports": [
+        "__future__",
+        "numpy",
+        "pathlib",
+        "research",
+        "shutil",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_kraken_grid_exposure.py",
       "path": "research/tests/test_opportunity_kraken_grid_exposure.py",
       "dir": "research/tests",
@@ -245751,6 +246112,68 @@
       "imports": [
         "__future__",
         "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_grid_factorial.py",
+      "path": "research/tests/test_opportunity_kraken_grid_factorial.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_factorial.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_factorial",
+      "summary": "Fixed-arm comparisons must preserve controls and intersect identical cells.",
+      "summarySource": "docstring",
+      "bytes": 7749,
+      "lines": 189,
+      "sha1": "2b0daaa9aacc1c69b7b66532cee83c359c322a3c",
+      "symbols": [
+        "arms()",
+        "observations()",
+        "class Factorial"
+      ],
+      "imports": [
+        "collections",
+        "math",
+        "pathlib",
+        "research",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_grid_factorial_report.py",
+      "path": "research/tests/test_opportunity_kraken_grid_factorial_report.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_factorial_report.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_factorial_report",
+      "summary": "Offline report checks use the same synthetic accounts as the factorial tests.",
+      "summarySource": "docstring",
+      "bytes": 3720,
+      "lines": 87,
+      "sha1": "8874d9c0505ce517d2be6adfca8ea8a47f92ebd9",
+      "symbols": [
+        "class FactorialReport"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "pathlib",
+        "research",
+        "sys",
+        "tempfile",
         "unittest"
       ],
       "internalImports": [
@@ -245806,6 +246229,67 @@
         "itertools",
         "json",
         "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_grid_paper.py",
+      "path": "research/tests/test_opportunity_kraken_grid_paper.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_paper.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_paper",
+      "summary": "End-to-end checks for prospective data, time, funding and registration.",
+      "summarySource": "docstring",
+      "bytes": 7252,
+      "lines": 172,
+      "sha1": "927d2fed751d313fc37874835264497623d3e15f",
+      "symbols": [
+        "H",
+        "T",
+        "observe()",
+        "class Prospective"
+      ],
+      "imports": [
+        "json",
+        "pathlib",
+        "research",
+        "shutil",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_grid_paper_report.py",
+      "path": "research/tests/test_opportunity_kraken_grid_paper_report.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_paper_report.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_paper_report",
+      "summary": "Check the offline dashboard against a paper ledger without collecting prices.",
+      "summarySource": "docstring",
+      "bytes": 4610,
+      "lines": 109,
+      "sha1": "4e9c863aee47fb34fe141d9d3a2ba97346d112cd",
+      "symbols": [
+        "waiting()",
+        "class Dashboard"
+      ],
+      "imports": [
+        "json",
+        "research",
+        "shutil",
+        "subprocess",
         "unittest"
       ],
       "internalImports": [
@@ -245898,6 +246382,38 @@
         "__future__",
         "json",
         "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_grid_service.py",
+      "path": "research/tests/test_opportunity_kraken_grid_service.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_service.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_service",
+      "summary": "Test the interval LaunchAgent in a temporary home with a simulated launchctl.",
+      "summarySource": "docstring",
+      "bytes": 6709,
+      "lines": 166,
+      "sha1": "a4034d6c2414dc9c754c919139b9c49e95f1fb75",
+      "symbols": [
+        "class PaperService"
+      ],
+      "imports": [
+        "__future__",
+        "os",
+        "pathlib",
+        "plistlib",
+        "research",
+        "subprocess",
+        "sys",
+        "tempfile",
         "unittest"
       ],
       "internalImports": [
@@ -263913,5 +264429,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "960277d0403b9e2e29afb3a4a6e7912c9810a6a7ebc25dbc0ee3ca817d7226cc"
+  "textSha256": "c0348020a7e25d9a0c4a635aeb0b1b5d53a9eda21efda54969614ab73fc1f5b9"
 }

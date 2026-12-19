@@ -1,5 +1,12 @@
 # Prompt history
 
+## Prospective Kraken grid experiments
+
+Version: 441
+Delta: v440 to v441. Follow up on the trend and inventory recommendations.
+
+> Do full research using Skaas on the recommended experiments and concepts you mentioned, and design and implement tests for each of them.
+
 ## Six Kraken grid follow-ups
 
 Version: 440

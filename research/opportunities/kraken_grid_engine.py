@@ -22,6 +22,7 @@ VARIANTS = {
     "reference",
     "inventory",
     "trend",
+    "combined",
     "volatility",
     "pool",
     "cash",
@@ -121,8 +122,21 @@ def simulate(
     cases: list[dict],
     dest: Path,
     workers: int = 1,
+    *,
+    warmup: int = 0,
 ) -> tuple[list[dict], list[Path]]:
-    """Run disjoint accounts in parallel. Rejoin by case id, never by finish time."""
+    """Start flat, optionally seeding indicators and marks from 168 previous bars.
+
+    Log offsets and 24-hour marks start at the first tradable hour. A partial
+    last day contributes one final mark, so daily[-1] is the current equity.
+    """
+    if type(warmup) is not int or warmup not in (0, 168):
+        raise ValueError("warmup must be 0 or 168 hours")
+    args = [str(warmup)] if warmup else []
+    if warmup:
+        with data.open() as stream:
+            if int(stream.readline().split()[0]) <= warmup:
+                raise ValueError("warmup must leave at least one trading hour")
 
     def batch(worker: int) -> tuple[Path, Path]:
         specs = dest / f"{worker}.spec"
@@ -161,7 +175,7 @@ def simulate(
                     file=f,
                 )
         with result.open("w") as out:
-            subprocess.run([exe, data, specs, fills], check=True, stdout=out)
+            subprocess.run([exe, data, specs, fills, *args], check=True, stdout=out)
         return result, fills
 
     outputs = {}

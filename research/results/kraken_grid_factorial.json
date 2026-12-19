@@ -1,0 +1,1261 @@
+{
+  "rule": "Both periods were previously inspected. No reselection. Apply the original cash, matched hold, 1% inventory discount, freshness, drawdown, cycles, years and neighbor gates in both models. For the stricter comparison the combined grid must also beat each single rule in marked return without greater drawdown in either model. Report a separate check including the reference. Interaction in percentage points = combined - trend - inventory + reference. A positive interaction alone does not imply a gain. Counts are paired by market, spacing and target. Correlated simulations preclude independent-trial inference.",
+  "fixed": [
+    {
+      "case_id": "reference-development-BCH-base-g25-s81",
+      "return_pct": -2.9310216477319906,
+      "max_drawdown_pct": 25.63462991327833,
+      "fees_usd": 364.2079,
+      "cycles": 129,
+      "fills_per_day": 0.2737226277372263,
+      "hold_pct": -2.360338330907996,
+      "equity_usd": 2426.7244588067,
+      "realized_usd": 579.1858,
+      "unrealized_usd": -652.4613411933003,
+      "markout_bp": -20.55544902192361,
+      "peak_tier": 5,
+      "effective_maker_bp": 22.642432800462533
+    },
+    {
+      "case_id": "reference-development-BCH-base-g100-s100",
+      "return_pct": 4.6104747991599915,
+      "max_drawdown_pct": 23.40023624908012,
+      "fees_usd": 200.19,
+      "cycles": 81,
+      "fills_per_day": 0.15967153284671534,
+      "hold_pct": -2.360338330907996,
+      "equity_usd": 2615.261869979,
+      "realized_usd": 545.9081,
+      "unrealized_usd": -430.64623002099995,
+      "markout_bp": 12.09347368159104,
+      "peak_tier": 5,
+      "effective_maker_bp": 19.589505709507193
+    },
+    {
+      "case_id": "reference-development-BCH-stress-g25-s81",
+      "return_pct": 1.5740421263280124,
+      "max_drawdown_pct": 3.723924336524365,
+      "fees_usd": 40.9689,
+      "cycles": 43,
+      "fills_per_day": 0.13412408759124086,
+      "hold_pct": 3.941591208908002,
+      "equity_usd": 2539.3510531582,
+      "realized_usd": 40.3638,
+      "unrealized_usd": -1.0127468417998404,
+      "markout_bp": 2.602943656882362,
+      "peak_tier": 2,
+      "effective_maker_bp": 34.26902868392205
+    },
+    {
+      "case_id": "reference-development-BCH-stress-g100-s100",
+      "return_pct": 3.7645241939719964,
+      "max_drawdown_pct": 2.588812615792135,
+      "fees_usd": 53.0897,
+      "cycles": 41,
+      "fills_per_day": 0.15237226277372262,
+      "hold_pct": 3.941591208908002,
+      "equity_usd": 2594.1131048493,
+      "realized_usd": 95.2249,
+      "unrealized_usd": -1.1117951506998383,
+      "markout_bp": -39.92815230926787,
+      "peak_tier": 2,
+      "effective_maker_bp": 34.33223300135836
+    },
+    {
+      "case_id": "reference-development-LTC-base-g500-s125",
+      "return_pct": -9.61107263923201,
+      "max_drawdown_pct": 59.47316282991017,
+      "fees_usd": 178.4418,
+      "cycles": 47,
+      "fills_per_day": 0.09580291970802919,
+      "hold_pct": -27.578402784256006,
+      "equity_usd": 2259.7231840192,
+      "realized_usd": 297.8756,
+      "unrealized_usd": -538.1524159808,
+      "markout_bp": 10.42693461746914,
+      "peak_tier": 4,
+      "effective_maker_bp": 26.066706726270088
+    },
+    {
+      "case_id": "reference-development-LTC-stress-g500-s125",
+      "return_pct": -4.576536280576004,
+      "max_drawdown_pct": 13.97523289428609,
+      "fees_usd": 31.6963,
+      "cycles": 14,
+      "fills_per_day": 0.04562043795620438,
+      "hold_pct": -28.477214892800006,
+      "equity_usd": 2385.5865929856,
+      "realized_usd": 28.6214,
+      "unrealized_usd": -143.03480701439975,
+      "markout_bp": -28.57678500178267,
+      "peak_tier": 2,
+      "effective_maker_bp": 37.34807339684771
+    },
+    {
+      "case_id": "inventory-development-BCH-base-g25-s81",
+      "return_pct": 6.9424235997240125,
+      "max_drawdown_pct": 15.99088599224431,
+      "fees_usd": 151.2326,
+      "cycles": 69,
+      "fills_per_day": 0.15328467153284672,
+      "hold_pct": -2.360338330907996,
+      "equity_usd": 2673.5605899931,
+      "realized_usd": 177.9985,
+      "unrealized_usd": -4.437910006900125,
+      "markout_bp": 8.283908823528122,
+      "peak_tier": 4,
+      "effective_maker_bp": 29.41912946014824
+    },
+    {
+      "case_id": "inventory-development-BCH-base-g100-s100",
+      "return_pct": 1.2188827991600037,
+      "max_drawdown_pct": 22.83809577175645,
+      "fees_usd": 180.3394,
+      "cycles": 81,
+      "fills_per_day": 0.15875912408759124,
+      "hold_pct": -2.360338330907996,
+      "equity_usd": 2530.472069979,
+      "realized_usd": 461.1183,
+      "unrealized_usd": -430.64623002099995,
+      "markout_bp": 12.74498557170137,
+      "peak_tier": 5,
+      "effective_maker_bp": 21.0407956238033
+    },
+    {
+      "case_id": "inventory-development-BCH-stress-g25-s81",
+      "return_pct": 3.997066618575995,
+      "max_drawdown_pct": 2.131650205397739,
+      "fees_usd": 42.9662,
+      "cycles": 39,
+      "fills_per_day": 0.12864963503649635,
+      "hold_pct": 3.941591208908002,
+      "equity_usd": 2599.9266654644,
+      "realized_usd": 120.6001,
+      "unrealized_usd": -20.673434535599895,
+      "markout_bp": -6.9698933352537,
+      "peak_tier": 2,
+      "effective_maker_bp": 35.84511186190705
+    },
+    {
+      "case_id": "inventory-development-BCH-stress-g100-s100",
+      "return_pct": 3.3597700036199996,
+      "max_drawdown_pct": 3.555829060292348,
+      "fees_usd": 55.0632,
+      "cycles": 58,
+      "fills_per_day": 0.20072992700729927,
+      "hold_pct": 3.941591208908002,
+      "equity_usd": 2583.9942500905,
+      "realized_usd": 86.4712,
+      "unrealized_usd": -2.476949909500032,
+      "markout_bp": -15.04056521940469,
+      "peak_tier": 3,
+      "effective_maker_bp": 33.12160996172758
+    },
+    {
+      "case_id": "inventory-development-LTC-base-g500-s125",
+      "return_pct": -8.786278076672005,
+      "max_drawdown_pct": 40.93428028774001,
+      "fees_usd": 117.1375,
+      "cycles": 50,
+      "fills_per_day": 0.0948905109489051,
+      "hold_pct": -27.578402784256006,
+      "equity_usd": 2280.3430480832,
+      "realized_usd": 157.8133,
+      "unrealized_usd": -377.47025191679995,
+      "markout_bp": 8.092695401615924,
+      "peak_tier": 3,
+      "effective_maker_bp": 29.684080870457194
+    },
+    {
+      "case_id": "inventory-development-LTC-stress-g500-s125",
+      "return_pct": -2.098237360383992,
+      "max_drawdown_pct": 10.68917753408846,
+      "fees_usd": 20.6624,
+      "cycles": 16,
+      "fills_per_day": 0.048357664233576646,
+      "hold_pct": -28.477214892800006,
+      "equity_usd": 2447.5440659904,
+      "realized_usd": 14.2478,
+      "unrealized_usd": -66.70373400959997,
+      "markout_bp": -27.43378406459527,
+      "peak_tier": 2,
+      "effective_maker_bp": 39.999643800601135
+    },
+    {
+      "case_id": "trend-development-BCH-base-g25-s81",
+      "return_pct": -13.763121647732001,
+      "max_drawdown_pct": 31.38489265178396,
+      "fees_usd": 238.6693,
+      "cycles": 84,
+      "fills_per_day": 0.17974452554744524,
+      "hold_pct": -2.360338330907996,
+      "equity_usd": 2155.9219588067,
+      "realized_usd": 308.3833,
+      "unrealized_usd": -652.4613411933003,
+      "markout_bp": -27.17075215265348,
+      "peak_tier": 5,
+      "effective_maker_bp": 24.217907000046075
+    },
+    {
+      "case_id": "trend-development-BCH-base-g100-s100",
+      "return_pct": 6.4749907991600075,
+      "max_drawdown_pct": 23.00069037882594,
+      "fees_usd": 256.9012,
+      "cycles": 103,
+      "fills_per_day": 0.22627737226277372,
+      "hold_pct": -2.360338330907996,
+      "equity_usd": 2661.874769979,
+      "realized_usd": 592.521,
+      "unrealized_usd": -430.64623002099995,
+      "markout_bp": 3.75262849822103,
+      "peak_tier": 5,
+      "effective_maker_bp": 21.00248226925017
+    },
+    {
+      "case_id": "trend-development-BCH-stress-g25-s81",
+      "return_pct": 2.762051362532003,
+      "max_drawdown_pct": 12.55145689626561,
+      "fees_usd": 54.3439,
+      "cycles": 48,
+      "fills_per_day": 0.15602189781021897,
+      "hold_pct": 3.941591208908002,
+      "equity_usd": 2569.0512840633,
+      "realized_usd": 69.436,
+      "unrealized_usd": -0.384715936699882,
+      "markout_bp": -31.2235541555157,
+      "peak_tier": 2,
+      "effective_maker_bp": 34.69781233095887
+    },
+    {
+      "case_id": "trend-development-BCH-stress-g100-s100",
+      "return_pct": 0.6738854415800022,
+      "max_drawdown_pct": 2.530208921724331,
+      "fees_usd": 21.7006,
+      "cycles": 28,
+      "fills_per_day": 0.11131386861313869,
+      "hold_pct": 3.941591208908002,
+      "equity_usd": 2516.8471360395,
+      "realized_usd": 16.1562,
+      "unrealized_usd": 0.6909360394999391,
+      "markout_bp": -39.55459457409533,
+      "peak_tier": 1,
+      "effective_maker_bp": 40.00022856641486
+    },
+    {
+      "case_id": "trend-development-LTC-base-g500-s125",
+      "return_pct": 15.435230910976006,
+      "max_drawdown_pct": 6.606437043388191,
+      "fees_usd": 316.2724,
+      "cycles": 88,
+      "fills_per_day": 0.20346715328467152,
+      "hold_pct": -27.578402784256006,
+      "equity_usd": 2885.8807727744,
+      "realized_usd": 385.183,
+      "unrealized_usd": 0.6977727743998168,
+      "markout_bp": -3.773675965628026,
+      "peak_tier": 4,
+      "effective_maker_bp": 29.84343188358614
+    },
+    {
+      "case_id": "trend-development-LTC-stress-g500-s125",
+      "return_pct": 9.6948056512,
+      "max_drawdown_pct": 3.325141259430975,
+      "fees_usd": 145.8581,
+      "cycles": 100,
+      "fills_per_day": 0.3604014598540146,
+      "hold_pct": -28.477214892800006,
+      "equity_usd": 2742.37014128,
+      "realized_usd": 269.3266,
+      "unrealized_usd": -26.956458720000086,
+      "markout_bp": -32.88287830215813,
+      "peak_tier": 2,
+      "effective_maker_bp": 35.59023139124675
+    },
+    {
+      "case_id": "combined-development-BCH-base-g25-s81",
+      "return_pct": 0.5828133684840031,
+      "max_drawdown_pct": 3.376655519742677,
+      "fees_usd": 24.319,
+      "cycles": 14,
+      "fills_per_day": 0.04105839416058394,
+      "hold_pct": -2.360338330907996,
+      "equity_usd": 2514.5703342121,
+      "realized_usd": 13.8015,
+      "unrealized_usd": 0.768834212100133,
+      "markout_bp": 20.59105275728155,
+      "peak_tier": 2,
+      "effective_maker_bp": 40.00018685066106
+    },
+    {
+      "case_id": "combined-development-BCH-base-g100-s100",
+      "return_pct": 3.3717147991600083,
+      "max_drawdown_pct": 22.42993313899557,
+      "fees_usd": 233.1238,
+      "cycles": 104,
+      "fills_per_day": 0.22536496350364962,
+      "hold_pct": -2.360338330907996,
+      "equity_usd": 2584.292869979,
+      "realized_usd": 514.9391,
+      "unrealized_usd": -430.64623002099995,
+      "markout_bp": 5.333678026569419,
+      "peak_tier": 5,
+      "effective_maker_bp": 22.15973321142713
+    },
+    {
+      "case_id": "combined-development-BCH-stress-g25-s81",
+      "return_pct": 3.019092566935999,
+      "max_drawdown_pct": 8.406694169173445,
+      "fees_usd": 60.0611,
+      "cycles": 56,
+      "fills_per_day": 0.17791970802919707,
+      "hold_pct": 3.941591208908002,
+      "equity_usd": 2575.4773141734,
+      "realized_usd": 76.4032,
+      "unrealized_usd": -0.9258858265999708,
+      "markout_bp": -56.15165279930586,
+      "peak_tier": 2,
+      "effective_maker_bp": 33.96977783561345
+    },
+    {
+      "case_id": "combined-development-BCH-stress-g100-s100",
+      "return_pct": 0.3906532755559855,
+      "max_drawdown_pct": 2.530208921724331,
+      "fees_usd": 15.7539,
+      "cycles": 24,
+      "fills_per_day": 0.08485401459854014,
+      "hold_pct": 3.941591208908002,
+      "equity_usd": 2509.7663318889,
+      "realized_usd": 9.3829,
+      "unrealized_usd": 0.38343188889995217,
+      "markout_bp": -60.72729366305541,
+      "peak_tier": 1,
+      "effective_maker_bp": 40.00021734418809
+    },
+    {
+      "case_id": "combined-development-LTC-base-g500-s125",
+      "return_pct": 16.776643060223996,
+      "max_drawdown_pct": 6.144955996594925,
+      "fees_usd": 342.3157,
+      "cycles": 110,
+      "fills_per_day": 0.24726277372262773,
+      "hold_pct": -27.578402784256006,
+      "equity_usd": 2919.4160765056,
+      "realized_usd": 419.2148,
+      "unrealized_usd": 0.20127650559991617,
+      "markout_bp": 2.426284436765231,
+      "peak_tier": 4,
+      "effective_maker_bp": 30.359437829909997
+    },
+    {
+      "case_id": "combined-development-LTC-stress-g500-s125",
+      "return_pct": 3.926992791039985,
+      "max_drawdown_pct": 1.842554254046713,
+      "fees_usd": 70.4931,
+      "cycles": 64,
+      "fills_per_day": 0.2354014598540146,
+      "hold_pct": -28.477214892800006,
+      "equity_usd": 2598.174819776,
+      "realized_usd": 97.5728,
+      "unrealized_usd": 0.6020197760000818,
+      "markout_bp": -27.69144766187485,
+      "peak_tier": 2,
+      "effective_maker_bp": 37.61064072785858
+    },
+    {
+      "case_id": "reference-evaluation-BCH-base-g25-s81",
+      "return_pct": -16.795580612048,
+      "max_drawdown_pct": 32.5521256966019,
+      "fees_usd": 281.7862,
+      "cycles": 125,
+      "fills_per_day": 0.4561128526645768,
+      "hold_pct": -28.092054202808004,
+      "equity_usd": 2080.1104846988,
+      "realized_usd": 240.9638,
+      "unrealized_usd": -660.8533153011999,
+      "markout_bp": -16.36780675281264,
+      "peak_tier": 4,
+      "effective_maker_bp": 24.94961115963956
+    },
+    {
+      "case_id": "reference-evaluation-BCH-base-g100-s100",
+      "return_pct": -3.636519121468007,
+      "max_drawdown_pct": 16.65639552820635,
+      "fees_usd": 68.0405,
+      "cycles": 25,
+      "fills_per_day": 0.13166144200626959,
+      "hold_pct": -28.092054202808004,
+      "equity_usd": 2409.0870219633,
+      "realized_usd": 124.8576,
+      "unrealized_usd": -215.77057803670016,
+      "markout_bp": -1.576057205797716,
+      "peak_tier": 2,
+      "effective_maker_bp": 34.11884270799064
+    },
+    {
+      "case_id": "reference-evaluation-BCH-stress-g25-s81",
+      "return_pct": -0.035751201403999566,
+      "max_drawdown_pct": 0.2102271251385068,
+      "fees_usd": 1.2024,
+      "cycles": 1,
+      "fills_per_day": 0.018808777429467086,
+      "hold_pct": -29.155005860883996,
+      "equity_usd": 2499.1062199649,
+      "realized_usd": 0.5539,
+      "unrealized_usd": -1.4476800351001322,
+      "markout_bp": -5.538125411244022,
+      "peak_tier": 1,
+      "effective_maker_bp": 40.00122425569911
+    },
+    {
+      "case_id": "reference-evaluation-BCH-stress-g100-s100",
+      "return_pct": 1.2912621033559946,
+      "max_drawdown_pct": 2.789635072522179,
+      "fees_usd": 26.4067,
+      "cycles": 35,
+      "fills_per_day": 0.21316614420062696,
+      "hold_pct": -29.155005860883996,
+      "equity_usd": 2532.2815525839,
+      "realized_usd": 35.8462,
+      "unrealized_usd": -3.5646474160999064,
+      "markout_bp": -25.45252630645757,
+      "peak_tier": 2,
+      "effective_maker_bp": 39.03196205187563
+    },
+    {
+      "case_id": "reference-evaluation-LTC-base-g500-s125",
+      "return_pct": 4.7127852270800075,
+      "max_drawdown_pct": 32.1840153489418,
+      "fees_usd": 376.5722,
+      "cycles": 111,
+      "fills_per_day": 0.3934169278996865,
+      "hold_pct": -32.434798523312004,
+      "equity_usd": 2617.819630677,
+      "realized_usd": 702.5409,
+      "unrealized_usd": -584.721269323,
+      "markout_bp": -11.29206762650558,
+      "peak_tier": 5,
+      "effective_maker_bp": 23.436992466038348
+    },
+    {
+      "case_id": "reference-evaluation-LTC-stress-g500-s125",
+      "return_pct": -2.251134122216003,
+      "max_drawdown_pct": 9.352910464533348,
+      "fees_usd": 80.6364,
+      "cycles": 44,
+      "fills_per_day": 0.25705329153605017,
+      "hold_pct": -32.932646648312,
+      "equity_usd": 2443.7216469446,
+      "realized_usd": 102.0756,
+      "unrealized_usd": -158.35395305539998,
+      "markout_bp": -35.66586406256057,
+      "peak_tier": 2,
+      "effective_maker_bp": 36.56494546641772
+    },
+    {
+      "case_id": "inventory-evaluation-BCH-base-g25-s81",
+      "return_pct": -13.094502008876008,
+      "max_drawdown_pct": 26.34408222517022,
+      "fees_usd": 239.5925,
+      "cycles": 129,
+      "fills_per_day": 0.47335423197492166,
+      "hold_pct": -28.092054202808004,
+      "equity_usd": 2172.6374497781,
+      "realized_usd": 199.2211,
+      "unrealized_usd": -526.5836502218999,
+      "markout_bp": -25.85348434571186,
+      "peak_tier": 4,
+      "effective_maker_bp": 26.112537611255412
+    },
+    {
+      "case_id": "inventory-evaluation-BCH-base-g100-s100",
+      "return_pct": 2.4785527719080047,
+      "max_drawdown_pct": 5.668264527571409,
+      "fees_usd": 88.4433,
+      "cycles": 52,
+      "fills_per_day": 0.26489028213166144,
+      "hold_pct": -28.092054202808004,
+      "equity_usd": 2561.9638192977,
+      "realized_usd": 135.4474,
+      "unrealized_usd": -73.48358070230003,
+      "markout_bp": -10.78298506223818,
+      "peak_tier": 3,
+      "effective_maker_bp": 33.32296456616995
+    },
+    {
+      "case_id": "inventory-evaluation-BCH-stress-g25-s81",
+      "return_pct": -0.035751201403999566,
+      "max_drawdown_pct": 0.2102271251385068,
+      "fees_usd": 1.2024,
+      "cycles": 1,
+      "fills_per_day": 0.018808777429467086,
+      "hold_pct": -29.155005860883996,
+      "equity_usd": 2499.1062199649,
+      "realized_usd": 0.5539,
+      "unrealized_usd": -1.4476800351001322,
+      "markout_bp": -5.538125411244022,
+      "peak_tier": 1,
+      "effective_maker_bp": 40.00122425569911
+    },
+    {
+      "case_id": "inventory-evaluation-BCH-stress-g100-s100",
+      "return_pct": -7.3307900456159985,
+      "max_drawdown_pct": 13.36543790181309,
+      "fees_usd": 39.2104,
+      "cycles": 52,
+      "fills_per_day": 0.3072100313479624,
+      "hold_pct": -29.155005860883996,
+      "equity_usd": 2316.7302488596,
+      "realized_usd": 41.5965,
+      "unrealized_usd": -224.86625114039998,
+      "markout_bp": -35.33280369111877,
+      "peak_tier": 2,
+      "effective_maker_bp": 38.80498530408542
+    },
+    {
+      "case_id": "inventory-evaluation-LTC-base-g500-s125",
+      "return_pct": -1.2781237141599955,
+      "max_drawdown_pct": 26.49837826709496,
+      "fees_usd": 271.8494,
+      "cycles": 111,
+      "fills_per_day": 0.384012539184953,
+      "hold_pct": -32.434798523312004,
+      "equity_usd": 2468.046907146,
+      "realized_usd": 463.1311,
+      "unrealized_usd": -495.084192854,
+      "markout_bp": -9.636343222728156,
+      "peak_tier": 4,
+      "effective_maker_bp": 24.334735623218837
+    },
+    {
+      "case_id": "inventory-evaluation-LTC-stress-g500-s125",
+      "return_pct": -1.8080087614640084,
+      "max_drawdown_pct": 6.565634934997854,
+      "fees_usd": 54.9158,
+      "cycles": 42,
+      "fills_per_day": 0.23510971786833856,
+      "hold_pct": -32.932646648312,
+      "equity_usd": 2454.7997809634,
+      "realized_usd": 63.6522,
+      "unrealized_usd": -108.8524190366,
+      "markout_bp": -31.45292268128809,
+      "peak_tier": 2,
+      "effective_maker_bp": 38.86469139340341
+    },
+    {
+      "case_id": "trend-evaluation-BCH-base-g25-s81",
+      "return_pct": -18.834988612047997,
+      "max_drawdown_pct": 33.16930759467631,
+      "fees_usd": 260.2845,
+      "cycles": 107,
+      "fills_per_day": 0.3949843260188088,
+      "hold_pct": -28.092054202808004,
+      "equity_usd": 2029.1252846988,
+      "realized_usd": 189.9786,
+      "unrealized_usd": -660.8533153011999,
+      "markout_bp": -11.49235219764902,
+      "peak_tier": 4,
+      "effective_maker_bp": 24.517745286447
+    },
+    {
+      "case_id": "trend-evaluation-BCH-base-g100-s100",
+      "return_pct": 4.739553488752013,
+      "max_drawdown_pct": 19.88433210770457,
+      "fees_usd": 112.5759,
+      "cycles": 46,
+      "fills_per_day": 0.22100313479623823,
+      "hold_pct": -28.092054202808004,
+      "equity_usd": 2618.4888372188,
+      "realized_usd": 119.8577,
+      "unrealized_usd": -1.368862781200185,
+      "markout_bp": -4.036785181553377,
+      "peak_tier": 4,
+      "effective_maker_bp": 28.459890672371504
+    },
+    {
+      "case_id": "trend-evaluation-BCH-stress-g25-s81",
+      "return_pct": -0.026546652731995746,
+      "max_drawdown_pct": 0.5011033343487181,
+      "fees_usd": 5.4336,
+      "cycles": 17,
+      "fills_per_day": 0.08934169278996865,
+      "hold_pct": -29.155005860883996,
+      "equity_usd": 2499.3363336817,
+      "realized_usd": 2.697,
+      "unrealized_usd": -3.3606663182999936,
+      "markout_bp": -21.17762497202395,
+      "peak_tier": 1,
+      "effective_maker_bp": 39.999302132317034
+    },
+    {
+      "case_id": "trend-evaluation-BCH-stress-g100-s100",
+      "return_pct": 0.2642778293000081,
+      "max_drawdown_pct": 1.217053562901171,
+      "fees_usd": 14.3329,
+      "cycles": 21,
+      "fills_per_day": 0.16614420062695925,
+      "hold_pct": -29.155005860883996,
+      "equity_usd": 2506.6069457325,
+      "realized_usd": 12.4641,
+      "unrealized_usd": -5.85715426749997,
+      "markout_bp": -12.47680364192844,
+      "peak_tier": 1,
+      "effective_maker_bp": 39.999687434853186
+    },
+    {
+      "case_id": "trend-evaluation-LTC-base-g500-s125",
+      "return_pct": -14.306759178095996,
+      "max_drawdown_pct": 34.98228322461989,
+      "fees_usd": 175.543,
+      "cycles": 43,
+      "fills_per_day": 0.14576802507836992,
+      "hold_pct": -32.434798523312004,
+      "equity_usd": 2142.3310205476,
+      "realized_usd": 244.3446,
+      "unrealized_usd": -602.0135794524,
+      "markout_bp": -38.31396720054271,
+      "peak_tier": 4,
+      "effective_maker_bp": 28.129627311914913
+    },
+    {
+      "case_id": "trend-evaluation-LTC-stress-g500-s125",
+      "return_pct": -3.901557683951995,
+      "max_drawdown_pct": 9.919533676337156,
+      "fees_usd": 42.353,
+      "cycles": 18,
+      "fills_per_day": 0.12225705329153605,
+      "hold_pct": -32.932646648312,
+      "equity_usd": 2402.4610579012,
+      "realized_usd": 62.8269,
+      "unrealized_usd": -160.3658420988001,
+      "markout_bp": -71.89129960144759,
+      "peak_tier": 2,
+      "effective_maker_bp": 35.71474408829618
+    },
+    {
+      "case_id": "combined-evaluation-BCH-base-g25-s81",
+      "return_pct": 0.3747982210960066,
+      "max_drawdown_pct": 6.587648112735522,
+      "fees_usd": 190.5882,
+      "cycles": 106,
+      "fills_per_day": 0.3996865203761755,
+      "hold_pct": -28.092054202808004,
+      "equity_usd": 2509.3699555274,
+      "realized_usd": 124.3619,
+      "unrealized_usd": -114.9919444726001,
+      "markout_bp": -13.04239823338689,
+      "peak_tier": 4,
+      "effective_maker_bp": 28.250836307656627
+    },
+    {
+      "case_id": "combined-evaluation-BCH-base-g100-s100",
+      "return_pct": -0.9612886706199975,
+      "max_drawdown_pct": 14.39976118506921,
+      "fees_usd": 188.6172,
+      "cycles": 93,
+      "fills_per_day": 0.390282131661442,
+      "hold_pct": -28.092054202808004,
+      "equity_usd": 2475.9677832345,
+      "realized_usd": 210.9759,
+      "unrealized_usd": -235.00811676549978,
+      "markout_bp": -3.101843642384265,
+      "peak_tier": 4,
+      "effective_maker_bp": 26.832329021326473
+    },
+    {
+      "case_id": "combined-evaluation-BCH-stress-g25-s81",
+      "return_pct": -0.026546652731995746,
+      "max_drawdown_pct": 0.5011033343487181,
+      "fees_usd": 5.4336,
+      "cycles": 17,
+      "fills_per_day": 0.08934169278996865,
+      "hold_pct": -29.155005860883996,
+      "equity_usd": 2499.3363336817,
+      "realized_usd": 2.697,
+      "unrealized_usd": -3.3606663182999936,
+      "markout_bp": -21.17762497202395,
+      "peak_tier": 1,
+      "effective_maker_bp": 39.999302132317034
+    },
+    {
+      "case_id": "combined-evaluation-BCH-stress-g100-s100",
+      "return_pct": 0.28031181268399763,
+      "max_drawdown_pct": 1.217053562901171,
+      "fees_usd": 13.5481,
+      "cycles": 21,
+      "fills_per_day": 0.1614420062695925,
+      "hold_pct": -29.155005860883996,
+      "equity_usd": 2507.0077953171,
+      "realized_usd": 11.8462,
+      "unrealized_usd": -4.838404682900011,
+      "markout_bp": -14.00851118546576,
+      "peak_tier": 1,
+      "effective_maker_bp": 40.00052436084222
+    },
+    {
+      "case_id": "combined-evaluation-LTC-base-g500-s125",
+      "return_pct": -7.992394380751988,
+      "max_drawdown_pct": 23.64850326193423,
+      "fees_usd": 153.7645,
+      "cycles": 43,
+      "fills_per_day": 0.14576802507836992,
+      "hold_pct": -32.434798523312004,
+      "equity_usd": 2300.1901404812,
+      "realized_usd": 201.5325,
+      "unrealized_usd": -401.3423595188,
+      "markout_bp": -38.31396720054271,
+      "peak_tier": 3,
+      "effective_maker_bp": 28.908484676584532
+    },
+    {
+      "case_id": "combined-evaluation-LTC-stress-g500-s125",
+      "return_pct": -1.864204045623996,
+      "max_drawdown_pct": 5.743655428073613,
+      "fees_usd": 37.1951,
+      "cycles": 22,
+      "fills_per_day": 0.13479623824451412,
+      "hold_pct": -32.932646648312,
+      "equity_usd": 2453.3948988594,
+      "realized_usd": 46.3156,
+      "unrealized_usd": -92.92070114060009,
+      "markout_bp": -40.78943926222086,
+      "peak_tier": 2,
+      "effective_maker_bp": 37.62092827749874
+    }
+  ],
+  "windows": {
+    "development": {
+      "models": {
+        "base": {
+          "arms": {
+            "reference": {
+              "n": 1056,
+              "measured_fills": 372730,
+              "weighted_markout_bp": -3.2879954636355997,
+              "median": {
+                "return_pct": -3.4946414963380024,
+                "max_drawdown_pct": 59.021542495204606,
+                "fees_usd": 256.9211,
+                "cycles": 84.0,
+                "fills_per_day": 0.15693430656934307
+              },
+              "positive": 446,
+              "frequent": 14,
+              "positive_frequent": 0,
+              "above_controls": 143
+            },
+            "inventory": {
+              "n": 1056,
+              "measured_fills": 368991,
+              "weighted_markout_bp": -3.2205841827667494,
+              "median": {
+                "return_pct": -2.596898834741518,
+                "max_drawdown_pct": 43.524407677493585,
+                "fees_usd": 202.857,
+                "cycles": 82.5,
+                "fills_per_day": 0.15647810218978103
+              },
+              "positive": 454,
+              "frequent": 13,
+              "positive_frequent": 0,
+              "above_controls": 129
+            },
+            "trend": {
+              "n": 1056,
+              "measured_fills": 372041,
+              "weighted_markout_bp": -2.178144984367819,
+              "median": {
+                "return_pct": 0.43682450935949024,
+                "max_drawdown_pct": 51.41147233162732,
+                "fees_usd": 244.5116,
+                "cycles": 79.0,
+                "fills_per_day": 0.15465328467153283
+              },
+              "positive": 544,
+              "frequent": 13,
+              "positive_frequent": 0,
+              "above_controls": 219
+            },
+            "combined": {
+              "n": 1056,
+              "measured_fills": 369146,
+              "weighted_markout_bp": -2.1140085249883014,
+              "median": {
+                "return_pct": 0.0256629217379567,
+                "max_drawdown_pct": 39.1219468817973,
+                "fees_usd": 212.7652,
+                "cycles": 81.5,
+                "fills_per_day": 0.15967153284671534
+              },
+              "positive": 530,
+              "frequent": 14,
+              "positive_frequent": 1,
+              "above_controls": 192
+            }
+          },
+          "paired": {
+            "positive_interaction": 491,
+            "beats_singles": 239,
+            "dominates_singles": 155,
+            "dominates_all": 152
+          },
+          "median": {
+            "interaction_pp": -0.143009999999979,
+            "trend_main_pp": 2.14417590846264,
+            "inventory_main_pp": -0.0052878268259646255,
+            "vs_reference_pp": 2.966885955563619,
+            "vs_reference_dd_pp": -19.38630938083591,
+            "vs_inventory_pp": 2.037863626867465,
+            "vs_inventory_dd_pp": -1.8487727734897685,
+            "vs_trend_pp": -0.4100340000000089,
+            "vs_trend_dd_pp": -8.202156160302676
+          }
+        },
+        "stress": {
+          "arms": {
+            "reference": {
+              "n": 1056,
+              "measured_fills": 327042,
+              "weighted_markout_bp": -17.272759456309604,
+              "median": {
+                "return_pct": -0.037374795109546,
+                "max_drawdown_pct": 23.431133823531603,
+                "fees_usd": 93.2918,
+                "cycles": 49.5,
+                "fills_per_day": 0.15328467153284672
+              },
+              "positive": 524,
+              "frequent": 1,
+              "positive_frequent": 0,
+              "above_controls": 146
+            },
+            "inventory": {
+              "n": 1056,
+              "measured_fills": 318402,
+              "weighted_markout_bp": -17.19803163763626,
+              "median": {
+                "return_pct": -0.17724441899996113,
+                "max_drawdown_pct": 16.635809365036977,
+                "fees_usd": 69.717,
+                "cycles": 49.0,
+                "fills_per_day": 0.15145985401459855
+              },
+              "positive": 518,
+              "frequent": 0,
+              "positive_frequent": 0,
+              "above_controls": 125
+            },
+            "trend": {
+              "n": 1056,
+              "measured_fills": 311074,
+              "weighted_markout_bp": -19.184391911900498,
+              "median": {
+                "return_pct": 0.5897143064559907,
+                "max_drawdown_pct": 17.84823037969818,
+                "fees_usd": 88.97115,
+                "cycles": 46.0,
+                "fills_per_day": 0.14096715328467152
+              },
+              "positive": 588,
+              "frequent": 0,
+              "positive_frequent": 0,
+              "above_controls": 157
+            },
+            "combined": {
+              "n": 1056,
+              "measured_fills": 307629,
+              "weighted_markout_bp": -19.05573812543256,
+              "median": {
+                "return_pct": 0.43271796393000717,
+                "max_drawdown_pct": 13.236766788050435,
+                "fees_usd": 69.36359999999999,
+                "cycles": 45.0,
+                "fills_per_day": 0.13731751824817517
+              },
+              "positive": 585,
+              "frequent": 0,
+              "positive_frequent": 0,
+              "above_controls": 142
+            }
+          },
+          "paired": {
+            "positive_interaction": 455,
+            "beats_singles": 264,
+            "dominates_singles": 153,
+            "dominates_all": 146
+          },
+          "median": {
+            "interaction_pp": -0.11404670079001455,
+            "trend_main_pp": 0.6232969999999977,
+            "inventory_main_pp": -0.0009345711099950638,
+            "vs_reference_pp": 0.9667475723065644,
+            "vs_reference_dd_pp": -8.07786834068815,
+            "vs_inventory_pp": 0.5646646297030431,
+            "vs_inventory_dd_pp": -0.9597537304239747,
+            "vs_trend_pp": -0.023197594355994777,
+            "vs_trend_dd_pp": -3.5584521015878394
+          }
+        }
+      },
+      "gates": {
+        "reference": {
+          "fresh": 1056,
+          "gain": 376,
+          "hold": 359,
+          "drawdown": 16,
+          "cycles": 681,
+          "years": 901,
+          "neighbors": 353,
+          "passes": 1,
+          "frequent": 1
+        },
+        "inventory": {
+          "fresh": 1056,
+          "gain": 384,
+          "hold": 409,
+          "drawdown": 59,
+          "cycles": 697,
+          "years": 904,
+          "neighbors": 369,
+          "passes": 4,
+          "frequent": 0
+        },
+        "trend": {
+          "fresh": 1056,
+          "gain": 488,
+          "hold": 395,
+          "drawdown": 156,
+          "cycles": 630,
+          "years": 890,
+          "neighbors": 494,
+          "passes": 8,
+          "frequent": 0
+        },
+        "combined": {
+          "fresh": 1056,
+          "gain": 494,
+          "hold": 426,
+          "drawdown": 209,
+          "cycles": 649,
+          "years": 885,
+          "neighbors": 484,
+          "passes": 19,
+          "frequent": 0
+        }
+      },
+      "combined_passes_and_dominates_singles": 0,
+      "combined_passes_and_dominates_all": 0,
+      "both_models": {
+        "positive_interaction": 280,
+        "beats_singles": 102,
+        "dominates_singles": 35,
+        "dominates_all": 33
+      }
+    },
+    "evaluation": {
+      "models": {
+        "base": {
+          "arms": {
+            "reference": {
+              "n": 1056,
+              "measured_fills": 259130,
+              "weighted_markout_bp": -3.9616307790461063,
+              "median": {
+                "return_pct": -26.070438669621904,
+                "max_drawdown_pct": 48.66271864456563,
+                "fees_usd": 188.55965,
+                "cycles": 63.0,
+                "fills_per_day": 0.22100313479623823
+              },
+              "positive": 71,
+              "frequent": 43,
+              "positive_frequent": 0,
+              "above_controls": 71
+            },
+            "inventory": {
+              "n": 1056,
+              "measured_fills": 258811,
+              "weighted_markout_bp": -3.90896566186025,
+              "median": {
+                "return_pct": -20.26346174159448,
+                "max_drawdown_pct": 37.306224969934114,
+                "fees_usd": 153.4441,
+                "cycles": 64.0,
+                "fills_per_day": 0.22100313479623823
+              },
+              "positive": 66,
+              "frequent": 45,
+              "positive_frequent": 0,
+              "above_controls": 66
+            },
+            "trend": {
+              "n": 1056,
+              "measured_fills": 220451,
+              "weighted_markout_bp": -4.842354159721184,
+              "median": {
+                "return_pct": -24.537402270229997,
+                "max_drawdown_pct": 44.568242463683404,
+                "fees_usd": 156.65019999999998,
+                "cycles": 46.0,
+                "fills_per_day": 0.15517241379310345
+              },
+              "positive": 148,
+              "frequent": 25,
+              "positive_frequent": 0,
+              "above_controls": 148
+            },
+            "combined": {
+              "n": 1056,
+              "measured_fills": 218126,
+              "weighted_markout_bp": -4.664519800411818,
+              "median": {
+                "return_pct": -20.259340993392,
+                "max_drawdown_pct": 35.9828741738709,
+                "fees_usd": 132.34935000000002,
+                "cycles": 46.0,
+                "fills_per_day": 0.15673981191222572
+              },
+              "positive": 128,
+              "frequent": 19,
+              "positive_frequent": 0,
+              "above_controls": 128
+            }
+          },
+          "paired": {
+            "positive_interaction": 546,
+            "beats_singles": 294,
+            "dominates_singles": 278,
+            "dominates_all": 268
+          },
+          "median": {
+            "interaction_pp": 0.08023999999999898,
+            "trend_main_pp": 0.19926337343444178,
+            "inventory_main_pp": 3.8046755388100015,
+            "vs_reference_pp": 5.995647183118922,
+            "vs_reference_dd_pp": -12.066959656043975,
+            "vs_inventory_pp": 0.2126874021375844,
+            "vs_inventory_dd_pp": -0.30317936342894924,
+            "vs_trend_pp": 2.689428684238721,
+            "vs_trend_dd_pp": -6.04644164450101
+          }
+        },
+        "stress": {
+          "arms": {
+            "reference": {
+              "n": 1056,
+              "measured_fills": 221539,
+              "weighted_markout_bp": -24.39775926528412,
+              "median": {
+                "return_pct": -9.779456384479996,
+                "max_drawdown_pct": 18.788544558012166,
+                "fees_usd": 71.77754999999999,
+                "cycles": 37.0,
+                "fills_per_day": 0.19278996865203762
+              },
+              "positive": 109,
+              "frequent": 11,
+              "positive_frequent": 0,
+              "above_controls": 109
+            },
+            "inventory": {
+              "n": 1056,
+              "measured_fills": 216331,
+              "weighted_markout_bp": -24.46221220400799,
+              "median": {
+                "return_pct": -7.204726535805856,
+                "max_drawdown_pct": 14.14629119781382,
+                "fees_usd": 53.1501,
+                "cycles": 37.0,
+                "fills_per_day": 0.19278996865203762
+              },
+              "positive": 114,
+              "frequent": 9,
+              "positive_frequent": 0,
+              "above_controls": 114
+            },
+            "trend": {
+              "n": 1056,
+              "measured_fills": 172306,
+              "weighted_markout_bp": -21.907690865863856,
+              "median": {
+                "return_pct": -9.15190047102672,
+                "max_drawdown_pct": 17.01394715524473,
+                "fees_usd": 52.2896,
+                "cycles": 26.0,
+                "fills_per_day": 0.13479623824451412
+              },
+              "positive": 120,
+              "frequent": 0,
+              "positive_frequent": 0,
+              "above_controls": 120
+            },
+            "combined": {
+              "n": 1056,
+              "measured_fills": 163856,
+              "weighted_markout_bp": -22.08526842978843,
+              "median": {
+                "return_pct": -6.685720464344003,
+                "max_drawdown_pct": 12.329110390985175,
+                "fees_usd": 43.6406,
+                "cycles": 26.0,
+                "fills_per_day": 0.13479623824451412
+              },
+              "positive": 114,
+              "frequent": 0,
+              "positive_frequent": 0,
+              "above_controls": 114
+            }
+          },
+          "paired": {
+            "positive_interaction": 495,
+            "beats_singles": 343,
+            "dominates_singles": 330,
+            "dominates_all": 302
+          },
+          "median": {
+            "interaction_pp": -0.04255800000000498,
+            "trend_main_pp": 0.31983300000000514,
+            "inventory_main_pp": 1.7564120030159187,
+            "vs_reference_pp": 2.394450457742125,
+            "vs_reference_dd_pp": -5.531885843649699,
+            "vs_inventory_pp": 0.2767517607479957,
+            "vs_inventory_dd_pp": -0.21933154431838808,
+            "vs_trend_pp": 1.3353211584950788,
+            "vs_trend_dd_pp": -3.2249398018217548
+          }
+        }
+      },
+      "gates": {
+        "reference": {
+          "fresh": 1056,
+          "gain": 26,
+          "hold": 656,
+          "drawdown": 78,
+          "cycles": 644,
+          "years": 2,
+          "neighbors": 11,
+          "passes": 1,
+          "frequent": 11
+        },
+        "inventory": {
+          "fresh": 1056,
+          "gain": 31,
+          "hold": 819,
+          "drawdown": 129,
+          "cycles": 651,
+          "years": 0,
+          "neighbors": 13,
+          "passes": 0,
+          "frequent": 9
+        },
+        "trend": {
+          "fresh": 1056,
+          "gain": 76,
+          "hold": 687,
+          "drawdown": 195,
+          "cycles": 470,
+          "years": 43,
+          "neighbors": 35,
+          "passes": 6,
+          "frequent": 0
+        },
+        "combined": {
+          "fresh": 1056,
+          "gain": 72,
+          "hold": 823,
+          "drawdown": 267,
+          "cycles": 473,
+          "years": 42,
+          "neighbors": 33,
+          "passes": 10,
+          "frequent": 0
+        }
+      },
+      "combined_passes_and_dominates_singles": 0,
+      "combined_passes_and_dominates_all": 0,
+      "both_models": {
+        "positive_interaction": 318,
+        "beats_singles": 175,
+        "dominates_singles": 161,
+        "dominates_all": 155
+      }
+    }
+  },
+  "all_scenarios": {
+    "combined_intersections": {
+      "positive": {
+        "positive_interaction": 0,
+        "beats_singles": 0,
+        "dominates_singles": 0,
+        "dominates_all": 0
+      },
+      "above_controls": {
+        "positive_interaction": 0,
+        "beats_singles": 0,
+        "dominates_singles": 0,
+        "dominates_all": 0
+      }
+    },
+    "arms": {
+      "reference": {
+        "positive": 10,
+        "frequent": 0,
+        "positive_frequent": 0,
+        "above_controls": 5
+      },
+      "inventory": {
+        "positive": 12,
+        "frequent": 0,
+        "positive_frequent": 0,
+        "above_controls": 3
+      },
+      "trend": {
+        "positive": 53,
+        "frequent": 0,
+        "positive_frequent": 0,
+        "above_controls": 19
+      },
+      "combined": {
+        "positive": 50,
+        "frequent": 0,
+        "positive_frequent": 0,
+        "above_controls": 19
+      }
+    },
+    "paired": {
+      "positive_interaction": 78,
+      "beats_singles": 30,
+      "dominates_singles": 15,
+      "dominates_all": 14
+    }
+  },
+  "both_windows": {
+    "reference": {
+      "passes": 0
+    },
+    "inventory": {
+      "passes": 0
+    },
+    "trend": {
+      "passes": 0
+    },
+    "combined": {
+      "passes": 0,
+      "passes_and_dominates_singles": 0,
+      "passes_and_dominates_all": 0
+    }
+  },
+  "version": "1.0.0",
+  "accounts": 16942,
+  "grids": 16896,
+  "matched_prior": 12718,
+  "fills": 4478645,
+  "archive_sha256": "a90618256bfde69b59fb4bb57eab4ac640afc39a04554bf084f2e89524bd739c",
+  "prior_sha256": "bc3dc0d91d3159d893ad561ae68a34a58dfa9b6fa322918bf928d4d02decc281",
+  "hashes": {
+    "registration.csv": "a2c8b7811228b2c91abdcb6dd027a05599f29f126586289851c0a2c6ab37c1b8",
+    "accounts.csv": "351d48d2a5ff947a3fe00f7c0b656faff8582721050ad7f63bf1b711a659f83e",
+    "effects.csv": "8ebbb04fc393309e1b38484488c3fd43d7fc07e00e6f723ede972280f0868718",
+    "screen.csv": "3a8a061b7474c9d4407f21a94223a70d4bfe40719589f24bea474ae16257f954",
+    "audit.json": "5278f4dfa9a2f97cbf9032edf6f57b9296904a2b30c1d7ddd7d32f08ab0fabeb"
+  }
+}
