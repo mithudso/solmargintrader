@@ -42,6 +42,13 @@ class ResearchExportTests(unittest.TestCase):
         self.assertEqual(body["publishedSha256"], hashlib.sha256(body["body"].encode()).hexdigest())
         self.assertEqual(files, export(self.repo))
 
+    def test_topic_guides_and_local_exports_do_not_change_public_articles(self):
+        self.add("research/papers/RESULT.md", "# Result\n\nA study.")
+        before = export(self.repo)
+        self.add("research/topics/venues/README.md", "# Venue guide")
+        self.add("research/topics/venues/local/example.md", "# Local notes")
+        self.assertEqual(export(self.repo), before)
+
     def test_untracked_and_prompt_files_never_publish(self):
         self.add("research/RESULT.md", "# Result\n\nA study.")
         self.add("research/PRIVATE-PROMPTS.md", "# Internal instructions")

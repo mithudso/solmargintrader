@@ -84,6 +84,16 @@ data/
 .claude/worktrees/
 .claude/settings.local.json
 
+# Private study downloads, source archives, transcripts and handoffs.
+/research/topics/*/local/
+/research/topics/LOCAL.md
+/archive/local/
+
+# Old study locations can be local links to the private asset bundles.
+/research/my-coins-study
+/research/new-eth-study
+/research/new-hype-study
+
 # Session scratch
 .remember/logs/
 .remember/tmp/

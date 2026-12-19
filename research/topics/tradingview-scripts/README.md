@@ -1,0 +1,26 @@
+# TradingView
+
+[All research](../../README.md)
+
+Start with the [platform reference](../../../docs/TRADINGVIEW-REFERENCE.md). A script description, a translated rule and a replay of that rule represent different levels of implementation.
+
+## Script coverage
+
+| Collection | Description | Inventory |
+| --- | --- | --- |
+| Native strategies | [Strategy cards](../../papers/TRADINGVIEW-STRATEGY-CARDS.md) | [Coverage](../../../docs/TRADINGVIEW-CARD-COVERAGE.md) · [Files](../../../docs/TRADINGVIEW-CARD-FILES.md) |
+| Published scripts | [Script cards](../../papers/TRADINGVIEW-SCRIPT-CARDS.md) | [Files](../../../docs/TRADINGVIEW-SCRIPT-CARD-FILES.md) · [Source profiles](../../json/tradingview-script-profiles/) |
+| Incomplete profiles | [Readiness criteria](../../../docs/TRADINGVIEW-CARD-READINESS.md) | [Readiness files](../../../docs/TRADINGVIEW-CARD-READINESS-FILES.md) · [Incomplete cards](../../../backtester/strategy_cards/incomplete/) |
+
+The [research card library](../../papers/strategy_research/) contains ideas without implemented runners. To trace the interpretation process, see the [authoring prompts](../../papers/tradingview-script-profile-prompts.md), [review prompts](../../papers/tradingview-script-profile-audit-prompts.md) and [audits](../../json/tradingview-script-profile-audits/).
+
+## Source rules and proxies
+
+- **Breakouts** — [Channel breakout](../../papers/tv_channel_breakout_rabbithole.md) · [Price channel](../../papers/tv_price_channel_rabbithole.md) · [Volty Close](../../papers/tv_volty_close_rabbithole.md)
+- **Trend and momentum** — [One moving average](../../papers/tv_moving_average_rabbithole.md) · [Two moving averages](../../papers/tv_two_ma_rabbithole.md) · [Momentum](../../papers/tv_momentum_rabbithole.md)
+- **Reversals** — [SAR and pivot review](../../papers/SAR-PIVOT-SOURCE-REVIEW-2324.md) · [RS ZigZag source rules](../../papers/RS-ZIGZAG-PA-SOURCE-CONTRACT-2333.md) · [ZigZag proxy](../../papers/RS-ZIGZAG-PROXY-2333.md)
+- **Shared comparisons** — [Seven source strategies](../../papers/TRADINGVIEW-SEVEN-SOURCE-CONTRACT-2324.md) · [Nine common proxies](../../papers/TRADINGVIEW-NINE-COMMON-PROXY-2329.md)
+
+## Fee replay
+
+Read the [Kraken fee study](../../../docs/KRAKEN-TRADINGVIEW.md) for rule coverage, omissions and execution assumptions. The [signal runner](../../opportunities/kraken_tv_study.py), [fee model](../../opportunities/kraken_tv_fees.py) and [report builder](../../opportunities/kraken_tv_report.py) expose the individual steps. Compare with the [other Kraken studies](../venues/README.md#kraken).

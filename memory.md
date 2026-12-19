@@ -1,5 +1,21 @@
 # Work continuation
 
+## Research guides and document archive
+
+Version: 889
+Delta: v888 to v889. Organized the research landing page into six topic guides and moved 66 earlier root documents to the archive. Kept published articles, source snapshots, manifests and Python entry points in place. Local downloads and handoffs stay outside version control.
+
+Verified 335 navigation links and preserved the ten original research commands. The guides reach 143 Markdown sources directly and the remaining 3,870 through the strategy card collection and paired snapshots. Nine publication tests pass, the 62-file website export is unchanged and the documentation counts agree. No trading, research runs or semantic indexing were started.
+
+For future additions, file a study with its evidence and link it from the relevant topic. At delivery verify the repository index and final branch, then confirm the local inventory against the pre-move checksums.
+
+## Research folder organization
+
+Version: 888
+Delta: v887 to v888. Started an inventory of the repository root, research studies and their consumers in an isolated worktree.
+
+Preserve published identities, study bundles, private exports and concurrent work. Next, group the material by topic, verify paths and file contents, and deliver the tracked changes.
+
 ## TradingView fee replay and coverage
 
 Version: 887

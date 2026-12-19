@@ -143,7 +143,7 @@ Repository-level entry points and agent instructions. `AGENTS.md` and `CLAUDE.md
 
 `doc` · 64 lines · 3,497 B · description: **extracted**
 
-**Purpose.** Agent instructions for this repository live in [CLAUDE.md](CLAUDE.md). Read that file first — it is the single source of truth, and this file only points at it. Save requests in `prompts.md` and versioned continuation records in `memory.md`, as
+**Purpose.** Agent instructions for this repository live in [CLAUDE.md](../../../CLAUDE.md). Read that file first — it is the single source of truth, and this file only points at it. Save requests in `prompts.md` and versioned continuation records in `memory.md`, as
 
 **Use.** Read it.
 
@@ -28423,7 +28423,7 @@ Session handoff notes, newest first. Prose, not machine-read.
 
 `doc` · 6 lines · 441 B · description: **extracted**
 
-**Purpose.** Read [CLAUDE.md](CLAUDE.md) and the parent guidance before changing this component. Save the prompt in `prompts.md`, and version the completion, evidence and remaining steps in `memory.md`. There are no component-local agent definitions. The parent repository's `aero-pool-scout` belongs to liquidity research and does not operate this optimizer.
+**Purpose.** Read [CLAUDE.md](../../../CLAUDE.md) and the parent guidance before changing this component. Save the prompt in `prompts.md`, and version the completion, evidence and remaining steps in `memory.md`. There are no component-local agent definitions. The parent repository's `aero-pool-scout` belongs to liquidity research and does not operate this optimizer.
 
 **Use.** Read it.
 
@@ -28439,7 +28439,7 @@ Session handoff notes, newest first. Prose, not machine-read.
 
 `doc` · 6 lines · 593 B · description: **extracted**
 
-**Purpose.** Read [CLAUDE.md](CLAUDE.md), [development](docs/DEVELOPMENT.md) and [testing](docs/TESTING.md). Base behavior claims on the manifest, HTML wiring and visible source symbols. Label inference and distinguish static checks from real browser acceptance. Keep changes scoped. Preserve upstream licensing and vendor assets. Record prompts and continuation notes with version/delta increments.
+**Purpose.** Read [CLAUDE.md](../../../CLAUDE.md), [development](../../../docs/DEVELOPMENT.md) and [testing](../../../docs/TESTING.md). Base behavior claims on the manifest, HTML wiring and visible source symbols. Label inference and distinguish static checks from real browser acceptance. Keep changes scoped. Preserve upstream licensing and vendor assets. Record prompts and continuation notes with version/delta increments.
 
 **Use.** Read it.
 
@@ -28447,7 +28447,7 @@ Session handoff notes, newest first. Prose, not machine-read.
 
 `doc` · 4 lines · 200 B · description: **extracted**
 
-**Purpose.** Read [CLAUDE.md](CLAUDE.md). The same component boundaries, verification limits and versioned prompt/memory workflow apply. No Gemini-only tool mappings are defined here.
+**Purpose.** Read [CLAUDE.md](../../../CLAUDE.md). The same component boundaries, verification limits and versioned prompt/memory workflow apply. No Gemini-only tool mappings are defined here.
 
 **Use.** Read it.
 

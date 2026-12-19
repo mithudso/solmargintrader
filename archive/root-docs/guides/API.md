@@ -169,7 +169,7 @@ Status codes: `400` invalid or unknown argument · `401` bad token · `403` brow
 `409` kill switch latched · `412` live arm without confirmation · `413` body too large ·
 `500` unexpected error (message only, never a stack).
 
-Security posture is documented in [SECURITY.md](SECURITY.md). In short: loopback-bound by default,
+Security posture is documented in [SECURITY.md](../../../SECURITY.md). In short: loopback-bound by default,
 bearer token required, timing-safe comparison, and any request carrying `Origin` or `Sec-Fetch-Site`
 is refused because a web page **can** post to localhost.
 

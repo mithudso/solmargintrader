@@ -10,7 +10,6 @@ import argparse
 import hashlib
 import json
 import re
-import stat
 import subprocess
 from pathlib import Path
 
@@ -52,8 +51,9 @@ def title_summary(source, text):
 
 def publication_path(source):
     """Return the original public identity for a relocated research document."""
+    # Topic directories contain navigation and may also hold local exports.
     if source == "research/README.md" or source.startswith(
-        ("research/papers/docs/", "research/papers/strategy_research/", "research/json/coin-fit/")
+        ("research/topics/", "research/papers/docs/", "research/papers/strategy_research/", "research/json/coin-fit/")
     ):
         return None
     for prefix in ("research/papers/", "research/json/"):
