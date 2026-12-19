@@ -46,6 +46,43 @@ https://www.kraken.com/app/kraken-plus
 
 https://docs.kraken.com/api-reference/market-data/get-recent-trades
 
+## Check the walk from any directory
+
+On the study Mac, the dedicated research interpreter can find the stable checkout from other directories, including /Users/mitch/dev/kraken-cli
+
+```sh
+/Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.kraken_walk status
+/Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.kraken_walk verify
+```
+
+If Python reports `ModuleNotFoundError: No module named 'research'`, it failed to locate the package before contacting the ledger. The LaunchAgent has its own working directory. Check it independently with the command below, which also works with a rebuilt environment containing the dependencies.
+
+```sh
+PYTHONPATH=/Users/mitch/dev/solmargintrader /Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.kraken_walk_service status
+```
+
+The environment’s persistent registration is a single text line containing `/Users/mitch/dev/solmargintrader` in /Users/mitch/.venvs/solmargin-research/lib/python3.15/site-packages/solmargin-research.pth
+
+After replacing the virtual environment, use the following once to restore the registration. It locates the installed Python version’s package directory, checks the stable source and leaves an existing registration untouched. No shell profile change or service restart is needed.
+
+```sh
+/Users/mitch/.venvs/solmargin-research/bin/python -I - <<'PY'
+from pathlib import Path
+import sysconfig
+
+root = Path("/Users/mitch/dev/solmargintrader")
+if not (root / "research/opportunities/kraken_walk.py").is_file():
+    raise SystemExit("Missing stable paper walk checkout")
+target = Path(sysconfig.get_path("purelib")) / "solmargin-research.pth"
+if not target.exists():
+    with target.open("x", encoding="utf-8") as out:
+        print(root, file=out)
+if target.read_text(encoding="utf-8").splitlines() != [str(root)]:
+    raise SystemExit(f"Review existing registration at {target}")
+PY
+/Users/mitch/.venvs/solmargin-research/bin/python -I -m research.opportunities.kraken_walk verify
+```
+
 ## Manage the Mac background job
 
 Run from the stable checkout with the existing research environment. Install starts the user LaunchAgent immediately. It restarts after a crash and runs at login while enabled. The Mac must be awake and the user logged in to observe markets. The program does not prevent sleep. There is no fixed end date.
