@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-19T10:32:45+00:00",
+  "generatedAt": "2026-12-19T11:30:12+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "6f4da15",
+  "commit": "6df24ee",
   "counts": {
-    "files": 8616,
-    "bytes": 439861297,
+    "files": 8622,
+    "bytes": 439925988,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1498,
-      "test": 728,
-      "code-python": 712,
+      "test": 731,
+      "code-python": 715,
       "result": 499,
       "config": 278,
       "code-js": 224,
@@ -22,7 +22,7 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5147,
+      "research": 5153,
       "backtester": 1683,
       "extension": 299,
       "soltui": 217,
@@ -61,7 +61,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7939
+    "withSummary": 7945
   },
   "files": [
     {
@@ -64556,11 +64556,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Kraken paper test monitor",
-      "summary": "Version 1.0.0 \u00b7 December 19, 2026 Open the monitor in a browser on the study Mac. /Users/mitch/.local/share/solmargintrader/kraken-monitor/index.html",
+      "summary": "Version 1.1.0 \u00b7 December 19, 2026 Open the monitor in a browser on the study Mac. /Users/mitch/.local/share/solmargintrader/kraken-monitor/index.html",
       "summarySource": "opening-prose",
-      "bytes": 5384,
-      "lines": 71,
-      "sha1": "e0b508265fc86386d068d80d339f6293d137c75d",
+      "bytes": 6712,
+      "lines": 79,
+      "sha1": "2078dffe29b1aa8f50568032a271f7a4d4b8d24f",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -83311,11 +83311,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 883 Delta: v882 to v883. Implemented a private monitor for 136 walk and 29 grid accounts. The two sources remain independent and read-only. Verified the 18 monitor tests and local Chrome and WebKit behavior with real snapshots, including interruption and stale data checks.",
+      "summary": "Version: 885 Delta: v884 to v885. Added searchable summaries and strategy criteria for all 136 walk and 29 grid accounts. Positions and saved allocation targets remain distinct. Checked 36 monitor tests, responsive browser behavior and every registered guide.",
       "summarySource": "opening-prose",
-      "bytes": 1152472,
-      "lines": 6631,
-      "sha1": "ed486c7aeeb33e92a9bdab7d01e631530b033cde",
+      "bytes": 1153252,
+      "lines": 6641,
+      "sha1": "d95301613a5886e657df0d487f3fd072e98f2aee",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87989,11 +87989,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 442 Delta: v441 to v442. Consolidate active paper tests. Version: 441",
+      "summary": "Version: 443 Delta: v442 to v443. Explain criteria and selection for each monitored account. Version: 442",
       "summarySource": "opening-prose",
-      "bytes": 370269,
-      "lines": 6161,
-      "sha1": "99c82053a5f8baccabe2d9cbd0b682ed92fcd9e2",
+      "bytes": 370488,
+      "lines": 6168,
+      "sha1": "036e1e4afbf9aebe875d640a67ead1af6d0cc3e3",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -99789,9 +99789,9 @@
       "title": "kraken_monitor",
       "summary": "",
       "summarySource": "none",
-      "bytes": 16713,
-      "lines": 1074,
-      "sha1": "b2390eaa9fc60226bfd28be8866548464e6772a7",
+      "bytes": 18971,
+      "lines": 1213,
+      "sha1": "6acbdcc39bdd69624cdbc9bf82421ccc663fa369",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -99807,9 +99807,9 @@
       "title": "kraken_monitor",
       "summary": "",
       "summarySource": "none",
-      "bytes": 6385,
-      "lines": 102,
-      "sha1": "07a2c4b89a7dc8369a3940b2bccd996d32c65a6c",
+      "bytes": 7591,
+      "lines": 130,
+      "sha1": "ca27a640e86752d992b2be707e88caaaea07dfd2",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -99825,14 +99825,15 @@
       "title": "kraken_monitor",
       "summary": "Read only the adjacent, atomically replaced paper snapshot. No exchange access.",
       "summarySource": "docstring",
-      "bytes": 28676,
-      "lines": 867,
-      "sha1": "c6fe0a0dfa158f1ff0130e481703a3ca437a970d",
+      "bytes": 30186,
+      "lines": 912,
+      "sha1": "1a0960957c24bf4c7f50002070d8f070cf5dd986",
       "symbols": [
         "announce",
         "bind",
         "chart",
         "condition",
+        "descriptions",
         "detail",
         "focusRow",
         "graphic",
@@ -99846,6 +99847,7 @@
         "spacing",
         "spark",
         "status",
+        "strategy",
         "study",
         "table",
         "tableHead",
@@ -99866,9 +99868,9 @@
       "title": "kraken_monitor",
       "summary": "Publish a private, read-only overview of the two Kraken paper studies.",
       "summarySource": "docstring",
-      "bytes": 5052,
-      "lines": 150,
-      "sha1": "817b047e167b3a02e92d4ca6bfaf00551cc1f39f",
+      "bytes": 5451,
+      "lines": 159,
+      "sha1": "a96f27f68d1e6bc97ee5c62a0df6a346ef6bd04c",
       "symbols": [
         "ROOT",
         "MONITOR",
@@ -99892,12 +99894,43 @@
         "hashlib",
         "json",
         "kraken_monitor_data",
+        "kraken_monitor_guides",
         "kraken_walk_service",
         "os",
         "pathlib",
         "subprocess",
         "tempfile",
         "time"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_monitor_allocation.py",
+      "path": "research/opportunities/kraken_monitor_allocation.py",
+      "dir": "research/opportunities",
+      "name": "kraken_monitor_allocation.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_monitor_allocation",
+      "summary": "Plain-language guides to the forward walk's turnover rules. The model and the last saved portfolio are displayed separately. These rules describe targets, not guaranteed fills. No simulator or market data is loaded.",
+      "summarySource": "docstring",
+      "bytes": 7648,
+      "lines": 163,
+      "sha1": "52df5bed9e1e65d662d73554907eb063108e4d85",
+      "symbols": [
+        "class _Guide",
+        "_TIE",
+        "_MONTH",
+        "_FLUSH",
+        "_WORST",
+        "_fast()",
+        "_breadth()",
+        "_GUIDES",
+        "allocation()"
+      ],
+      "imports": [
+        "typing"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -99912,15 +99945,17 @@
       "title": "Interpret the registration formats without importing either simulation stack.",
       "summary": "Read public-data paper checkpoints. No collector start, refresh or trading path.",
       "summarySource": "docstring",
-      "bytes": 14750,
-      "lines": 431,
-      "sha1": "454d6e01f62d70f0735bb5492906ca24d6e580d8",
+      "bytes": 19320,
+      "lines": 535,
+      "sha1": "81b9f0bc4cf84388bb4d42bd5c43f42ac4efaf2b",
       "symbols": [
         "WALK_SOURCES",
         "GRID_SOURCES",
         "HOUR",
         "WALK_TIMEOUT",
         "GRID_TIMEOUT",
+        "WALK_COINS",
+        "TREND_HOURS",
         "_panel()",
         "_file()",
         "_sources()",
@@ -99929,8 +99964,10 @@
         "_number()",
         "_count()",
         "_bins()",
+        "_walk_position()",
         "_walk_row()",
         "_walk()",
+        "_grid_position()",
         "_grid_row()",
         "_grid_activity()",
         "_grid()",
@@ -99949,6 +99986,76 @@
         "sqlite3",
         "zlib"
       ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_monitor_guides.py",
+      "path": "research/opportunities/kraken_monitor_guides.py",
+      "dir": "research/opportunities",
+      "name": "kraken_monitor_guides.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Prior development choices in kraken_grid_factorial.FIXED. Every variant",
+      "summary": "Plain-language rules for the two frozen paper rosters, without trading imports.",
+      "summarySource": "docstring",
+      "bytes": 10059,
+      "lines": 205,
+      "sha1": "c5d58cb50047db02a3c8b45cd40d67073c527a32",
+      "symbols": [
+        "CHOICES",
+        "GRID",
+        "PRIMARY",
+        "COMPARISONS",
+        "APP_PAIRS",
+        "_cash()",
+        "_grid()",
+        "_purpose()",
+        "_walk()",
+        "describe()"
+      ],
+      "imports": [
+        "__future__",
+        "kraken_monitor_allocation",
+        "kraken_monitor_passive"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_monitor_passive.py",
+      "path": "research/opportunities/kraken_monitor_passive.py",
+      "dir": "research/opportunities",
+      "name": "kraken_monitor_passive.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_passive.Policy._quotes checks the fill age at decision boundaries.",
+      "summary": "Plain-language descriptions of the forward walk's passive policies. Keys are canonical rules from the registered walk, shared by its Pro and Strict accounts. Descriptions do not import the simulator or generate any orders.",
+      "summarySource": "docstring",
+      "bytes": 10209,
+      "lines": 289,
+      "sha1": "6263dee49e8ed52f557eb7767da33f7127d812f3",
+      "symbols": [
+        "_COINS",
+        "_SEPARATE",
+        "_VOLATILITY",
+        "_TIMED",
+        "_DIP",
+        "_DAYS",
+        "_guide()",
+        "_WEAKEST",
+        "_weakest()",
+        "_RETURNED",
+        "_BANDS",
+        "_band()",
+        "_QUOTING",
+        "_quoting()",
+        "_GRID",
+        "_grid()",
+        "_base()",
+        "passive()"
+      ],
+      "imports": [],
       "internalImports": [],
       "frontmatter": {}
     },
@@ -244342,9 +244449,9 @@
       "title": "kraken_monitor_browser",
       "summary": "",
       "summarySource": "none",
-      "bytes": 5680,
+      "bytes": 7253,
       "lines": 0,
-      "sha1": "79e6e402854f9df4d0f912a7dbf879f79e40d6cc",
+      "sha1": "4cab891e18c0ca76066f327bdd2644667e630bfd",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -246737,6 +246844,34 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_kraken_monitor_allocation.py",
+      "path": "research/tests/test_opportunity_kraken_monitor_allocation.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_monitor_allocation.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_monitor_allocation",
+      "summary": "Keep the monitor's turnover explanations aligned with actual walk decisions.",
+      "summarySource": "docstring",
+      "bytes": 4796,
+      "lines": 117,
+      "sha1": "1bb9c73848515364863969e08077d1c59122649d",
+      "symbols": [
+        "inputs()",
+        "class AllocationGuides"
+      ],
+      "imports": [
+        "dataclasses",
+        "numpy",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_kraken_monitor_data.py",
       "path": "research/tests/test_opportunity_kraken_monitor_data.py",
       "dir": "research/tests",
@@ -246746,9 +246881,9 @@
       "title": "test_opportunity_kraken_monitor_data",
       "summary": "Read-only monitoring contracts against the real offline paper writers.",
       "summarySource": "docstring",
-      "bytes": 9734,
-      "lines": 231,
-      "sha1": "008f198db1a7ff52bd1aceed45c309e934b3209c",
+      "bytes": 14398,
+      "lines": 321,
+      "sha1": "f019ae338391e56807cc6fa90d833eecae6b5f3e",
       "symbols": [
         "class MonitorSnapshot"
       ],
@@ -246759,6 +246894,66 @@
         "shutil",
         "sqlite3",
         "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_monitor_guides.py",
+      "path": "research/tests/test_opportunity_kraken_monitor_guides.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_monitor_guides.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_monitor_guides",
+      "summary": "Cross-check account descriptions against both actual experiment registrations.",
+      "summarySource": "docstring",
+      "bytes": 6876,
+      "lines": 158,
+      "sha1": "481b6bb236f913a9576b5a628cea0234bc0d8c0d",
+      "symbols": [
+        "FIELDS",
+        "registered_rows()",
+        "class MonitorGuides"
+      ],
+      "imports": [
+        "collections",
+        "json",
+        "pathlib",
+        "research",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_monitor_passive.py",
+      "path": "research/tests/test_opportunity_kraken_monitor_passive.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_monitor_passive.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_monitor_passive",
+      "summary": "Cross-check displayed criteria against real forward rules with offline inputs.",
+      "summarySource": "docstring",
+      "bytes": 6596,
+      "lines": 148,
+      "sha1": "97e2b251e1f6c5df48dcf61b85f290962b8db560",
+      "symbols": [
+        "signals()",
+        "wallet()",
+        "class PassiveGuides"
+      ],
+      "imports": [
+        "datetime",
+        "numpy",
+        "research",
         "unittest"
       ],
       "internalImports": [
@@ -264775,5 +264970,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "fa3dbe50b61b47d23da6927edbdfcfbb105376257b75efb06bf847f7e49d7953"
+  "textSha256": "9eba60ac1243aabec0e3d82ba6d25eccb34b172a8b687b7df592acadbb7ea598"
 }

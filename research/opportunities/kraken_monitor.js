@@ -50,6 +50,7 @@ const prefs = {
   query: "",
   model: "",
   filter: "",
+  descriptions: true,
   auto: true,
   dark: matchMedia("(prefers-color-scheme: dark)").matches,
   ...history.state,
@@ -468,7 +469,7 @@ const filters = {
   warning: (r) => r.warning || !clean(condition(data[r.study])[0]),
 };
 const columns = {
-  id: "Account",
+  id: "Strategy",
   mode: "Model",
   nav: "Value",
   net: "Net P&L",
@@ -509,25 +510,18 @@ function tableRow(r) {
       : r.gap && r.target
         ? pct(r.gap / 100) + " gap · " + pct(r.target / 100) + " sell"
         : "";
-  const note = r.warning ? '<span class="warning" title="' + esc(r.warning) + '">Check valuation</span>' : "";
-  const family = {
-    reference: "Original grid",
-    inventory: "Inventory sizing",
-    combined: "Combined",
-    trend: "Trend filter",
-    cash: "Cash control",
-    hold: "Hold",
-  };
-  const name = r.study === "grid" ? (r.coin ? r.coin + " · " : "") + (family[r.family] || r.id) : r.id;
+  const note = r.warning ? '<span class="warning" title="' + esc(r.warning) + '">Check account</span>' : "";
+  const name = r.guide?.title || r.id;
   const meta =
-    (r.study === "grid" ? "Grid · " + model : labels.walk) + (secondary ? " · " + esc(secondary) : "");
+    (r.study === "grid" ? "Grid · " + model : esc(r.id)) + (secondary ? " · " + esc(secondary) : "");
+  const brief = r.guide ? '<span class="brief">' + esc(r.guide.summary) + "</span>" : "";
   return (
     '<tr data-id="' +
     esc(r.id) +
     '" data-study="' +
     r.study +
     '">' +
-    '<td><button class="account"><span class="studyicon ' +
+    '<td><button class="account" aria-haspopup="dialog"><span class="studyicon ' +
     r.study +
     '">' +
     icon(r.study) +
@@ -538,6 +532,7 @@ function tableRow(r) {
     "</strong><small>" +
     meta +
     "</small>" +
+    brief +
     note +
     "</span></button></td>" +
     '<td><span class="tag">' +
@@ -596,7 +591,7 @@ function table() {
       filters[prefs.filter](r) &&
       query.every((q) => r.keywords.includes(q)),
   );
-  const k = prefs.sort;
+  const k = prefs.sort === "id" ? "strategy" : prefs.sort;
   list.sort((a, b) => {
     if (a[k] == null && b[k] != null) return 1;
     if (b[k] == null && a[k] != null) return -1;
@@ -605,11 +600,11 @@ function table() {
   });
   for (const button of all("[data-sort]")) {
     const th = button.parentNode;
-    if (button.dataset.sort === k)
+    if (button.dataset.sort === prefs.sort)
       th.setAttribute("aria-sort", prefs.order === 1 ? "ascending" : "descending");
     else th.removeAttribute("aria-sort");
   }
-  $("#sortMobile").value = k + "," + prefs.order;
+  $("#sortMobile").value = prefs.sort + "," + prefs.order;
   const focus = document.activeElement.closest("#rows tr")?.dataset.id;
   const body = $("#rows");
   body.innerHTML = list.map(tableRow).join("");
@@ -640,16 +635,49 @@ function focusRow(id) {
   const row = all("#rows tr").find((el) => el.dataset.id === id);
   (row?.querySelector("button") || $("#query")).focus({ preventScroll: true });
 }
+function descriptions() {
+  $("#accounts").classList.toggle("expanded", prefs.descriptions);
+  $("#descriptions").setAttribute("aria-pressed", String(prefs.descriptions));
+  $("#descriptions").textContent = prefs.descriptions ? "Hide descriptions" : "Show descriptions";
+}
+function strategy(r, s) {
+  const guide = r.guide;
+  $("#strategyName").textContent = guide?.title || "Strategy unavailable";
+  $("#detailTitle").textContent = r.id;
+  $("#detailMeta").textContent = " · " + labels[r.study] + " · " + (modes[r.mode] || r.mode);
+  $("#summary").textContent = guide?.summary || "No verified rules for this account.";
+  $("#position").textContent = r.position || "Position unavailable.";
+  $("#asOf").textContent = stamp(s.through || s.updated);
+  const sections = [
+    ["selection", "Asset selection"],
+    ["entry", "Entry and sizing"],
+    ["exit", "Exit and rebalancing"],
+    ["cadence", "Decision timing"],
+    ["execution", "Simulated execution"],
+    ["test", r.rule === "grid" ? "Pass criteria" : "Why this test"],
+  ];
+  $("#guide").innerHTML = guide
+    ? "<dl>" +
+      sections
+        .map(([key, label]) => "<div><dt>" + label + "</dt><dd>" + esc(guide[key]) + "</dd></div>")
+        .join("") +
+      "</dl>"
+    : "";
+}
 function detail() {
   const r = accounts.find((r) => r.id === selected);
   if (!r) {
-    $("#inspector").textContent = "Account no longer available in this snapshot.";
+    $("#detail").close();
     return;
   }
   const s = data[r.study],
     walk = r.study === "walk";
   const detail = $("#detail");
-  $("#detailTitle").textContent = r.id;
+  if (!detail.open) {
+    detail.dataset.view = "rules";
+    pressed("pane", "rules");
+  }
+  strategy(r, s);
   const breakdown = walk
     ? metric("Resting orders", fmt(r.open)) +
       metric("Maker rate", r.maker_bp == null ? "—" : pct(r.maker_bp / 100)) +
@@ -666,13 +694,7 @@ function detail() {
     ? "Walk value estimates sale proceeds after costs. History includes recent decisions and the latest observation."
     : "Grid value includes inventory at the last close. History uses daily marks and the latest partial day.";
   $("#inspector").innerHTML =
-    '<div class="muted">' +
-    labels[r.study] +
-    " · " +
-    esc(modes[r.mode] || r.mode) +
-    (r.coin ? " · " + esc(r.coin) : "") +
-    "</div>" +
-    '<p class="warning" role="status" id="detailWarning" hidden></p>' +
+    "<h3>Paper performance</h3>" +
     '<dl class="detail-grid">' +
     metric("Net P&L", pnl(r.net), side(r.net)) +
     metric("Return", pct(r.net / 25), side(r.net)) +
@@ -692,12 +714,14 @@ function detail() {
     historyDeltas +
     '</dl><p class="muted">' +
     timing +
-    ' Partial executions count as fills.</p><p class="muted">As of ' +
-    stamp(s.through || s.updated) +
-    "</p>";
-  if (!detail.open) detail.showModal();
+    " Partial executions count as fills.</p>";
+  if (!detail.open) {
+    detail.showModal();
+    detail.scrollTop = 0;
+  }
   status();
-  graphic("#line", r.history, [side(r.net) || "accent"], false, (p) => stamp(p[0]) + " · " + pnl(p[1]));
+  if ($("#line").clientWidth)
+    graphic("#line", r.history, [side(r.net) || "accent"], false, (p) => stamp(p[0]) + " · " + pnl(p[1]));
 }
 function render() {
   accounts = [];
@@ -705,10 +729,18 @@ function render() {
     study(name);
     for (const row of data[name].rows) {
       const mode = row.model || row.profile;
-      const keywords = [row.id, row.coin, row.family, mode, modes[mode], labels[name]]
+      const keywords = [
+        row.id,
+        row.coin,
+        row.family,
+        mode,
+        modes[mode],
+        labels[name],
+        ...Object.values(row.guide || {}),
+      ]
         .join(" ")
         .toLowerCase();
-      accounts.push({ ...row, study: name, mode, keywords });
+      accounts.push({ ...row, study: name, mode, keywords, strategy: row.guide?.title || row.id });
     }
   }
   for (const button of all("[data-scope]")) {
@@ -723,6 +755,19 @@ function render() {
 function bind() {
   tableHead();
   theme();
+  descriptions();
+  $("#descriptions").onclick = () => {
+    prefs.descriptions = !prefs.descriptions;
+    descriptions();
+    remember();
+  };
+  for (const button of all("[data-pane]"))
+    button.onclick = () => {
+      $("#detail").dataset.view = button.dataset.pane;
+      pressed("pane", button.dataset.pane);
+      detail();
+      $("#detail").scrollTop = 0;
+    };
   $("#theme").onclick = () => {
     prefs.dark = !prefs.dark;
     theme();

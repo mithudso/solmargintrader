@@ -1,5 +1,12 @@
 # Prompt history
 
+## Kraken strategy descriptions
+
+Version: 443
+Delta: v442 to v443. Explain criteria and selection for each monitored account.
+
+> Include a description of what each strategy or bot is doing, it's criteria and selection
+
 ## Kraken paper test monitor
 
 Version: 442

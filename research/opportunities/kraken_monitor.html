@@ -70,7 +70,7 @@
           <button data-scope="grid" aria-pressed="false">Grid study <span></span></button>
         </div>
         <div class="row filters">
-          <label class="search"><svg class="icon"><use href="#search"/></svg><input id="query" type="search" autocomplete="off" placeholder="Search accounts" aria-label="Search accounts, families or assets"></label>
+          <label class="search"><svg class="icon"><use href="#search"/></svg><input id="query" type="search" autocomplete="off" placeholder="Search rules or assets" aria-label="Search accounts, strategy rules or assets"></label>
           <select id="model" aria-label="Execution model"></select>
           <select id="filter" aria-label="Account activity">
             <option value="">All activity</option>
@@ -82,19 +82,47 @@
           </select>
         </div>
       </div>
-      <div class="row context"><span id="count" aria-live="polite"></span><button id="reset" hidden>Clear filters</button><label class="small-sort">Sort by <select id="sortMobile" aria-label="Sort accounts"></select></label></div>
+      <div class="row context">
+        <span id="count" aria-live="polite"></span>
+        <button id="reset" hidden>Clear filters</button>
+        <button id="descriptions" aria-pressed="true" aria-controls="rows">Hide descriptions</button>
+        <label class="small-sort">Sort by <select id="sortMobile" aria-label="Sort accounts"></select></label>
+      </div>
       <table>
-        <caption class="sr">Independent paper accounts. Select an account for its history and fees.</caption>
+        <caption class="sr">Independent paper accounts. Select an account for its strategy rules, current positions, history and fees.</caption>
         <thead><tr id="columns"></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div id="empty" hidden></div>
     </section>
-    <footer>Paper only · Each account starts with $2,500. The walk estimates exit value after costs. The grid uses marked inventory. Open an account to inspect its fills and fees.</footer>
+    <footer>Paper only · Each account starts with $2,500. The walk estimates exit value after costs. The grid uses marked inventory. Open an account to inspect its rules, positions, fills and fees.</footer>
   </main>
-  <dialog id="detail" aria-labelledby="detailTitle">
-    <div class="row heading"><h2 id="detailTitle"></h2><button class="iconbtn" id="close" aria-label="Close account details" autofocus><svg class="icon"><use href="#cross"/></svg></button></div>
-    <div id="inspector"></div>
+  <dialog id="detail" aria-labelledby="strategyName" data-view="rules">
+    <div class="detail-head">
+      <div class="row heading">
+        <div>
+          <h2 id="strategyName"></h2>
+          <p class="muted"><span id="detailTitle"></span><span id="detailMeta"></span></p>
+        </div>
+        <button class="iconbtn" id="close" aria-label="Close account details" autofocus><svg class="icon"><use href="#cross"/></svg></button>
+      </div>
+      <div class="segment detail-switch" role="group" aria-label="Account view">
+        <button data-pane="rules" aria-pressed="true" aria-controls="guide">Strategy</button>
+        <button data-pane="results" aria-pressed="false" aria-controls="inspector">Performance</button>
+      </div>
+    </div>
+    <div class="detail-body">
+      <p id="summary"></p>
+      <p class="warning" role="status" id="detailWarning" hidden></p>
+      <section class="position" aria-label="Last recorded selection">
+        <div class="row"><h3>Last recorded position</h3><time id="asOf"></time></div>
+        <p id="position"></p>
+      </section>
+      <div class="detail-panes">
+        <section id="guide" aria-label="Strategy criteria"></section>
+        <section id="inspector" aria-label="Account performance"></section>
+      </div>
+    </div>
   </dialog>
   <script>{{SCRIPT}}</script>
 </body>
