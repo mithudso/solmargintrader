@@ -18,6 +18,15 @@ from . import kraken_grid_plan as plan
 
 KERNEL = Path(__file__).with_name("kraken_grid_kernel.cpp")
 SCALES = {c: 10 ** len(t.tick_usd.split(".")[1]) for c, t in plan.TERMS.items()}
+VARIANTS = {
+    "reference",
+    "inventory",
+    "trend",
+    "volatility",
+    "pool",
+    "cash",
+    "specialist",
+}
 
 
 def tape(path: Path, window: str) -> dict[str, np.ndarray]:
@@ -126,9 +135,21 @@ def simulate(
                     and (not c["post_only"] or c["order_type"] != "limit")
                 ):
                     raise ValueError("maker-only contract changed")
+                variant = c.get("variant", "reference")
+                reserve = c["reserve_usd"]
+                if variant not in VARIANTS:
+                    raise ValueError(f"unknown grid variant {variant!r}")
+                if (
+                    c["initial_usd"] != plan.INITIAL_USD
+                    or not 0 <= reserve <= plan.INITIAL_USD
+                    or int(reserve) != reserve
+                ):
+                    raise ValueError("invalid reserve or initial capital")
                 ids = [coins.index(a) for a in c["assets"].split("+") if a]
                 print(
                     c["case_id"],
+                    variant if "variant" in c else "legacy",
+                    int(reserve),
                     c["slots_per_pair"],
                     c["spacing_bp"] or 0,
                     c["target_bp"] or 0,

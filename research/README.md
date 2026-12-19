@@ -1,5 +1,9 @@
 # Research
 
+The six follow-up experiments on Kraken maker-only grids cover 38,626 historical accounts. No configuration passed both windows. The report includes the paired fee, reserve, risk and cross-market tests and reproduction commands.
+
+https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-GRID-FOLLOWUPS.md
+
 The Kraken maker-only grid replay covers 6,986 historical accounts. Only one setting passed development, and it lost money in the later baseline after marking open inventory.
 
 https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-GRID-RESULTS.md

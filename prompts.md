@@ -1,5 +1,12 @@
 # Prompt history
 
+## Six Kraken grid follow-ups
+
+Version: 440
+Delta: v439 to v440. Research, design and run the six follow-up experiments.
+
+> Do full research using Skaas on the recommended experiments and concepts you mentioned, and design and implement tests for each of them.
+
 ## Kraken maker-only grid historical replay
 
 Version: 439

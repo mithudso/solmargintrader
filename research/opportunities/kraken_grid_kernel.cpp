@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -15,7 +16,7 @@
 namespace {
 using I = std::int64_t;
 using Wide = __int128;
-constexpr I usd = 10000, capital = 2500 * usd, invest = 2250 * usd;
+constexpr I usd = 10000, capital = 2500 * usd;
 constexpr int horizon = 720;
 void require(bool ok) {
     if (!ok) throw std::runtime_error("invalid tape, order or ledger");
@@ -29,6 +30,37 @@ struct Market {
     std::string coin;
     I scale, minimum, precision;
     std::vector<Bar> tape;
+    std::vector<bool> rising;
+    std::vector<int> volatility;
+
+    // Index h represents the decision before h opens. A gap clears both histories.
+    void prepare() {
+        rising.resize(tape.size());
+        volatility.resize(tape.size(), -1);
+        I sum = 0;
+        int run = 0;
+        for (int h = 1; h < int(tape.size()); ++h) {
+            I last = tape[h-1].close;
+            if (!last) {
+                sum = run = 0;
+                continue;
+            }
+            sum += last;
+            if (++run > 168) sum -= tape[h-169].close;
+            rising[h] = run >= 168 && last * 168 > sum;
+            if (run < 25) continue;
+            double mean = 0, m2 = 0;
+            for (int i=0; i<24; ++i) {
+                I prev = tape[h-25+i].close;
+                double change = double(tape[h-24+i].close - prev) / prev;
+                double delta = change - mean;
+                mean += delta / (i+1);
+                m2 += delta * (change - mean);
+            }
+            const double bp = 15000 * std::sqrt(m2 / 24);
+            volatility[h] = int(std::ceil(std::min(bp, double(std::numeric_limits<int>::max()))));
+        }
+    }
 
     bool eligible(I price, I qty) const {
         return qty >= minimum && Wide(price) * qty >= Wide(scale) * 50000000;
@@ -48,8 +80,12 @@ struct Market {
     }
 };
 
+enum class Policy { Fixed, Inventory, Trend, Volatility, Pool };
 struct Case {
     std::string key;
+    Policy policy;
+    bool diagnostics;
+    I reserve;
     int slots, gap, target, through, portion, cap;
     std::vector<int> markets;
 };
@@ -65,7 +101,11 @@ struct Order {
 };
 struct Holding {
     std::array<Slot,3> slots;
+    struct Residual { int slot; Slot lot; };
+    std::deque<Residual> pool;
+    std::array<I,3> tied{};
     I anchor = 0, mark = 0;
+    int last_gap = 0;
     std::array<I,3> bids{};
     int last_buy = -1;
     bool hold_done = false;
@@ -78,6 +118,8 @@ struct Stats {
     I cash = capital, fees = 0, turnover = 0, realized = 0;
     I fills = 0, partials = 0, rejected = 0, cycles = 0, bids = 0, orders = 0;
     I two = 0, full = 0, underwater = 0, stale = 0, marks = 0;
+    I transfers = 0, pool_sells = 0, pool_sale = 0;
+    I filtered_bids = 0, scaled_bids = 0, wider_hours = 0;
     double sub_qty = 0, done_qty = 0, submitted = 0, executed = 0, markouts = 0;
     double equity = capital, peak = capital, drawdown = 0;
     std::vector<double> daily;
@@ -95,13 +137,15 @@ class Replay {
     int hour = 0, level = 0;
     std::array<I,horizon> history{};
 
-    void anchor(Holding& b, I close) const {
-        I step = 10000 + c.gap;
+    void ladder(Holding& b, int gap, bool flat) const {
+        I step = 10000 + gap;
         Wide cube = Wide(step) * step * step, den = 1000000000000LL;
-        if (b.anchor && close * cube >= b.anchor * den && close * den <= b.anchor * cube)
-            return;
-        b.anchor = close;
-        Wide up = close, down = 1;
+        bool reset = flat && (!b.anchor || b.mark * cube < b.anchor * den ||
+                              b.mark * den > b.anchor * cube);
+        if (reset) b.anchor = b.mark;
+        if (!reset && b.last_gap == gap) return;
+        b.last_gap = gap;
+        Wide up = b.anchor, down = 1;
         for (I& price : b.bids) {
             up *= 10000;
             down *= step;
@@ -109,8 +153,32 @@ class Replay {
         }
     }
 
+    I ask_price(const Slot& a, I mark) const {
+        return ceil_div(std::max(a.entry * (10000+c.target), mark * 10015), 10000);
+    }
+
+    // Detach lots from quote slots without manufacturing a sale or restoring cash.
+    void detach(const Market& m, Holding& b) {
+        for (int i=0; i<3; ++i) {
+            Slot& a = b.slots[i];
+            if (!a.qty || m.eligible(ask_price(a,b.mark),a.qty)) continue;
+            Holding::Residual item{i,a};
+            auto it = std::lower_bound(b.pool.begin(),b.pool.end(),item,
+                [](const auto& x,const auto& y) {
+                    if (x.lot.since != y.lot.since) return x.lot.since < y.lot.since;
+                    return x.slot < y.slot;
+                });
+            b.pool.insert(it,item);
+            ++s.transfers;
+            b.tied[i] += a.basis;
+            I balance = a.balance;
+            a = Slot{};
+            a.balance = balance;
+        }
+    }
+
     // Build prices and reserve quantity before seeing this hour's open, range or volume.
-    int quote(const Market& m, Holding& b, std::array<Order,3>& orders) const {
+    int quote(const Market& m, Holding& b, std::array<Order,4>& orders) {
         int n = 0;
         if (c.slots == 1) {
             if (b.hold_done) return 0;
@@ -124,17 +192,33 @@ class Replay {
             }
             return n;
         }
-        bool flat = true;
-        for (const auto& a : b.slots) if (a.qty) flat = false;
-        if (flat) anchor(b,b.mark);
+        if (c.policy == Policy::Pool) detach(m,b);
+        int occupied = 0;
+        for (const auto& a : b.slots) occupied += a.qty > 0;
+        int gap = c.gap;
+        bool enabled = true;
+        if (c.policy == Policy::Trend) enabled = m.rising[hour];
+        if (c.policy == Policy::Volatility) {
+            enabled = m.volatility[hour] >= 0;
+            gap = std::clamp(m.volatility[hour], c.gap, 3*c.gap);
+            s.wider_hours += gap > c.gap;
+        }
+        if (enabled || c.policy != Policy::Volatility)
+            ladder(b,gap,!occupied && b.pool.empty());
         Order pool{true,3,0,0,0,0};
+        for (const auto& x : b.pool) {
+            pool.price = std::max(pool.price,ask_price(x.lot,b.mark));
+            pool.qty += x.lot.qty;
+            pool.original += x.lot.original;
+        }
         for (int i = 0; i < 3; ++i) {
             const Slot& a = b.slots[i];
             if (a.qty) {
-                I p = ceil_div(std::max(a.entry * (10000+c.target), b.mark * 10015), 10000);
+                I p = ask_price(a,b.mark);
                 if (m.eligible(p,a.qty)) {
                     orders[n++] = {true,i,p,a.qty,a.original,1u<<i};
                 } else {
+                    require(c.policy != Policy::Pool);
                     pool.mask |= 1u<<i;
                     pool.slot = std::min(i,pool.slot);
                     pool.price = std::max(pool.price,p);
@@ -144,8 +228,17 @@ class Replay {
             } else {
                 I p = b.bids[i];
                 if (!p || p >= b.mark || (i && p == b.bids[i-1])) continue;
-                I q = m.size(p,std::min(allocation,a.balance));
-                if (m.eligible(p,q)) orders[n++] = {false,i,p,q,q,1u<<i};
+                I funds = std::min(allocation-b.tied[i],a.balance);
+                bool scale = c.policy == Policy::Inventory && occupied;
+                if (scale) funds = funds * (3-occupied) / 3;
+                I q = m.size(p,funds);
+                if (!m.eligible(p,q)) continue;
+                if (!enabled) {
+                    ++s.filtered_bids;
+                    continue;
+                }
+                s.scaled_bids += scale;
+                orders[n++] = {false,i,p,q,q,1u<<i};
             }
         }
         if (m.eligible(pool.price,pool.qty)) orders[n++] = pool;
@@ -159,25 +252,39 @@ class Replay {
 
     void sell(Holding& b, const Order& o, I q, I proceeds) {
         // Allocate a pooled execution FIFO and give the final slot the rounding remainder.
+        bool detached = o.slot == 3;
+        if (detached) {
+            ++s.pool_sells;
+            s.pool_sale += proceeds;
+        }
         while (q) {
             int first = -1;
-            for (int i=0;i<3;++i) {
+            if (detached) {
+                require(!b.pool.empty());
+                first = b.pool.front().slot;
+            } else for (int i=0;i<3;++i) {
                 if (!(o.mask & (1u<<i)) || !b.slots[i].qty) continue;
                 if (first < 0 || b.slots[i].since < b.slots[first].since) first=i;
             }
             require(first>=0);
-            Slot& a = b.slots[first];
+            Slot& a = detached ? b.pool.front().lot : b.slots[first];
             require(a.since<hour && o.price*10000 >= a.entry*(10000+c.target));
             I part = std::min(q,a.qty);
             I net = rounded(Wide(proceeds)*part,q);
             I released = rounded(Wide(a.basis)*part,a.qty);
             a.qty -= part;
             a.basis -= released;
-            a.balance += net;
+            b.slots[first].balance += net;
+            if (detached) {
+                b.tied[first] -= released;
+                require(b.tied[first] >= 0);
+            }
             s.realized += net - released;
             if (!a.qty) ++s.cycles;
             log << ' ' << first << ':' << part << ':' << a.tier+1 << ':' << a.entry
                 << ':' << released << ':' << net;
+            if (c.policy == Policy::Pool) log << ':' << a.since;
+            if (detached && !a.qty) b.pool.pop_front();
             q -= part;
             proceeds -= net;
         }
@@ -219,13 +326,13 @@ class Replay {
             b.last_buy=hour;
             ++s.bids;
             s.cash -= cost+fee;
-            require(s.cash >= capital-invest);
+            require(s.cash >= c.reserve);
         }
         log << '\n';
     }
 
     void match(const Market& m, Holding& b, const Bar& bar) {
-        std::array<Order,3> orders{};
+        std::array<Order,4> orders{};
         const int n = quote(m,b,orders);
         if (!n) return;
         bool split = orders[0].ask != orders[n-1].ask;
@@ -276,6 +383,7 @@ class Replay {
             b.pending=b.pending_sign=b.pending_n=0;
             if (bar.close && hour && m.tape[hour-1].close) match(m,b,bar);
             if (bar.close) b.mark=bar.close;
+            for (const auto& x:b.pool) inv+=double(x.lot.qty)*b.mark/(m.scale*10000.);
             for (int k=0;k<c.slots;++k) {
                 const Slot& a=b.slots[k];
                 if (!a.qty) full=false;
@@ -298,7 +406,7 @@ public:
            const std::vector<Market>& inputs,std::ostream& stream)
         : c(spec),tiers(table),markets(inputs),log(stream),books(c.markets.size()) {
         s.tier_hours.resize(tiers.size());
-        allocation=books.empty()?0:invest/(c.slots*I(books.size()));
+        allocation=books.empty()?0:(capital-c.reserve)/(c.slots*I(books.size()));
         for (auto& b:books) for (int k=0;k<c.slots;++k) b.slots[k].balance=allocation;
     }
 
@@ -313,6 +421,7 @@ public:
             }
         }
         I basis=0, trapped=0, dust=0, oldest=0, balance=capital, last=0;
+        I pool_cost=0, pool_lots=0;
         bool stale_end=false;
         for (int j=0;j<int(books.size());++j) {
             const Market& m=markets[c.markets[j]];
@@ -320,6 +429,21 @@ public:
             stale_end |= !m.tape.back().close;
             last=std::max(last,I(b.last_buy+1));
             for (auto [h,amount]:b.held) if (hours-1-h>horizon) trapped+=amount;
+            I pooled=0, residual=0;
+            std::array<I,3> tied{};
+            for (const auto& x:b.pool) {
+                I age = hours-1-x.lot.since;
+                oldest=std::max(oldest,age);
+                if (age>horizon) trapped+=x.lot.basis;
+                tied[x.slot]+=x.lot.basis;
+                pooled+=x.lot.basis;
+                residual+=x.lot.qty;
+                ++pool_lots;
+            }
+            require(tied==b.tied);
+            if (!m.eligible(b.mark,residual)) dust+=pooled;
+            pool_cost+=pooled;
+            basis+=pooled;
             for (int k=0;k<c.slots;++k) {
                 const Slot& a=b.slots[k];
                 balance+=a.balance-allocation;
@@ -364,6 +488,16 @@ public:
         field("markout_bp",s.marks ? 10000*s.markouts/s.marks : 0);
         field("quantity_fill_pct",s.sub_qty ? 100*s.done_qty/s.sub_qty : 0);
         field("notional_fill_pct",s.submitted ? 100*s.executed/s.submitted : 0);
+        if (c.diagnostics) {
+            field("pool_transfers",s.transfers);
+            field("pool_sells",s.pool_sells);
+            field("pool_open_lots",pool_lots);
+            field("pool_cost_usd",pool_cost/double(usd));
+            field("pool_sale_usd",s.pool_sale/double(usd));
+            field("filtered_bids",s.filtered_bids);
+            field("scaled_bids",s.scaled_bids);
+            field("wider_hours",s.wider_hours);
+        }
         std::cout << ",\"tier_hours\":[";
         for (int i=0;i<int(tiers.size());++i) std::cout << (i?",":"") << s.tier_hours[i];
         std::cout << "],\"daily\":[";
@@ -387,11 +521,22 @@ int main(int argc,char** argv) {
         require(bool(data>>m.coin>>m.scale>>m.minimum>>m.precision));
         m.tape.resize(hours);
         for (auto& x:m.tape) require(bool(data>>x.open>>x.high>>x.low>>x.close>>x.volume));
+        m.prepare();
     }
     Case c;
     while (specs>>c.key) {
         int num;
-        require(bool(specs>>c.slots>>c.gap>>c.target>>c.through>>c.portion>>c.cap>>num));
+        std::string mode;
+        require(bool(specs>>mode>>c.reserve>>c.slots>>c.gap>>c.target>>c.through>>c.portion>>c.cap>>num));
+        c.diagnostics = mode != "legacy";
+        c.policy = Policy::Fixed;
+        if (mode == "inventory") c.policy = Policy::Inventory;
+        else if (mode == "trend") c.policy = Policy::Trend;
+        else if (mode == "volatility") c.policy = Policy::Volatility;
+        else if (mode == "pool") c.policy = Policy::Pool;
+        else require(mode=="legacy" || mode=="reference" || mode=="cash" || mode=="specialist");
+        require(c.reserve >= 0 && c.reserve <= capital/usd);
+        c.reserve *= usd;
         require((num==0 && c.slots==0) || (num>0 && num<=n && (c.slots==1 || c.slots==3)));
         c.markets.resize(num);
         for (int& i:c.markets) require(bool(specs>>i) && i>=0 && i<n);
