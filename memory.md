@@ -1,5 +1,15 @@
 # Work continuation
 
+## Six historical Kraken grid experiments
+
+Version: 879
+Delta: v878 to v879. All six concepts verified under run:cb97e1a536c3723203b03956845b901adbbe25edef894266bd3979058ad179e4 and 63 compiled artifacts read back with complete keyword and semantic coverage. SKaaS research key kraken-grid-followups-2026-12-19. Completed 38,626 accounts, matched the 4,270 common controls and reference paths, and reconciled 10,629,271 fills. No overlap between the 15 development and seven later survivors. All 502 frequent later grid accounts lost money. Offline exposure checks and reports are in /Users/mitch/dev/solmargintrader/docs/KRAKEN-GRID-FOLLOWUPS.md and /Users/mitch/Downloads/Kraken-grid-followups-20261219.zip. No outstanding historical cases. A genuinely new forward period is needed for confirmation. Forward services and live accounts remain unchanged.
+
+## Kraken grid follow-ups
+
+Version: 878
+Delta: v877 to v878. Extend the audited hourly grid replay with inventory sizing, trend filters, volatility spacing, subminimum residual management, higher reserves and BCH/LINK transfer. Preserve the historical reference, public input pins and running forward accounts. Research records belong in the connected library.
+
 ## Historical Kraken grid results
 
 Version: 877

@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-19T06:55:05+00:00",
+  "generatedAt": "2026-12-19T07:34:36+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "e51814f",
+  "commit": "7cc3406",
   "counts": {
-    "files": 8578,
-    "bytes": 439293200,
+    "files": 8590,
+    "bytes": 439573283,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1495,
-      "test": 712,
-      "code-python": 699,
-      "result": 496,
+      "doc": 1496,
+      "test": 717,
+      "code-python": 703,
+      "result": 498,
       "config": 278,
       "code-js": 223,
       "other": 152,
@@ -22,11 +22,11 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5112,
+      "research": 5123,
       "backtester": 1683,
       "extension": 299,
       "soltui": 217,
-      "docs": 199,
+      "docs": 200,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -61,7 +61,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7904
+    "withSummary": 7916
   },
   "files": [
     {
@@ -64477,6 +64477,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/KRAKEN-GRID-FOLLOWUPS.md",
+      "path": "docs/KRAKEN-GRID-FOLLOWUPS.md",
+      "dir": "docs",
+      "name": "KRAKEN-GRID-FOLLOWUPS.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Six follow-up experiments on Kraken spot grids",
+      "summary": "Version 1.0.0 \u00b7 December 19, 2026 For the goal of trading multiple times per day, 386 baseline accounts and 116 stress accounts averaged at least two fills a day in the later window. All 502 lost money after fees and the final inventory mark. The best in each group lost 4.32% and 2.87% respectively. These counts include the reference grid. Partial executions count as fills.",
+      "summarySource": "opening-prose",
+      "bytes": 13526,
+      "lines": 117,
+      "sha1": "be9ce87178fa33a22d5e54dd21c559e73ed418ca",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/KRAKEN-GRID-RESULTS.md",
       "path": "docs/KRAKEN-GRID-RESULTS.md",
       "dir": "docs",
@@ -83257,11 +83275,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 877 Delta: v876 to v877. Completed 6,986 accounts and audited 2,109,064 fills. Fixed the hold control stopping rule, reran both windows and verified identical results for all 6,912 grids. Only BCH 1% spacing and 1% target passed development. It lost 3.64% in the later baseline. No setting passed both windows.",
+      "summary": "Version: 879 Delta: v878 to v879. All six concepts verified under run:cb97e1a536c3723203b03956845b901adbbe25edef894266bd3979058ad179e4 and 63 compiled artifacts read back with complete keyword and semantic coverage. SKaaS research key kraken-grid-followups-2026-12-19. Completed 38,626 accounts, matched the 4,270 common controls and reference paths, and reconciled 10,629,271 fills.",
       "summarySource": "opening-prose",
-      "bytes": 1149104,
-      "lines": 6601,
-      "sha1": "e68604c046b4e95d187cb9d9e7c4297a4d23c86a",
+      "bytes": 1150322,
+      "lines": 6611,
+      "sha1": "651075674aac7beac5b20dbb22a5c6d3dd00528d",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87935,11 +87953,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 439 Delta: v438 to v439. Run the approved historical experiment. Version: 438",
+      "summary": "Version: 440 Delta: v439 to v440. Research, design and run the six follow-up experiments. Version: 439",
       "summarySource": "opening-prose",
-      "bytes": 369582,
-      "lines": 6140,
-      "sha1": "4676aca5b8adb8cc5996ee445b56f7fb5ea4fafe",
+      "bytes": 369844,
+      "lines": 6147,
+      "sha1": "f44f7188cc7dbbb5fe96390300206c04ca2d7290",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -88079,11 +88097,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Research",
-      "summary": "The Kraken maker-only grid replay covers 6,986 historical accounts. Only one setting passed development, and it lost money in the later baseline after marking open inventory. https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-GRID-RESULTS.md https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-MAKER-GRID.md",
+      "summary": "The six follow-up experiments on Kraken maker-only grids cover 38,626 historical accounts. No configuration passed both windows. The report includes the paired fee, reserve, risk and cross-market tests and reproduction commands. https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-GRID-FOLLOWUPS.md The Kraken maker-only grid replay covers 6,986 historical accounts.",
       "summarySource": "opening-prose",
-      "bytes": 8220,
-      "lines": 74,
-      "sha1": "a43df648e6a046b6ba15bbaee45db734ed410d64",
+      "bytes": 8537,
+      "lines": 78,
+      "sha1": "0ea80a53e035310b09686c34bdbeec395bdba9e4",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -99025,9 +99043,9 @@
       "title": "kraken_grid_audit",
       "summary": "Independent fill-ledger and hourly valuation checks for the Kraken grid replay.",
       "summarySource": "docstring",
-      "bytes": 10842,
-      "lines": 278,
-      "sha1": "4258faf2d2e71ea612be9a1aa2807d1e75e70afe",
+      "bytes": 19408,
+      "lines": 499,
+      "sha1": "71aa16db592ce26a578fec478b7db505ff8816d7",
       "symbols": [
         "USD",
         "SCALE",
@@ -99037,12 +99055,16 @@
         "ASSETS",
         "_half_up()",
         "_reconcile()",
+        "_signals()",
+        "class _Lot",
+        "class _Book",
         "_account()",
         "audit()"
       ],
       "imports": [
         "__future__",
         "collections",
+        "dataclasses",
         "decimal",
         "itertools",
         "numpy",
@@ -99062,12 +99084,13 @@
       "title": "kraken_grid_engine",
       "summary": "Pinned Kraken hourly candles and an offline C++17 kernel for the grid experiment.",
       "summarySource": "docstring",
-      "bytes": 5903,
-      "lines": 160,
-      "sha1": "ac0487728c1c7577f15c70119f972cd9b758380f",
+      "bytes": 6616,
+      "lines": 181,
+      "sha1": "427409fb2e90e4ecc9585c033e44889a45e669bf",
       "symbols": [
         "KERNEL",
         "SCALES",
+        "VARIANTS",
         "tape()",
         "compile_engine()",
         "encode()",
@@ -99089,6 +99112,124 @@
       "frontmatter": {}
     },
     {
+      "id": "research/opportunities/kraken_grid_exposure.py",
+      "path": "research/opportunities/kraken_grid_exposure.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_exposure.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_grid_exposure",
+      "summary": "Exploratory exposure diagnostics on the completed maker grid study.",
+      "summarySource": "docstring",
+      "bytes": 10254,
+      "lines": 268,
+      "sha1": "4e1628ee57a5dfba42b2cb7521dee8782f6f2a68",
+      "symbols": [
+        "USD",
+        "DISCOUNTS",
+        "_units()",
+        "_exposure()",
+        "_portfolio()",
+        "_portfolios()",
+        "_record()",
+        "analyze()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "collections",
+        "csv",
+        "decimal",
+        "gzip",
+        "itertools",
+        "json",
+        "kraken_grid_followups",
+        "kraken_grid_plan",
+        "kraken_grid_replay",
+        "math",
+        "operator",
+        "pathlib",
+        "statistics"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_followup_report.py",
+      "path": "research/opportunities/kraken_grid_followup_report.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_followup_report.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Store each observation once. The browser needs just one 8 by 12 slice at a time.",
+      "summary": "Offline interactive comparisons for the six Kraken follow-up experiments.",
+      "summarySource": "docstring",
+      "bytes": 17007,
+      "lines": 327,
+      "sha1": "76bddf561559cbb901465330eea1297439550a95",
+      "symbols": [
+        "_VALUES",
+        "render()",
+        "_HTML"
+      ],
+      "imports": [
+        "__future__",
+        "json"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_followups.py",
+      "path": "research/opportunities/kraken_grid_followups.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_followups.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "kraken_grid_followups",
+      "summary": "Paired, historical research on six changes to the post-only Kraken grid.",
+      "summarySource": "docstring",
+      "bytes": 13588,
+      "lines": 352,
+      "sha1": "c0aa183322d706dcc567bc7295a3f7a2dd6f377e",
+      "symbols": [
+        "VERSION",
+        "PRIOR_SHA",
+        "RESERVES",
+        "ARMS",
+        "RULE",
+        "cases()",
+        "check_reference()",
+        "compare()",
+        "replay()",
+        "report()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "backtester",
+        "collections",
+        "csv",
+        "datetime",
+        "gzip",
+        "itertools",
+        "json",
+        "kraken_grid_audit",
+        "kraken_grid_followup_report",
+        "kraken_grid_paired",
+        "kraken_grid_replay",
+        "pathlib",
+        "shutil",
+        "tempfile"
+      ],
+      "internalImports": [
+        "backtester"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/opportunities/kraken_grid_kernel.cpp",
       "path": "research/opportunities/kraken_grid_kernel.cpp",
       "dir": "research/opportunities",
@@ -99098,11 +99239,45 @@
       "title": "kraken_grid_kernel",
       "summary": "",
       "summarySource": "none",
-      "bytes": 15400,
+      "bytes": 21270,
       "lines": 0,
-      "sha1": "8636de6225a94fb8f1329ce44d812ac5fee534d3",
+      "sha1": "e5482e0a520c8c7c0dbb70ca15b7032c25d97aa5",
       "symbols": [],
       "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_paired.py",
+      "path": "research/opportunities/kraken_grid_paired.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_paired.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Selected from history before these follow-ups. Keep all five, even on failure.",
+      "summary": "Descriptive, matched-cell statistics for the six Kraken maker grid follow-ups.",
+      "summarySource": "docstring",
+      "bytes": 6752,
+      "lines": 189,
+      "sha1": "06be274a272e2db8b9fba438501f6e71fe4f87cc",
+      "symbols": [
+        "TREATMENTS",
+        "ORIGINS",
+        "SCENARIOS",
+        "DELTAS",
+        "_index()",
+        "_compare()",
+        "_counts()",
+        "_transfers()",
+        "summarize()"
+      ],
+      "imports": [
+        "__future__",
+        "itertools",
+        "kraken_grid_screen",
+        "math",
+        "statistics"
+      ],
       "internalImports": [],
       "frontmatter": {}
     },
@@ -115146,6 +115321,42 @@
         "test_takes"
       ],
       "csvRows": 3894
+    },
+    {
+      "id": "research/results/kraken_grid_exposure.json",
+      "path": "research/results/kraken_grid_exposure.json",
+      "dir": "research/results",
+      "name": "kraken_grid_exposure.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "kraken_grid_exposure",
+      "summary": "Generated JSON object, 7 keys (version, accounts_sha256, method, spacing_bp, target_bp, scenarios...).",
+      "summarySource": "derived",
+      "bytes": 102575,
+      "lines": 2,
+      "sha1": "1048242b8462d147237af68261a93036c4398b41",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/results/kraken_grid_followups.json",
+      "path": "research/results/kraken_grid_followups.json",
+      "dir": "research/results",
+      "name": "kraken_grid_followups.json",
+      "ext": ".json",
+      "kind": "result",
+      "title": "kraken_grid_followups",
+      "summary": "Generated JSON object, 13 keys (version, windows, archive_sha256, selection, accounts, grids...).",
+      "summarySource": "derived",
+      "bytes": 72672,
+      "lines": 2551,
+      "sha1": "a8d48c3c7afabb1cb7e8e24ec83e336def39a65c",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
     },
     {
       "id": "research/results/kraken_grid_intervals.json",
@@ -245490,6 +245701,119 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_kraken_grid_audit.py",
+      "path": "research/tests/test_opportunity_kraken_grid_audit.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_audit.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_audit",
+      "summary": "Synthetic cross-checks of the independent maker-grid variant auditor.",
+      "summarySource": "docstring",
+      "bytes": 4963,
+      "lines": 128,
+      "sha1": "c06481ecf88328a711f57c5be9ddc53c6000d4c1",
+      "symbols": [
+        "candle()",
+        "class GridVariantAudit"
+      ],
+      "imports": [
+        "__future__",
+        "datetime",
+        "numpy",
+        "pathlib",
+        "research",
+        "shutil",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_grid_exposure.py",
+      "path": "research/tests/test_opportunity_kraken_grid_exposure.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_exposure.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_exposure",
+      "summary": "Synthetic checks for exploratory grid exposure diagnostics.",
+      "summarySource": "docstring",
+      "bytes": 3773,
+      "lines": 105,
+      "sha1": "dba6585104cbbc72b6caf2ced69397ef08901631",
+      "symbols": [
+        "class GridExposure"
+      ],
+      "imports": [
+        "__future__",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_grid_followups.py",
+      "path": "research/tests/test_opportunity_kraken_grid_followups.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_followups.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_followups",
+      "summary": "Contract tests for the fixed paired study and its development lock.",
+      "summarySource": "docstring",
+      "bytes": 3966,
+      "lines": 96,
+      "sha1": "052f74d8dcb02e8f11a03e293443dfc42411191f",
+      "symbols": [
+        "class FollowUps"
+      ],
+      "imports": [
+        "collections",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_grid_paired.py",
+      "path": "research/tests/test_opportunity_kraken_grid_paired.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_paired.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_paired",
+      "summary": "Check pairing, controls and the five fixed transfers using synthetic account marks.",
+      "summarySource": "docstring",
+      "bytes": 5546,
+      "lines": 133,
+      "sha1": "8da93d9bad92ce31bc296d76b138e579a3e8b3c7",
+      "symbols": [
+        "fixture()",
+        "class PairedGridTests"
+      ],
+      "imports": [
+        "__future__",
+        "itertools",
+        "json",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_kraken_grid_plan.py",
       "path": "research/tests/test_opportunity_kraken_grid_plan.py",
       "dir": "research/tests",
@@ -245574,6 +245898,37 @@
         "__future__",
         "json",
         "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_opportunity_kraken_grid_variants.py",
+      "path": "research/tests/test_opportunity_kraken_grid_variants.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_variants.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_variants",
+      "summary": "Synthetic hourly fixtures for six maker-only grid follow-up experiments.",
+      "summarySource": "docstring",
+      "bytes": 8515,
+      "lines": 204,
+      "sha1": "f2671e907a1f3dc8fc8f5de3f39c1fd1062c5cc0",
+      "symbols": [
+        "GAP",
+        "class GridVariants"
+      ],
+      "imports": [
+        "__future__",
+        "numpy",
+        "pathlib",
+        "research",
+        "shutil",
+        "tempfile",
         "unittest"
       ],
       "internalImports": [
@@ -263558,5 +263913,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "b41c0139abea38aecebd8d724545ba9521df82a2dc69e913bb09525640f9fa50"
+  "textSha256": "960277d0403b9e2e29afb3a4a6e7912c9810a6a7ebc25dbc0ee3ca817d7226cc"
 }
