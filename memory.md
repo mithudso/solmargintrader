@@ -1,5 +1,15 @@
 # Work continuation
 
+## Kraken paper monitor delivery
+
+Version: 883
+Delta: v882 to v883. Implemented a private monitor for 136 walk and 29 grid accounts. The two sources remain independent and read-only. Verified the 18 monitor tests and local Chrome and WebKit behavior with real snapshots, including interruption and stale data checks. Use the separate 30-second LaunchAgent and /Users/mitch/.local/share/solmargintrader/kraken-monitor/index.html on the study Mac. See /Users/mitch/dev/solmargintrader/docs/KRAKEN-MONITOR.md for status and repeatable checks. Preserve the running collectors and validate the installed timer after delivery.
+
+## Kraken paper test monitor
+
+Version: 882
+Delta: v881 to v882. Build one read-only view of the two running Kraken studies, covering collector health, progress, performance and all paper accounts. Preserve the registered strategies and separate launch jobs. Verify with real data, browser checks and an independent installed check.
+
 ## Kraken weekly filter and inventory trial
 
 Version: 881
