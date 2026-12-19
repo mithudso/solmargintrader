@@ -1,0 +1,38 @@
+[
+  {
+    "id": "BCH-g100-s100",
+    "model": "base",
+    "control": "cash",
+    "excess_pct": -3.636519121468007,
+    "lower_pct": -28.929864322660546,
+    "upper_pct": 25.506166200088717,
+    "crosses_zero": true
+  },
+  {
+    "id": "BCH-g100-s100",
+    "model": "base",
+    "control": "hold",
+    "excess_pct": 24.455535081339995,
+    "lower_pct": -213.89268551524344,
+    "upper_pct": 70.46921954557402,
+    "crosses_zero": true
+  },
+  {
+    "id": "BCH-g100-s100",
+    "model": "stress",
+    "control": "cash",
+    "excess_pct": 1.2912621033559946,
+    "lower_pct": -3.9251477258454606,
+    "upper_pct": 7.415264838695395,
+    "crosses_zero": true
+  },
+  {
+    "id": "BCH-g100-s100",
+    "model": "stress",
+    "control": "hold",
+    "excess_pct": 30.446267964239993,
+    "lower_pct": -227.9169380608434,
+    "upper_pct": 85.66877342175728,
+    "crosses_zero": true
+  }
+]
