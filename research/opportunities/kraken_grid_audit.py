@@ -62,9 +62,20 @@ def _reconcile(
     if not np.array_equal(histogram, row["tier_hours"]):
         raise ValueError("hourly tier durations differ")
     peak = np.maximum.accumulate(equity)
+    # A prefunded grid can buy and lose money during trading hour zero.
+    np.maximum(peak, plan.INITIAL_USD * USD, out=peak)
     dd = float(np.max(1 - equity / peak)) * 100
     if abs(dd - row["max_drawdown_pct"]) > 1e-7:
         raise ValueError("drawdown drift")
+    if "daily" in row:
+        # Raw kernel output records the current partial day as its final sample.
+        day_ends = np.arange(23, len(equity) + 23, 24).clip(max=len(equity) - 1)
+        if len(row["daily"]) != len(day_ends) or not np.allclose(
+            np.asarray(row["daily"]), equity[day_ends] / USD, rtol=0, atol=1e-6
+        ):
+            raise ValueError("daily equity differs")
+        if "equity_usd" not in row:
+            row = {**row, "equity_usd": row["daily"][-1]}
     expected = {
         "cash_usd": cash[-1],
         "open_cost_usd": basis,
@@ -84,7 +95,7 @@ def _signals(close: np.ndarray, variants: set[str]) -> dict[str, np.ndarray]:
     """Align rolling indicators with the first hour permitted to use them."""
     result = {}
     n = len(close)
-    if "trend" in variants:
+    if variants & {"trend", "combined"}:
         trend = result["trend"] = np.zeros(n, dtype=bool)
         if n > 168:
             past = np.lib.stride_tricks.sliding_window_view(close[:-1], 168)
@@ -122,6 +133,7 @@ class _Book:
         cap: int,
         close: np.ndarray,
         signals: dict[str, np.ndarray],
+        warmup: int,
     ):
         self.variant = row.get("variant", "reference")
         self.slots = row["slots_per_pair"]
@@ -133,7 +145,9 @@ class _Book:
         self.cap = cap
         self.funds = [cap] * self.slots
         self.close = close
-        self.signal = signals.get(self.variant)
+        self.signal = signals.get(
+            "trend" if self.variant == "combined" else self.variant
+        )
         self.active: dict[int, _Lot] = {}
         self.pool: dict[tuple[int, int], _Lot] = {}
         self.tied = [0] * self.slots
@@ -141,7 +155,9 @@ class _Book:
         self.held = 0
         self.pool_sales = 0
         self.already_sold: set[int] = set()
-        self.anchor = self.occupied = self.last = 0
+        self.anchor = self.occupied = 0
+        self.warmup = warmup
+        self.last = max(0, warmup - 1)
 
     def _ask(self, lot: _Lot, previous: int) -> int:
         return (max(lot.entry * (USD + self.target), previous * 10015) + USD - 1) // USD
@@ -208,11 +224,11 @@ class _Book:
         else:
             if slot in self.active or offered != original:
                 raise ValueError("duplicate purchase or grid size mismatch")
-            if self.variant == "inventory":
+            if self.variant in ("inventory", "combined"):
                 budget = budget * (3 - self.occupied) // 3
-            elif self.variant == "trend" and not self.signal[h]:
+            if self.variant in ("trend", "combined") and not self.signal[h]:
                 raise ValueError("unconfirmed trend")
-            elif self.variant == "volatility":
+            if self.variant == "volatility":
                 raw = int(self.signal[h])
                 gap = min(3 * self.base_gap, max(self.base_gap, raw))
                 if raw < 0 or price != self.anchor * USD ** (slot + 1) // (
@@ -276,7 +292,7 @@ class _Book:
             released = _half_up(lot.basis * amount, lot.quantity)
             expected = [index, amount, lot.tier, lot.entry, released, net]
             if self.variant == "pool":
-                expected.append(lot.since)
+                expected.append(lot.since - self.warmup)
             if list(map(int, part.split(":"))) != expected:
                 raise ValueError("sale identity, FIFO or cost mismatch")
             self.funds[index] += net
@@ -313,8 +329,9 @@ def _account(
     lines: Iterable[list[str]],
     report: Counter,
     margins: dict,
+    warmup: int,
 ) -> None:
-    n = len(next(iter(bars.values())))
+    n = len(next(iter(bars.values()))) - warmup
     assets = row["assets"].split("+") if row["assets"] else []
     slots = row["slots_per_pair"]
     reserve = row["reserve_usd"]
@@ -323,7 +340,9 @@ def _account(
     ):
         raise ValueError("invalid initial funding")
     cap = (plan.INITIAL_USD - int(reserve)) * USD // max(1, len(assets) * slots)
-    books = {c: _Book(row, c, cap, bars[c][:, 3], indicators[c]) for c in assets}
+    books = {
+        c: _Book(row, c, cap, bars[c][:, 3], indicators[c], warmup) for c in assets
+    }
     size = {c: np.zeros(n, dtype=np.int64) for c in assets}
     cash = np.zeros(n, dtype=np.int64)
     cash[0] = plan.INITIAL_USD * USD
@@ -334,11 +353,15 @@ def _account(
     through = row["strict_through_bp"]
     for fields in lines:
         h, coin, side = int(fields[1]), fields[2], fields[3]
+        # Keep all funding and eligibility checks on the trading clock while
+        # looking up the bar, prior close and signals on the full market clock.
+        hour = h + warmup
         k, price, q, gross, fee, tier, offered, original, split = map(int, fields[4:13])
         key = coin, k
         if not (
             last_hour <= h < n
-            and h > 0
+            and h >= 0
+            and hour > 0
             and coin in books
             and (
                 0 <= k < slots
@@ -357,8 +380,8 @@ def _account(
         if key in seen:
             raise ValueError("slot reused in same hour")
         seen.add(key)
-        opening, high, low, close, volume = map(int, bars[coin][h])
-        previous = int(bars[coin][h - 1, 3])
+        opening, high, low, close, volume = map(int, bars[coin][hour])
+        previous = int(bars[coin][hour - 1, 3])
         scale = SCALE[coin]
         if not (
             previous
@@ -400,12 +423,12 @@ def _account(
         cost[h] += gross
         partials += q < offered
         book = books[coin]
-        book.prepare(h)
+        book.prepare(hour)
         if side == "B":
             if len(fields) != 13:
                 raise ValueError("invalid purchase")
             book.buy(
-                k, price, offered, original, _Lot(h, tier, price, q, gross + fee, q)
+                k, price, offered, original, _Lot(hour, tier, price, q, gross + fee, q)
             )
             buys += 1
             cash[h] -= gross + fee
@@ -421,8 +444,8 @@ def _account(
 
     if row.get("variant") == "pool":
         for book in books.values():
-            if book.last < n - 1:
-                book._move_residuals(n - 1)
+            if book.last < n + warmup - 1:
+                book._move_residuals(n + warmup - 1)
         pool_stats = {
             "pool_transfers": sum(b.transfers for b in books.values()),
             "pool_sells": sum(b.pool_sales for b in books.values()),
@@ -449,16 +472,21 @@ def _account(
 
 
 def audit(
-    rows: list[dict], bars: dict[str, np.ndarray], files: list[Path]
+    rows: list[dict], bars: dict[str, np.ndarray], files: list[Path], *, warmup: int = 0
 ) -> dict[str, int]:
     """Verify contiguous account logs and also reconcile every account with no fills.
 
     Tier pair keys report sale fragments, released basis and net profit in 1e-4 USD,
     plus their equal-weight mean realized price markup, rounded to whole basis points.
+    Accept raw or scored rows. Use raw rows for a partial 24-hour trading day.
     """
     pending = {r["case_id"]: r for r in rows}
     if len(pending) != len(rows) or len({len(b) for b in bars.values()}) != 1:
         raise ValueError("duplicate account or misaligned bars")
+    if type(warmup) is not int or warmup not in (0, 168):
+        raise ValueError("warmup must be 0 or 168 hours")
+    if len(next(iter(bars.values()))) <= warmup:
+        raise ValueError("warmup must leave at least one trading hour")
     marks = {}
     variants = {row.get("variant", "reference") for row in rows}
     indicators = {}
@@ -466,7 +494,7 @@ def audit(
         close = tape[:, 3]
         indicators[coin] = _signals(close, variants)
         idx = np.maximum.accumulate(np.where(close, np.arange(len(tape)), 0))
-        marks[coin] = close[idx].astype(float) / (SCALE[coin] * USD)
+        marks[coin] = close[idx[warmup:]].astype(float) / (SCALE[coin] * USD)
     report = Counter()
     margins = defaultdict(lambda: [0, 0, 0, 0.0])
     for path in files:
@@ -483,11 +511,12 @@ def audit(
                         lines,
                         report,
                         margins,
+                        warmup,
                     )
                 except (ValueError, KeyError, IndexError) as exc:
                     raise ValueError(f"fill audit failed for {key}: {exc}") from exc
     for row in pending.values():
-        _account(row, bars, marks, indicators, (), report, margins)
+        _account(row, bars, marks, indicators, (), report, margins, warmup)
     report["matched_parts"] = sum(v[0] for v in margins.values())
     for (buy, sell), (parts, basis, pnl, markup) in sorted(margins.items()):
         label = f"tier_{buy}_{sell}_"

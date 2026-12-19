@@ -80,7 +80,7 @@ struct Market {
     }
 };
 
-enum class Policy { Fixed, Inventory, Trend, Volatility, Pool };
+enum class Policy { Fixed, Inventory, Trend, Combined, Volatility, Pool };
 struct Case {
     std::string key;
     Policy policy;
@@ -132,6 +132,8 @@ class Replay {
     const std::vector<Market>& markets;
     std::ostream& log;
     std::vector<Holding> books;
+    // Only market observations include history before the trading clock.
+    const int warmup;
     Stats s;
     I allocation, rolling = 0, peak_volume = 0;
     int hour = 0, level = 0;
@@ -197,10 +199,12 @@ class Replay {
         for (const auto& a : b.slots) occupied += a.qty > 0;
         int gap = c.gap;
         bool enabled = true;
-        if (c.policy == Policy::Trend) enabled = m.rising[hour];
+        if (c.policy == Policy::Trend || c.policy == Policy::Combined)
+            enabled = m.rising[warmup + hour];
         if (c.policy == Policy::Volatility) {
-            enabled = m.volatility[hour] >= 0;
-            gap = std::clamp(m.volatility[hour], c.gap, 3*c.gap);
+            int width = m.volatility[warmup + hour];
+            enabled = width >= 0;
+            gap = std::clamp(width, c.gap, 3*c.gap);
             s.wider_hours += gap > c.gap;
         }
         if (enabled || c.policy != Policy::Volatility)
@@ -229,7 +233,7 @@ class Replay {
                 I p = b.bids[i];
                 if (!p || p >= b.mark || (i && p == b.bids[i-1])) continue;
                 I funds = std::min(allocation-b.tied[i],a.balance);
-                bool scale = c.policy == Policy::Inventory && occupied;
+                bool scale = occupied && (c.policy == Policy::Inventory || c.policy == Policy::Combined);
                 if (scale) funds = funds * (3-occupied) / 3;
                 I q = m.size(p,funds);
                 if (!m.eligible(p,q)) continue;
@@ -374,14 +378,15 @@ class Replay {
         for (int j=0;j<int(books.size());++j) {
             const Market& m=markets[c.markets[j]];
             Holding& b=books[j];
-            const Bar& bar=m.tape[hour];
+            const int h=warmup+hour;
+            const Bar& bar=m.tape[h];
             if (bar.close) {
                 // The signed one-hour markout uses the following completed close.
                 s.markouts += b.pending*bar.close-b.pending_sign;
                 s.marks += b.pending_n;
             } else stale=true;
             b.pending=b.pending_sign=b.pending_n=0;
-            if (bar.close && hour && m.tape[hour-1].close) match(m,b,bar);
+            if (bar.close && h && m.tape[h-1].close) match(m,b,bar);
             if (bar.close) b.mark=bar.close;
             for (const auto& x:b.pool) inv+=double(x.lot.qty)*b.mark/(m.scale*10000.);
             for (int k=0;k<c.slots;++k) {
@@ -403,11 +408,15 @@ class Replay {
 
 public:
     Replay(const Case& spec,const std::vector<Tier>& table,
-           const std::vector<Market>& inputs,std::ostream& stream)
-        : c(spec),tiers(table),markets(inputs),log(stream),books(c.markets.size()) {
+           const std::vector<Market>& inputs,std::ostream& stream,int prefix)
+        : c(spec),tiers(table),markets(inputs),log(stream),books(c.markets.size()),warmup(prefix) {
         s.tier_hours.resize(tiers.size());
         allocation=books.empty()?0:(capital-c.reserve)/(c.slots*I(books.size()));
-        for (auto& b:books) for (int k=0;k<c.slots;++k) b.slots[k].balance=allocation;
+        for (int j=0;j<int(books.size());++j) {
+            auto& b=books[j];
+            if (warmup) b.mark=markets[c.markets[j]].tape[warmup-1].close;
+            for (int k=0;k<c.slots;++k) b.slots[k].balance=allocation;
+        }
     }
 
     void run(int hours) {
@@ -508,12 +517,13 @@ public:
 } // namespace
 
 int main(int argc,char** argv) {
-    if (argc!=4) return 2;
+    if (argc!=4 && (argc!=5 || std::string(argv[4])!="168")) return 2;
+    const int warmup=argc==5 ? 168 : 0;
     std::ifstream data(argv[1]), specs(argv[2]);
     std::ofstream log(argv[3]);
     std::cout << std::setprecision(16);
     int hours,n,count;
-    require(bool(data>>hours>>n>>count) && hours>0 && n>0 && count==17 && log);
+    require(bool(data>>hours>>n>>count) && hours>warmup && n>0 && count==17 && log);
     std::vector<Tier> table(count);
     for (auto& t:table) require(bool(data>>t.volume>>t.assets>>t.bp));
     std::vector<Market> markets(n);
@@ -532,6 +542,7 @@ int main(int argc,char** argv) {
         c.policy = Policy::Fixed;
         if (mode == "inventory") c.policy = Policy::Inventory;
         else if (mode == "trend") c.policy = Policy::Trend;
+        else if (mode == "combined") c.policy = Policy::Combined;
         else if (mode == "volatility") c.policy = Policy::Volatility;
         else if (mode == "pool") c.policy = Policy::Pool;
         else require(mode=="legacy" || mode=="reference" || mode=="cash" || mode=="specialist");
@@ -540,7 +551,7 @@ int main(int argc,char** argv) {
         require((num==0 && c.slots==0) || (num>0 && num<=n && (c.slots==1 || c.slots==3)));
         c.markets.resize(num);
         for (int& i:c.markets) require(bool(specs>>i) && i>=0 && i<n);
-        Replay(c,table,markets,log).run(hours);
+        Replay(c,table,markets,log,warmup).run(hours-warmup);
     }
     log.flush();
     std::cout.flush();

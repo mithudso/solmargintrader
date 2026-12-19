@@ -1,5 +1,9 @@
 # Research
 
+The matched Kraken grid comparison runs trend filtering and inventory sizing separately and together. The historical study covers 16,942 accounts. A separate public-data collector follows 29 paper accounts at three fixed settings for 90 days.
+
+https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-GRID-CONFIRMATION.md
+
 The six follow-up experiments on Kraken maker-only grids cover 38,626 historical accounts. No configuration passed both windows. The report includes the paired fee, reserve, risk and cross-market tests and reproduction commands.
 
 https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-GRID-FOLLOWUPS.md

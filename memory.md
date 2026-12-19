@@ -1,5 +1,15 @@
 # Work continuation
 
+## Kraken weekly filter and inventory trial
+
+Version: 881
+Delta: v880 to v881. Verified 33 source attributions and 36 compiler artifacts for the timing, sizing and interaction studies. The SKaaS research family key is kraken-grid-confirmation-2026-12-19. Two 16,942-account runs reproduced the same five output digests, including 12,718 common accounts and 4,478,645 audited fills. No combined setting stayed profitable and beat both standalone rules throughout. The 29-account public candle protocol freezes the three earlier settings for 90 days. A segmented offline 2,160-hour rehearsal reconciled 855 fills. Continue the separate prospective study through the registered end and withhold the verdict on incomplete data. Do not reinitialize, import historical performance or change the older walk. See /Users/mitch/dev/solmargintrader/docs/KRAKEN-GRID-CONFIRMATION.md.
+
+## Prospective Kraken grid comparisons
+
+Version: 880
+Delta: v879 to v880. Research and test the weekly trend gate and inventory-aware sizing separately and together. Preserve the existing studies, their selection records and the original forward walk. Verify historical comparisons separately from future paper evidence.
+
 ## Six historical Kraken grid experiments
 
 Version: 879
