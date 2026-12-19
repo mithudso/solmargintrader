@@ -1,5 +1,16 @@
 # Prompt history
 
+## Kraken paper status from a different checkout
+
+Version: 437
+Delta: v436 to v437. Resolve the reported Python module import failure.
+
+```text
+mitch@m5 kraken-cli % /Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.kraken_walk status
+
+/Users/mitch/.venvs/solmargin-research/bin/python: Error while finding module specification for 'research.opportunities.kraken_walk' (ModuleNotFoundError: No module named 'research')
+```
+
 ## Kraken forward paper walk
 
 Version: 436

@@ -1,5 +1,15 @@
 # Work continuation
 
+## Kraken status works outside the repository
+
+Version: 873
+Delta: v872 to v873. Registered /Users/mitch/dev/solmargintrader in the dedicated research virtual environment. The original command succeeds from /Users/mitch/dev/kraken-cli and the isolated interpreter resolves the stable source. All 136 accounts reconciled. The existing user job stayed running. Environment recreation is documented in /Users/mitch/dev/solmargintrader/docs/KRAKEN-FORWARD.md
+
+## Kraken status import repair
+
+Version: 872
+Delta: v871 to v872. Reproduced the missing research import from /Users/mitch/dev/kraken-cli. The running paper walk already had the correct working directory. Resolve the checkout in the dedicated research environment and verify CLI access without changing its running ledger.
+
 ## Kraken paper walk implementation
 
 Version: 871

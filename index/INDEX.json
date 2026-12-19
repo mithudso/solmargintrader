@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-18T19:46:14+00:00",
+  "generatedAt": "2026-12-19T00:08:31+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "266d76e",
+  "commit": "6d2a0b2",
   "counts": {
     "files": 8564,
-    "bytes": 439160970,
+    "bytes": 439164233,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1493,
@@ -64468,9 +64468,9 @@
       "title": "Kraken forward paper walk",
       "summary": "Version 1.0.0 \u00b7 December 18, 2026 \u00b7 Public BTC/USD, ETH/USD and SOL/USD Each row starts with an independent $2,500. Use the cash row as a baseline. Compare a strategy with its Strict counterpart to see how much depends on assumed maker fills. All proceeds, orders and positions are simulations.",
       "summarySource": "opening-prose",
-      "bytes": 8831,
-      "lines": 89,
-      "sha1": "d84e4ff636a47bc94abb164cfd761973fe54b628",
+      "bytes": 10864,
+      "lines": 126,
+      "sha1": "0b1f68c107fee00cdb813064b288ade32d79ffe6",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -83221,11 +83221,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 871 Delta: v870 to v871. Added 74 rule and benchmark paths, 55 stricter maker paths, six app proxies and cash (136 independent accounts). The public feed, virtual accounts, recovery, local dashboard and LaunchAgent controls are covered in /Users/mitch/dev/solmargintrader/docs/KRAKEN-FORWARD.md All 44 targeted tests passed. The full opportunity suite ran 449 tests with one skip.",
+      "summary": "Version: 873 Delta: v872 to v873. Registered /Users/mitch/dev/solmargintrader in the dedicated research virtual environment. The original command succeeds from /Users/mitch/dev/kraken-cli and the isolated interpreter resolves the stable source. All 136 accounts reconciled. The existing user job stayed running.",
       "summarySource": "opening-prose",
-      "bytes": 1146497,
-      "lines": 6571,
-      "sha1": "8ffcd368c4e2dcb26627964290cc93f0cf97abd6",
+      "bytes": 1147277,
+      "lines": 6581,
+      "sha1": "02a700753e13c6b1e9bf5261aa367dfa2b01b240",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87899,11 +87899,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 436 Delta: v435 to v436. Run the Kraken strategy studies prospectively in the background. Version: 435",
+      "summary": "Version: 437 Delta: v436 to v437. Resolve the reported Python module import failure. mitch@m5 kraken-cli % /Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.kraken_walk status",
       "summarySource": "opening-prose",
-      "bytes": 368705,
-      "lines": 6115,
-      "sha1": "6d17361d428c285e027d8173c3f9d4db063c6dfe",
+      "bytes": 369155,
+      "lines": 6126,
+      "sha1": "7b8de44069c9785309016cf01fc91690be399b8a",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -263147,5 +263147,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "8421aff41eacfe2da40e081f5d10c9d6484d046b9568a4a69d2cf47523665409"
+  "textSha256": "426f9c150b40909089ab4f8f9527fddf930ddc6e39e1c399503c9d462bd91e87"
 }
