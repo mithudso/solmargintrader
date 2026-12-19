@@ -1,5 +1,12 @@
 # Prompt history
 
+## Kraken paper test monitor
+
+Version: 442
+Delta: v441 to v442. Consolidate active paper tests.
+
+> Create a monitoring dashboard for all the running tests
+
 ## Prospective Kraken grid experiments
 
 Version: 441

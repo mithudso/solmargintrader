@@ -1,0 +1,101 @@
+<!-- Kraken paper monitor v1 -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{SCRIPT_HASH}}' 'strict-dynamic'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Test monitor · Kraken paper trading</title>
+  <style>{{STYLES}}</style>
+</head>
+<body>
+  <svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1.7 7M20 4v6h-6"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="walk" viewBox="0 0 24 24"><path d="m3 16 6-7 4 5 8-9M15 5h6v6M3 21h18"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="sort" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
+  </svg>
+  <a class="skip" href="#accounts">Skip to accounts</a>
+  <header><div class="wrap row">
+    <div class="brand row">
+      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+        <rect width="40" height="40" rx="11" fill="#6241e5"/>
+        <path d="M7 23h6l4-13 6 20 4-13h6" stroke="white" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Kraken <span>Paper trading</span>
+    </div>
+    <div class="row tools">
+      <span id="snapshotAge">Loading snapshot</span>
+      <button id="auto" aria-pressed="true" title="Toggle automatic refresh every 30 seconds"><i></i>Auto 30s</button>
+      <button id="reload" class="iconbtn" aria-label="Refresh snapshot" title="Refresh snapshot"><svg class="icon"><use href="#refresh"/></svg></button>
+      <button id="theme" class="iconbtn" aria-label="Toggle light and dark mode" title="Light or dark appearance"><svg class="icon"><use href="#moon"/></svg></button>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <div class="intro row">
+      <div class="row"><h1>Test monitor</h1><span class="health" id="health" role="status">Checking</span></div>
+      <div class="row date"><svg class="icon"><use href="#clock"/></svg><span id="utc"></span></div>
+    </div>
+    <div id="alert" role="alert" hidden></div>
+    <noscript>Enable JavaScript to read the local paper snapshot.</noscript>
+    <section class="overview" aria-label="Study performance and data collection">
+      <div class="panel plot">
+        <div class="row plot-head">
+          <h2 id="graphTitle">Net P&amp;L range</h2>
+          <div class="row">
+            <select aria-label="Chart study" id="source"><option value="walk">Forward walk</option><option value="grid">Grid study</option></select>
+            <div class="segment"><button data-plot="range" aria-pressed="true">P&amp;L</button><button data-plot="activity" aria-pressed="false">Fills</button></div>
+          </div>
+        </div>
+        <div id="legend" class="row"></div>
+        <div id="chart"></div>
+        <p id="caption" class="muted"></p>
+      </div>
+      <article id="walkCard" class="panel study" aria-label="Forward walk"></article>
+      <article id="gridCard" class="panel study" aria-label="Grid study"></article>
+    </section>
+    <section id="accounts" class="panel" aria-label="All paper accounts">
+      <div class="row controls">
+        <div class="segment">
+          <button data-scope="all" aria-pressed="true">All accounts <span></span></button>
+          <button data-scope="walk" aria-pressed="false">Forward walk <span></span></button>
+          <button data-scope="grid" aria-pressed="false">Grid study <span></span></button>
+        </div>
+        <div class="row filters">
+          <label class="search"><svg class="icon"><use href="#search"/></svg><input id="query" type="search" autocomplete="off" placeholder="Search accounts" aria-label="Search accounts, families or assets"></label>
+          <select id="model" aria-label="Execution model"></select>
+          <select id="filter" aria-label="Account activity">
+            <option value="">All activity</option>
+            <option value="filled">With fills</option>
+            <option value="empty">No fills</option>
+            <option value="positive">In profit</option>
+            <option value="negative">In loss</option>
+            <option value="warning">Needs attention</option>
+          </select>
+        </div>
+      </div>
+      <div class="row context"><span id="count" aria-live="polite"></span><button id="reset" hidden>Clear filters</button><label class="small-sort">Sort by <select id="sortMobile" aria-label="Sort accounts"></select></label></div>
+      <table>
+        <caption class="sr">Independent paper accounts. Select an account for its history and fees.</caption>
+        <thead><tr id="columns"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" hidden></div>
+    </section>
+    <footer>Paper only · Each account starts with $2,500. The walk estimates exit value after costs. The grid uses marked inventory. Open an account to inspect its fills and fees.</footer>
+  </main>
+  <dialog id="detail" aria-labelledby="detailTitle">
+    <div class="row heading"><h2 id="detailTitle"></h2><button class="iconbtn" id="close" aria-label="Close account details" autofocus><svg class="icon"><use href="#cross"/></svg></button></div>
+    <div id="inspector"></div>
+  </dialog>
+  <script>{{SCRIPT}}</script>
+</body>
+</html>

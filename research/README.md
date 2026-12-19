@@ -1,5 +1,9 @@
 # Research
 
+The local Kraken paper monitor tracks all 165 accounts in the forward walk and grid study. It shows collector health, recent fills, P&L and account details. Open /Users/mitch/.local/share/solmargintrader/kraken-monitor/index.html
+
+https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-MONITOR.md
+
 The matched Kraken grid comparison runs trend filtering and inventory sizing separately and together. The historical study covers 16,942 accounts. A separate public-data collector follows 29 paper accounts at three fixed settings for 90 days.
 
 https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-GRID-CONFIRMATION.md

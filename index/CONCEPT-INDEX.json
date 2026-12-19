@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T08:31:58+00:00",
+  "generatedAt": "2026-12-19T10:32:45+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2103,
+      "matchingFiles": 2105,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1793,
+      "matchingFiles": 1802,
       "shown": 30,
       "files": [
         {
@@ -786,7 +786,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 113
+          "hits": 114
         },
         {
           "path": "research/strategy_experiment/candidate/core/gridsim.py",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1759,
+      "matchingFiles": 1763,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 683,
+      "matchingFiles": 684,
       "shown": 30,
       "files": [
         {
