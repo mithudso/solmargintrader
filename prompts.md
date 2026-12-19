@@ -1,5 +1,12 @@
 # Prompt history
 
+## Kraken maker-only grid design
+
+Version: 438
+Delta: v437 to v438. Specify a reproducible comparison of grid spacing, sale targets and coins.
+
+> Design a backtest set to test a grid strategy at a range of margins, sell points, and coins using maker only limit orders.
+
 ## Kraken paper status from a different checkout
 
 Version: 437

@@ -1,5 +1,9 @@
 # Research
 
+The Kraken maker-only grid experiment defines 96 spacing and sale combinations per market, with rolling fees, volume limits and open inventory included in the score. The planner enumerates the cases for a future historical replay.
+
+https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-MAKER-GRID.md
+
 The Kraken forward walk follows both spot studies with public market data, independent paper accounts and a local dashboard.
 
 https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-FORWARD.md

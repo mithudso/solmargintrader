@@ -1,5 +1,15 @@
 # Work continuation
 
+## Kraken grid case set validated
+
+Version: 875
+Delta: v874 to v875. The design in /Users/mitch/dev/solmargintrader/docs/KRAKEN-MAKER-GRID.md covers 1,152 grid settings and 6,986 planned accounts with controls. Verified ten hourly members, the published fee tiers, pair constraints, 6,986 unique CSV rows and the five contract tests. The export is /Users/mitch/Downloads/Kraken-maker-grid-plan-2026-12-19.csv. ZEC stays diagnostic. A future replay needs the execution fixtures and a frozen development shortlist before evaluation. No strategy performance was computed and no forward accounts changed.
+
+## Kraken maker-only grid design
+
+Version: 874
+Delta: v873 to v874. Define the $2,500 spot experiment with independent bid spacing and exit targets. Check common Kraken history, post-only handling, rolling fees and inventory risk. Validate the planned cases separately from any historical replay or running forward account.
+
 ## Kraken status works outside the repository
 
 Version: 873
