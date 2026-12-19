@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-19T00:08:31+00:00",
+  "generatedAt": "2026-12-19T05:22:28+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "6d2a0b2",
+  "commit": "3fab6da",
   "counts": {
-    "files": 8564,
-    "bytes": 439164233,
+    "files": 8567,
+    "bytes": 439189669,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1493,
-      "test": 709,
-      "code-python": 693,
+      "doc": 1494,
+      "test": 710,
+      "code-python": 694,
       "result": 494,
       "config": 278,
       "code-js": 223,
@@ -22,11 +22,11 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5100,
+      "research": 5102,
       "backtester": 1683,
       "extension": 299,
       "soltui": 217,
-      "docs": 197,
+      "docs": 198,
       ".cdo": 163,
       "website": 108,
       "(root)": 104,
@@ -61,7 +61,7 @@
       "archive": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7891
+    "withSummary": 7894
   },
   "files": [
     {
@@ -64477,6 +64477,24 @@
       "frontmatter": {}
     },
     {
+      "id": "docs/KRAKEN-MAKER-GRID.md",
+      "path": "docs/KRAKEN-MAKER-GRID.md",
+      "dir": "docs",
+      "name": "KRAKEN-MAKER-GRID.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Kraken maker-only grid backtest design",
+      "summary": "Version 1.0.0 \u00b7 December 19, 2026 \u00b7 Initial experiment design One basis point (bp) is 0.01%. Margin means the geometric distance between bids. The sale target is a separate gross markup on the actual purchase. All accounts are long-only and fully funded in USD. The equal-spacing diagonal includes the classic one-step grid.",
+      "summarySource": "opening-prose",
+      "bytes": 12122,
+      "lines": 92,
+      "sha1": "c47b302d184fbcff1a1146b82dec7be11ccfd05a",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "docs/KRAKEN-PASSIVE.md",
       "path": "docs/KRAKEN-PASSIVE.md",
       "dir": "docs",
@@ -83221,11 +83239,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 873 Delta: v872 to v873. Registered /Users/mitch/dev/solmargintrader in the dedicated research virtual environment. The original command succeeds from /Users/mitch/dev/kraken-cli and the isolated interpreter resolves the stable source. All 136 accounts reconciled. The existing user job stayed running.",
+      "summary": "Version: 875 Delta: v874 to v875. The design in /Users/mitch/dev/solmargintrader/docs/KRAKEN-MAKER-GRID.md covers 1,152 grid settings and 6,986 planned accounts with controls. Verified ten hourly members, the published fee tiers, pair constraints, 6,986 unique CSV rows and the five contract tests. The export is /Users/mitch/Downloads/Kraken-maker-grid-plan-2026-12-19.csv. ZEC stays diagnostic.",
       "summarySource": "opening-prose",
-      "bytes": 1147277,
-      "lines": 6581,
-      "sha1": "02a700753e13c6b1e9bf5261aa367dfa2b01b240",
+      "bytes": 1148204,
+      "lines": 6591,
+      "sha1": "16d39c6d3670da670328e0df4fe8207364eb0242",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -87899,11 +87917,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 437 Delta: v436 to v437. Resolve the reported Python module import failure. mitch@m5 kraken-cli % /Users/mitch/.venvs/solmargin-research/bin/python -m research.opportunities.kraken_walk status",
+      "summary": "Version: 438 Delta: v437 to v438. Specify a reproducible comparison of grid spacing, sale targets and coins. Version: 437",
       "summarySource": "opening-prose",
-      "bytes": 369155,
-      "lines": 6126,
-      "sha1": "7b8de44069c9785309016cf01fc91690be399b8a",
+      "bytes": 369425,
+      "lines": 6133,
+      "sha1": "108316701d4c3015e24cff02d87372c150c19ecf",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -88043,11 +88061,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Research",
-      "summary": "The Kraken forward walk follows both spot studies with public market data, independent paper accounts and a local dashboard. https://github.com/mithudso/solmargintrader/blob/master/docs/KRAKEN-FORWARD.md The Kraken maker study tests five passive spot strategies, their controls, interrupted trading and a monthly exit rule on a $2,500 cash account.",
+      "summary": "The Kraken maker-only grid experiment defines 96 spacing and sale combinations per market, with rolling fees, volume limits and open inventory included in the score. The planner enumerates the cases for a future historical replay.",
       "summarySource": "opening-prose",
-      "bytes": 7876,
-      "lines": 68,
-      "sha1": "5e291ced1cad8877314b52208ab3c54967434607",
+      "bytes": 8191,
+      "lines": 72,
+      "sha1": "0cf50b26ee653c55d04acdb4b7e135330709ff12",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -98975,6 +98993,57 @@
         "pandas",
         "urllib",
         "zlib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_grid_plan.py",
+      "path": "research/opportunities/kraken_grid_plan.py",
+      "dir": "research/opportunities",
+      "name": "kraken_grid_plan.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Public Kraken CLI 0.6.0 pairs snapshot, 2026-12-19. Decimal strings preserve ticks.",
+      "summary": "Enumerate the offline Kraken maker grid study. No replay, orders or account access.",
+      "summarySource": "docstring",
+      "bytes": 7900,
+      "lines": 248,
+      "sha1": "3c148a73cc59d03d6e07c728fbf4f8cd6cb1ecfc",
+      "symbols": [
+        "VERSION",
+        "ARCHIVE_SHA",
+        "INITIAL_USD",
+        "RESERVE_USD",
+        "SLOTS",
+        "SPACING_BP",
+        "TARGET_BP",
+        "PRIMARY",
+        "MARKETS",
+        "WINDOWS",
+        "class Terms",
+        "TERMS",
+        "class Execution",
+        "MODELS",
+        "cases()",
+        "coverage()",
+        "manifest()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "collections",
+        "csv",
+        "hashlib",
+        "io",
+        "itertools",
+        "json",
+        "pandas",
+        "pathlib",
+        "sys",
+        "typing",
+        "zipfile"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -245171,6 +245240,38 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_opportunity_kraken_grid_plan.py",
+      "path": "research/tests/test_opportunity_kraken_grid_plan.py",
+      "dir": "research/tests",
+      "name": "test_opportunity_kraken_grid_plan.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_opportunity_kraken_grid_plan",
+      "summary": "Contract for planned cases only. No historical strategy outcomes are accessed.",
+      "summarySource": "docstring",
+      "bytes": 3902,
+      "lines": 89,
+      "sha1": "5f25218f2c8469fa3365ca45456f3c719f247922",
+      "symbols": [
+        "class GridPlan"
+      ],
+      "imports": [
+        "__future__",
+        "collections",
+        "contextlib",
+        "csv",
+        "io",
+        "itertools",
+        "pathlib",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_opportunity_kraken_passive.py",
       "path": "research/tests/test_opportunity_kraken_passive.py",
       "dir": "research/tests",
@@ -263147,5 +263248,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "426f9c150b40909089ab4f8f9527fddf930ddc6e39e1c399503c9d462bd91e87"
+  "textSha256": "dd9f02cec99e52a474281dc85e61396a41f2b8c7b6a459005e03a393058a5b99"
 }

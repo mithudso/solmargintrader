@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T00:08:31+00:00",
+  "generatedAt": "2026-12-19T05:22:28+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 192
+          "hits": 193
         },
         {
           "path": "research/results/btc_filter.json",
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4428,
+      "matchingFiles": 4431,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 585
+          "hits": 587
         },
         {
           "path": "llms-executable.txt",
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3924,
+      "matchingFiles": 3925,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1752,
+      "matchingFiles": 1755,
       "shown": 30,
       "files": [
         {
@@ -785,6 +785,10 @@
           "hits": 115
         },
         {
+          "path": "memory.md",
+          "hits": 100
+        },
+        {
           "path": "research/strategy_experiment/candidate/core/gridsim.py",
           "hits": 100
         },
@@ -795,10 +799,6 @@
         {
           "path": "extension/src/1000x/scalp.js",
           "hits": 94
-        },
-        {
-          "path": "memory.md",
-          "hits": 92
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1745,
+      "matchingFiles": 1746,
       "shown": 30,
       "files": [
         {
