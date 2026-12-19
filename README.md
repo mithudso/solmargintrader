@@ -18,6 +18,10 @@ for results, controls, execution limits and recovery.
 
 ## Trading research, execution tooling and the hosted workspace
 
+[Browse research by topic](research/README.md) for strategy tests, trading costs,
+asset studies, signals, TradingView and validation. The [document archive](archive/root-docs/README.md)
+holds earlier guides, reviews and project handoffs.
+
 The Oracle winner TUI now has an explicit leveraged-controls panel and a
 persistent ZEC/BTC paper forward test. See
 [the leveraged Oracle guide](docs/ORACLE-LEVERAGE.md) and the

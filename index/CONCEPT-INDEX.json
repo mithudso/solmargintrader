@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T19:54:53+00:00",
+  "generatedAt": "2026-12-19T22:35:35+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4586,
+      "matchingFiles": 4588,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 194
+          "hits": 195
         },
         {
           "path": "research/results/btc_filter.json",
@@ -62,7 +62,7 @@
           "hits": 164
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 157
         },
         {
@@ -138,11 +138,11 @@
           "hits": 53
         },
         {
-          "path": "TRADINGVIEW-CARD-READINESS.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-READINESS.md",
           "hits": 52
         },
         {
-          "path": "TRADINGVIEW-REFERENCE.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-REFERENCE.md",
           "hits": 52
         }
       ],
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4456,
+      "matchingFiles": 4461,
       "shown": 30,
       "files": [
         {
@@ -249,7 +249,7 @@
           "hits": 90
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 78
         },
         {
@@ -352,7 +352,7 @@
           "hits": 32
         },
         {
-          "path": "TRADINGVIEW-REFERENCE.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-REFERENCE.md",
           "hits": 31
         },
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3928,
+      "matchingFiles": 3930,
       "shown": 30,
       "files": [
         {
@@ -543,7 +543,7 @@
           "hits": 43
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 42
         },
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2117,
+      "matchingFiles": 2119,
       "shown": 30,
       "files": [
         {
@@ -599,7 +599,7 @@
           "hits": 423
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 376
         },
         {
@@ -639,7 +639,7 @@
           "hits": 188
         },
         {
-          "path": "TRADINGVIEW-CARD-READINESS.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-READINESS.md",
           "hits": 187
         },
         {
@@ -691,7 +691,7 @@
           "hits": 129
         },
         {
-          "path": "TRADINGVIEW-CARD-COVERAGE.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-COVERAGE.md",
           "hits": 116
         },
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1812,
+      "matchingFiles": 1815,
       "shown": 30,
       "files": [
         {
@@ -745,7 +745,7 @@
           "hits": 178
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 176
         },
         {
@@ -895,7 +895,7 @@
           "hits": 81
         },
         {
-          "path": "TRADINGVIEW-CARD-READINESS.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-READINESS.md",
           "hits": 77
         },
         {
@@ -903,7 +903,7 @@
           "hits": 77
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 74
         },
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1603,
+      "matchingFiles": 1607,
       "shown": 30,
       "files": [
         {
@@ -1034,7 +1034,7 @@
           "hits": 329
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 284
         },
         {
@@ -1149,7 +1149,7 @@
           "hits": 340
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 328
         },
         {
@@ -1185,7 +1185,7 @@
           "hits": 237
         },
         {
-          "path": "TRADINGVIEW-CARD-READINESS.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-READINESS.md",
           "hits": 233
         },
         {
@@ -1197,7 +1197,7 @@
           "hits": 232
         },
         {
-          "path": "TRADINGVIEW-CARD-COVERAGE.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-COVERAGE.md",
           "hits": 172
         },
         {
@@ -1209,7 +1209,7 @@
           "hits": 142
         },
         {
-          "path": "TRADINGVIEW-CARD-FILES.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-FILES.md",
           "hits": 140
         },
         {
@@ -1229,7 +1229,7 @@
           "hits": 124
         },
         {
-          "path": "TRADINGVIEW-CARD-READINESS-FILES.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-READINESS-FILES.md",
           "hits": 112
         },
         {
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 1012,
+      "matchingFiles": 1013,
       "shown": 30,
       "files": [
         {
@@ -1304,7 +1304,7 @@
           "hits": 147
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 135
         },
         {
@@ -1471,7 +1471,7 @@
           "hits": 68
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 61
         },
         {
@@ -1605,7 +1605,7 @@
           "hits": 48
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 47
         },
         {
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 749,
+      "matchingFiles": 750,
       "shown": 30,
       "files": [
         {
@@ -1698,7 +1698,7 @@
           "hits": 100
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 98
         },
         {
@@ -1904,7 +1904,7 @@
           "hits": 22
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 21
         },
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 649,
+      "matchingFiles": 650,
       "shown": 30,
       "files": [
         {
@@ -1975,7 +1975,7 @@
           "hits": 76
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 72
         },
         {
@@ -2011,7 +2011,7 @@
           "hits": 47
         },
         {
-          "path": "TRADINGVIEW-CARD-READINESS.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-READINESS.md",
           "hits": 45
         },
         {
@@ -2077,7 +2077,7 @@
         "k_test",
         "path_sharpes"
       ],
-      "matchingFiles": 348,
+      "matchingFiles": 349,
       "shown": 30,
       "files": [
         {
@@ -2093,7 +2093,7 @@
           "hits": 84
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 77
         },
         {
@@ -2153,7 +2153,7 @@
           "hits": 25
         },
         {
-          "path": "SCRIPTS.md",
+          "path": "archive/root-docs/guides/SCRIPTS.md",
           "hits": 23
         },
         {
@@ -2161,7 +2161,7 @@
           "hits": 23
         },
         {
-          "path": "CONCEPTS.md",
+          "path": "archive/root-docs/indexes/CONCEPTS.md",
           "hits": 22
         },
         {
@@ -2239,7 +2239,7 @@
           "hits": 39
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 34
         },
         {
@@ -2263,11 +2263,11 @@
           "hits": 27
         },
         {
-          "path": "research/papers/docs/strategy-optimization-concept-family.md",
+          "path": "archive/root-docs/research/strategies/strategy-optimization-concept-family.md",
           "hits": 25
         },
         {
-          "path": "strategy-optimization-concept-family.md",
+          "path": "research/papers/docs/strategy-optimization-concept-family.md",
           "hits": 25
         },
         {
@@ -2373,7 +2373,7 @@
           "hits": 36
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 27
         },
         {
@@ -2453,11 +2453,11 @@
           "hits": 14
         },
         {
-          "path": "TRADINGVIEW-CARD-READINESS.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-READINESS.md",
           "hits": 13
         },
         {
-          "path": "TRADINGVIEW-REFERENCE.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-REFERENCE.md",
           "hits": 13
         },
         {
@@ -2498,7 +2498,7 @@
           "hits": 107
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 100
         },
         {
@@ -2703,11 +2703,11 @@
           "hits": 22
         },
         {
-          "path": "FILES.md",
+          "path": "archive/root-docs/indexes/FILES.md",
           "hits": 21
         },
         {
-          "path": "TRADINGVIEW-REFERENCE.md",
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-REFERENCE.md",
           "hits": 21
         },
         {
@@ -2759,7 +2759,7 @@
         "garch",
         "risk-overlay"
       ],
-      "matchingFiles": 147,
+      "matchingFiles": 149,
       "shown": 30,
       "files": [
         {

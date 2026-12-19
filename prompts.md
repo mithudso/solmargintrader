@@ -1,5 +1,12 @@
 # Prompt history
 
+## Research folder organization
+
+Version: 445
+Delta: v444 to v445. Requested a folder cleanup and a research hierarchy.
+
+> organize this folder and sort the research into hierarchecal categories.
+
 ## TradingView strategies and indicators against Kraken fees
 
 Version: 444
