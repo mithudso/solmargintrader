@@ -15,6 +15,16 @@ direction and managed exits, and saves paper positions, trade history and
 learning in Chrome's local database. The [Perps guide](../docs/JUPITER-PERPS-PAPER.md)
 covers the controls, separate JLP and GUM terms and replay evidence.
 
+### ZEC Auto · 10× paper (0.59.0)
+
+On https://jup.ag/perps/long/USDC-ZEC the top card shows the saved strategy,
+order size, mark, breakout levels and time since the last background check.
+**Start 10× paper** uses $250 of exposure, about $25 of virtual collateral.
+**Resume saved 10×** keeps the previous size. At 10×, $250 of collateral
+instead gives about $2,500 of exposure. **Pause entries** leaves existing
+positions under exit management. The [Auto guide](../docs/JUPITER-PERPS-PAPER.md#zec-auto)
+explains the 30-second checks and what happens after an interruption.
+
 ### ZEC strategy comparison (0.57.0)
 
 Use **Compare strategies** on either ZEC route to inspect Price Channel, Pivot

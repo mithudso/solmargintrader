@@ -12,6 +12,41 @@
     <strong>Paper</strong>
   </header>
   <p id="status" role="status">Waiting for fresh market data…</p>
+  <section id="zec-auto" aria-labelledby="zec-auto-heading" hidden>
+    <div class="section-bar">
+      <h2 id="zec-auto-heading">ZEC Auto · 10× paper</h2>
+      <strong id="zec-auto-state" role="status">Checking account…</strong>
+    </div>
+    <p id="zec-auto-profile"></p>
+    <dl aria-label="Price Channel levels" class="zec-levels">
+      <div><dt>Lower</dt><dd id="zec-auto-lower" class="down">—</dd></div>
+      <div><dt>Mark</dt><dd id="zec-auto-mark">—</dd></div>
+      <div><dt>Upper</dt><dd id="zec-auto-upper" class="up">—</dd></div>
+    </dl>
+    <p id="zec-auto-note"></p>
+    <div class="actions">
+      <button id="zec-auto-pause" type="button" hidden disabled>Pause entries</button>
+      <button id="zec-auto-resume" type="button" hidden disabled>Resume saved 10×</button>
+    </div>
+    <div class="zec-setup" id="zec-auto-setup">
+      <label>New Price Channel trial
+        <select id="zec-auto-preset" disabled>
+          <option value="zec-channel-10m">10m · Best later return</option>
+          <option value="zec-channel-15m">15m · Validation pick</option>
+        </select>
+      </label>
+      <button id="zec-auto-start" type="button" disabled>Start 10× paper</button>
+      <p>$250 fixed notional · about $25 collateral · long and short · no fixed TP or SL</p>
+    </div>
+    <p id="zec-auto-background"></p>
+    <details>
+      <summary>Signal, costs and risk</summary>
+      <p>A mark reaching the high or low of the last 20 closed candles triggers a long or short. The opposite breakout closes the position. A reversal opens only if entries and that direction are enabled.</p>
+      <p>New trials use taker fees, hourly funding, 2 bps slippage per side and $0.01 per fill. GUM rounds the size down to the venue step. Liquidation can precede an exit.</p>
+      <p>At $250 notional, 10m led the later test in hindsight and was sensitive to delayed fills. The 15m validation pick lost money in the later test without its two biggest gains. Neither has proved reliable.</p>
+      <p>Background checks run while Chrome is open. Sleeping devices, delayed checks and gaps can miss a price crossing. The separate Volty bot is unaffected.</p>
+    </details>
+  </section>
   <section id="volty" aria-labelledby="volty-heading" hidden>
     <div class="section-bar volty-header">
       <h2 id="volty-heading">ZEC Volty 25×</h2>

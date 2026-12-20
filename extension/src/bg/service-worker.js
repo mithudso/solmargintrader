@@ -24,6 +24,7 @@ import { freshLiveWatches, UPDATE_WAITING_KEY } from '../core/live-watch.js';
 import { isEnvelope } from '../core/soltui.js';
 import { createNativeTransport } from './soltui-transport.js';
 import { createZecAdvisory } from './zec-advisory.js';
+import { runZecAuto, ZEC_AUTO_ALARM } from '../perps/zec-runner.js';
 import { DEFAULT_LIMITS } from '../core/risk.js';
 import { RequestBudget } from '../jupiter/http.js';
 import { makeSigner } from '../wallet/signer.js';
@@ -311,6 +312,16 @@ async function scheduleManagerAlarm() {
   }
 }
 
+async function scheduleZecAlarm() {
+  if ((await chrome.alarms.get?.(ZEC_AUTO_ALARM))?.periodInMinutes !== MIN_PERIOD_MINUTES) {
+    await chrome.alarms.create(ZEC_AUTO_ALARM, { periodInMinutes: MIN_PERIOD_MINUTES, delayInMinutes: MIN_PERIOD_MINUTES });
+  }
+}
+
+function checkZecPaper() {
+  return runZecAuto().catch(error => reportBackgroundFailure('zec-paper', error));
+}
+
 async function scheduleControlRoomAlarm() {
   if (!(await chrome.alarms.get?.(CONTROL_ROOM_ALARM))) {
     await chrome.alarms.create(CONTROL_ROOM_ALARM, { periodInMinutes: 1, delayInMinutes: 1 });
@@ -354,7 +365,7 @@ const failureReason = error => {
   return ['TypeError', 'RangeError', 'SyntaxError', 'DOMException', 'CommandError'].includes(error?.name) ? error.name : 'Error';
 };
 async function reportBackgroundFailure(operation, error) {
-  const allowed = new Set(['alarm-restore', 'manager-poll', 'control-room-monitor']);
+  const allowed = new Set(['alarm-restore', 'manager-poll', 'control-room-monitor', 'zec-paper']);
   const code = allowed.has(operation) ? operation : 'background-operation';
   // The files on disk changed under the loaded extension. That happens on every update and heals itself: the
   // worker reloads when the engine is idle. It is a notice, not an error, so it stays off Chrome's Errors page,
@@ -371,7 +382,7 @@ async function reportBackgroundFailure(operation, error) {
 }
 async function restoreAlarms() {
   await Promise.all([
-    scheduleManagerAlarm(), scheduleControlRoomAlarm(),
+    scheduleManagerAlarm(), scheduleControlRoomAlarm(), scheduleZecAlarm(),
     ...[[ALARM, rescheduleAlarm], [BUILD_ALARM, scheduleBuildAlarm], [ALERT_ALARM, scheduleAlertAlarm]]
       .map(async ([name, create]) => { if (!(await chrome.alarms.get?.(name))) await create(); }),
   ]);
@@ -416,6 +427,7 @@ export async function handleInstalled(details = {}, { store } = {}) {
   await scheduleBuildAlarm();
   await scheduleManagerAlarm();
   await scheduleControlRoomAlarm();
+  await scheduleZecAlarm();
   await scheduleAlertAlarm({ soon: true });
 
   const runtime = await configStore.getRuntime();
@@ -455,7 +467,10 @@ chrome.notifications?.onClicked?.addListener((id) => {
   chrome.notifications.clear(id).catch?.(() => {});
 });
 
+// Also check once on cold activation. A simultaneous alarm shares that read.
+checkZecPaper();
 chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === ZEC_AUTO_ALARM) return checkZecPaper();
   if (alarm.name === CONTROL_ROOM_ALARM) return runControlRoomMonitor().catch(() => reportBackgroundFailure('control-room-monitor'));
   if (alarm.name === MANAGER_ALARM) return runManagerPoll().catch(error => reportBackgroundFailure('manager-poll', error));
   if (alarm.name === BUILD_ALARM) {

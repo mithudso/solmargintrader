@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T21:05:36+00:00",
+  "generatedAt": "2026-12-20T21:44:58+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4569,
+      "matchingFiles": 4576,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 598
+          "hits": 604
         },
         {
           "path": "llms-executable.txt",
@@ -206,7 +206,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 193
+          "hits": 195
         },
         {
           "path": "research/json/target-1pct-day/results.json",
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1853,
+      "matchingFiles": 1855,
       "shown": 30,
       "files": [
         {
@@ -785,11 +785,11 @@
           "hits": 120
         },
         {
-          "path": "backtester/core/gridsim.py",
-          "hits": 115
+          "path": "memory.md",
+          "hits": 116
         },
         {
-          "path": "memory.md",
+          "path": "backtester/core/gridsim.py",
           "hits": 115
         },
         {
@@ -829,12 +829,12 @@
           "hits": 79
         },
         {
-          "path": "extension/src/core/grid.js",
+          "path": "extension/README.md",
           "hits": 67
         },
         {
-          "path": "extension/README.md",
-          "hits": 66
+          "path": "extension/src/core/grid.js",
+          "hits": 67
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1820,
+      "matchingFiles": 1823,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1746,
+      "matchingFiles": 1751,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 771
+          "hits": 776
         },
         {
           "path": "llms-filemap.txt",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 338
+          "hits": 344
         },
         {
           "path": "website/src/journal-data.json",
@@ -1075,7 +1075,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 131
+          "hits": 134
         },
         {
           "path": ".cdo/reviews-2026-11-13/cdo-forecast-app-delta.json",
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1400,
+      "matchingFiles": 1401,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 681,
+      "matchingFiles": 683,
       "shown": 30,
       "files": [
         {

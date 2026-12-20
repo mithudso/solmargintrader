@@ -1,5 +1,12 @@
 # Prompt history
 
+## Jupiter ZEC Perps 10× Auto
+
+Version: 468
+Delta: v467 to v468. Record the change to 10× Perps.
+
+> I'm switching to 10x perps instead of 1000x get the auto trader working using the best possible strategies on the jup.ag ZEC perps page
+
 ## Sniper profitability forecasts and breakout alternatives
 
 Version: 467

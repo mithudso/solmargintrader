@@ -19,7 +19,7 @@
  * Scope, stated plainly: this verifies LOADING and DRY-RUN behaviour. It never
  * arms the extension, never signs, never sends a message that can change mode,
  * limits or keys (see e2e/lib/guard.mjs), and it blocks external requests
- * and serves fixtures for public prices and candles. It proves nothing about live orders.
+ * and serves fixtures for prices, candles and public market terms. It proves nothing about live orders.
  *
  * Exit codes: 0 all checks passed, 1 a check failed, 2 no usable browser.
  */
@@ -99,6 +99,7 @@ const READ_RPC = /^(eth_(call|chainId|getBalance|blockNumber)|get[A-Z][A-Za-z]*)
 const pageErrors = [];
 const chartFixtureStart = Date.parse('2026-11-19T12:00:00Z') / 1000;
 let chartFixtureEnabled = false;
+let zecAutoFixtureEnabled = false;
 
 function gumChartFixture(url) {
   const start = Math.max(chartFixtureStart - 4 * 3600, Number(url.searchParams.get('from')));
@@ -107,6 +108,31 @@ function gumChartFixture(url) {
     const time = start + i * 60;
     const o = 100 + (time - chartFixtureStart) / 300;
     return { t: time * 1000, T: (time + 60) * 1000, i: '1m', s: 'ZEC', o, h: o + 1, l: o - 1, c: o + 0.5 };
+  }));
+}
+
+// Use the panel's real clock. A mark strictly inside both channels keeps the
+// account flat through pause and resume, including at a minute boundary.
+function zecAutoFixture(url) {
+  const timestamp = Math.floor(Date.now() / 1000);
+  if (url.pathname === '/app/perps/markets') return JSON.stringify([{
+    symbol: 'ZEC', maxLeverage: 50, markPrice: 100, timestamp,
+    takerFeeBps: 3.5, makerFeeBps: 1.2, liquidationFeeBps: 75, stepSize: 0.001,
+    riskTiers: [{ maintenanceMarginRatioBps: 100, notionalCap: 10000 }],
+    orderLimitConfig: { market: { maxOpenOrderNotional: 20000, minOrderNotional: 5, maxOpenOrderQty: 25 } },
+  }]);
+  if (url.pathname === '/app/perps/fundingRate/ZEC') return JSON.stringify({
+    symbol: 'ZEC', rateBps1h: 0.125, fundingUpdateTimestamp: timestamp,
+  });
+  if (url.pathname !== '/app/perps/ohlcv/ZEC' || url.searchParams.get('interval') !== '1m') return null;
+  const from = Number(url.searchParams.get('from'));
+  const count = (Number(url.searchParams.get('to')) - from) / 60;
+  if (!Number.isSafeInteger(count) || count < 1 || count > 1440) return null;
+  return JSON.stringify(Array.from({ length: count }, (_, i) => {
+    const time = from + i * 60;
+    const move = time % 120 ? 0.25 : -0.25;
+    return { t: time * 1000, T: (time + 60) * 1000, i: '1m', s: 'ZEC',
+      o: 100 - move, h: 101, l: 99, c: 100 + move };
   }));
 }
 
@@ -124,13 +150,14 @@ function handleBrowserEvent(m, browser) {
   const { requestId, request } = m.params;
   const url = new URL(request.url);
   requests.push({ method: request.method, url: `${url.origin}${url.pathname}`, rpcMethods: rpcMethodsOf(request.postData) });
-  // Fixtures satisfy only the two allowlisted reads. External requests stay blocked.
+  // Fixtures satisfy only allowlisted reads. External requests stay blocked.
   let body = null;
   if (request.method === 'GET') {
     if (url.origin === 'https://lite-api.jup.ag' && url.pathname === '/price/v3') body = priceBody;
     if (chartFixtureEnabled && url.origin === 'https://api.gum.ag' && url.pathname === '/app/perps/ohlcv/ZEC') {
       body = gumChartFixture(url);
     }
+    if (zecAutoFixtureEnabled && url.origin === 'https://api.gum.ag') body = zecAutoFixture(url);
   }
   const reply = ['chrome-extension:', 'data:', 'about:', 'blob:'].includes(url.protocol)
     ? browser.call('Fetch.continueRequest', { requestId }, m.sessionId)
@@ -261,7 +288,8 @@ try {
       'src/ui/desk-model.js', 'src/ui/signal-desk.css', 'src/perps/panel.html',
       'src/perps/panel.css', 'src/perps/panel.js', 'src/perps/chart-candles.js', 'src/perps/volty-status.js',
       'src/perps/strategies.js', 'src/perps/workbench.js', 'src/perps/replay.js',
-      'src/perps/zec-comparison.js', 'src/perps/zec-study.js'];
+      'src/perps/zec-comparison.js', 'src/perps/zec-study.js',
+      'src/perps/zec-runner.js', 'src/perps/zec-auto-view.js'];
     for (const file of files) {
       const loaded = await sw.ev(`fetch(chrome.runtime.getURL(${JSON.stringify(file)})).then(r => {if(!r.ok)throw new Error('source unavailable');return r.text()})`);
       const expected = createHash('sha256').update(fs.readFileSync(path.join(EXT, file))).digest('hex');
@@ -672,6 +700,60 @@ try {
     } finally {
       chartFixtureEnabled = false;
       await browser.call('Target.closeTarget', { targetId: page.targetId });
+    }
+  });
+
+  await check('ZEC Auto starts a 10× paper channel, persists across panels, pauses and resumes', async () => {
+    let page;
+    const waitForState = async (state, control) => {
+      const ready = await browser.waitFor(() => page.ev(`(() => {
+        const button = document.getElementById('zec-auto-${control}');
+        return document.getElementById('zec-auto-state')?.textContent === '${state}' &&
+          button?.getClientRects().length > 0 && !button.disabled;
+      })()`));
+      if (!ready) throw new Error(`Expected ${state} with ${control} enabled. ${await page.ev("document.getElementById('zec-auto')?.innerText")}`);
+    };
+    const click = control => page.ev(`document.getElementById('zec-auto-${control}').click()`);
+    const verifyActive = async () => {
+      await waitForState('On · Watching', 'pause');
+      const result = await page.ev(`(() => {
+        const field = id => document.getElementById(id);
+        const fields = ['preset','step','direction','sizing','amount','leverage','tp','sl',
+          'slippageBps','networkUsd','additiveBps'].map(field);
+        return {
+          runId: field('auto').dataset.runId,
+          values: fields.map(el => el.value),
+          locked: fields.every(el => el.disabled) && field('zec-auto-preset').disabled &&
+            field('zec-auto-start').disabled && field('open').disabled,
+        };
+      })()`);
+      assert(result.locked && result.runId, 'active paper profile must lock edits and preserve its identity');
+      eq(result.values, ['zec-channel-10m','600','0','notional','250','10','0','0','2','0.01','0'],
+        'ZEC paper channel settings');
+      return result.runId;
+    };
+    zecAutoFixtureEnabled = true;
+    try {
+      eq(await sw.ev("chrome.alarms.get('zec-paper-auto-10x').then(a => a?.periodInMinutes)"), 0.5, 'ZEC alarm period');
+      page = await openPage('src/perps/panel.html#market=ZEC&side=long');
+      await waitForState('Off', 'start');
+      eq(await page.ev(`['lower','mark','upper'].map(id => document.getElementById('zec-auto-' + id).textContent)`),
+        ['$99','$100','$101'], 'simulated closed channel and current mark');
+      await click('start');
+      const initial = await verifyActive();
+      await browser.call('Target.closeTarget', { targetId: page.targetId });
+      page = null;
+      page = await openPage('src/perps/panel.html#market=ZEC&side=short');
+      eq(await verifyActive(), initial, 'opposite side route must restore the original two-sided paper run');
+      await click('pause');
+      await waitForState('Paused', 'resume');
+      await click('resume');
+      assert(await verifyActive() !== initial, 'resume must rotate the run identity');
+      await click('pause');
+      await waitForState('Paused', 'resume');
+    } finally {
+      zecAutoFixtureEnabled = false;
+      if (page) await browser.call('Target.closeTarget', { targetId: page.targetId });
     }
   });
 
