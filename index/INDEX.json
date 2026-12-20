@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-20T04:18:54+00:00",
+  "generatedAt": "2026-12-20T07:57:49+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "6eeece3",
+  "commit": "7b95ac9",
   "counts": {
     "files": 8863,
-    "bytes": 441648767,
+    "bytes": 441650211,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1709,
@@ -83618,11 +83618,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 899 Delta: v898 to v899. Two code passes corrected the daily cost panel, split-exit financing, half-tick rounding, holding-period confirmation, documentation and currency checks. The offline source replay agreed with the independent fill prices and dates. All ten Python replay tests and the local edge cases passed. Reopened the private paper copy and verified its exact loaded bytes.",
+      "summary": "Version: 901 Delta: v900 to v901. Restored the offline dashboard in a visible Chrome window and verified local input, reset and date handling. Delivered a separate private daily strategy with a day-two stall exit, historical forecasts and an optional time-limited reversal mode. The replay passed 19 scenarios, 478 trade comparisons and 199 forecast comparisons.",
       "summarySource": "opening-prose",
-      "bytes": 1161444,
-      "lines": 6734,
-      "sha1": "070b758fdb6539e393292bdd991fe511568469fe",
+      "bytes": 1162552,
+      "lines": 6748,
+      "sha1": "f553d1ee0bbe19560835d88f69f52aa27eb1c873",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -91860,11 +91860,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 451 Delta: v450 to v451. Record the daily Pine code audit. Version: 450",
+      "summary": "Version: 452 Delta: v451 to v452. Record the lifecycle and dashboard request. Version: 451",
       "summarySource": "opening-prose",
-      "bytes": 372589,
-      "lines": 6226,
-      "sha1": "89ad4f55fd1ed06d8c6aedb51f3ee8ffa1e5f2a0",
+      "bytes": 372925,
+      "lines": 6233,
+      "sha1": "168f90378db3d56e945d8c1570cf334065ad4e25",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -269756,5 +269756,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "c19806c3d47649900b1606980ffd64b1240435223e6af0b4c2e067cafc14355a"
+  "textSha256": "e94cffcb50cc5f5ec942e7d5f6e54f233c81e6c540977df1a52e922637c61fba"
 }
