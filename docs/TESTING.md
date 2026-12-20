@@ -68,7 +68,7 @@ repository root, run its offline tests and Ruff gate with:
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1733 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1156 tests
+cd extension && npm test                                # 1183 tests
 python3 scripts/check_docs.py                           # these counts, and the retrieval indexes
 ```
 
@@ -78,14 +78,14 @@ locally with the command above, or manually dispatch CI with the boolean
 enabled. The full local suite was run during the 2026-11-12 audit. Its source
 binding and skipped tests are recorded in the audit report.
 
-4395 tests total in the four counted suites: backtester, soltui, mongo and extension. Additional component gates are listed below. `liquidity/` additionally has its own pytest suite in its own virtualenv; see `liquidity/README.md`.
+4422 tests total in the four counted suites: backtester, soltui, mongo and extension. Additional component gates are listed below. `liquidity/` additionally has its own pytest suite in its own virtualenv; see `liquidity/README.md`.
 
 Every count on this page is checked by `scripts/check_docs.py`, which counts the suites by
 discovery and fails on a stale figure. That exists because these numbers were wrong for
 several commits — the docs claimed 250 backtester tests while the suite had grown to 454, and
 nothing caught it.
 
-## Extension — what the 1156 tests cover
+## Extension — what the 1183 tests cover
 
 The Perps paper tests bind product-specific costs and liquidation, fixed sizing,
 closed-bar causality, gap and stop ordering, preset coverage and public data identity.
@@ -93,6 +93,15 @@ The ZEC tests cover the five TradingView rules, every cell of the 300-case grid,
 time-separated selection, delayed fills, no-trade minutes, maker entry conditions
 and funding direction. Chrome checks the loaded comparison on both ZEC routes,
 the timing warning, form values and that copying a preset leaves the strategy off.
+The ZEC Auto tests cover 10× Channel sizing, account migration, cold starts,
+stale and duplicate marks, delayed candles, exit-only pauses, resume identity,
+and competing panel and alarm writes. Chrome starts a synthetic paper trial,
+checks the half-minute alarm, reopens the account on the other route and
+pauses, resumes and pauses again. Add `--zec-background` to the browser check
+to move the fixture mark above and below the channel while the panel is closed.
+Two real Chrome alarms must open a long and reverse it with one settlement.
+Public price freshness and continued operation
+with the panel collapsed need a separate check on the running profile.
 
 | Area | Examples |
 | --- | --- |

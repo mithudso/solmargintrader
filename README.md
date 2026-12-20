@@ -52,6 +52,9 @@ requests through the official keeper service. Trading starts disarmed.
 The [Jupiter Perps paper panel](docs/JUPITER-PERPS-PAPER.md) covers SOL, ETH, BTC,
 ZEC and HYPE with editable margin, leverage and exit levels. The replay compares
 fixed collateral and fixed position size under their separate JLP and GUM fees.
+On ZEC, **ZEC Auto · 10× paper** watches both sides of a 10-minute or 15-minute
+Price Channel. Chrome can check a running trial while the panel is closed.
+See the [10× controls and limits](docs/JUPITER-PERPS-PAPER.md#zec-auto).
 On ZEC, **Compare strategies** shows the [300-case comparison](docs/JUPITER-PERPS-PAPER.md#zec-strategy-comparison)
 and loads a chosen taker setup into the paper form. All 60 modeled 50× cases lost money in both periods.
 
@@ -151,7 +154,7 @@ python3 -m backtester.cli --asset SOL --strategy all --split 0.7 --out results/
 
 # Extension — no install step, no dependencies
 cd extension
-npm test                                               # 1156 tests
+npm test                                               # 1183 tests
 node tools/dryrun.js --ticks 8 --osc 6 --offline 100   # end-to-end tick loop
 node tools/cli.js                                      # every available command
 ```
@@ -165,7 +168,7 @@ Load the extension: `chrome://extensions` → Developer mode → **Load unpacked
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1733 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1156 tests
+cd extension && npm test                                # 1183 tests
 ```
 
 Counts are asserted by CI, so a stale number here fails the build rather than

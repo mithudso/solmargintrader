@@ -15,8 +15,29 @@ async function worker(extraRuntime = {}) {
   for(let i=0;i<40;i++) await Promise.resolve();
   return {module,listeners,alarms,data,store,events,logs};
 }
-test('CDO-536effe7ed worker activation restores all five missing recurring alarms',async()=>{
-  const f=await worker(); assert.deepEqual([...f.alarms.keys()].sort(),['solmargintrader-tick','solmargintrader-manager','solmargintrader-control-room','solmargintrader-soltui-build','solmargintrader-alerts'].sort());
+test('CDO-536effe7ed worker activation restores all six missing recurring alarms',async()=>{
+  const f=await worker(); assert.deepEqual([...f.alarms.keys()].sort(),['solmargintrader-tick','solmargintrader-manager','solmargintrader-control-room','solmargintrader-soltui-build','solmargintrader-alerts','zec-paper-auto-10x'].sort());
+  assert.equal(f.alarms.get('zec-paper-auto-10x').periodInMinutes,0.5);
+  f.alarms.delete('zec-paper-auto-10x');
+  f.listeners.startup();
+  for(let i=0;i<40;i++) await Promise.resolve();
+  assert.equal(f.alarms.get('zec-paper-auto-10x').periodInMinutes,0.5);
+});
+test('ZEC paper alarm and cold activation each check for an existing ledger without creating one',async()=>{
+  const previous=globalThis.indexedDB;
+  let checks=0;
+  globalThis.indexedDB={databases:async()=>{checks++;return [];}};
+  try {
+    const f=await worker();
+    assert.equal(checks,1);
+    await f.listeners.alarm({name:'zec-paper-auto-10x'});
+    assert.equal(checks,2);
+    await f.listeners.alarm({name:'other'});
+    assert.equal(checks,2);
+  } finally {
+    if(previous===undefined) delete globalThis.indexedDB;
+    else globalThis.indexedDB=previous;
+  }
 });
 test('CDO-d17cfbe924 monitor commits one transition when two read passes overlap',async()=>{
   const {module}=await worker(); const configStore=new ConfigStore(null), store=new MemoryStore(); let state='up',release,entered;

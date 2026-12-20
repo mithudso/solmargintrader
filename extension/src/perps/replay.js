@@ -148,7 +148,7 @@ export class PaperBroker {
   }
 
   /** OHLC simulation or an observed tick with high=low=open=close. */
-  observe(bar, { decision, decisionKind, long, short, exitMinutes }) {
+  observe(bar, { decision, decisionKind, long, short, exitMinutes, allowEntry = true }) {
     const time = bar.time;
     let ended = false;
     if (decision !== undefined) {
@@ -201,7 +201,7 @@ export class PaperBroker {
       if (entry && !ended) {
         this.lastBreakout = entry.direction;
         this.close(time, { reason: 'signal', price: entry.price });
-        if (this.allowsEntry(entry.direction)) {
+        if (allowEntry && this.allowsEntry(entry.direction)) {
           this.open(time, entry.price, entry.direction, entry.direction === 1 ? long : short, 1);
         }
         if (this.position) {
@@ -212,7 +212,7 @@ export class PaperBroker {
     } else if (decision !== undefined) {
       const weight = decision?.weight ?? 0;
       if (!weight) this.close(time, { reason: 'signal', price: bar.open });
-      else if (!ended && !this.position && weight > this.lastWeight && this.allowsEntry(1)) {
+      else if (allowEntry && !ended && !this.position && weight > this.lastWeight && this.allowsEntry(1)) {
         this.open(time, bar.open, 1, long, weight);
         if (this.position) {
           const exit = barrier(this.position, bar, 0);

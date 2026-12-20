@@ -8,13 +8,30 @@ Select **Fixed collateral** to keep the dollar margin constant as leverage chang
 
 **Open positions** lists the saved paper positions across all five markets. Choose **TP / SL and signals** to edit the position's price exits or add indicator exits. MACD can cross above or below its signal line. RSI can cross 30 or 60 in either configured direction. **Any rule** uses the first qualifying newly closed candle. **All on one candle** requires all chosen crosses on that candle. A price stop can fill at a worse sampled price after a gap. Liquidation takes priority. Managing a position does not arm orders on Jupiter.
 
-Keep at least one Perps panel open to evaluate positions. Market changes and browser reloads preserve saved positions and rules. After a missed quote interval the engine pauses strategy entries and checks existing price exits on the next fresh mark. It cannot recover intervening marks or guarantee an indicator-triggered fill while all panels were closed.
+Except for ZEC Auto, keep at least one Perps panel open to evaluate positions. Market changes and browser reloads preserve saved positions and rules. After a missed quote interval the engine pauses strategy entries and checks existing price exits on the next fresh mark. It cannot recover intervening marks or guarantee an indicator-triggered fill while all panels were closed.
 
 The ZEC routes also show the standalone [ZEC Volty 25×
 bot](JUPITER-ZEC-VOLTY.md). Its order evidence comes from a separate local GUM
 owner. The paper controls have no effect on that owner.
 
 The panel's **1s scalp** button opens the [1s scalp window](JUPITER-1000X-SCALP.md#on-the-jupiter-perps-page) for the market in view: a next-30-second read-out from one-second oracle bars and its Experiments tab. On HYPE and ZEC that window can also open a position and run a take profit and stop loss of its own; on SOL, ETH and BTC it is read-outs only.
+
+## ZEC Auto
+
+Open https://jup.ag/perps/long/USDC-ZEC or https://jup.ag/perps/short/USDC-ZEC
+
+**ZEC Auto · 10× paper** shows the current GUM mark between the two breakout levels.
+Both routes share one paper account. The side in the URL does not change a running trial.
+**On · Watching** means it is waiting for a breakout. A blank level has either
+been used for this interval or is waiting for complete candles.
+
+- **Start 10× paper** runs the 10-minute Price Channel by default. It led the later period in hindsight. The 15-minute alternative led validation. Both use the high and low of the last 20 complete bars after 21 bars of warm-up. A fresh mark reaching the upper level opens long, and the lower opens short. An opposite breakout closes the position and can reverse it. Each level is consumed once per interval. Liquidation and protective exits take priority.
+- The new trial uses $250 **notional**, roughly $25 virtual collateral at 10×, with no fixed take-profit or stop-loss. It includes GUM taker fees, funding, 2 basis points of slippage per fill and $0.01 per fill. These are simulations. A separate **Start strategy** with a 10× ZEC Channel uses the settings in the form, including its direction and sizing.
+- An already running 10× ZEC Channel retains its stake, side settings, exit rules, history and equity. **Pause entries** blocks new positions and reversals. It keeps checking an open position for exits. **Resume saved 10×** keeps the saved settings. **Close paper** ends the run and closes the position on a fresh mark. A new trial cannot replace a running strategy or an open position.
+
+Chrome requests a check about every 30 seconds, even with the panel collapsed or closed. An open panel can observe more frequently. Both use one transaction per observation and discard stale or duplicate marks. The background check time is shown separately. Closing Chrome, sleeping the computer or missing a scheduled check can hide a crossing. There are no invented fills between observations.
+
+An incomplete channel suspends entries. After an interruption longer than 75 seconds or a missing candle, the first usable mark can close a position but cannot create one. Wait for a later fresh mark and an unused level. The worker only reads public market data for qualifying running trials or a held position with exits enabled. It cannot submit orders.
 
 ## Indicators and learning
 

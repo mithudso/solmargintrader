@@ -33,6 +33,27 @@ h2{font-size:14px;margin:4px 0 6px}
 dialog{width:min(490px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;color:inherit;background:#101723;border:1px solid #46536c;border-radius:8px;padding:12px}
 dialog::backdrop{background:#070d18b8}
 #exit-error{color:#ffcb83}
+#zec-auto{padding:10px 12px;border:1px solid #43627b;border-radius:10px;background:linear-gradient(125deg,#1d3148,#121d31 76%);overflow-wrap:anywhere}
+#zec-auto .section-bar{flex-wrap:wrap;gap:5px}
+#zec-auto-heading{font-size:15px;margin:0}
+#zec-auto-state{font-size:12px;padding:3px 8px;border-radius:10px;color:#b9d8f3;background:#11263c}
+#zec-auto[data-tone="on"] #zec-auto-state{color:#86f3d4;background:#103e38}
+#zec-auto[data-tone="attention"] #zec-auto-state,#zec-auto[data-tone="attention"] #zec-auto-note{color:#ffcb83}
+#zec-auto-profile,#zec-auto-background,.zec-setup p,#zec-auto details{font-size:12px;color:#c2d2e7}
+.zec-levels{grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:8px 0;border-radius:7px;overflow:hidden;background:#31455a}
+.zec-levels>div{background:#101c2e;text-align:center;padding:5px 2px}
+.zec-levels dt{font-size:11px}.zec-levels dd{font-size:14px}
+#zec-auto .actions button{flex:1}
+.zec-setup:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:4px 8px;margin-top:8px}
+.zec-setup p{margin:0;grid-column:1/-1}
+.zec-setup select,#zec-auto button{min-height:34px;border-radius:6px}
+#zec-auto button{font-weight:650}
+#zec-auto-start,#zec-auto-resume{color:#102734;background:#81e6d3;border-color:#95eee0}
+#zec-auto-pause{color:#ffda9f;border-color:#9f8054;background:#322d2a}
+#zec-auto button:enabled:hover{filter:brightness(1.12)}
+#zec-auto-background{margin:8px 0 0;font-variant-numeric:tabular-nums}
+#zec-auto details{border:0;border-top:1px solid #364d63;border-radius:0;padding:6px 0 0}
+@media(max-width:380px){.zec-setup:not([hidden]){grid-template-columns:1fr}}
 #volty{border-color:#527486;padding:8px 10px}
 .volty-header{flex-wrap:wrap;gap:4px 10px}
 .volty-header h2,.volty-header p{margin:0}

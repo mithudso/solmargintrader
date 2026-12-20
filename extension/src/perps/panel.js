@@ -5,9 +5,13 @@ import { readMinutes, readSnapshot } from './market.js';
 import { liquidationPrice, MARKETS, planPosition, settle } from './model.js';
 import { PAPER_CAPITAL } from './replay.js';
 import { aggregateMinutes, INTERVALS, isDirectional, RISK_PRESETS, TV_PRESETS, workbenchPresets } from './strategies.js';
-import { beginPaper, closePaper, freshQuote, managePaper, observePaper, stopPaperEntries } from './workbench.js';
+import {
+  beginPanelPaper as beginPaper, closePaper, freshQuote, managePaper, observePanelPaper as observePaper,
+  resumeZecAuto, startZecAuto, stopPaperEntries, zecAutoActive,
+} from './workbench.js';
 import { causalEntryFeatures, openWorkbenchStore, paperMarketKey } from './workbench-store.js';
 import { mountVoltyStatus } from './volty-status.js';
+import { mountZecAuto } from './zec-auto-view.js';
 
 const $ = id => document.getElementById(id);
 const args = new URLSearchParams(location.hash.slice(1));
@@ -43,6 +47,7 @@ let chartForming = false;
 let polling = false;
 let pollTimer;
 let voltyView;
+let autoView;
 let studyView;
 let accountsLoaded = false;
 let editing;
@@ -241,6 +246,10 @@ function render() {
   if (quote && !entryReady && !held) warning ||= 'Entries need contiguous closed one-minute bars for learning.';
   $('warning').textContent = warning;
   const unavailable = busy || !store || Boolean(storageIssue);
+  autoView?.render({
+    account, active: zecAutoActive(account), feed, quote, now: now(),
+    unavailable: unavailable || !accountsLoaded, issue: storageIssue || actionIssue, entryReady,
+  });
   $('open').disabled = unavailable || !entryReady || !position || locked || direction() === 0;
   $('auto').disabled = unavailable || (!running && (!entryReady || !position || !preset || !!held));
   $('auto').textContent = running ? 'Pause entries' : 'Start strategy';
@@ -342,12 +351,17 @@ async function refreshHistory(symbol, feed, step) {
 
 async function refreshFeed(symbol, account) {
   const feed = feedFor(symbol);
-  const step = Math.max(symbol === asset ? Number($('step').value) : 60, account?.step ?? 60);
+  const step = Math.max(symbol === asset ? Number($('step').value) : 60, account?.step ?? 60,
+    account?.broker.position?.exitPolicy?.signals?.step ?? 60);
   const quote = readSnapshot(symbol, lifetime.signal).then(value => {
     if (!disposed) feed.snapshot = value;
     feed.issue = '';
   }).catch(error => { feed.issue = error.message; });
-  const history = now() - feed.lastHistory >= 12 ? refreshHistory(symbol, feed, step)
+  // Refresh on the first poll after a minute closes. Otherwise the 12s cache
+  // would repeatedly suspend Auto on healthy feeds at the start of a minute.
+  const closedMinute = Math.floor(now() / 60) * 60;
+  const due = now() - feed.lastHistory >= 12 || (symbol === 'ZEC' && feed.lastHistory < closedMinute);
+  const history = due ? refreshHistory(symbol, feed, step)
     .catch(() => { feed.historyIssue = 'Candle history unavailable'; }) : Promise.resolve();
   await Promise.all([quote, history]);
   if (!disposed && store && (account?.running || account?.broker.position)) {
@@ -380,6 +394,7 @@ async function poll() {
 async function editAccount(key, reduce, inEditor = false) {
   if (!store || busy || storageIssue) return;
   busy = true;
+  autoView?.lock();
   studyView?.setLock(studyLock());
   actionIssue = '';
   try {
@@ -463,6 +478,19 @@ function loadPaperSettings(row, notional) {
 
 if (market) {
   if (asset === 'ZEC') {
+    const key = marketKey(asset);
+    autoView = mountZecAuto($('zec-auto'), {
+      render, usd, utc,
+      start(strategy) {
+        const feed = { ...feedFor(asset) };
+        void editAccount(key, current => startZecAuto(current, feed, { strategy, now: now(), makeId }));
+      },
+      resume(runId) {
+        const feed = { ...feedFor(asset) };
+        void editAccount(key, current => resumeZecAuto(current, feed, { runId, now: now(), makeId }));
+      },
+      pause: runId => void editAccount(key, current => stopPaperEntries(current, runId)),
+    });
     voltyView = mountVoltyStatus($('volty'));
     import('./zec-comparison.js').then(({ mountComparison }) => {
       if (disposed) return;
