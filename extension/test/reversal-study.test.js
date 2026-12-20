@@ -100,7 +100,44 @@ test('settled ledger deduplicates, bounds size, rejects incomplete records and c
   assert.equal(joint.net, null);
   assert.equal(joint.perSignal, 0);
   assert.equal(summarize(data, 6).policies[0].perSignal, null);
-  const bounded = mergeHistory([], Array.from({ length: LIMIT + 4 }, (_, i) => ({ ...rows[0], at: i + 1 })));
+  const bounded = mergeHistory([], Array.from({ length: LIMIT + 4 }, (_, i) => ({ ...rows[0], at: i + 1, decision: i + 3001 })));
   assert.equal(bounded.length, LIMIT);
   assert.equal(bounded.at(-1).at, 5);
+});
+
+test('compare the same trigger receipt at both clocks without hiding unmatched decisions', () => {
+  const study = new ReversalStudy('SOL', bundle(1));
+  const rows = [];
+  for (const [at, sec, net] of [[1000,3,12],[1000,6,4],[2000,3,10],[2000,6,-9],[3000,3,5]]) {
+    const d = decision(at, sec);
+    if (at === 2000 && sec === 6) d.decision++;
+    study.consume(d);
+    rows.push(study.consume(outcome(at, sec, net)));
+  }
+  const full = summarize(rows, 3);
+  assert.equal(full.n, 3);
+  assert.equal(full.paired, 1);
+  assert.equal(full.policies[0].withoutTwo, 5);
+  const paired = summarize(rows, 3, true);
+  assert.equal(paired.n, 1);
+  assert.equal(paired.policies[0].net, 12);
+  assert.equal(paired.policies[0].withoutTwo, null);
+  assert.equal(summarize(rows, 6, true).policies[0].net, 4);
+  for (const patch of [{ sign: -1 }, { bp: 8 }]) {
+    const conflict = mergeHistory([], [rows[0], { ...rows[1], ...patch }]);
+    assert.equal(conflict.length, 2);
+    for (const sec of [3, 6]) assert.equal(summarize(conflict, sec, true).n, 0);
+  }
+});
+
+test('saved results reject impossible paths and identify wait error before a known reversal', () => {
+  const study = new ReversalStudy('SOL', bundle());
+  study.consume(decision());
+  const a = study.consume(outcome());
+  const b = { ...a, at: 2000, decision: 5000, retracedBefore: true, remaining_sec: 0 };
+  for (const patch of [{ sign: 0 }, { bp: 1 }, { censored: true }, { retracedBefore: true }, { decision: 999 }]) {
+    assert.deepEqual(mergeHistory([], [{ ...a, ...patch }]), []);
+  }
+  assert.equal(summarize([b], 3).openWaitError, null);
+  assert.equal(summarize([a, b], 3).openWaitError, 5);
 });

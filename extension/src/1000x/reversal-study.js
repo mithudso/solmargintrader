@@ -85,11 +85,15 @@ const fields = ['net', 'net_slip', 'net_fast', 'net_slow', 'mfe_bp', 'remaining_
 const bit = v => v === 0 || v === 1;
 export function validRecord(r) {
   return r && Number.isSafeInteger(r.at) && r.at > 0 && [3, 6].includes(r.observation) &&
+    Number.isSafeInteger(r.decision) && r.decision >= r.at + r.observation * 1000 &&
+    r.decision <= r.at + (r.observation + 1) * 1000 &&
+    (r.sign === 1 || r.sign === -1) && finite(r.bp) && r.bp >= 3 - 1e-9 &&
     fields.every(k => finite(r[k])) && bit(r.bust) && bit(r.early_bust) && r.early_bust <= r.bust &&
     ['net', 'net_slip', 'net_fast', 'net_slow'].every(k => r[k] >= -100 && r[k] <= 3000) &&
     (r.net === -100) === Boolean(r.bust) &&
     r.remaining_sec >= 0 && r.remaining_sec <= 30 && r.mfe_bp >= 0 &&
     typeof r.censored === 'boolean' && typeof r.touch_even === 'boolean' && typeof r.retracedBefore === 'boolean' &&
+    (!r.censored || r.remaining_sec === 30) && (!r.retracedBefore || r.remaining_sec === 0) &&
     [r.joint, r.withoutBest, ...TARGETS.map(t => r.predicted?.[t])].every(finite) &&
     Object.keys(RULES).every(k => (k === 'old_risk' && r.observation === 6) || typeof r.keep?.[k] === 'boolean') &&
     ['early_bust', 'touch_even'].every(k => r.predicted[k] >= 0 && r.predicted[k] <= 1) &&
@@ -143,24 +147,34 @@ export class ReversalStudy {
   }
 }
 
-export function summarize(records, sec) {
-  const data = records.filter(r => r.observation === sec);
+export function summarize(records, sec, matchedOnly = false) {
+  // Two windows can receive the same mark yet disagree about the preceding
+  // price. Only pair identical impulses from the same observation start.
+  const receiptKey = r => [r.at, r.decision - 1000 * r.observation, r.sign, r.bp].join('/');
+  const other = new Set(records.filter(r => r.observation !== sec).map(receiptKey));
+  const available = records.filter(r => r.observation === sec);
+  const matched = available.filter(r => other.has(receiptKey(r)));
+  const data = matchedOnly ? matched : available;
+  const unresolved = data.filter(r => !r.retracedBefore);
   const mean = (rows, f) => rows.length ? rows.reduce((s, r) => s + f(r), 0) / rows.length : null;
   const touched = data.filter(r => r.touch_even);
   const policies = Object.keys(RULES).filter(k => k !== 'old_risk' || sec === 3).map(name => {
     const taken = data.filter(r => r.keep[name]);
     const total = taken.reduce((s, r) => s + r.net, 0);
-    const best = taken.length ? Math.max(...taken.map(r => r.net)) : null;
+    const [best = null, second] = taken.map(r => r.net).sort((a, b) => b - a);
     return { name, kept: taken.length, n: data.length, best,
       net: taken.length ? total / taken.length : null,
       perSignal: data.length ? total / data.length : null,
       withoutBest: taken.length > 1 ? (total - best) / (taken.length - 1) : null,
+      withoutTwo: taken.length > 2 ? (total - best - second) / (taken.length - 2) : null,
       bust: mean(taken, r => r.bust), slip: mean(taken, r => r.net_slip),
       fast: mean(taken, r => r.net_fast), slow: mean(taken, r => r.net_slow),
     };
   });
   return { policies, n: data.length, touches: touched.length, survived: touched.filter(r => r.net > 0).length,
-    capped: data.filter(r => r.censored).length, active: data.filter(r => !r.retracedBefore).length,
+    paired: matched.length, available: available.length,
+    capped: data.filter(r => r.censored).length, active: unresolved.length,
+    openWaitError: mean(unresolved, r => Math.abs(r.remaining_sec - r.predicted.remaining_sec)),
     waitError: mean(data, r => Math.abs(r.remaining_sec - r.predicted.remaining_sec)),
     bustBrier: mean(data, r => (r.early_bust - r.predicted.early_bust) ** 2),
     late: data.filter(r => r.bust && !r.early_bust).length };

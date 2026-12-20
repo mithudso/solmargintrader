@@ -1639,7 +1639,9 @@ function changeTrades(change) {
 
 async function addTrade(result) {
   if (!SYMBOL_OK) return;
-  let record = tradeRecord(result, { symbol: SYMBOL, page: PAGE_NAME, timeframeS: timeframe });
+  // A paper bot can outlive a change of timeframe. Attribute it to the entry call.
+  const horizon = result.paper && result.botId ? result.context?.timeframeS : timeframe;
+  let record = tradeRecord(result, { symbol: SYMBOL, page: PAGE_NAME, timeframeS: horizon });
   // The id goes on counting past rows that were cleared, so an Undo never brings back a second row with the same number.
   const nextId = rows => Math.max(0, ...rows.map(row => row.id ?? 0), ...(clearedTrades ?? []).map(row => row.id ?? 0)) + 1;
   const saved = await changeTrades(stored => { record = { ...record, id: nextId(stored) }; return cleanRecords([...stored, record]); });
@@ -2275,7 +2277,7 @@ function onClosed(count) {
   try { autoStep(); }
   catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
   // The paper bots read the same call, independently of Auto and of each other.
-  try { if (bots.running && view?.call) { const now = Date.now(); bots.onCall({ scans: sniper?.scans, call: view.call, nowMs: now, price: currentPrice(), slopes: view.slopes, context: callContext(now) }); } }
+  try { if (bots.running && view?.call) { const now = Date.now(); bots.onCall({ scans: sniper?.scans, call: view.call, nowMs: now, price: currentPrice(), slopes: view.slopes, context: { ...callContext(now), timeframeS: timeframe } }); } }
   catch (error) { bots.stopAll(Date.now(), 'internal error'); botsNote = `The bots stopped after an internal error (${String(error?.message ?? error).slice(0, 80)}).`; }
   // Paper Blitz learns the session's volatility from every bar, running or not, and reads the call when it runs.
   try { const now = Date.now(); blitz.onBar({ call: view?.call ?? null, context: blitz.running ? callContext(now) : null, vol: rv60(bars), nowMs: now }); }

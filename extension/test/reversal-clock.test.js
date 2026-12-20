@@ -170,3 +170,21 @@ test('exact 3 bp crossing and exact 60s cooldown permit settlement and a new opp
   assert.deepEqual(rows.map(e => e.type), ['decision', 'decision', 'outcome', 'outcome',
     'decision', 'decision', 'outcome', 'outcome']);
 });
+
+test('readiness distinguishes warmup, cooldown, observing and a fresh trigger', () => {
+  const clock = new ReversalClock();
+  const feed = tape();
+  const until = t => { while (feed[0]?.at <= t) clock.observe(feed.shift()); };
+  until(5000);
+  assert.equal(clock.status().warmup, 55);
+  until(60000);
+  assert.equal(clock.status().warmup, 0);
+  until(65000);
+  assert.equal(clock.status().observing, true);
+  clock.interrupt();
+  until(70000);
+  assert.deepEqual(clock.status(), { warmup: 56, cooldown: 55, observing: false });
+  const cold = new ReversalClock();
+  replay(tape({}, 1, 70000).slice(22), cold);
+  assert.deepEqual(cold.status(), { warmup: 1, cooldown: 55, observing: false });
+});

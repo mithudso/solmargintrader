@@ -231,14 +231,15 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
             <div class="jump-top">
               <h3>Jump reversals · Classic 1,000×</h3>
               <label>Decision <select id="reversal-clock"><option value="3">3 s</option><option value="6">6 s</option></select></label>
+              <label title="Compare only jumps scored at both times from the same trigger receipt"><input id="reversal-pairs" type="checkbox"> Paired only</label>
               <button id="reversal-power" type="button">Start comparisons</button>
             </div>
             <p id="reversal-info" role="status"></p>
-            <p class="muted">Separate paper ledger · last <span id="reversal-limit"></span> decisions across both clocks. A scored jump can appear on both clocks. Open any rule for its criteria and delay tests.</p>
+            <p class="muted">Latest <span id="reversal-limit"></span> decisions across both clocks. Use Paired only to compare the same jumps at 3 and 6 seconds. Open a rule to see its criteria and stress tests.</p>
             <div id="reversal-results"></div>
             <details><summary>How scoring works</summary>
               <p>These bots test the opposite direction after one oracle update of 3 bp or more. Each trigger reserves one minute, even if data goes missing. Two seconds to fill, a 15 s lock from entry, then two seconds to close. A 7 bp adverse move consumes the stake. Includes a 1 bp close fee, nonlinear profit adjustment, progressive win fees and a 30× cap.</p>
-              <p>Trade averages accepted returns. Signal counts skips as zero. Ex best removes the largest realized trade. Slip worsens both fills by 0.5 bp. All returns are percentages of separate stakes. A dash means no estimate. Early busts occur by the end of the lock and late busts during the exit delay.</p>
+              <p>Per trade averages accepted returns. Per signal counts skips as zero. Ex best removes the largest realized trade. With slip worsens both fills by 0.5 bp. Each return is a percentage of a separate stake. A dash means no estimate. Early liquidations occur by the end of the lock and late ones during the exit delay.</p>
               <p>Each frozen fit uses 80 earlier neighbors for this asset and clock. Single forecasts use favorable training quintile thresholds. A rank can qualify even with a negative net prediction. Training ended before December 18, 2026 UTC. These paper observations cannot verify execution or profit.</p>
             </details>
           </section>

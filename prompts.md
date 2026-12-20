@@ -1,5 +1,12 @@
 # Prompt history
 
+## Optimize paper tools and private Pine study
+
+Version: 461
+Delta: v460 to v461. Review and improve the preceding delivery.
+
+> Run all of the deep optimizers on every thing you just produced
+
 ## Run stopped
 
 Version: 460

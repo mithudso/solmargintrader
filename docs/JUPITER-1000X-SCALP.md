@@ -1,6 +1,6 @@
 # Jupiter 1000x: 1s scalp window and exit guard
 
-Version 2.38.0 · Extension 0.54.0 adds a dedicated Paper bots tab with saved outcomes and trade history.
+Version 2.39.0 · Extension 0.55.1 adds paired jump comparisons and separates paper evidence by forecast timeframe.
 
 ## What it is
 
@@ -202,27 +202,48 @@ display neither reads nor updates the registered SOL forward trial.
 
 ## Jump reversals on paper
 
-Version 0.55.0 adds **Jump reversals** under **Sniper** on Classic BTC,
-ETH, SOL and ZEC. **Paper results** opens the comparisons in **Paper bots**.
-The earlier bots keep their rules, payouts and history. The comparison has its
-own pause button and also follows Start all and Stop all. No forecast can
-request an order, arm a watch or alter Auto. Keep the window open to collect
-observations. A restart loses incomplete paths.
+1. Open **Sniper** on Classic BTC, ETH, SOL or ZEC. Under **Jump reversals**,
+   check the status. Allow at least one minute of continuous oracle marks.
+   **Watching for a fresh jump** means the next qualifying move can score.
+2. Choose **Paper results**. Select **Paired only** and switch **Decision**
+   between 3 and 6 seconds to compare jumps with matching direction, size,
+   timestamp and receipt time. Clear the filter to include unpaired jumps.
+   The counters show the paired and available totals for the selected history.
+3. Open a rule to compare delays and the mean after dropping two top trades.
+   Open **Forecast accuracy and liquidation timing** to see wait error on
+   unresolved jumps separately. A smaller error that includes already completed
+   retracements can exaggerate how well the forecast times a future reversal.
+4. Use **Pause comparisons** to stop the study independently. **Stop all**
+   and **Start all** also control it. Pausing or closing the window discards
+   incomplete paths. Completed results stay local. No forecast can request
+   an order, arm a watch or change Auto.
+
+### Verify the local model
 
 The fitted data stays private. To provision an unpacked copy, set `REPO` to
 the absolute checkout path, `PRIOR` to the prior study output directory and
-`JOINT` to the joint study output directory. Run the installer once and check
-the installed copy. An absent or different fit disables forecasts. The
-installer verifies the exact combined bytes and leaves existing files intact.
+`JOINT` to the joint study output directory. Use Node 20 or later. Before
+installing, make sure an extension reload can safely close the window.
+Check the venue for open positions as well as local watches and pending entries.
 
 ```sh
 node "$REPO/extension/tools/reversal-model.mjs" "$PRIOR/results.json" "$JOINT/models.json"
 node "$REPO/extension/tools/reversal-model.mjs" --check
 ```
 
-A jump is one oracle update of at least 3 basis points in either direction
-after a continuous minute. Each trigger reserves a minute. A gap over a
-second breaks the path. The three and six second clocks measure from receipt
+The check must report verified forecasts for all four assets at both clocks.
+On later checks use only the second command. The installer publishes the
+verified bytes in a single step and never replaces an existing file.
+If the status is **Unavailable**, check the owner, private permissions and
+original study outputs. Preserve any conflicting copy for review. A missing
+or mismatched fit leaves the existing bots and their payouts intact.
+
+### Interpret the paper scores
+
+A jump is one oracle update of at least 3 basis points in either direction.
+Scoring requires a continuous minute of earlier marks. Each trigger reserves
+a minute, even during warmup. A gap over a second breaks the path.
+Both clocks measure from receipt
 of the jump and use only marks received strictly before the decision. Each
 fit uses 80 earlier examples for that asset and clock. It estimates early
 liquidation, clearing costs, best favorable move, seconds until the first
@@ -245,14 +266,22 @@ In **Paper bots**, expand a Classic bot's settings for a second calculation
 on comparable closed trades. This uses its own recorded leverage and fills.
 Saved extremes cannot resolve the order of two barrier hits. Such records
 are omitted, as are voluntary exits without a verified lock. The historical
-screen needs at least 20 comparable results closed strictly before each
-call and a positive mean with and without the largest win. The original
+screen needs at least 20 comparable results on the same recorded timeframe
+closed strictly before each call and a positive mean with and without the
+largest win. New rows preserve the entry timeframe. Older rows may instead
+reflect the timeframe at exit. Rows missing a timeframe are omitted.
+For a bot on the same recorded timeframe, matching calls at the exact same
+millisecond count once. Conflicting fills or results exclude that group.
+Descriptive totals pool the eligible timeframes. The original
 control continues to supply observations even when this screen would skip.
 
 The standalone paper Sniper reports `paper_evidence` for up to 30 closed
 round trips after both fees. The Kraken paper dashboard shows **Daily
 evidence** for up to 30 consecutive matched daily changes in marked account
-value. A collection gap breaks the sequence. Both report totals after
+value. A collection gap breaks the sequence. A verdict requires fresh data,
+a priced account and a fill within the measured window. **Pause refresh**
+keeps the current rows visible while the stale-data check continues.
+Both reports show totals after
 dropping the best one and two observations and wait for 20 before classifying
 the result. These diagnostics describe sensitivity to a few winners. They
 do not establish profitable execution.

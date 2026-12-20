@@ -1,5 +1,15 @@
 # Work continuation
 
+## Optimizer results for the paper release
+
+Version: 917
+Delta: v916 to v917. Extension 0.55.1 separates evidence by entry timeframe, matches jumps at both clocks, reports unresolved waits and removes the two best trades in a sensitivity check. A missing fit disables the comparison control. The installer publishes verified bytes in a single step. Kraken requires recent in-window fills and valid cumulative counters. The standalone Sniper rejects duplicate fills. The private Pine v1.2 update preserved 33 offline scenarios with 26 history truncations. Reference replay matched 6,888 decisions. The additional 16:00–17:00 UTC December 20 replay scored 66 matched jumps with no positive combined entries. Keep the parameters frozen. Browser checks and simulated costs cannot establish profitability. Verify the local model, dashboard refresh and loaded paper window after delivery.
+
+## Optimize the paper comparison release
+
+Version: 916
+Delta: v915 to v916. Scope the optimizer review to the outputs of PR 510, the private fitted data, dashboard, Pine strategy and its verifier. Preserve trading controls, frozen models and original paper measurements. Verify repairs against the earlier replay before delivery.
+
 ## Classic reversal comparisons and cost checks
 
 Version: 915

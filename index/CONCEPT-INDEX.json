@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T16:24:16+00:00",
+  "generatedAt": "2026-12-20T17:03:55+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4640,
+      "matchingFiles": 4641,
       "shown": 30,
       "files": [
         {
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4098,
+      "matchingFiles": 4100,
       "shown": 30,
       "files": [
         {
@@ -826,7 +826,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.css",
-          "hits": 74
+          "hits": 76
         },
         {
           "path": "extension/src/core/grid.js",
@@ -940,7 +940,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.css",
-          "hits": 43
+          "hits": 45
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-c.jsonl",
@@ -1099,7 +1099,7 @@
         },
         {
           "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 117
+          "hits": 118
         },
         {
           "path": "extension/tools/1000x-e2e.mjs",
