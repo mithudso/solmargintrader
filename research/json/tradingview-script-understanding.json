@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "1.0.0",
-  "delta": "Expand the accepted21 native-strategy subset to all trading-related scripts.",
+  "version": "1.0.1",
+  "delta": "Resolve card links relative to the relocated script index.",
   "state": "accepted",
   "source_count": 742,
   "source_root": "saved /script HTML directory; raw captures remain local",
@@ -72629,5 +72629,5 @@
       "coin_test_ready": false
     }
   ],
-  "index_sha256": "327c962cdfb68e2a0a7dff53fcca3274011cfd93100e262c37243dca431ba361"
+  "index_sha256": "6bfe742c30cb87df561896384382b91936b886ab2492ce83cbdc90819d6c7409"
 }

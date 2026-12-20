@@ -1,5 +1,12 @@
 # Prompt history
 
+## Pine Script tooling
+
+Version: 454
+Delta: v453 to v454. Record the linter and tool review request.
+
+> Find and download a pinescript linter. Also do a complete review of the pinescript tools and resources.
+
 ## Short moves and breakout comparisons
 
 Version: 453

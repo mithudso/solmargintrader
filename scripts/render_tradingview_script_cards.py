@@ -20,7 +20,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.build_tradingview_script_profiles import FIELDS, WORK, authored_shard, inputs, records
+from scripts.build_tradingview_script_profiles import (
+    FIELDS,
+    WORK,
+    authored_shard,
+    inputs,
+    records,
+)
 from scripts.check_tradingview_strategy_profiles import (
     bounded,
     card_location,
@@ -30,6 +36,8 @@ from scripts.check_tradingview_strategy_profiles import validate as validate_pro
 
 MANIFEST = Path("research/json/tradingview-script-understanding.json")
 INDEX = Path("research/papers/TRADINGVIEW-SCRIPT-CARDS.md")
+INDEX_VERSION = "1.0.1"
+INDEX_DELTA = "Resolve card links relative to the relocated script index."
 CARD_DIR = Path("research/tradingview-script-cards")
 INCOMPLETE_DIR = Path("backtester/strategy_cards/incomplete/publication-profiles")
 PROTECTED = Path("research/json/tradingview-strategy-understanding.json")
@@ -312,7 +320,7 @@ def index_text(data: dict) -> str:
     lines = [
         "# TradingView script idea cards",
         "",
-        "Version: 1.0.0. Delta: expand the accepted strategy subset to all trading-related saved scripts.",
+        f"Version: {INDEX_VERSION}. Delta: {INDEX_DELTA}",
         "",
         f"Source-review state: **{data['state']}**. {len(entries)} of {data['source_count']} publications accounted for; {len(included)} trading-related cards and {len(excluded)} source-grounded non-trading exclusions.",
         "",
@@ -328,17 +336,15 @@ def index_text(data: dict) -> str:
         "",
         "## Trading-related publications",
         "",
-        "| Publication | Native type | Classification | Coin-test readiness | Idea and objective |",
-        "| --- | --- | --- | --- | --- |",
+        f"**All {len(included)} cards are incomplete for coin testing.**",
+        "",
+        "| Publication | Native type | Classification | Idea and objective |",
+        "| --- | --- | --- | --- |",
     ]
     for row in included:
-        relative = (
-            Path(row["card_path"]).relative_to("research").as_posix()
-            if row["card_path"].startswith("research/")
-            else "../" + row["card_path"]
-        )
+        relative = posixpath.relpath(row["card_path"], INDEX.parent.as_posix())
         lines.append(
-            f"| [{table_text(row['name'])}]({relative}) (`{row['publication_id']}`) | {row['native_type']} | {row['classification']} | incomplete | {table_text(row['purpose'])} |"
+            f"| [{table_text(row['name'])}]({relative}) (`{row['publication_id']}`) | {row['native_type']} | {row['classification']} | {table_text(row['purpose'])} |"
         )
     lines.extend(
         [
@@ -514,8 +520,8 @@ def render(draft: bool) -> dict:
         staged.replace(target)
     data = {
         "schema_version": 1,
-        "version": "1.0.0",
-        "delta": "Expand the accepted21 native-strategy subset to all trading-related scripts.",
+        "version": INDEX_VERSION,
+        "delta": INDEX_DELTA,
         "state": "draft" if draft else "accepted",
         "source_count": len(sources),
         "source_root": "saved /script HTML directory; raw captures remain local",

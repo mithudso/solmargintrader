@@ -2,7 +2,7 @@
 
 [All research](../../README.md)
 
-Start with the [platform reference](../../../docs/TRADINGVIEW-REFERENCE.md). A script description, a translated rule and a replay of that rule represent different levels of implementation.
+For Pine source, start with the [Pine Script tools review and offline linter](../../../docs/PINE-SCRIPT-TOOLS.md). For chart display and JavaScript integrations, use the [platform reference](../../../docs/TRADINGVIEW-REFERENCE.md). A script description, a translated rule and a replay of that rule represent different levels of implementation.
 
 ## Script coverage
 

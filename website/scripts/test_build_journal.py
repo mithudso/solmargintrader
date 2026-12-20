@@ -1,7 +1,9 @@
+import json
 import unittest
 from datetime import timedelta
+from unittest.mock import patch
 
-from website.scripts.build_journal import releases
+from website.scripts.build_journal import SCHEDULE, compile_journal, releases
 from website.scripts.export_research import has_local_reference, public_body
 
 
@@ -31,6 +33,21 @@ class JournalScheduleTest(unittest.TestCase):
 
 
 class PublicationPrivacyTest(unittest.TestCase):
+    def test_cleaned_guide_does_not_expose_older_revision(self):
+        editions = json.loads(compile_journal())
+        kraken = next(row for row in editions if row["slug"] == "kraken-chart-rules")
+        self.assertEqual(len(kraken["sources"]), 1)
+        self.assertIsNone(kraken["sources"][0]["url"])
+        self.assertTrue(any(s["url"] for row in editions for s in row["sources"]))
+
+    def test_new_source_revision_requires_its_own_review(self):
+        schedule = json.loads(SCHEDULE.read_text(encoding="utf-8"))
+        schedule["sourceRevision"] = "0" * 40
+        with patch("website.scripts.build_journal.SCHEDULE") as manifest:
+            manifest.read_text.return_value = json.dumps(schedule)
+            with self.assertRaisesRegex(ValueError, "citation revision"):
+                compile_journal()
+
     def test_machine_references_are_blocked_or_removed(self):
         roots = (
             "/Volumes",

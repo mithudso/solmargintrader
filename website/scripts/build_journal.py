@@ -78,6 +78,14 @@ def compile_journal() -> str:
     revision = manifest["sourceRevision"]
     if not re.fullmatch("[a-f0-9]{40}", revision):
         raise ValueError("Source links need an immutable Git revision")
+    # A newer, cleaned source cannot make an old, immutable URL safe.
+    # Keep the review of that snapshot available in shallow checkouts.
+    review = manifest["citationReview"]
+    if review["revision"] != revision:
+        raise ValueError("Review the source links at the new citation revision")
+    title_only = set(review["titleOnlySources"])
+    if title_only - {source for row in rows for source in row["sources"]}:
+        raise ValueError("Unrecognized source in citation review")
     base = f"https://github.com/mithudso/solmargintrader/blob/{revision}/"
     seen = set()
     output = []
@@ -149,7 +157,11 @@ def compile_journal() -> str:
                 or SENSITIVE.search(name)
             ):
                 name = "Original study"
-            withheld = has_local_reference(raw_source) or SENSITIVE.search(raw_source)
+            withheld = (
+                source in title_only
+                or has_local_reference(raw_source)
+                or SENSITIVE.search(raw_source)
+            )
             links.append(
                 {"name": name, "url": None if withheld else base + quote(source)}
             )

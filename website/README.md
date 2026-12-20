@@ -265,6 +265,13 @@ compiler rejects missing articles, duplicate or skipped dates, stale reviews
 and local machine references. It withholds links to source records containing
 machine paths. Keep the compiled bundle outside the static assets.
 
+The links resolve to the snapshot named by `sourceRevision`. When adding
+sources or changing that revision, inspect the originals at that exact commit.
+Record paths that must stay title-only in `citationReview.titleOnlySources`
+and set `citationReview.revision` to the reviewed commit. The builder also
+checks the current files. Cleaning a newer copy leaves the original citation
+title-only.
+
 The Worker uses its own clock. Each release opens at 9 a.m. New York time
 through daylight saving changes. No daily deployment, database write or
 scheduled trading task is involved. The HTML and Markdown pages, category
