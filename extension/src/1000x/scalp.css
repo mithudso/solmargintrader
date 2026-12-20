@@ -405,3 +405,27 @@ main:has(#panel-bots:not([hidden])) #guard{position:static;min-width:0}
   #bots-table tr[data-bot-id]>td:first-child{grid-column:1/-1}
   #bots-table tr[data-bot-id]>td:nth-child(2){text-align:left}
 }
+
+/* The replay has its own population. Keep the original bot grid and totals intact. */
+.jump-lab{margin:12px 0;padding:12px;border:1px solid #466481;border-radius:12px;background:#131f32;font-variant-numeric:tabular-nums;container-type:inline-size}
+.jump-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jump-lab .jump-top :is(h2,h3){margin:0 auto 0 0;font-size:14px}
+.jump-card{padding:8px 10px;margin:8px 0;background:#213048;border-radius:8px}
+.jump-card span{float:right;font-weight:650}
+.jump-lab small,.jump-card small{color:var(--muted)}
+.jump-lab [data-sign=up]{color:var(--up)}
+.jump-lab summary{cursor:pointer;color:#a9d8ff}
+#reversal-results table{width:100%;margin:10px 0;border-collapse:collapse;font-size:12px}
+#reversal-results :is(td,th){text-align:right;padding:6px 4px;border-bottom:1px solid #32455f}
+#reversal-results :is(td,th):first-child{text-align:left}
+#reversal-results details[open]{max-width:26ch}
+#reversal-results tr[data-rule=joint]{background:#1e334b}
+@container (width < 540px){
+  #reversal-results :is(table,tbody){display:block}
+  #reversal-results thead{display:none}
+  #reversal-results tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));padding:5px 0;border-top:1px solid #425576}
+  #reversal-results tr td{border:none;text-align:left}
+  #reversal-results td:first-child{grid-column:1/-1}
+  #reversal-results td:not(:first-child)::before{display:block;content:attr(data-label);font-size:11px;color:var(--muted)}
+  #reversal-results details[open]{max-width:none}
+}

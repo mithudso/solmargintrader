@@ -1,5 +1,15 @@
 # Work continuation
 
+## Classic reversal comparisons and cost checks
+
+Version: 915
+Delta: v914 to v915. Added the Classic Sniper and Paper bots comparisons in extension 0.55.0. Use the verified prior and joint study outputs locally. The replay reproduced all 6,888 scored clock decisions on 3,444 jumps. The combined rule stayed in cash. The new early retracement screen is exploratory. Keep the original paper results and settings for comparison. The standalone paper Sniper and Kraken walk reports now show dependence on the largest wins. The private daily Pine variant passed 33 offline scenarios but lost money after excluding its two largest wins on the recent sample. It still needs TradingView verification. Keep the installed window intact during a live watch or unresolved position. An Auto stop alone does not establish closure. Verify the loaded extension version, local fit and next paper dashboard refresh after delivery.
+
+## Sniper, paper bots and Pine
+
+Version: 914
+Delta: v913 to v914. Apply the duration, execution cost, liquidation, abstention and concentration findings to the sniper and paper strategies. Preserve prior observations and funded controls. Keep the private Pine work outside the repo and verify it against its own timeframe.
+
 ## Joint paper forecast evaluation
 
 Version: 913

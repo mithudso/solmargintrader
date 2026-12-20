@@ -273,6 +273,75 @@ def read_signal(asset, step):
     return current_scan(asset, step)["v2"]
 
 
+def _paper_evidence(root, scope, quantity):
+    """Describe recent closed paper cycles only, without updating the journal."""
+    window, minimum = 30, 20
+    report = {"status": "wait", "window": window, "minimum": minimum}
+    # Paper buys once and sells the whole position. Read the most recent
+    # fills under the existing journal lock, omitting any still-open buy.
+    try:
+        uri = (root / (scope.name + ".sqlite")).absolute().as_uri() + "?mode=ro"
+        open_buy = D(quantity) > 0
+        with closing(sqlite3.connect(uri, uri=True, timeout=0)) as db:
+            fills = [
+                json.loads(raw)
+                for (raw,) in db.execute(
+                    "SELECT state FROM events WHERE event='filled' "
+                    "ORDER BY rowid DESC LIMIT ?",
+                    (2 * window + int(open_buy),),
+                )
+            ]
+        if any(row["binding"] != scope.binding("paper") for row in fills):
+            raise ValueError
+        if open_buy:
+            entry = fills.pop(0)["last"]
+            if entry["side"] != "buy" or number(entry["units"]) != D(quantity):
+                raise ValueError
+        profits = []
+        for i in range(0, len(fills), 2):
+            sale, buy = fills[i]["last"], fills[i + 1]["last"]
+            if (
+                sale["side"] != "sell"
+                or buy["side"] != "buy"
+                or number(buy["units"]) != number(sale["units"])
+                or D(fills[i]["qty"]) != 0
+                or D(fills[i + 1]["qty"]) != number(buy["units"])
+            ):
+                raise ValueError
+            profits.append(
+                number(sale["cash"])
+                - number(buy["cash"])
+                - number(buy["fee"], positive=False)
+                - number(sale["fee"], positive=False)
+            )
+        profits.sort(reverse=True)
+        for n, key in enumerate(
+            ("net_usd_after_fees", "without_best_usd", "without_two_best_usd")
+        ):
+            report[key] = str(sum(profits[n:])) if len(profits) > n else None
+        report.update(closed_round_trips=len(profits), open_excluded=open_buy)
+        if len(profits) >= minimum:
+            report["status"] = (
+                "nonpositive"
+                if sum(profits) <= 0
+                else "winner_dependent"
+                if sum(profits[2:]) <= 0
+                else "positive_after_exclusions"
+            )
+        return report
+    except (
+        Blocked,
+        sqlite3.Error,
+        ArithmeticError,
+        ValueError,
+        TypeError,
+        LookupError,
+    ):
+        # Reporting must never invalidate a settled paper order or infer a
+        # return from missing, partial or incompatible fills.
+        return {"status": "unavailable"}
+
+
 def tick(root, scope, adapter, *, exit_only=False, read=read_signal, clock=time.time):
     live = scope.mode == "live"
     require(
@@ -291,7 +360,7 @@ def tick(root, scope, adapter, *, exit_only=False, read=read_signal, clock=time.
             state.update(day=now // DAY, loss="0")
 
         def result(action, signal=None):
-            return {
+            output = {
                 "action": action,
                 "venue": scope.venue,
                 "mode": scope.mode,
@@ -301,6 +370,9 @@ def tick(root, scope, adapter, *, exit_only=False, read=read_signal, clock=time.
                 "realized_less_fees": state["pnl"],
                 "signal": signal,
             }
+            if scope.mode == "paper":
+                output["paper_evidence"] = _paper_evidence(root, scope, state["qty"])
+            return output
 
         # Read-only recovery takes precedence over market data, even after disarming.
         fill = adapter.reconcile(qty, state["pending"])

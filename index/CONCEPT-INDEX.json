@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T15:34:39+00:00",
+  "generatedAt": "2026-12-20T16:20:12+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4638,
+      "matchingFiles": 4640,
       "shown": 30,
       "files": [
         {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4543,
+      "matchingFiles": 4546,
       "shown": 30,
       "files": [
         {
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4094,
+      "matchingFiles": 4098,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 4012,
+      "matchingFiles": 4013,
       "shown": 30,
       "files": [
         {
@@ -826,7 +826,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.css",
-          "hits": 70
+          "hits": 74
         },
         {
           "path": "extension/src/core/grid.js",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1805,
+      "matchingFiles": 1806,
       "shown": 30,
       "files": [
         {
@@ -940,7 +940,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.css",
-          "hits": 42
+          "hits": 43
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-c.jsonl",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1717,
+      "matchingFiles": 1721,
       "shown": 30,
       "files": [
         {
@@ -1051,7 +1051,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 244
+          "hits": 245
         },
         {
           "path": "llms-infra.txt",
@@ -1098,12 +1098,12 @@
           "hits": 124
         },
         {
-          "path": "extension/tools/1000x-e2e.mjs",
+          "path": "docs/JUPITER-1000X-SCALP.md",
           "hits": 117
         },
         {
-          "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 116
+          "path": "extension/tools/1000x-e2e.mjs",
+          "hits": 117
         },
         {
           "path": "oracle_leverage/sdk/package-lock.json",
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 691,
+      "matchingFiles": 692,
       "shown": 30,
       "files": [
         {
