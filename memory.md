@@ -1,5 +1,17 @@
 # Work continuation
 
+## Pine Script tooling delivery
+
+Version: 905
+Delta: v904 to v905. Verified the pinned pine-lint 0.5.0 download and the installed offline launcher. Compared three tools on 19 examples and recorded limitations in the Pine Script guide. Of 344 v6 files, 151 ran clean, 176 had warnings alone and 17 had errors. The 382 v5 checks were exploratory. A private inventory retains the results. Native compilation and strategy performance remain unverified.
+
+Repaired 691 script-card links and made 2,640 inventory links portable. Preserved the reviewed publications and strategy evidence. Five linter checks, nine isolated installation and command checks, 72 related tests, card validation, documentation checks and pinned Ruff passed. Keep the private corpus out of Git. After changing the pin, verify the new digest and rerun the controls.
+
+## Pine Script tooling
+
+Version: 904
+Delta: v903 to v904. Inventory Pine Script development tools and documentation, evaluate offline diagnostics and download a verified linter. Keep the private script collection out of Git and off third-party services. Verify locally and record the scope and remaining limits.
+
 ## Short moves and breakout comparison delivery
 
 Version: 903

@@ -1,8 +1,10 @@
 # TradingView rules under Kraken fees
 
-Version 1.0.0 · December 19, 2026 · Historical spot simulation
+Version 1.0.1 · Study dated December 19, 2026 · Historical spot simulation
 
-The local explorer at /Users/mitch/Downloads/Kraken-TradingView-20261219/index.html lists the signal definition, data limitations and four fee scenarios for each usable rule and market. Choose Coverage to see exclusions. A positive account is one historical combination of rule, market, period and execution assumptions. Multiple entries for the same script are correlated. The tests do not alter the existing forward studies or connect to an exchange account.
+Updated the replay instructions to use portable inputs.
+
+The study directory’s local explorer (`index.html`) lists the signal definition, data limitations and four fee scenarios for each usable rule and market. Choose Coverage to see exclusions. A positive account is one historical combination of rule, market, period and execution assumptions. Multiple entries for the same script are correlated. The tests do not alter the existing forward studies or connect to an exchange account.
 
 ## What could be obtained
 
@@ -70,10 +72,12 @@ For the retrospective early rank, compare only the 2022–24 returns of same-def
 
 These commands read the preserved offline signals, verify the published collection and the Kraken inputs, replay every account and rebuild the explorer. They require the downloaded local study directory and the two pinned archives. No new strategy code is fetched or executed during this replay.
 
+From the repository root, activate the research Python environment. Set `STUDY_DIR` to the saved study directory, `PRICE_ARCHIVE` to the Kraken BTC filter archive dated December 17, 2026, and `TERMS_ARCHIVE` to the Kraken turnover archive dated December 18, 2026.
+
 ```bash
-cd /Users/mitch/dev/solmargintrader
-/Users/mitch/.venvs/solmargin-research/bin/python -E -s -B -m research.opportunities.kraken_tv_study /Users/mitch/Downloads/Kraken-TradingView-20261219 /Users/mitch/Downloads/Kraken-BTC-filter-2026-12-17.zip /Users/mitch/Downloads/Kraken-turnover-2026-12-18.zip --workers 5
-/Users/mitch/.venvs/solmargin-research/bin/python -E -s -B -m unittest discover -s /Users/mitch/dev/solmargintrader/research/tests -p 'test_opportunity_kraken_tv*.py' -q
+python3 -E -s -B -m research.opportunities.kraken_tv_study \
+  "${STUDY_DIR:?}" "${PRICE_ARCHIVE:?}" "${TERMS_ARCHIVE:?}" --workers 5
+python3 -E -s -B -m unittest discover -s research/tests -p 'test_opportunity_kraken_tv*.py' -q
 ```
 
 The private archive retains the input scripts, chart outputs and source receipts. Do not mix chart results from different source revisions or price archives. Regeneration from original source is a separate macOS-only workflow using Python 3.13 for PyneCore, Node 26 for PineTS and the research Python for the ledger. Use a fresh output directory. The batch runner checks both source trees, excludes external networking, limits writes to private scratch and resumes completed jobs by file, market and history length. The hourly and minute supplemental steps handle exact same-symbol dependencies. Each step leaves unusable charts in the inventory.

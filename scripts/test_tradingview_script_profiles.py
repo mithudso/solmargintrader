@@ -16,12 +16,29 @@ from scripts.render_tradingview_script_cards import (
     check_readiness,
     check_review,
     identity,
+    index_text,
     literal,
     read_coverage,
 )
 
 
 class SourceReviewTests(unittest.TestCase):
+    def test_index_links_start_in_the_papers_directory(self) -> None:
+        row = {
+            "name": "Example", "publication_id": "abc", "in_scope": True,
+            "classification": "indicator", "native_type": "study", "purpose": "Example",
+        }
+        for target, href in (
+            ("backtester/strategy_cards/incomplete/a.md", "../../backtester/strategy_cards/incomplete/a.md"),
+            ("research/tradingview-script-cards/b.md", "../tradingview-script-cards/b.md"),
+        ):
+            with self.subTest(target=target):
+                index = index_text({
+                    "state": "accepted", "source_count": 1,
+                    "publications": [{**row, "card_path": target}],
+                })
+                self.assertIn(f"[Example]({href})", index)
+
     def test_catalog_link_follows_relocated_cards_and_rejects_duplicates(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
