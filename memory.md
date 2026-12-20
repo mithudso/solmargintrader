@@ -1,4 +1,9 @@
 # Work continuation
+
+## Daily ETH retrieval check
+
+Version: 894
+Delta: v893 to v894. The first remote checks for the daily replay reported five stale structural index entries. Refresh only the offline metadata, text and concept artifacts and check the committed tree before merging. Keep semantic services paused.
 ## Daily ETH study delivery
 
 Version: 893

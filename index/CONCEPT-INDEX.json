@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T22:35:35+00:00",
+  "generatedAt": "2026-12-20T03:31:28+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4079,
+      "matchingFiles": 4080,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3930,
+      "matchingFiles": 3932,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1815,
+      "matchingFiles": 1816,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1772,
+      "matchingFiles": 1774,
       "shown": 30,
       "files": [
         {
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1386,
+      "matchingFiles": 1388,
       "shown": 30,
       "files": [
         {
@@ -1464,7 +1464,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 73
+          "hits": 74
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
@@ -1582,7 +1582,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 71
+          "hits": 72
         },
         {
           "path": "docs/FILES.md",
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 650,
+      "matchingFiles": 652,
       "shown": 30,
       "files": [
         {
