@@ -1,5 +1,12 @@
 # Prompt history
 
+## Daily Pine code review
+
+Version: 451
+Delta: v450 to v451. Record the daily Pine code audit.
+
+> Run the deep code optimizer on the pine script
+
 ## Publication privacy
 
 Version: 450
