@@ -74,6 +74,20 @@ function summarize(rows, opportunities) {
   };
 }
 
+// Exploratory allocation comparison on the same signals and fills. A constant
+// fraction matched to this sample is a descriptive control known only ex post.
+function sizing(rows) {
+  const weights = rows.map(r => r.selected ? 1 : 0.5);
+  const uniform = rows.length ? total(weights) / rows.length : null;
+  function score(key) {
+    return {
+      soft: amounts(rows.map((r, i) => r[key] * weights[i]), rows.length),
+      uniform: amounts(rows.map(r => r[key] * uniform), rows.length),
+    };
+  }
+  return { fullSizeEquivalents: total(weights), uniform, base: score("net"), stressed: score("stress") };
+}
+
 function paired(rows) {
   validate(rows);
   const selected = rows.filter(t => t.selected);
@@ -82,6 +96,7 @@ function paired(rows) {
     all: summarize(rows, rows.length),
     screened: summarize(selected, rows.length),
     skipped: summarize(passed, rows.length),
+    exploratorySizing: sizing(rows),
     screenMinusAllUsd: usd(-total(passed.map(t => t.net))),
     screenMinusAllStressUsd: usd(-total(passed.map(t => t.stress))),
   };
@@ -200,7 +215,7 @@ async function run(directory) {
   const exactControls = controls(rows);
   assert.deepEqual(Object.values(exactControls).map(set => set.subsets), [100947, 7, 1]);
   return {
-    schema: "eth-daily-paper/v1",
+    schema: "eth-daily-paper/v1.1",
     scope: "Reused historical KRAKEN:ETHUSD daily signals. Offline PineTS 0.13.1 with an independent cents replay.",
     sha256: { verifier: verifierHash, pine: pineHash, fourHourCandles: candlesHash },
     settings: {
@@ -221,6 +236,7 @@ async function run(directory) {
       "Subsets include the observed trades. Counts are descriptive, with no independence or prospective claim.",
       "Calendar cohorts include full trade outcomes by signal date with warmup preserved.",
       "Native TradingView fills, one-second trading and future results are unverified.",
+      "Sizing scales fees and carry linearly on unchanged fills. Uniform matches aggregate entry allocation in hindsight.",
     ],
     rows,
   };

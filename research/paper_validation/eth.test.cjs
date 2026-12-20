@@ -18,6 +18,18 @@ function trade(i, net, side, selected) {
 const rows = [trade(0, 10, 1, true), trade(1, -5, -1, true),
   trade(2, 6, 1, false), trade(3, 8, -1, false)];
 
+test("half-size screen failures match total entry allocation and scale stressed losses too", () => {
+  const s = paired(rows).exploratorySizing;
+  assert.equal(s.fullSizeEquivalents, 3);
+  assert.equal(s.uniform, 0.75);
+  assert.equal(s.base.soft.netUsd, 12);
+  assert.equal(s.base.uniform.netUsd, 14.25);
+  assert.equal(s.stressed.soft.netUsd, 6);
+  assert.equal(s.stressed.uniform.netUsd, 8.25);
+  assert.equal(s.stressed.soft.withoutTwoLargestUsd, -5);
+  assert.equal(paired([]).exploratorySizing.uniform, null);
+});
+
 test("skips count as zero per signal, absent trade means stay unavailable", () => {
   const result = paired(rows);
   assert.equal(result.screened.base.perOpportunityUsd, 1.25);

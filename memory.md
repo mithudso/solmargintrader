@@ -1,5 +1,12 @@
 # Work continuation
 
+## Swing confirmation and profitability tests
+
+Version: 923
+Delta: v922 to v923. Implemented the frozen replays, interval controls and subsequent sizing comparisons.
+
+The method note under Methods and validation contains commands and limitations. The 3 bp follow book lost 16.68% per stake across 15,827 historical entries and 25.01% across 29 reserved entries. Lower leverage reduced losses. None of the 128 ZEC rules stayed profitable at 10 bp per side across both periods. The 23-signal ETH size comparison reversed after removing the two best wins. Test admission and winner retention on new dates. No orders or changes to trading settings. The full-suite run is run:f572a25c9dc11b4d591bbb42c5e839069875f2af5b089d63b61d4d53d80caed2. Verify the merged checks and preserve private inputs outside Git.
+
 ## Swing research and paper replays
 
 Version: 922

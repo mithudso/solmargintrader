@@ -4,6 +4,8 @@ Start with the [December strategy review](../docs/STRATEGY-REVIEW.md) for the st
 
 ## Browse by topic
 
+The [swing confirmation study](topics/methods/swing-paper.md) tests Sniper and Oracle timing, fees, liquidation and ETH breakout sizing.
+
 The [paired paper experiments](topics/methods/paired-paper.md) compare the same reversal opportunities, isolate the ETH entry filter and replay Kraken evidence rules after costs.
 
 | Topic | Start here |
