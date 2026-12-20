@@ -25,6 +25,8 @@ From the repository root, `python -m research.scalp_1s_study` writes the study t
 
 ## Reversals
 
+- [Jupiter Classic jump reversals](JUPITER-CLASSIC-REVERSALS.md) compares six signals at delayed entry and exit with liquidation and fee rules.
+
 - [Two-bar shapes](../../papers/REVERSAL-SHAPES.md) → [second turn](../../papers/REVERSAL-SECOND-TURN.md) → [multiple timeframes](../../papers/MTF-REVERSAL.md). Each has its own manifest for [shapes](../../json/reversal-shapes-20261116/manifest.json), [second turns](../../json/second-turn-20261116/manifest.json) and [multiple timeframes](../../json/mtf-reversal-20261116/manifest.json).
 - [Exit50](../../papers/EXIT50-REVERSAL.md) and [cross-coin patterns](../../papers/CROSSCOIN-REVERSAL-PATTERNS.md) cover ten-minute observations. See [Exit50 evidence](../../json/exit50-reversal-20261116/) and [cross-coin evidence](../../json/crosscoin-reversals-20261115/).
 

@@ -1,5 +1,20 @@
 # Work continuation
 
+## Jupiter reversal methods guide
+
+Version: 909
+Delta: v908 to v909. Keep the replay instructions with the signal guides. The website exporter treated a module guide as a new public article. The private report and the archived study remain separate. All six trusted publications and both search channels were verified. The research run finished and released its lease.
+
+## Jupiter reversal replay and publication
+
+Version: 908
+Delta: v907 to v908. Verified all six research concepts and ran the four-asset paper replay twice. The event tables and scored decisions reproduced. The risk forecast improved on the historical mean but no main selection produced a positive pooled return. Keep the evidence, private recordings and interactive report separate from the public code. The full-suite ledger records publication and artifact coverage. A genuinely unseen forward sample and recorded execution delays remain necessary for deployment claims. No execution settings changed.
+
+## Six Jupiter reversal experiments
+
+Version: 907
+Delta: v906 to v907. Test liquidity recovery, trade exhaustion, venue divergence, liquidation clusters, volatility scaling and locked-horizon outcomes. Keep execution offline, separate missing data from negative results and record research evidence in the hosted library.
+
 ## Pine resource links and citation privacy
 
 Version: 906

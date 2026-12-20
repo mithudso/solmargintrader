@@ -1,5 +1,12 @@
 # Prompt history
 
+## Six Jupiter reversal experiments
+
+Version: 455
+Delta: v454 to v455. Record the six follow-up experiments after the jump comparison.
+
+> Do a full-suite research on all of the recommended concepts and design and implement experiments and backtests for each.
+
 ## Pine Script tooling
 
 Version: 454

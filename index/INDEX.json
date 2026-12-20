@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-20T09:21:21+00:00",
+  "generatedAt": "2026-12-20T10:31:27+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "10ab678",
+  "commit": "927da57",
   "counts": {
-    "files": 8865,
-    "bytes": 441505776,
+    "files": 8876,
+    "bytes": 441568262,
     "byKind": {
       "strategy-card": 4434,
-      "doc": 1710,
-      "test": 741,
-      "code-python": 728,
+      "doc": 1711,
+      "test": 744,
+      "code-python": 735,
       "result": 499,
       "config": 280,
       "code-js": 227,
@@ -22,7 +22,7 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5181,
+      "research": 5192,
       "backtester": 1683,
       "extension": 299,
       "soltui": 217,
@@ -62,7 +62,7 @@
       ".remember": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 8181
+    "withSummary": 8192
   },
   "files": [
     {
@@ -3337,9 +3337,9 @@
       "title": "Read-only by default; nothing here needs write access to the repo.",
       "summary": "",
       "summarySource": "none",
-      "bytes": 25891,
-      "lines": 546,
-      "sha1": "5527e47c7989c8bea4b773fc5b64135a0f508910",
+      "bytes": 26061,
+      "lines": 549,
+      "sha1": "6993071ef49304d6be74009f0f5cbaa8e66c7299",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -83636,11 +83636,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 906 Delta: v905 to v906. The website check caught a link to a historical source that still contained device paths. Verified all 575 sources at the pinned revision and recorded the 86 title-only citations. Rebuilding now preserves every scheduled edition, date and citation. The 118 website Python tests and export checks passed.",
+      "summary": "Version: 909 Delta: v908 to v909. Keep the replay instructions with the signal guides. The website exporter treated a module guide as a new public article. The private report and the archived study remain separate. All six trusted publications and both search channels were verified. The research run finished and released its lease. Version: 908",
       "summarySource": "opening-prose",
-      "bytes": 1165871,
-      "lines": 6779,
-      "sha1": "4226de49cacae3d7b46a3cc566da2a3460f11730",
+      "bytes": 1167170,
+      "lines": 6794,
+      "sha1": "f7e464abf2fd085fb58303c74fa691155bdc54aa",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -91878,11 +91878,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 454 Delta: v453 to v454. Record the linter and tool review request. Version: 453",
+      "summary": "Version: 455 Delta: v454 to v455. Record the six follow-up experiments after the jump comparison. Version: 454",
       "summarySource": "opening-prose",
-      "bytes": 373731,
-      "lines": 6247,
-      "sha1": "1e0ed6e83e8608cc8f21b1ed7ea5311c36b6cd4f",
+      "bytes": 373991,
+      "lines": 6254,
+      "sha1": "2b24d21c79f0a8ab5f8c78086a7ff1e108eef4ae",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -101450,6 +101450,224 @@
       "sha1": "9d9f792e97d731913add377bf8fef01777b5c53a",
       "symbols": [],
       "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/jump_reversal/__init__.py",
+      "path": "research/jump_reversal/__init__.py",
+      "dir": "research/jump_reversal",
+      "name": "__init__.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "__init__",
+      "summary": "Offline, receipt-time replay of Jupiter Classic price jumps.",
+      "summarySource": "docstring",
+      "bytes": 67,
+      "lines": 2,
+      "sha1": "46a5e88a512458a8f9f6f95c6253a6bc5df69598",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/jump_reversal/archive.py",
+      "path": "research/jump_reversal/archive.py",
+      "dir": "research/jump_reversal",
+      "name": "archive.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "archive",
+      "summary": "Frozen gzip market archives. Only closed shards selected by the caller.",
+      "summarySource": "docstring",
+      "bytes": 1002,
+      "lines": 26,
+      "sha1": "5732d31461ae6835ca127f5e95a70a88b6b25039",
+      "symbols": [
+        "records()"
+      ],
+      "imports": [
+        "gzip",
+        "json",
+        "pathlib",
+        "re"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/jump_reversal/micro.py",
+      "path": "research/jump_reversal/micro.py",
+      "dir": "research/jump_reversal",
+      "name": "micro.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "micro",
+      "summary": "Coinbase microstructure proxies available three seconds after jump receipt. Both scores are fractions between zero and one. Missing coverage produces NaN. Only locally received records strictly before the decision are observable.",
+      "summarySource": "docstring",
+      "bytes": 5743,
+      "lines": 156,
+      "sha1": "1da79a9152fb72e5edd1bf98d48c2cef90c4085c",
+      "symbols": [
+        "_windows()",
+        "_refill()",
+        "_exhaustion()",
+        "features()"
+      ],
+      "imports": [
+        "__future__",
+        "archive",
+        "collections",
+        "math",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "statistics"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/jump_reversal/prepare.py",
+      "path": "research/jump_reversal/prepare.py",
+      "dir": "research/jump_reversal",
+      "name": "prepare.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "prepare",
+      "summary": "Extract receipt-time features without copying venue trade IDs or wallet data.",
+      "summarySource": "docstring",
+      "bytes": 2302,
+      "lines": 77,
+      "sha1": "b391ab8420c6408e1cac961b5b85d8037a4b9dbb",
+      "symbols": [
+        "COINS",
+        "extract()",
+        "main()"
+      ],
+      "imports": [
+        "argparse",
+        "concurrent",
+        "datetime",
+        "hashlib",
+        "json",
+        "pandas",
+        "pathlib",
+        "replay"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/jump_reversal/replay.py",
+      "path": "research/jump_reversal/replay.py",
+      "dir": "research/jump_reversal",
+      "name": "replay.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "replay",
+      "summary": "Causal signal clocks and counterfactual Classic payouts, without wallet access.",
+      "summarySource": "docstring",
+      "bytes": 5554,
+      "lines": 159,
+      "sha1": "eba5125b9a9ee839cdc4b043414aaba8c9d00bc5",
+      "symbols": [
+        "SPLIT",
+        "SUPPLEMENT",
+        "FEATURES",
+        "CURVE",
+        "adjusted()",
+        "payoff()",
+        "settle()",
+        "_period()",
+        "_signal()",
+        "_outcomes()",
+        "build_events()",
+        "load_events()"
+      ],
+      "imports": [
+        "archive",
+        "datetime",
+        "numpy",
+        "pandas"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/jump_reversal/score.py",
+      "path": "research/jump_reversal/score.py",
+      "dir": "research/jump_reversal",
+      "name": "score.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "score",
+      "summary": "Fixed chronological comparison. Each signal competes on its own covered events.",
+      "summarySource": "docstring",
+      "bytes": 9979,
+      "lines": 260,
+      "sha1": "afc3035a783fbe1e683bbec6db3fc979707fa57a",
+      "symbols": [
+        "CONTINUOUS",
+        "FORCED",
+        "TARGETS",
+        "predict()",
+        "train_gates()",
+        "checked_reports()",
+        "attach_reports()",
+        "intervals()",
+        "evaluate()",
+        "errors()",
+        "score()"
+      ],
+      "imports": [
+        "argparse",
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "prepare",
+        "replay",
+        "venues"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/jump_reversal/venues.py",
+      "path": "research/jump_reversal/venues.py",
+      "dir": "research/jump_reversal",
+      "name": "venues.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "venues",
+      "summary": "Offline venue dislocations, labeled forced orders and an OI control. All timestamps are epoch milliseconds except the recorder's venueTime (seconds). A zero denotes observed conditions with no matching signal. A missing stream or unobserved window yields NaN. Nothing here queries or submits to an exchange.",
+      "summarySource": "docstring",
+      "bytes": 10449,
+      "lines": 263,
+      "sha1": "533fe6da900353dd62f204b25435f374518b53dd",
+      "symbols": [
+        "WINDOW",
+        "_pairs()",
+        "_midpoint()",
+        "_divergence()",
+        "_oi_proxy()",
+        "_covered()",
+        "archived_cascade()",
+        "_direct_cascade()",
+        "features()"
+      ],
+      "imports": [
+        "archive",
+        "collections",
+        "math",
+        "numbers",
+        "numpy",
+        "pandas",
+        "pathlib"
+      ],
       "internalImports": [],
       "frontmatter": {}
     },
@@ -249969,6 +250187,104 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_jump_micro.py",
+      "path": "research/tests/test_jump_micro.py",
+      "dir": "research/tests",
+      "name": "test_jump_micro.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_jump_micro",
+      "summary": "Offline examples for receipt-time depth and trade-flow signals.",
+      "summarySource": "docstring",
+      "bytes": 6339,
+      "lines": 171,
+      "sha1": "264242f3496e9c03e72ad80026efaea88a2aefe3",
+      "symbols": [
+        "RECEIVED",
+        "depth()",
+        "trades()",
+        "run_scores()",
+        "class MicrostructureTests"
+      ],
+      "imports": [
+        "__future__",
+        "pandas",
+        "pathlib",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_jump_replay.py",
+      "path": "research/tests/test_jump_replay.py",
+      "dir": "research/tests",
+      "name": "test_jump_replay.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_jump_replay",
+      "summary": "Timing, censoring and price-to-collateral contracts for the offline lab.",
+      "summarySource": "docstring",
+      "bytes": 7396,
+      "lines": 184,
+      "sha1": "85782fb25bedfae75896cb61c10c1541c8ec3677",
+      "symbols": [
+        "series()",
+        "class JumpTests",
+        "class FitTests"
+      ],
+      "imports": [
+        "gzip",
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "research",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_jump_venues.py",
+      "path": "research/tests/test_jump_venues.py",
+      "dir": "research/tests",
+      "name": "test_jump_venues.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_jump_venues",
+      "summary": "Offline controls for venue synchronization and forced-order attribution.",
+      "summarySource": "docstring",
+      "bytes": 7067,
+      "lines": 194,
+      "sha1": "3d8abfae33c012b86cdc1eef90478db33bca0eaa",
+      "symbols": [
+        "event()",
+        "books()",
+        "liquidations()",
+        "class VenueTests",
+        "class ForcedOrderTests"
+      ],
+      "imports": [
+        "numpy",
+        "pandas",
+        "pathlib",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_kraken_daily_breakout.py",
       "path": "research/tests/test_kraken_daily_breakout.py",
       "dir": "research/tests",
@@ -254326,6 +254642,24 @@
       "frontmatter": {}
     },
     {
+      "id": "research/topics/signals/JUPITER-CLASSIC-REVERSALS.md",
+      "path": "research/topics/signals/JUPITER-CLASSIC-REVERSALS.md",
+      "dir": "research/topics/signals",
+      "name": "JUPITER-CLASSIC-REVERSALS.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Jupiter Classic jump reversals",
+      "summary": "This is an offline study. Each event risks a separate unit of collateral on a reversal. No wallet, API key, order submission or execution service is involved. Use Python 3.14 or later with NumPy and pandas from the research environment. From the repository root, set `MARKET_ARCHIVE` to the local recorder archive and `STUDY` to a private output directory.",
+      "summarySource": "opening-prose",
+      "bytes": 4714,
+      "lines": 40,
+      "sha1": "05231c4634aae31e65f4492a4c7d6d9a16d0f3df",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/topics/signals/README.md",
       "path": "research/topics/signals/README.md",
       "dir": "research/topics/signals",
@@ -254335,9 +254669,9 @@
       "title": "Signals and timeframes",
       "summary": "Choose the observation horizon before interpreting a signal. [Signal experiments](../../../docs/SIGNAL-EXPERIMENTS.md) and [transfer tests](../../../docs/SIGNAL-TRANSFER.md) explain which comparisons have been tried. The [scalp window guide](../../../docs/JUPITER-1000X-SCALP.md) describes the display. [Sniper v2](../../../docs/SNIPER-V2.md) covers the scanner and controls.",
       "summarySource": "opening-prose",
-      "bytes": 4256,
-      "lines": 36,
-      "sha1": "2ef082328f664da620d3ce2434c8555790570258",
+      "bytes": 4401,
+      "lines": 38,
+      "sha1": "ddf0e87d8a2b5c8ed582970480f69b5635b321a6",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -269801,5 +270135,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "612c7b699e8a74e8ec87736d9f9e9296786838afbd172bb45361bec4119d9dd3"
+  "textSha256": "680106daacadc03ab061d0ae221c9840a09805ea98155693226c3f97782579c8"
 }
