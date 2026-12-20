@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T19:52:40+00:00",
+  "generatedAt": "2026-12-20T20:54:09+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 200
+          "hits": 201
         },
         {
           "path": "research/results/btc_filter.json",
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4555,
+      "matchingFiles": 4562,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 591
+          "hits": 597
         },
         {
           "path": "llms-executable.txt",
@@ -189,6 +189,10 @@
           "hits": 340
         },
         {
+          "path": "extension/src/perps/zec-study.js",
+          "hits": 306
+        },
+        {
           "path": "llms-filemap.txt",
           "hits": 276
         },
@@ -198,7 +202,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 191
+          "hits": 193
         },
         {
           "path": "research/json/target-1pct-day/results.json",
@@ -279,10 +283,6 @@
         {
           "path": "papers/schedule.json",
           "hits": 59
-        },
-        {
-          "path": "research/results/minute_sweep_x1_common.txt",
-          "hits": 54
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4103,
+      "matchingFiles": 4105,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 4018,
+      "matchingFiles": 4019,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1849,
+      "matchingFiles": 1850,
       "shown": 30,
       "files": [
         {
@@ -785,12 +785,12 @@
           "hits": 120
         },
         {
-          "path": "backtester/core/gridsim.py",
-          "hits": 115
+          "path": "memory.md",
+          "hits": 116
         },
         {
-          "path": "memory.md",
-          "hits": 114
+          "path": "backtester/core/gridsim.py",
+          "hits": 115
         },
         {
           "path": "research/strategy_experiment/candidate/core/gridsim.py",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1814,
+      "matchingFiles": 1817,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1734,
+      "matchingFiles": 1740,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 764
+          "hits": 771
         },
         {
           "path": "llms-filemap.txt",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 333
+          "hits": 340
         },
         {
           "path": "website/src/journal-data.json",
@@ -1074,16 +1074,16 @@
           "hits": 141
         },
         {
+          "path": "extension/README.md",
+          "hits": 130
+        },
+        {
           "path": ".cdo/reviews-2026-11-13/cdo-forecast-app-delta.json",
           "hits": 130
         },
         {
           "path": "extension/test/market-recorder-fill.test.js",
           "hits": 129
-        },
-        {
-          "path": "extension/README.md",
-          "hits": 128
         },
         {
           "path": "skills/trading-and-investing/references/jupiter-swap-routing-and-orders.md",
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 677,
+      "matchingFiles": 679,
       "shown": 30,
       "files": [
         {

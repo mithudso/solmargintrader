@@ -94,6 +94,8 @@ export const OWNER_SOURCE_FILES = [
   "src/perps/volty-status.js",
   "src/perps/workbench-store.js",
   "src/perps/workbench.js",
+  "src/perps/zec-comparison.js",
+  "src/perps/zec-study.js",
   "src/storage/fileStore.js",
   "src/storage/memoryStore.js",
   "src/storage/store.js",

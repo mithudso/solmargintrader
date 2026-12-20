@@ -28,12 +28,30 @@ const ZEC_WORKBENCH_VOLTY = Object.freeze({
   bracket: { tp: 0, sl: 0.8 },
 });
 
-export function workbenchPresets(asset) {
-  const presets = marketPresets(asset);
-  return asset === 'ZEC' ? [ZEC_WORKBENCH_VOLTY, ...presets] : presets;
+// These ZEC paper rules are deliberately separate from the archived sweep registry.
+function tvPreset(kind, name, minutes, details) {
+  return Object.freeze({
+    id: `zec-${kind}-${minutes}m`, name: `ZEC · ${name} · ${minutes}m`,
+    assets: ['ZEC'], step: minutes * 60, kind, details,
+    source: 'TradingView rule adapted for ZEC GUM paper trading',
+  });
 }
 
-export const INTERVALS = Object.freeze({ 60: '1m', 300: '5m', 600: '10m', 3600: '1h' });
+export const TV_PRESETS = Object.freeze([
+  ...[15, 10].map(m => tvPreset('channel', 'Price Channel', m, '20-bar high and low · breakout stops')),
+  ...[10, 15].map(m => tvPreset('pivot', 'Pivot Reversal', m, 'Strict 4 left / 2 right · one tick beyond pivot')),
+  tvPreset('sma', 'SMA 9/18 cross', 15, 'Reverse on a confirmed 9/18 crossover'),
+]);
+
+export const usesStops = kind => kind === 'volty' || kind === 'channel' || kind === 'pivot';
+export const isDirectional = preset => usesStops(preset?.kind) || preset?.kind === 'sma';
+
+export function workbenchPresets(asset) {
+  const presets = marketPresets(asset);
+  return asset === 'ZEC' ? [ZEC_WORKBENCH_VOLTY, ...presets, ...TV_PRESETS] : presets;
+}
+
+export const INTERVALS = Object.freeze({ 60: '1m', 300: '5m', 600: '10m', 900: '15m', 3600: '1h' });
 export const RISK_PRESETS = Object.freeze({
   original: { tp: 0, sl: 0 },
   tight: { tp: 0.5, sl: 0.3 },
@@ -48,7 +66,9 @@ export function aggregateMinutes(rows, step) {
   let current = null;
   let count = 0;
   for (const row of rows) {
-    if (row.closed === false) continue;
+    if (row.closed === false || row.partial === true || !Number.isSafeInteger(row.time)
+        || ![row.open, row.high, row.low, row.close].every(value => Number.isFinite(value) && value > 0)
+        || row.high < Math.max(row.open, row.close) || row.low > Math.min(row.open, row.close)) continue;
     const start = Math.floor(row.time / step) * step;
     if (start !== current?.time) {
       current = row.time === start ? { ...row, time: start } : null;
@@ -125,7 +145,50 @@ function memberState(spec) {
   };
 }
 
+// Mirrors the source-specific Price Channel, strict Pivot and two-SMA adapters.
+// One ZEC GUM tick is $0.01. Integer ticks preserve equality at the SMA boundary.
+function tvSignals(bars, { step, kind }) {
+  let start = 0;
+  let upper = null;
+  let lower = null;
+  let previous = null;
+  return bars.map((bar, i) => {
+    if (i && bar.time !== bars[i - 1].time + step) {
+      start = i;
+      upper = lower = previous = null;
+    }
+    const count = i - start + 1;
+    if (kind === 'channel') {
+      // The original close[20] guard needs an extra close before the first channel.
+      if (count <= 20) return null;
+      const window = bars.slice(i - 19, i + 1);
+      return { upper: Math.max(...window.map(b => b.high)), lower: Math.min(...window.map(b => b.low)) };
+    }
+    if (kind === 'pivot') {
+      if (count < 7) return null;
+      const pivot = bars[i - 2];
+      const neighbors = bars.slice(i - 6, i + 1).filter((_, j) => j !== 4);
+      if (neighbors.every(b => b.high < pivot.high)) upper = (Math.round(pivot.high * 100) + 1) / 100;
+      else if (upper !== null && bar.high >= upper) upper = null;
+      if (neighbors.every(b => b.low > pivot.low)) lower = (Math.round(pivot.low * 100) - 1) / 100;
+      else if (lower !== null && bar.low <= lower) lower = null;
+      return { upper, lower };
+    }
+    if (count < 18) return null;
+    // sign(SMA9 - SMA18) equals the sign of the difference of the two nine-bar sums.
+    let difference = 0;
+    for (let j = i - 8; j <= i; j += 1) {
+      difference += Math.round(bars[j].close * 100) - Math.round(bars[j - 9].close * 100);
+    }
+    const prior = previous;
+    previous = difference;
+    if (prior === null) return null;
+    return { direction: difference > 0 && prior <= 0 ? 1 : difference < 0 && prior >= 0 ? -1 : 0 };
+  });
+}
+
 export function practiceSignals(bars, preset) {
+  if (isDirectional(preset) && preset.kind !== 'volty') return tvSignals(bars, preset);
   const rules = preset.members ?? { mean: [RSI, ZSCORE, BANDS], zscore: [ZSCORE], bands: [BANDS] }[preset.kind] ?? [];
   const members = rules.map(memberState);
   let previous = null;
@@ -161,10 +224,23 @@ export function signalMap(minutes, preset) {
 }
 
 export function breakout(bar, signal, direction = 0) {
-  const long = direction !== 1 && bar.high >= signal.upper;
-  const short = direction !== -1 && bar.low <= signal.lower;
+  const long = direction !== 1 && Number.isFinite(signal.upper) && signal.upper > 0 && bar.high >= signal.upper;
+  const short = direction !== -1 && Number.isFinite(signal.lower) && signal.lower > 0 && bar.low <= signal.lower;
   if (long === short) return null;
   return long
     ? { direction: 1, price: Math.max(bar.open, signal.upper) }
     : { direction: -1, price: Math.min(bar.open, signal.lower) };
+}
+
+// Gaps are observed before wicks. From flat, skip ambiguous two-sided touches.
+// Consume crossed stops once, even on a disabled side. Keep shared signals immutable.
+export function consumeStops(bar, signal, direction) {
+  const opening = { open: bar.open, high: bar.open, low: bar.open };
+  const entry = breakout(opening, signal, direction) ?? breakout(bar, signal, direction);
+  const { upper, lower } = signal;
+  const remaining = {
+    upper: upper !== null && bar.high >= upper ? null : upper,
+    lower: lower !== null && bar.low <= lower ? null : lower,
+  };
+  return { entry, remaining };
 }

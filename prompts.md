@@ -1,5 +1,16 @@
 # Prompt history
 
+## Jupiter ZEC Perps comparison
+
+Version: 466
+Delta: v465 to v466. Record the request for Jupiter-specific strategy testing and the Perps page update.
+
+> Recently there was a comparison of the tradingview strategies, which ones were profitable aftyer fees? I'm shifting to 50x perp ZEC trading instead of the 1000x
+
+> On Jup.ag not kraekn
+
+> perform all the recommended tests and update the perps auto trading page with the best findings and strategies found
+
 ## Sniper and Pine profitability ideas
 
 Version: 465

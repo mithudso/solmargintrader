@@ -1,5 +1,21 @@
 # Work continuation
 
+## Jupiter ZEC Perps comparison delivery
+
+Version: 925
+Delta: v924 to v925. Added the five ZEC paper strategies, 300-case comparison and delayed-fill checks to extension 0.57.0.
+
+Two public captures reproduced the same 90-day grid. The 15m Channel at 10× led validation but lost 2.70% in the later period after removing its two largest wins. The 10m Channel at 10× returned 20.13% later but only emerged in hindsight. With fills at the next traded minute, validation lost 1.68% without the two largest wins. All 60 cases at 50× lost in both periods. Historical trade candles approximate marks. The Perps paper guide records the method, limitations and reproduction commands.
+
+Verified 51,840 signal decisions against the Python adapters. An independent calculation matched both 10× Channel results and the 10m delay sensitivity. All 1,138 extension tests passed on rerun after a transient recorder fixture failure. Chrome for Testing passed 28 checks with 22 source hashes, both ZEC routes, timing warnings and stopped paper settings. JavaScript, dry-run economics, documentation and public research checks passed. Complete the PR checks, merge and confirm the loaded revision. No live configuration changed and no trial started. Fresh forward evidence is still needed before any promotion.
+
+## Jupiter ZEC TradingView replay
+
+Version: 924
+Delta: v923 to v924. Freeze the five previously identified candidates for the Perps page.
+
+Use Jupiter ZEC GUM data. Compare Price Channel 20 and strict Pivot Reversal 4/2 at 10 and 15 minutes plus SMA 9/18 at 15 minutes. Test 10×, 15×, 20×, 25× and 50× at equal $250 target exposure on $1,000 paper accounts. Include market and resting limit execution, hourly funding, liquidation, original exits and stop sensitivities. Warm up before scoring and use consecutive disjoint validation and later test windows. Choose by validation before reviewing the later window. Require at least ten closed trades per window, positive results in both, zero liquidations, and show dependence on the largest wins. Retain cash as a valid result. Keep changes to the Perps interface advisory and paper-only. Do not change live settings or start bots. Verify the evidence, rendered surface and safety checks before delivery.
+
 ## Swing confirmation and profitability tests
 
 Version: 923
