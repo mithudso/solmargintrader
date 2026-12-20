@@ -1,5 +1,12 @@
 # Prompt history
 
+## Joint prediction of reversal outcomes
+
+Version: 457
+Delta: v456 to v457. Follow up on five forecasts and a combined paper entry rule.
+
+> Do a full-suite research on all of the recommended concepts and design and implement experiments and backtests for each.
+
 ## Jupiter risk screening and execution follow-up
 
 Version: 456

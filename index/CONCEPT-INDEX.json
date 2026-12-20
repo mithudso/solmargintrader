@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T15:05:42+00:00",
+  "generatedAt": "2026-12-20T15:34:39+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4634,
+      "matchingFiles": 4638,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 202
+          "hits": 200
         },
         {
           "path": "research/results/btc_filter.json",
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4091,
+      "matchingFiles": 4094,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 4011,
+      "matchingFiles": 4012,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2169,
+      "matchingFiles": 2170,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1715,
+      "matchingFiles": 1717,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 994,
+      "matchingFiles": 998,
       "shown": 30,
       "files": [
         {
@@ -1464,7 +1464,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 75
+          "hits": 76
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 821,
+      "matchingFiles": 825,
       "shown": 30,
       "files": [
         {
@@ -1582,7 +1582,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 73
+          "hits": 74
         },
         {
           "path": "docs/FILES.md",
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 688,
+      "matchingFiles": 691,
       "shown": 30,
       "files": [
         {
@@ -2077,7 +2077,7 @@
         "k_test",
         "path_sharpes"
       ],
-      "matchingFiles": 351,
+      "matchingFiles": 352,
       "shown": 30,
       "files": [
         {
