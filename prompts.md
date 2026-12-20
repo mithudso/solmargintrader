@@ -1,5 +1,26 @@
 # Prompt history
 
+## Run stopped
+
+Version: 460
+Delta: v459 to v460. Check the displayed state while keeping the update isolated.
+
+> It stopped anyway
+
+## Run continuity
+
+Version: 459
+Delta: v458 to v459. Check whether installation requires a stop.
+
+> Do I need to stop this run so you can complete your work?
+
+## Sniper, paper bots and Pine
+
+Version: 458
+Delta: v457 to v458. Apply the reversal study to the paper tools.
+
+> Apply this and all the recently learned lessons to the  sniper and paper bots and the pine script
+
 ## Joint prediction of reversal outcomes
 
 Version: 457

@@ -250,6 +250,66 @@ class Forward(unittest.TestCase):
         self.assertIsNone(end["accounts"]["cash"]["delta_7d"])
         self.assertEqual(walk.verify(self.db)["decisions"], 2)
 
+    def test_dashboard_uses_only_consecutive_priced_after_fee_days(self):
+        def snapshot(day):
+            # The last two days each gained $20. Removing either one still
+            # looks positive, while removing both leaves an $18 loss.
+            at = T + day * 86400
+            nav = 2500 - min(day, 18) + max(0, day - 18) * 20
+            account = {"nav": nav, "maker": 1, "taker": 0, "unpriced": []}
+            return {
+                "at": at,
+                "decision": at,
+                "gaps": 0,
+                "skipped": 0,
+                "accounts": {
+                    "pro": account,
+                    "strict": {**account, "unpriced": ["BTC"] if day == 18 else []},
+                    "app": {**account, "nav": 2500 + day * 0.0001},
+                    "idle": {**account, "maker": 0},
+                },
+            }
+
+        with self.db:
+            for i in range(21):
+                row = snapshot(i)
+                self.db.execute(
+                    "INSERT INTO observations(at,decision,tape,summary) VALUES(?,?,?,?)",
+                    (row["at"], row["decision"], b"", walk.pack(row)),
+                )
+
+        def study(day=20, age=1, **overrides):
+            status = {**snapshot(day), **overrides}
+            with patch.object(
+                walk.report.time, "time", return_value=status["at"] + age
+            ):
+                return walk.report.daily_evidence(self.root, status)
+
+        report = study()
+        self.assertEqual(report["pro"]["totals"], [22, 2, -18])
+        self.assertEqual(report["pro"]["label"], "Winner dependent")
+        self.assertEqual(report["app"]["label"], "Positive after exclusions")
+        self.assertEqual(report["app"]["totals"], [0.002, 0.0019, 0.0018])
+        self.assertEqual(report["idle"]["label"], "Wait")
+        self.assertEqual(report["strict"]["days"], 1)
+        self.assertEqual(report["strict"]["totals"], [20, None, None])
+        self.assertEqual(study(19)["app"]["label"], "Wait")
+        self.assertEqual(study(suspended=True)["app"]["label"], "Wait")
+        self.assertEqual(study(age=walk.MAX_GAP + 1)["app"]["label"], "Wait")
+        self.assertEqual(study(skipped=1)["app"]["days"], 0)
+        self.assertEqual(study(gaps=1)["app"]["days"], 0)
+        with self.db:
+            self.db.execute("UPDATE observations SET at=at+181 WHERE decision=?", (T,))
+        self.assertEqual(study()["app"]["days"], 19)
+        with self.db:
+            self.db.execute(
+                "DELETE FROM observations WHERE decision=?", (T + 17 * 86400,)
+            )
+        self.assertEqual(study()["pro"]["days"], 2)
+        with self.db:
+            self.db.execute("UPDATE observations SET summary=?", (b"unreadable",))
+        self.assertEqual(study(), {})
+
     def test_atomic_failure_discards_entire_batch(self):
         with (
             patch.object(walk, "_commit", side_effect=RuntimeError("power loss")),
@@ -287,6 +347,9 @@ class Forward(unittest.TestCase):
         body = (self.root / "index.html").read_text()
         self.assertIn("calendar:15", body)
         self.assertIn("1d P&amp;L", body)
+        self.assertIn("Wait · 0d", body)
+        self.assertIn("Without two best", body)
+        self.assertEqual(walk.verify(self.db)["verified_accounts"], 136)
         self.assertNotIn("https://", body)
         bad = walk.interrupt(self.db, T + 50, "<script>untrusted</script>")
         self.assertNotIn("<script>untrusted", walk.report.html(bad))

@@ -200,6 +200,63 @@ no return is shown. Fractional spot exposure never sets paper leverage.
 These results do not establish profitable execution on Jupiter. This
 display neither reads nor updates the registered SOL forward trial.
 
+## Jump reversals on paper
+
+Version 0.55.0 adds **Jump reversals** under **Sniper** on Classic BTC,
+ETH, SOL and ZEC. **Paper results** opens the comparisons in **Paper bots**.
+The earlier bots keep their rules, payouts and history. The comparison has its
+own pause button and also follows Start all and Stop all. No forecast can
+request an order, arm a watch or alter Auto. Keep the window open to collect
+observations. A restart loses incomplete paths.
+
+The fitted data stays private. To provision an unpacked copy, set `REPO` to
+the absolute checkout path, `PRIOR` to the prior study output directory and
+`JOINT` to the joint study output directory. Run the installer once and check
+the installed copy. An absent or different fit disables forecasts. The
+installer verifies the exact combined bytes and leaves existing files intact.
+
+```sh
+node "$REPO/extension/tools/reversal-model.mjs" "$PRIOR/results.json" "$JOINT/models.json"
+node "$REPO/extension/tools/reversal-model.mjs" --check
+```
+
+A jump is one oracle update of at least 3 basis points in either direction
+after a continuous minute. Each trigger reserves a minute. A gap over a
+second breaks the path. The three and six second clocks measure from receipt
+of the jump and use only marks received strictly before the decision. Each
+fit uses 80 earlier examples for that asset and clock. It estimates early
+liquidation, clearing costs, best favorable move, seconds until the first
+half retracement and net return. A wait of zero can mean the move already
+retraced. Waits stop at 30 seconds and a missed retracement is marked separately.
+
+**Positive net** uses the combined estimate. **Before retrace** also requires
+that the jump has yet to retrace halfway and the neighbor mean stays positive
+after dropping its best result. This second rule is exploratory. Compare both
+with taking every jump, single forecasts, joint rank and the prior risk screen
+(three seconds only). Favorable ranks can still lose money. The reference
+simulation fills opposite the jump after two seconds, waits 15 seconds from
+fill and allows two seconds to exit. It applies the Classic study's nonlinear
+gains, fees, liquidation and profit cap. Only complete paths score. Each clock
+reports its own denominator, with skips counted as zero per signal. Expand a
+rule to compare delays. A cost crossing during the lock can end in a loss.
+The ledger keeps 500 decisions per asset and fit across both clocks.
+
+In **Paper bots**, expand a Classic bot's settings for a second calculation
+on comparable closed trades. This uses its own recorded leverage and fills.
+Saved extremes cannot resolve the order of two barrier hits. Such records
+are omitted, as are voluntary exits without a verified lock. The historical
+screen needs at least 20 comparable results closed strictly before each
+call and a positive mean with and without the largest win. The original
+control continues to supply observations even when this screen would skip.
+
+The standalone paper Sniper reports `paper_evidence` for up to 30 closed
+round trips after both fees. The Kraken paper dashboard shows **Daily
+evidence** for up to 30 consecutive matched daily changes in marked account
+value. A collection gap breaks the sequence. Both report totals after
+dropping the best one and two observations and wait for 20 before classifying
+the result. These diagnostics describe sensitivity to a few winners. They
+do not establish profitable execution.
+
 ## The Experiments tab
 
 The second tab keeps testing other settings of every reading, all the time the

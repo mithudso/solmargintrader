@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 import os
+import sqlite3
 import tempfile
 import time
+import zlib
+from contextlib import closing
 from datetime import UTC, datetime
 from html import escape
+from itertools import pairwise
+
+LOOKBACK = 30
+MIN_DAYS = 20
 
 
 def stamp(at):
@@ -33,6 +40,101 @@ def ranked(status):
     )
 
 
+def daily_evidence(directory, status):
+    """Use existing decision summaries only. Never bridge a gap or a partial day."""
+    from . import kraken_walk as walk
+    from .kraken_turnover import SCALE
+
+    end = status.get("decision")
+    if end is None:
+        return {}
+    days = [end - i * 86400 for i in range(LOOKBACK + 1)]
+    slots = ",".join("?" for _ in days)
+    path = directory / walk.DATABASE
+    if path.is_symlink():
+        return {}
+    try:
+        with closing(
+            sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=0)
+        ) as db:
+            snapshots = {
+                at: walk.unpack(raw)
+                for at, raw in db.execute(
+                    f"SELECT decision,summary FROM observations WHERE decision IN ({slots}) "
+                    "AND at BETWEEN decision AND decision + ?",
+                    (*days, walk.DECISION_WINDOW),
+                )
+            }
+        # Gaps and missed slots are cumulative. Stop at the first break
+        # instead of treating missing days as zero or cherry-picking winners.
+        anchors = []
+        for day in days:
+            point = snapshots.get(day)
+            if (
+                not point
+                or point["decision"] != day
+                or point["gaps"] != status["gaps"]
+                or point["skipped"] != status["skipped"]
+            ):
+                break
+            anchors.append(point["accounts"])
+        fresh = (
+            not status.get("suspended")
+            and not status.get("error")
+            and not status.get("gap")
+            and 0 <= time.time() - status["at"] <= walk.MAX_GAP
+        )
+        result = {}
+        for name, account in status["accounts"].items():
+            marks = []
+            for point in anchors:
+                row = point[name]
+                if row["unpriced"]:
+                    break
+                marks.append(round(row["nav"] * SCALE))
+            # Newest first. Each adjacent pair covers one non-overlapping day.
+            changes = sorted((a - b for a, b in pairwise(marks)), reverse=True)
+            n = len(changes)
+            totals = [sum(changes[i:]) / SCALE if n > i else None for i in range(3)]
+            label = "Wait"
+            if (
+                n >= MIN_DAYS
+                and not account["unpriced"]
+                and account["maker"] + account["taker"]
+                and fresh
+            ):
+                label = (
+                    "Nonpositive"
+                    if totals[0] <= 0
+                    else "Winner dependent"
+                    if totals[2] <= 0
+                    else "Positive after exclusions"
+                )
+            result[name] = {"days": n, "totals": totals, "label": label}
+        return result
+    except (
+        sqlite3.Error,
+        zlib.error,
+        ValueError,
+        TypeError,
+        LookupError,
+        ArithmeticError,
+    ):
+        # A busy or unreadable history must not interrupt the paper walk.
+        return {}
+
+
+def evidence_cell(row):
+    if not row:
+        return "Unavailable"
+    values = ["—" if v is None else f"{v:+,.4f}" for v in row["totals"]]
+    return (
+        f"<details><summary>{escape(row['label'])} · {row['days']}d</summary>"
+        f"Net {values[0]}<br>Without best day {values[1]}"
+        f"<br>Without two best {values[2]}</details>"
+    )
+
+
 def text(status):
     rows = ranked(status)
     lines = [
@@ -53,10 +155,11 @@ def text(status):
         )
     if any(r["unpriced"] for _, r in rows):
         lines.append("* Residual inventory excluded from sale proceeds.")
+    lines.append("See the dashboard for daily net excluding the best one and two days.")
     return "\n".join(lines)
 
 
-def html(status):
+def html(status, evidence=None):
     rows = ranked(status)
     active = sum(bool(r["maker"] + r["taker"]) for _, r in rows)
     opened = sum(r["resting"] for _, r in rows)
@@ -97,11 +200,14 @@ def html(status):
             for v in (r["delta_1d"], r["delta_7d"], r["delta_30d"])
         )
         shown = name.removeprefix("strict/").removeprefix("app/")
+        study = (evidence or {}).get(name)
+        robust = study and study["label"] == "Positive after exclusions"
         table.append(f"""<tr data-group="{group}" data-activity="{int(bool(r["maker"] + r["taker"]))}">
         <th>{escape(shown)}</th><td>{group if name != "cash" else "Control"}</td>
         <td>{r["nav"]:,.2f}{"*" if r["unpriced"] else ""}</td>
-        <td class="{"loss" if net < 0 else "gain" if net > 0 else ""}">{net:+,.2f}</td>
-        <td>{net / 25:+.2f}%</td><td>{r["drawdown"]:.2f}%</td>{windows}<td>{r["fees"]:,.2f}</td>
+        <td class="{"loss" if net < 0 else "gain" if net > 0 and robust else ""}">{net:+,.2f}</td>
+        <td>{net / 25:+.2f}%</td><td>{r["drawdown"]:.2f}%</td>
+        <td>{"Control" if name == "cash" else evidence_cell(study)}</td>{windows}<td>{r["fees"]:,.2f}</td>
         <td>{r["maker"]} / {r["taker"]}</td><td>{r["resting"]}</td><td>{volume}</td>
         <td>{fee}</td><td>{held}</td></tr>""")
     markets = " &nbsp; ".join(
@@ -123,6 +229,7 @@ nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:18px 0}.frame
 table{border-collapse:collapse;width:100%;font-size:13px;text-align:right;white-space:nowrap}
 th,td{padding:12px 10px;border-bottom:1px solid #e3e8f0}th:first-child{text-align:left}
 thead th{position:sticky;top:0;background:#e2ebf7}tbody tr:hover{background:#edf5fb}
+summary{cursor:pointer}details{line-height:1.6;text-align:left}
 .gain{color:#046a4d}.loss{color:#aa2531}p{line-height:1.5}.warn{color:#ffc579}
 </style><main><header><b>KRAKEN &nbsp; / &nbsp; PAPER ONLY</b>"""
         + f"""
@@ -134,12 +241,16 @@ thead th{position:sticky;top:0;background:#e2ebf7}tbody tr:hover{background:#edf
 <label>Scenario <select id="group"><option>All</option><option>Pro</option><option>Strict</option><option>App</option></select></label>
 <label><input type="checkbox" id="active"> With fills only</label><span id="count"></span></nav>
 <div class="frame"><table><thead><tr><th>Strategy</th><th>Model</th><th>Exit USD</th><th>Net USD</th><th>Return</th>
-<th>Max drawdown</th><th>1d P&amp;L</th><th>7d P&amp;L</th><th>30d P&amp;L</th><th>Fees USD</th><th>Maker / taker fills</th><th>Open</th><th>30d turnover</th>
+<th>Max drawdown</th><th>Daily evidence · USD</th><th>1d P&amp;L</th><th>7d P&amp;L</th><th>30d P&amp;L</th><th>Fees USD</th><th>Maker / taker fills</th><th>Open</th><th>30d turnover</th>
 <th>Tier · M/T bp</th><th>Inventory</th></tr></thead><tbody>{"".join(table)}</tbody></table></div>
 <p>Independent $2,500 accounts ranked by estimated sale proceeds after fees. * Any unsellable remainder is valued at zero.
 Strict requires trades more than 20 basis points through the limit and caps total fills at half the order.
 App estimates Kraken+ costs. Public market data cannot establish actual priority or individual app quotes.</p>
 <p>1, 7 and 30-day changes use matched decision slots in USD. Missing observations stay blank.</p>
+<p>Expand daily evidence for total change in estimated after-fee sale proceeds and the totals with the best one or two days removed.
+The window ends at the latest decision and covers up to {LOOKBACK} consecutive days. Missing slots, gaps or unpriced endpoints break the series.
+Wait for {MIN_DAYS} days and a filled, priced account with a fresh feed. Winner dependent means removing the two best days erases the gain.
+This sensitivity check does not establish future profitability.</p>
 <p>Last decision slot {stamp(status.get("decision"))} · {status.get("observations", 0)} observations. Times in UTC. Refreshes every minute.</p>
 </main><script>const asOf={int(status.get("at", 0))};"""
         + """
@@ -169,5 +280,5 @@ def write(directory, status):
     with tempfile.NamedTemporaryFile(
         "w", dir=directory, delete=False, encoding="utf-8"
     ) as out:
-        out.write(html(status))
+        out.write(html(status, daily_evidence(directory, status)))
     os.replace(out.name, target)

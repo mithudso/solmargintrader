@@ -1,6 +1,7 @@
 /** Scalp's paper-only results. All numbers are closed trades, never marks
  * on open positions. The view cannot call a venue or start the Auto box. */
 import { botOutcomes, tradeTotals, TRADES_KEPT } from './scalp-trades.js';
+import { EVIDENCE_WARMUP, paperEvidence } from './paper-evidence.js';
 
 const $ = id => document.getElementById(id);
 const node = (tag, text = '', className = '') => {
@@ -31,10 +32,30 @@ function strategy(bot) {
   return `${entry} entry · ${bot.payout.leverage}× · ${swing}`;
 }
 
+function pct(value) {
+  return Number.isFinite(value)
+    ? `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(2)}%` : '—';
+}
+
 function percent(el, value) {
   el.dataset.sign = value > 0 ? 'up' : value < 0 ? 'down' : '';
-  el.textContent = Number.isFinite(value)
-    ? `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(2)}%` : '—';
+  el.textContent = pct(value);
+}
+
+function comparisonRows(e) {
+  const rows = [
+    ['Classic study', `Retrospective sensitivity on ${e.n} comparable closed paper trades · ${e.omitted} unavailable. The bot keeps its original settings and results.`],
+    ['Terms', 'Recorded leverage and fills · 1 bp close fee · 2 bp liquidation buffer · 0.2 bp deadband · adjusted gains capped at 30× with progressive 3–6% fees.'],
+    ['Path limits', 'Saved extremes can miss ticks. Count a possible rounded bust as a loss. Omit ambiguous cap hits, paths crossing both barriers and manual closes without a verified 15 s hold from fill to press. Exit decisions stay fixed.'],
+  ];
+  if (e.n) rows.push(
+    ['Same trades', `Mean as recorded ${pct(e.original)} · Classic mean ${pct(e.net)}`],
+    ['Concentration', `Best ${pct(e.best)} · Classic mean without that trade ${pct(e.withoutBest)}`],
+    ['Prior evidence', `Require ${EVIDENCE_WARMUP} comparable closes strictly before the call and a positive Classic mean with and without the best. Every control close informs later calls, even after a skip.`],
+    ['Screen replay', `${e.kept} of ${e.n} retained · ${e.warmup} in warmup · ${e.kept ? pct(e.perTrade) + ' per retained trade' : 'stayed in cash'}`],
+    ['Per opportunity', `${pct(e.perOpportunity)} including zero for skips · change vs all comparable trades ${e.delta > 0 ? '+' : ''}${e.delta.toFixed(2)} percentage points. Only the retained history in this scope counts.`],
+  );
+  return rows;
 }
 
 function cell(label, text, metric) {
@@ -121,6 +142,7 @@ export function paperBotView({ symbol, page, settings, title, toggle, copy, remo
 
   function botRows(bot) {
     const t = results.byId.get(bot.id), open = expanded.has(bot.id);
+    const evidence = paperEvidence(t.rows, { symbol, page, bot });
     const tr = node('tr'), name = node('td'), run = node('td'), management = node('td');
     tr.tabIndex = -1;
     tr.dataset.botId = bot.id;
@@ -129,6 +151,14 @@ export function paperBotView({ symbol, page, settings, title, toggle, copy, remo
     const short = bot.name.split(' · ')[0];
     name.append(node('strong', botLabel(bot), 'bot-name'), node('small', strategy(bot)),
       node('small', bot.error || bot.activity, 'bot-state'));
+    if (evidence) {
+      const { n, kept, warmup } = evidence;
+      const summary = !n ? 'No comparable closes' : n === warmup ? `Warmup · ${n} closes`
+        : kept ? `${kept}/${n} kept` : `0/${n} kept · cash`;
+      const label = node('small', 'Study · ' + summary, 'bot-evidence');
+      label.title = 'Retrospective Classic comparison only. Open Settings for costs, skipped trades and the effect of the largest win.';
+      name.append(label);
+    }
     if (bot.error) name.dataset.error = 'true';
     const action = (cls, text, hint, fn) => {
       const button = node('button', text, cls);
@@ -165,7 +195,9 @@ export function paperBotView({ symbol, page, settings, title, toggle, copy, remo
     const detail = node('tr', '', 'bot-detail'), td = node('td'), dl = node('dl');
     td.colSpan = tr.children.length;
     const metrics = `${t.wins} wins, ${t.losses} losses, ${t.flat} flat, ${t.liquidated} liquidated`;
-    for (const [label, value] of [['Outcomes', metrics], ...settings(bot)]) dl.append(node('dt', label), node('dd', value));
+    const rows = [['Outcomes', metrics], ...settings(bot)];
+    if (evidence) rows.push(...comparisonRows(evidence));
+    for (const [label, value] of rows) dl.append(node('dt', label), node('dd', value));
     td.append(dl);
     detail.append(td);
     return [tr, detail];

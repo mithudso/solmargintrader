@@ -11,6 +11,7 @@
  * and Long or Short buttons. See exit-guard.js, entry-plan.js and page-bridge.js.
  */
 import { mountForecast } from './sniper-forecast.js';
+import { mountReversals } from './reversal-view.js';
 import { JupiterFeed, JUPITER_ENDPOINTS } from './feed.js';
 import { SecondBars, realizedVolBps, slopeBps, vote } from './scalp-indicators.js';
 import { SCALP_MODEL, HORIZON_S, readSlopes, SlopeHistory, SlopeScore, SCORE_HORIZONS, cone, ScoreBook, payoutPercent, bustFraction } from './scalp-model.js';
@@ -182,6 +183,12 @@ const sniper = !PERPS && SYMBOL_OK ? sniperPanel({
 const readoutTabs = sniper ? ['live', 'experiments', 'sniper'] : ['live', 'experiments'];
 $('tab-sniper').hidden = !sniper;
 const showPaper = SYMBOL_OK && !VIEW_ONLY;
+const reversals = !PERPS && showPaper ? mountReversals(SYMBOL, saveBots) : null;
+if (reversals) $('reversal-link').addEventListener('click', () => {
+  showTab('bots');
+  $('reversal-power').focus({ preventScroll: true });
+  $('reversal-bots').scrollIntoView({ block: 'start' });
+});
 if (showPaper) readoutTabs.push('bots');
 $('tab-bots').hidden = $('bots-link').hidden = !showPaper;
 // Paper Blitz (blitz-paper.js): 1000x's fixed-timer mode on paper, beside Auto and the bots.
@@ -1825,7 +1832,7 @@ let sessionBotTrades = [], displayedRecords;
 // reading, pending entry, open position, Auto mode or page permission.
 function saveBots(customChanged = false) {
   const snipers = bots.list().filter(bot => bot.sniper).map(({ sniper, name }) => ({ id: sniper.id, step: sniper.step, name }));
-  const state = { version: 1, off: [...pausedBots], snipers };
+  const state = { version: 1, off: [...pausedBots], snipers, ...(reversals ? { reversalOff: !reversals.running } : {}) };
   const changes = { [paperBotKey]: state };
   if (customChanged) changes[STORAGE] = settings;
   void chrome.storage.local.set(changes).catch(() => {
@@ -1895,6 +1902,9 @@ function loadBots(saved) {
       for (const id of saved.off) if (bots.runningState(id) !== null) pausedBots.add(id);
     }
   }
+  // Respect existing Stop all choices before starting new parallel comparisons.
+  reversals?.run(saved?.version === 1 && typeof saved.reversalOff === 'boolean'
+    ? !saved.reversalOff : pausedBots.size < bots.size);
   startBots();
 }
 
@@ -2276,12 +2286,14 @@ function onClosed(count) {
 function onUpdate(snapshot) {
   latest = snapshot;
   const quote = snapshot.quote;
+  if (snapshot.streamStatus !== 'live') reversals?.reset();
   if (quote && quote.exchangeMs > lastQuoteMs) {
     lastQuoteMs = quote.exchangeMs;
     tape.push(quote.exchangeMs, quote.price);
     // The guard comes first: a fault in the read-outs must never cost a trigger.
     handleGuard(guard.onQuote(quote, Date.now()));
     handleGuard(autoGuard.onQuote(quote, Date.now()), autoGuard);
+    reversals?.update(quote, snapshot.streamStatus === 'live', Date.now());
     // Paper plays Auto's levels on every quote too, as the live watch does, not only on the 250 ms clock.
     try { paperTick(Date.now()); }
     catch (error) { if (auto.mode !== 'off') stopAuto(`of an internal error (${String(error?.message ?? error).slice(0, 80)})`); }
@@ -2308,6 +2320,7 @@ function onUpdate(snapshot) {
 
 /** (Re)start the public feed. A terminal feed is replaced, never left dead under an armed guard. */
 async function startFeed() {
+  reversals?.reset();
   lastFeedStartMs = Date.now();
   feed?.stop();
   feed = new JupiterFeed({ symbol: SYMBOL, intervalSec: 60, onUpdate });
@@ -2359,6 +2372,7 @@ function draw() {
   $('coin').disabled = anyLive() || entry.pending || opening;
   $('price').textContent = quote ? `$${priceText(quote.price)}` : '—';
   forecast?.draw(live, Date.now());
+  reversals?.draw(Date.now());
   const state = live ? 'live' : latest?.status === 'error' || latest?.status === 'unsupported' ? 'error' : quote ? 'stale' : 'connecting';
   $('feed').dataset.state = state;
   $('feed').textContent = live ? `Live oracle price · ${((Date.now() - quote.exchangeMs) / 1000).toFixed(1)} s old · ${seconds.bars.length} one-second bars`
@@ -2602,12 +2616,14 @@ $('bots-watch').addEventListener('click', () => {
 });
 $('bots-scope').addEventListener('change', () => { botsKey = ''; drawBots(); });
 $('bots-start').addEventListener('click', () => {
+  reversals?.run(true);
   pausedBots.clear();
   $('sniper-note').textContent = '';
   startBots();
   saveBots();
 });
 $('bots-stop').addEventListener('click', () => {
+  reversals?.run(false);
   bots.stopAll(Date.now(), 'you stopped it');
   for (const bot of bots.list()) pausedBots.add(bot.id);
   $('sniper-note').textContent = '';

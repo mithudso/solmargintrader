@@ -72,6 +72,56 @@ class RunnerTest(unittest.TestCase):
         sold = self.run_once(read=None, exit_only=True)
         self.assertEqual(D(sold["units"]), 0)
         self.assertLess(D(sold["realized_less_fees"]), D("-.08"))
+        report = sold["paper_evidence"]
+        self.assertEqual(report["status"], "wait")
+        self.assertEqual(report["closed_round_trips"], 1)
+        self.assertEqual(D(report["net_usd_after_fees"]), D(sold["realized_less_fees"]))
+        self.assertIsNone(report["without_best_usd"])
+
+    def test_paper_exclusions_use_complete_cycles_and_both_fees(self):
+        def signal(asset, step):
+            return {**long(asset, step), "as_of": self.clock.return_value - 3}
+
+        closed = None
+        for i in range(31):
+            self.clock.return_value = BAR + 3 + 300 * i
+            self.ticker.return_value = (D(100), D(100))
+            entry = self.run_once(read=signal)["paper_evidence"]
+            self.assertTrue(entry["open_excluded"])
+            self.assertEqual(entry["closed_round_trips"], min(i, 30))
+            if closed:
+                self.assertEqual(
+                    entry["net_usd_after_fees"], closed["net_usd_after_fees"]
+                )
+            # Two large gains can make total net and ex-best both positive.
+            # Removing both reveals the earlier losses even after warmup.
+            if i >= 18:
+                self.ticker.return_value = (D(200), D(200))
+            closed = self.run_once(exit_only=True)["paper_evidence"]
+            self.assertFalse(closed["open_excluded"])
+            self.assertEqual(closed["closed_round_trips"], min(i + 1, 30))
+            if i < 19:
+                self.assertEqual(closed["status"], "wait")
+            if i == 19:
+                self.assertEqual(closed["status"], "winner_dependent")
+                self.assertGreater(D(closed["without_best_usd"]), 0)
+                self.assertLess(D(closed["without_two_best_usd"]), 0)
+            if i == 20:
+                self.assertEqual(closed["status"], "positive_after_exclusions")
+        # The daily control never borrows an unrelated paper ledger.
+        control = Scope("kraken", "SOL", 86400, control="btc200")
+        self.assertEqual(
+            self.run_once(control, read=cash)["paper_evidence"]["closed_round_trips"], 0
+        )
+
+    def test_incomplete_paper_history_cannot_claim_a_return(self):
+        self.run_once()
+        self.run_once(exit_only=True)
+        with journal(self.root, SCOPE) as (_, record):
+            record("filled")  # Duplicate settlement leaves a broken pair.
+        result = self.run_once(read=None)
+        self.assertEqual(result["action"], "already-processed")
+        self.assertEqual(result["paper_evidence"], {"status": "unavailable"})
 
     def test_daily_control_does_not_borrow_cash_decision_or_funded_permissions(self):
         self.assertEqual(
@@ -184,6 +234,7 @@ class RunnerTest(unittest.TestCase):
             self.run_once(live, adapter, read=None)
         adapter.reconcile.return_value = ("0.02", "2", "0.01")
         got = self.run_once(live, adapter, read=None, exit_only=True)
+        self.assertNotIn("paper_evidence", got)
         self.assertEqual(got["action"], "reconciled-filled")
         self.assertFalse(got["new_order"])
         self.assertTrue(got["exit_still_needed"])
