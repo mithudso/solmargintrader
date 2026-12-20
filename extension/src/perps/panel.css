@@ -1,7 +1,8 @@
 :root{font:13px system-ui,sans-serif;color-scheme:dark;background:#101723;color:#e7edf8}
 *{box-sizing:border-box}
 body{margin:0;padding:12px;line-height:1.35}
-header{display:flex;justify-content:space-between;gap:12px;align-items:center}
+#portfolio-open{color:#0e2634;background:#85ead5;font-weight:650}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
 h1{font-size:17px;margin:0} p{margin:4px 0 6px}
 header strong{border:1px solid #527486;color:#a2ebd0;border-radius:5px;padding:3px 8px}
 #chart{height:210px;margin:8px 0;border:1px solid #29374f;border-radius:6px;overflow:hidden}

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T21:51:28+00:00",
+  "generatedAt": "2026-12-20T23:56:53+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4649,
+      "matchingFiles": 4654,
       "shown": 30,
       "files": [
         {
@@ -118,6 +118,10 @@
           "hits": 81
         },
         {
+          "path": "extension/src/perps/portfolio-study.js",
+          "hits": 80
+        },
+        {
           "path": ".cdo/reviews-2026-11-12/liquidity.json",
           "hits": 69
         },
@@ -140,10 +144,6 @@
         {
           "path": "soltui/tui.py",
           "hits": 53
-        },
-        {
-          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-READINESS.md",
-          "hits": 52
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4576,
+      "matchingFiles": 4584,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 604
+          "hits": 609
         },
         {
           "path": "llms-executable.txt",
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4109,
+      "matchingFiles": 4110,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 4020,
+      "matchingFiles": 4024,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2177,
+      "matchingFiles": 2180,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1855,
+      "matchingFiles": 1856,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1823,
+      "matchingFiles": 1827,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1751,
+      "matchingFiles": 1768,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 776
+          "hits": 781
         },
         {
           "path": "llms-filemap.txt",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 344
+          "hits": 346
         },
         {
           "path": "website/src/journal-data.json",
@@ -1075,7 +1075,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 134
+          "hits": 139
         },
         {
           "path": ".cdo/reviews-2026-11-13/cdo-forecast-app-delta.json",
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1401,
+      "matchingFiles": 1403,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 694,
+      "matchingFiles": 695,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 684,
+      "matchingFiles": 685,
       "shown": 30,
       "files": [
         {
