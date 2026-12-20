@@ -1,5 +1,12 @@
 # Prompt history
 
+## Short moves and breakout comparisons
+
+Version: 453
+Delta: v452 to v453. Record the short-horizon reversal question and the Pine follow-up.
+
+> Continue researching the remaining pinescript concepts. Also do the breakout/dip measurements for ZEC, BTC, and SOL as well. Also My original ask was for when I do the 1000x jup.ag margin there are frequently large jumps and dips at random intervals which I assume is people making large buys/sells - my question for that is how big are those jumps on average/median/maximal? And is it feasible to guess a certain size in order to predict a reversal?
+
 ## Daily Pine lifecycle and dashboard
 
 Version: 452

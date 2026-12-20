@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-20T07:57:49+00:00",
+  "generatedAt": "2026-12-20T09:04:13+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "7b95ac9",
+  "commit": "2ce32e0",
   "counts": {
     "files": 8863,
-    "bytes": 441650211,
+    "bytes": 441652431,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1709,
@@ -83618,11 +83618,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 901 Delta: v900 to v901. Restored the offline dashboard in a visible Chrome window and verified local input, reset and date handling. Delivered a separate private daily strategy with a day-two stall exit, historical forecasts and an optional time-limited reversal mode. The replay passed 19 scenarios, 478 trade comparisons and 199 forecast comparisons.",
+      "summary": "Version: 903 Delta: v902 to v903. Extended the daily episode comparison to three more assets. Measured single updates and rolling moves on the recorded Jupiter feed separately. Compared a first-signal reversal with continuation, delayed fills and collateral loss under the Classic rules. Kept the later dates separate from threshold selection.",
       "summarySource": "opening-prose",
-      "bytes": 1162552,
-      "lines": 6748,
-      "sha1": "f553d1ee0bbe19560835d88f69f52aa27eb1c873",
+      "bytes": 1164175,
+      "lines": 6762,
+      "sha1": "d8e12c8e612c3b73f26bc78ea7a9155cdc3375c8",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -91860,11 +91860,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 452 Delta: v451 to v452. Record the lifecycle and dashboard request. Version: 451",
+      "summary": "Version: 453 Delta: v452 to v453. Record the short-horizon reversal question and the Pine follow-up. Version: 452",
       "summarySource": "opening-prose",
-      "bytes": 372925,
-      "lines": 6233,
-      "sha1": "168f90378db3d56e945d8c1570cf334065ad4e25",
+      "bytes": 373522,
+      "lines": 6240,
+      "sha1": "83c7dc63fd0136bf25450288c43f5feb4130efab",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -269756,5 +269756,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "e94cffcb50cc5f5ec942e7d5f6e54f233c81e6c540977df1a52e922637c61fba"
+  "textSha256": "5972294cd4d8bf4271bc64ebf653ef863806703accdf6fad06f94f02d6c94e51"
 }
