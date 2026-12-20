@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-20T10:25:45+00:00",
+  "generatedAt": "2026-12-20T10:31:27+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "82949a3",
+  "commit": "927da57",
   "counts": {
     "files": 8876,
-    "bytes": 441567893,
+    "bytes": 441568262,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1711,
@@ -83636,11 +83636,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 908 Delta: v907 to v908. Verified all six research concepts and ran the four-asset paper replay twice. The event tables and scored decisions reproduced. The risk forecast improved on the historical mean but no main selection produced a positive pooled return. Keep the evidence, private recordings and interactive report separate from the public code.",
+      "summary": "Version: 909 Delta: v908 to v909. Keep the replay instructions with the signal guides. The website exporter treated a module guide as a new public article. The private report and the archived study remain separate. All six trusted publications and both search channels were verified. The research run finished and released its lease. Version: 908",
       "summarySource": "opening-prose",
-      "bytes": 1166800,
-      "lines": 6789,
-      "sha1": "b1b61d0e0fdbd8b9972cfb04123d2d5968f7e23c",
+      "bytes": 1167170,
+      "lines": 6794,
+      "sha1": "f7e464abf2fd085fb58303c74fa691155bdc54aa",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -101448,24 +101448,6 @@
       "bytes": 81808,
       "lines": 3271,
       "sha1": "9d9f792e97d731913add377bf8fef01777b5c53a",
-      "symbols": [],
-      "imports": [],
-      "internalImports": [],
-      "frontmatter": {}
-    },
-    {
-      "id": "research/jump_reversal/README.md",
-      "path": "research/jump_reversal/README.md",
-      "dir": "research/jump_reversal",
-      "name": "README.md",
-      "ext": ".md",
-      "kind": "doc",
-      "title": "Jupiter Classic jump reversals",
-      "summary": "This is an offline study. Each event risks a separate unit of collateral on a reversal. No wallet, API key, order submission or execution service is involved. Use Python 3.14 or later with NumPy and pandas from the research environment. From the repository root, set `MARKET_ARCHIVE` to the local recorder archive and `STUDY` to a private output directory.",
-      "summarySource": "opening-prose",
-      "bytes": 4714,
-      "lines": 40,
-      "sha1": "05231c4634aae31e65f4492a4c7d6d9a16d0f3df",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -254660,6 +254642,24 @@
       "frontmatter": {}
     },
     {
+      "id": "research/topics/signals/JUPITER-CLASSIC-REVERSALS.md",
+      "path": "research/topics/signals/JUPITER-CLASSIC-REVERSALS.md",
+      "dir": "research/topics/signals",
+      "name": "JUPITER-CLASSIC-REVERSALS.md",
+      "ext": ".md",
+      "kind": "doc",
+      "title": "Jupiter Classic jump reversals",
+      "summary": "This is an offline study. Each event risks a separate unit of collateral on a reversal. No wallet, API key, order submission or execution service is involved. Use Python 3.14 or later with NumPy and pandas from the research environment. From the repository root, set `MARKET_ARCHIVE` to the local recorder archive and `STUDY` to a private output directory.",
+      "summarySource": "opening-prose",
+      "bytes": 4714,
+      "lines": 40,
+      "sha1": "05231c4634aae31e65f4492a4c7d6d9a16d0f3df",
+      "symbols": [],
+      "imports": [],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/topics/signals/README.md",
       "path": "research/topics/signals/README.md",
       "dir": "research/topics/signals",
@@ -254669,9 +254669,9 @@
       "title": "Signals and timeframes",
       "summary": "Choose the observation horizon before interpreting a signal. [Signal experiments](../../../docs/SIGNAL-EXPERIMENTS.md) and [transfer tests](../../../docs/SIGNAL-TRANSFER.md) explain which comparisons have been tried. The [scalp window guide](../../../docs/JUPITER-1000X-SCALP.md) describes the display. [Sniper v2](../../../docs/SNIPER-V2.md) covers the scanner and controls.",
       "summarySource": "opening-prose",
-      "bytes": 4402,
+      "bytes": 4401,
       "lines": 38,
-      "sha1": "aec4d1a7d2858ac900e6d28540cec3f5e37579e0",
+      "sha1": "ddf0e87d8a2b5c8ed582970480f69b5635b321a6",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -270135,5 +270135,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "b1a5e145b4a1546abf6654a3a952816624458ce0a2624c54ea55cc0bd51a7987"
+  "textSha256": "680106daacadc03ab061d0ae221c9840a09805ea98155693226c3f97782579c8"
 }

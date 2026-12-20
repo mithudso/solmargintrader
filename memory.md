@@ -1,5 +1,10 @@
 # Work continuation
 
+## Jupiter reversal methods guide
+
+Version: 909
+Delta: v908 to v909. Keep the replay instructions with the signal guides. The website exporter treated a module guide as a new public article. The private report and the archived study remain separate. All six trusted publications and both search channels were verified. The research run finished and released its lease.
+
 ## Jupiter reversal replay and publication
 
 Version: 908
