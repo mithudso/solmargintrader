@@ -336,13 +336,15 @@ def index_text(data: dict) -> str:
         "",
         "## Trading-related publications",
         "",
-        "| Publication | Native type | Classification | Coin-test readiness | Idea and objective |",
-        "| --- | --- | --- | --- | --- |",
+        f"**All {len(included)} cards are incomplete for coin testing.**",
+        "",
+        "| Publication | Native type | Classification | Idea and objective |",
+        "| --- | --- | --- | --- |",
     ]
     for row in included:
         relative = posixpath.relpath(row["card_path"], INDEX.parent.as_posix())
         lines.append(
-            f"| [{table_text(row['name'])}]({relative}) (`{row['publication_id']}`) | {row['native_type']} | {row['classification']} | incomplete | {table_text(row['purpose'])} |"
+            f"| [{table_text(row['name'])}]({relative}) (`{row['publication_id']}`) | {row['native_type']} | {row['classification']} | {table_text(row['purpose'])} |"
         )
     lines.extend(
         [

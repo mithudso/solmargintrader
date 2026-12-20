@@ -1,5 +1,10 @@
 # Work continuation
 
+## Pine resource links and citation privacy
+
+Version: 906
+Delta: v905 to v906. The website check caught a link to a historical source that still contained device paths. Verified all 575 sources at the pinned revision and recorded the 86 title-only citations. Rebuilding now preserves every scheduled edition, date and citation. The 118 website Python tests and export checks passed. The research export updates the script-card index and moves one unchanged article between files. No deployment or schedule change is required for the local linter.
+
 ## Pine Script tooling delivery
 
 Version: 905
