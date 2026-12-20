@@ -1,5 +1,15 @@
 # Work continuation
 
+## Selective reversal evaluation
+
+Version: 911
+Delta: v910 to v911. Replayed the fixed risk cutoff with all six original signals and a separate later archive. Added paired cash and matched-count comparisons, calibration, execution stresses, a checksum-bound forward snapshot, and tests. Risk ranking improved on the later sample while accepted trades lost more than the equal-count control. Keep the post-registration window separate and private. The research library holds the proof, coverage and continuation receipts. Only a longer independent study could support a deployment decision.
+
+## Jupiter risk screening and execution follow-up
+
+Version: 910
+Delta: v909 to v910. Keep the six published signals and prior training thresholds fixed. Evaluate selective liquidation rejection, movement after fees, adverse paths, execution assumptions and later observations without changing live trading.
+
 ## Jupiter reversal methods guide
 
 Version: 909

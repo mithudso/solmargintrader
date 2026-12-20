@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-20T10:31:27+00:00",
+  "generatedAt": "2026-12-20T15:05:42+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "927da57",
+  "commit": "a62e786",
   "counts": {
-    "files": 8876,
-    "bytes": 441568262,
+    "files": 8882,
+    "bytes": 441618970,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1711,
-      "test": 744,
-      "code-python": 735,
+      "test": 747,
+      "code-python": 738,
       "result": 499,
       "config": 280,
       "code-js": 227,
@@ -22,7 +22,7 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5192,
+      "research": 5198,
       "backtester": 1683,
       "extension": 299,
       "soltui": 217,
@@ -62,7 +62,7 @@
       ".remember": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 8192
+    "withSummary": 8198
   },
   "files": [
     {
@@ -83636,11 +83636,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 909 Delta: v908 to v909. Keep the replay instructions with the signal guides. The website exporter treated a module guide as a new public article. The private report and the archived study remain separate. All six trusted publications and both search channels were verified. The research run finished and released its lease. Version: 908",
+      "summary": "Version: 911 Delta: v910 to v911. Replayed the fixed risk cutoff with all six original signals and a separate later archive. Added paired cash and matched-count comparisons, calibration, execution stresses, a checksum-bound forward snapshot, and tests. Risk ranking improved on the later sample while accepted trades lost more than the equal-count control.",
       "summarySource": "opening-prose",
-      "bytes": 1167170,
-      "lines": 6794,
-      "sha1": "f7e464abf2fd085fb58303c74fa691155bdc54aa",
+      "bytes": 1168069,
+      "lines": 6804,
+      "sha1": "483a3609eb9d8bbddfe3dd512ea9fe09feb77e16",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -91878,11 +91878,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 455 Delta: v454 to v455. Record the six follow-up experiments after the jump comparison. Version: 454",
+      "summary": "Version: 456 Delta: v455 to v456. Follow up on the six reversal tests with an independent replay, selective risk filtering and execution stress. Version: 455",
       "summarySource": "opening-prose",
-      "bytes": 373991,
-      "lines": 6254,
-      "sha1": "2b24d21c79f0a8ab5f8c78086a7ff1e108eef4ae",
+      "bytes": 374312,
+      "lines": 6261,
+      "sha1": "459d7213bbbf16bb67beb996b7fa0bfc13f70282",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -101529,6 +101529,38 @@
       "frontmatter": {}
     },
     {
+      "id": "research/jump_reversal/path_stress.py",
+      "path": "research/jump_reversal/path_stress.py",
+      "dir": "research/jump_reversal",
+      "name": "path_stress.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "path_stress",
+      "summary": "Post-trade labels for delayed Jupiter Classic fills on recorded oracle marks. These columns use the realized price path. They must never be decision inputs. All returns are percentage points of the initial stake, all moves in basis points.",
+      "summarySource": "docstring",
+      "bytes": 5024,
+      "lines": 144,
+      "sha1": "44d9b476047883f191c50633bf4ac000e6119213",
+      "symbols": [
+        "_COLUMNS",
+        "breakeven_bp()",
+        "_marks()",
+        "_check_events()",
+        "_delayed_net()",
+        "_labels()",
+        "augment()"
+      ],
+      "imports": [
+        "archive",
+        "math",
+        "numpy",
+        "pandas",
+        "pathlib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/jump_reversal/prepare.py",
       "path": "research/jump_reversal/prepare.py",
       "dir": "research/jump_reversal",
@@ -101538,9 +101570,9 @@
       "title": "prepare",
       "summary": "Extract receipt-time features without copying venue trade IDs or wallet data.",
       "summarySource": "docstring",
-      "bytes": 2302,
-      "lines": 77,
-      "sha1": "b391ab8420c6408e1cac961b5b85d8037a4b9dbb",
+      "bytes": 2380,
+      "lines": 79,
+      "sha1": "a7bb3814275f9fed1de277e738bf78f0869af828",
       "symbols": [
         "COINS",
         "extract()",
@@ -101596,6 +101628,59 @@
       "frontmatter": {}
     },
     {
+      "id": "research/jump_reversal/risk_validation.py",
+      "path": "research/jump_reversal/risk_validation.py",
+      "dir": "research/jump_reversal",
+      "name": "risk_validation.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Bind the original decisions and coefficients before opening any new outcomes.",
+      "summary": "Test a frozen risk screen against six reversal rules. No trading interface.",
+      "summarySource": "docstring",
+      "bytes": 14740,
+      "lines": 384,
+      "sha1": "6a4ff2c39c520a67680ccd37cfe0f9986d057278",
+      "symbols": [
+        "ORIGINAL",
+        "DECISIONS",
+        "RULES",
+        "WINDOWS",
+        "FORWARD_START",
+        "STRESS",
+        "verify()",
+        "apply_frozen()",
+        "window()",
+        "compare_history()",
+        "block_ci()",
+        "mean()",
+        "pct()",
+        "summarize()",
+        "new_events()",
+        "summarize_cohorts()",
+        "read_snapshot()",
+        "forward_snapshot()",
+        "run()",
+        "main()"
+      ],
+      "imports": [
+        "argparse",
+        "contextlib",
+        "datetime",
+        "gzip",
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "replay",
+        "seal",
+        "tempfile",
+        "zipfile"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "research/jump_reversal/score.py",
       "path": "research/jump_reversal/score.py",
       "dir": "research/jump_reversal",
@@ -101631,6 +101716,49 @@
         "prepare",
         "replay",
         "venues"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/jump_reversal/seal.py",
+      "path": "research/jump_reversal/seal.py",
+      "dir": "research/jump_reversal",
+      "name": "seal.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "seal",
+      "summary": "Seal recorded public marks through an exclusive UTC cutoff for offline replay.",
+      "summarySource": "docstring",
+      "bytes": 6510,
+      "lines": 202,
+      "sha1": "0a856e8ad259bf9b48496b0f3d58cb82584a19d0",
+      "symbols": [
+        "STREAMS",
+        "HOUR",
+        "_stamp()",
+        "_lines()",
+        "_copy()",
+        "_shard()",
+        "seal()",
+        "main()"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "collections",
+        "contextlib",
+        "datetime",
+        "gzip",
+        "hashlib",
+        "json",
+        "math",
+        "os",
+        "pathlib",
+        "prepare",
+        "shutil",
+        "stat",
+        "typing"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -250219,6 +250347,36 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_jump_path_stress.py",
+      "path": "research/tests/test_jump_path_stress.py",
+      "dir": "research/tests",
+      "name": "test_jump_path_stress.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_jump_path_stress",
+      "summary": "Execution stress, first-touch and replay provenance tests.",
+      "summarySource": "docstring",
+      "bytes": 5311,
+      "lines": 130,
+      "sha1": "a03f87240d82d749de09a347522dfd7aa1fdca96",
+      "symbols": [
+        "fixture()",
+        "run()",
+        "class StressTests"
+      ],
+      "imports": [
+        "numpy",
+        "pandas",
+        "pathlib",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_jump_replay.py",
       "path": "research/tests/test_jump_replay.py",
       "dir": "research/tests",
@@ -250242,6 +250400,80 @@
         "json",
         "numpy",
         "pandas",
+        "pathlib",
+        "research",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_jump_risk_validation.py",
+      "path": "research/tests/test_jump_risk_validation.py",
+      "dir": "research/tests",
+      "name": "test_jump_risk_validation.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_jump_risk_validation",
+      "summary": "Causal frozen gates, coverage and paired return semantics.",
+      "summarySource": "docstring",
+      "bytes": 8116,
+      "lines": 212,
+      "sha1": "13af30cd2d48c0683cfbe4decc7859aba6dc2965",
+      "symbols": [
+        "model()",
+        "inputs()",
+        "cutoffs()",
+        "scored()",
+        "class FrozenRisk"
+      ],
+      "imports": [
+        "gzip",
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "research",
+        "tempfile",
+        "unittest",
+        "zipfile"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_jump_seal.py",
+      "path": "research/tests/test_jump_seal.py",
+      "dir": "research/tests",
+      "name": "test_jump_seal.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_jump_seal",
+      "summary": "Time boundaries, source safety and reproducible public recorder snapshots.",
+      "summarySource": "docstring",
+      "bytes": 5431,
+      "lines": 133,
+      "sha1": "76875f82577c6ba1419f74700dcf7361bb3925fb",
+      "symbols": [
+        "START",
+        "END",
+        "BEGIN_MS",
+        "oracle()",
+        "class SealTests"
+      ],
+      "imports": [
+        "__future__",
+        "contextlib",
+        "datetime",
+        "gzip",
+        "io",
+        "json",
         "pathlib",
         "research",
         "tempfile",
@@ -254651,9 +254883,9 @@
       "title": "Jupiter Classic jump reversals",
       "summary": "This is an offline study. Each event risks a separate unit of collateral on a reversal. No wallet, API key, order submission or execution service is involved. Use Python 3.14 or later with NumPy and pandas from the research environment. From the repository root, set `MARKET_ARCHIVE` to the local recorder archive and `STUDY` to a private output directory.",
       "summarySource": "opening-prose",
-      "bytes": 4714,
-      "lines": 40,
-      "sha1": "05231c4634aae31e65f4492a4c7d6d9a16d0f3df",
+      "bytes": 8992,
+      "lines": 67,
+      "sha1": "7e89678f024db4a464cbc42a5f7ea1b27b5eaea7",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -270135,5 +270367,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "680106daacadc03ab061d0ae221c9840a09805ea98155693226c3f97782579c8"
+  "textSha256": "5a7b48320924913806e4faa48ca4874522bb98450cf806e37cc54754e8b92450"
 }

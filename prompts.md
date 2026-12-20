@@ -1,5 +1,12 @@
 # Prompt history
 
+## Jupiter risk screening and execution follow-up
+
+Version: 456
+Delta: v455 to v456. Follow up on the six reversal tests with an independent replay, selective risk filtering and execution stress.
+
+> Do a full-suite research on all of the recommended concepts and design and implement experiments and backtests for each.
+
 ## Six Jupiter reversal experiments
 
 Version: 455
