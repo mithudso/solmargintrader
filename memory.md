@@ -1,5 +1,10 @@
 # Work continuation
 
+## Journal integration checks
+
+Version: 897
+Delta: v896 to v897. The first remote checks for PR 502 exposed an older JavaScript parser target and outdated npm script inventories. Scoped the ES2025 parser to the journal import and regenerated the two tool inventories. Lint, interface checks, both inventory checks, the 202-edition journal and research export passed locally. Check the final pushed commit, then verify the public site and archive after deployment. Seven external references returned automated access challenges. Their content was not independently revalidated.
+
 ## Daily journal release
 
 Version: 896

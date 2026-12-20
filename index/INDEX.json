@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-20T03:48:50+00:00",
+  "generatedAt": "2026-12-20T03:52:41+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "b229624",
+  "commit": "0ad5790",
   "counts": {
     "files": 8863,
-    "bytes": 441646913,
+    "bytes": 441647681,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1709,
@@ -67417,7 +67417,7 @@
       "summarySource": "derived",
       "bytes": 241522,
       "lines": 4902,
-      "sha1": "58766589c21bd942ea292822042fc2a14aa388e5",
+      "sha1": "895179dd379694696511bedc8122d0a71969aa60",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -67955,9 +67955,9 @@
       "title": "tool-inventory",
       "summary": "Generated JSON object, 8 keys (schema_version, version, delta, generator, scope, limits...).",
       "summarySource": "derived",
-      "bytes": 26328,
+      "bytes": 26361,
       "lines": 682,
-      "sha1": "b2cf3b0885a3e4b6ec00b89ea5c5483386b3121b",
+      "sha1": "38ccebbbd7528a5ebbcd469f1cf5b428ee1d957f",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -70852,9 +70852,9 @@
       "title": "eslint.config",
       "summary": "",
       "summarySource": "none",
-      "bytes": 1797,
-      "lines": 55,
-      "sha1": "8f3dbd17809674b0443cb4fba80a066a13c8625e",
+      "bytes": 1954,
+      "lines": 57,
+      "sha1": "be2f3503198b2e2800da8589993a186cc7adeea1",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -83618,11 +83618,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 896 Delta: v895 to v896. Consolidated 202 reviewed editions from 575 distinct tracked sources and seven archived reports. The category index covers 90 research papers, 83 strategy papers and 29 intelligence reports. The two previous PDF companions retain their dates. The Worker serves one new edition per day at 9 a.m. New York time from December 20, 2026 through July 7, 2027.",
+      "summary": "Version: 897 Delta: v896 to v897. The first remote checks for PR 502 exposed an older JavaScript parser target and outdated npm script inventories. Scoped the ES2025 parser to the journal import and regenerated the two tool inventories. Lint, interface checks, both inventory checks, the 202-edition journal and research export passed locally.",
       "summarySource": "opening-prose",
-      "bytes": 1159926,
-      "lines": 6717,
-      "sha1": "d70d803ad32091a7af7acc001a0571d3dfc0175c",
+      "bytes": 1160504,
+      "lines": 6722,
+      "sha1": "9fde9ef21a1ac0811905920673e4dd87e4fd0561",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -269756,5 +269756,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "041317635dfef28f8d903f21e5ee2f40a00388b6bc68e2354e16ef48c9fa52bc"
+  "textSha256": "23a49b3d16790a6a8048005581cbcb75069d482f824138a1bcb8400f7dae4358"
 }

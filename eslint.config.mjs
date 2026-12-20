@@ -51,4 +51,6 @@ export default [
       'valid-typeof': 'error'
     },
   },
+  // The journal uses an ES2025 import attribute to load its JSON schedule.
+  { files: ['website/src/journal.js'], languageOptions: { ecmaVersion: 2025 } },
 ];
