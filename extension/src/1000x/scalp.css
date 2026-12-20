@@ -411,7 +411,17 @@ main:has(#panel-bots:not([hidden])) #guard{position:static;min-width:0}
 .jump-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .jump-lab .jump-top :is(h2,h3){margin:0 auto 0 0;font-size:14px}
 .jump-card{padding:8px 10px;margin:8px 0;background:#213048;border-radius:8px}
-.jump-card span{float:right;font-weight:650}
+.jump-lab{font-size:13px;line-height:1.45}
+.jump-lab :is(.muted,small){font-size:12px}
+.jump-card span{margin-left:auto;font-weight:650}
+.jump-lab summary{min-height:26px;padding:4px 0}
+.jump-lab :is(summary,button,select,input):focus-visible{outline:2px solid #a9d8ff;outline-offset:2px}
+.jump-top label{display:flex;align-items:center;gap:5px;min-height:28px;cursor:pointer}
+.jump-top :is(button,select){font-size:13px;min-height:32px}
+.jump-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:6px;margin:12px 0}
+.jump-stats div{padding:8px 10px;background:#213048;border-radius:6px}
+.jump-stats dt{font-size:12px;color:var(--muted)}
+.jump-stats dd{margin:2px 0 0;font-weight:650;font-size:16px}
 .jump-lab small,.jump-card small{color:var(--muted)}
 .jump-lab [data-sign=up]{color:var(--up)}
 .jump-lab summary{cursor:pointer;color:#a9d8ff}
@@ -420,9 +430,9 @@ main:has(#panel-bots:not([hidden])) #guard{position:static;min-width:0}
 #reversal-results :is(td,th):first-child{text-align:left}
 #reversal-results details[open]{max-width:26ch}
 #reversal-results tr[data-rule=joint]{background:#1e334b}
-@container (width < 540px){
+@container (width < 600px){
   #reversal-results :is(table,tbody){display:block}
-  #reversal-results thead{display:none}
+  #reversal-results thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #reversal-results tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));padding:5px 0;border-top:1px solid #425576}
   #reversal-results tr td{border:none;text-align:left}
   #reversal-results td:first-child{grid-column:1/-1}

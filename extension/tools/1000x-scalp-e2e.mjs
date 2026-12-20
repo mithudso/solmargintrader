@@ -454,9 +454,22 @@ try {
       && !document.querySelector('#guard #paper-bots')
       && document.getElementById('guard').getBoundingClientRect().top >= document.getElementById('panel-bots').getBoundingClientRect().bottom - 1`),
       'the dedicated Paper bots tab still shares the order sidebar');
+    const fitInstalled = fs.existsSync(path.join(EXT, 'src/1000x/reversal-models.local.json'));
+    await until(() => state(`!document.getElementById('reversal-bots').hidden &&
+      document.querySelectorAll('#reversal-results tr[data-rule]').length === 10 &&
+      ${fitInstalled ? "/Warming up|Next trigger|Watching for a fresh jump|Scoring a jump/.test(document.getElementById('reversal-info').textContent)"
+        : "document.getElementById('reversal-power').disabled && document.getElementById('reversal-info').textContent.includes('No verified local fit')"}`),
+    'reversal status reflects the installed model');
+    assert(await state(`document.getElementById('reversal-power').getAttribute('aria-pressed') === '${fitInstalled}'`),
+      'missing model advertised an active comparison');
+    await trustedClick(scalp, `document.getElementById('reversal-pairs')`);
+    assert(await state(`document.getElementById('reversal-pairs').checked && document.querySelector('#reversal-results .jump-stats') !== null`),
+      'matched comparison selection');
     // Keep the trades table empty for the Auto and export checks below.
     await trustedClick(scalp, `document.getElementById('bots-stop')`);
     await until(async () => (await savedPaper())?.off.length === 6 && await text(scalp, 'bots-count') === '0 of 6 running', 'all six stops saved');
+    assert((await savedPaper()).reversalOff && await state(`document.getElementById('reversal-power').getAttribute('aria-pressed') === 'false'`),
+      'Stop all did not persist the reversal pause');
     await openTab('live');
     await state(`document.getElementById('tab-live').focus()`);
     for (const [key, name] of [['End', 'bots'], ['Home', 'live']]) {

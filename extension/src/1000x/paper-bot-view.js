@@ -49,9 +49,9 @@ function comparisonRows(e) {
     ['Path limits', 'Saved extremes can miss ticks. Count a possible rounded bust as a loss. Omit ambiguous cap hits, paths crossing both barriers and manual closes without a verified 15 s hold from fill to press. Exit decisions stay fixed.'],
   ];
   if (e.n) rows.push(
-    ['Same trades', `Mean as recorded ${pct(e.original)} · Classic mean ${pct(e.net)}`],
+    ['Same trades', `Across ${e.horizons} recorded timeframe${e.horizons === 1 ? '' : 's'} · Original mean ${pct(e.original)} · Classic mean ${pct(e.net)}`],
     ['Concentration', `Best ${pct(e.best)} · Classic mean without that trade ${pct(e.withoutBest)}`],
-    ['Prior evidence', `Require ${EVIDENCE_WARMUP} comparable closes strictly before the call and a positive Classic mean with and without the best. Every control close informs later calls, even after a skip.`],
+    ['Prior evidence', `Require ${EVIDENCE_WARMUP} earlier closes on the same recorded timeframe and a positive Classic mean with and without the best. Skipped calls still inform later decisions. Older records may show the timeframe at exit.`],
     ['Screen replay', `${e.kept} of ${e.n} retained · ${e.warmup} in warmup · ${e.kept ? pct(e.perTrade) + ' per retained trade' : 'stayed in cash'}`],
     ['Per opportunity', `${pct(e.perOpportunity)} including zero for skips · change vs all comparable trades ${e.delta > 0 ? '+' : ''}${e.delta.toFixed(2)} percentage points. Only the retained history in this scope counts.`],
   );

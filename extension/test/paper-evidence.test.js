@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { EVIDENCE_WARMUP, paperEvidence } from '../src/1000x/paper-evidence.js';
 import { botOutcomes, tradeRecord } from '../src/1000x/scalp-trades.js';
 
-const market = { symbol: 'SOL', page: '1000x' };
+const market = { symbol: 'SOL', page: '1000x', timeframeS: 30 };
 const bot = { id: 'suite-1', name: 'A', payout: { model: '1000x', leverage: 1000 } };
 const at = i => Date.UTC(2026, 11, 20) + i * 60_000;
 const iso = ms => new Date(ms).toISOString();
@@ -110,4 +110,24 @@ test('the largest winner alone cannot unlock a trade and skipped observations ke
   assert.equal(after.kept, 1);
   near(after.perTrade, -10);
   near(after.perOpportunity, -10 / (n + 2));
+});
+
+test('a profitable timeframe cannot admit a different or unknown forecast horizon', () => {
+  const first = Array.from({ length: 20 }, (_, i) => trade(i, 5, { timeframeS: 5 }));
+  const mixed = [...first, trade(20, -8, { timeframeS: 60 }), trade(21, -8, { timeframeS: null })];
+  assert.equal(check(mixed).kept, 0);
+  assert.equal(check(mixed).omitted, 1);
+  const last = check([...mixed, trade(22, 5, { timeframeS: 5 })]);
+  assert.equal(last.kept, 1);
+  assert.equal(last.horizons, 2);
+  near(last.perTrade, check([first[0]]).net);
+  const copy = trade(0, 5, { id: 333, timeframeS: 5 });
+  const next = trade(22, -8, { timeframeS: 5 });
+  const repeated = [...first.slice(0, 19), copy, next];
+  assert.equal(check(repeated).kept, 0);
+  assert.equal(check(repeated).n, 20);
+  const conflict = [...first, copy, trade(0, -7, { id: 444, timeframeS: 5 }), next];
+  assert.equal(check(conflict).kept, 0);
+  assert.equal(check(conflict).omitted, 3);
+  assert.deepEqual(check(conflict), check(conflict.reverse()));
 });

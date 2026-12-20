@@ -256,7 +256,7 @@ class Forward(unittest.TestCase):
             # looks positive, while removing both leaves an $18 loss.
             at = T + day * 86400
             nav = 2500 - min(day, 18) + max(0, day - 18) * 20
-            account = {"nav": nav, "maker": 1, "taker": 0, "unpriced": []}
+            account = {"nav": nav, "maker": day, "taker": 0, "unpriced": []}
             return {
                 "at": at,
                 "decision": at,
@@ -267,6 +267,12 @@ class Forward(unittest.TestCase):
                     "strict": {**account, "unpriced": ["BTC"] if day == 18 else []},
                     "app": {**account, "nav": 2500 + day * 0.0001},
                     "idle": {**account, "maker": 0},
+                    "inactive": {**account, "maker": 9},
+                    "inconsistent": {**account, "maker": 50 - day},
+                    "offset": {**account, "maker": 20 - day, "taker": 2 * day},
+                    "unknown": {**account, "unpriced": None if day == 9 else []},
+                    "absent": {**account} if day != 4 else {},
+                    "losing": {**account, "nav": 2500 - day},
                 },
             }
 
@@ -290,7 +296,26 @@ class Forward(unittest.TestCase):
         self.assertEqual(report["pro"]["label"], "Winner dependent")
         self.assertEqual(report["app"]["label"], "Positive after exclusions")
         self.assertEqual(report["app"]["totals"], [0.002, 0.0019, 0.0018])
+        self.assertEqual(report["pro"]["fills"], 20)
         self.assertEqual(report["idle"]["label"], "Wait")
+        self.assertEqual(report["inactive"]["label"], "Wait")
+        self.assertEqual(report["inactive"]["fills"], 0)
+        self.assertNotIn("inconsistent", report)
+        self.assertNotIn("offset", report)
+        self.assertNotIn("unknown", report)
+        self.assertNotIn("absent", report)
+        self.assertEqual(report["losing"]["label"], "Nonpositive")
+        # Activity after the most recent decision cannot qualify the window.
+        current = snapshot(20)["accounts"]
+        current["inactive"]["maker"] += 1
+        self.assertEqual(study(accounts=current)["inactive"]["label"], "Wait")
+        current["app"]["unpriced"] = ["BTC"]
+        self.assertEqual(study(accounts=current)["app"]["label"], "Wait")
+        current["app"]["unpriced"] = None
+        self.assertNotIn("app", study(accounts=current))
+        self.assertEqual(study(stale=True)["app"]["label"], "Wait")
+        self.assertEqual(study(age=-1)["app"]["label"], "Wait")
+        self.assertEqual(study(at=T + 21 * 86400)["app"]["label"], "Wait")
         self.assertEqual(report["strict"]["days"], 1)
         self.assertEqual(report["strict"]["totals"], [20, None, None])
         self.assertEqual(study(19)["app"]["label"], "Wait")
@@ -306,6 +331,18 @@ class Forward(unittest.TestCase):
                 "DELETE FROM observations WHERE decision=?", (T + 17 * 86400,)
             )
         self.assertEqual(study()["pro"]["days"], 2)
+        with self.db:
+            self.db.execute(
+                "UPDATE observations SET summary=? WHERE decision=?",
+                (b"unreadable", T + 16 * 86400),
+            )
+        # The broken slot at day 17 stops decoding before the older damage.
+        self.assertEqual(study()["pro"]["days"], 2)
+        with self.db:
+            self.db.execute(
+                "UPDATE observations SET at=at+1 WHERE decision=?", (T + 19 * 86400,)
+            )
+        self.assertEqual(study()["pro"]["days"], 0)
         with self.db:
             self.db.execute("UPDATE observations SET summary=?", (b"unreadable",))
         self.assertEqual(study(), {})
@@ -347,12 +384,63 @@ class Forward(unittest.TestCase):
         body = (self.root / "index.html").read_text()
         self.assertIn("calendar:15", body)
         self.assertIn("1d P&amp;L", body)
-        self.assertIn("Wait · 0d", body)
+        self.assertIn("Wait</span> · 0d", body)
+        self.assertIn("Pause refresh", body)
+        self.assertIn("0 fills in window", body)
+        self.assertIn('role="region"', body)
         self.assertIn("Without two best", body)
         self.assertEqual(walk.verify(self.db)["verified_accounts"], 136)
         self.assertNotIn("https://", body)
         bad = walk.interrupt(self.db, T + 50, "<script>untrusted</script>")
         self.assertNotIn("<script>untrusted", walk.report.html(bad))
+
+    def test_failed_publish_preserves_previous_dashboard_and_removes_temp(self):
+        status = walk.step(self.db, sample())
+        walk.report.write(self.root, status)
+        before = (self.root / "index.html").read_bytes()
+        files = set(self.root.iterdir())
+        with (
+            patch.object(walk.report.os, "replace", side_effect=OSError()),
+            self.assertRaises(OSError),
+        ):
+            walk.report.write(self.root, status)
+        self.assertEqual(set(self.root.iterdir()), files)
+        self.assertEqual((self.root / "index.html").read_bytes(), before)
+
+    def test_report_has_no_positive_color_for_unpriced_or_stale_data(self):
+        account = walk.step(self.db, sample())
+        row = account["accounts"]["passive:inventory"]
+        row.update(net=10, maker=2)
+        status = {**account, "accounts": {"test": row}}
+        evidence = {
+            "test": {
+                "days": 20,
+                "totals": [10, 5, 1],
+                "fills": 2,
+                "label": "Positive after exclusions",
+            }
+        }
+        with patch.object(walk.report.time, "time", return_value=T + 1):
+            self.assertIn('class="gain"', walk.report.html(status, evidence))
+            self.assertNotIn(
+                'class="gain"',
+                walk.report.html({**status, "suspended": True}, evidence),
+            )
+            self.assertNotIn(
+                'class="gain"',
+                walk.report.html({**status, "decision": T - 86400}, evidence),
+            )
+            row["maker"] = 0
+            self.assertNotIn('class="gain"', walk.report.html(status, evidence))
+            row["maker"] = 2
+            row["unpriced"] = ["BTC"]
+            self.assertNotIn('class="gain"', walk.report.html(status, evidence))
+        row["unpriced"] = []
+        with patch.object(walk.report.time, "time", return_value=T + 130):
+            self.assertNotIn('class="gain"', walk.report.html(status, evidence))
+            self.assertNotIn(
+                "Positive after exclusions", walk.report.html(status, evidence)
+            )
 
     def test_stale_and_crossed_quotes_fail_before_state_change(self):
         snap = sample()

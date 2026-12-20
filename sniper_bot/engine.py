@@ -281,7 +281,7 @@ def _paper_evidence(root, scope, quantity):
     # fills under the existing journal lock, omitting any still-open buy.
     try:
         uri = (root / (scope.name + ".sqlite")).absolute().as_uri() + "?mode=ro"
-        open_buy = D(quantity) > 0
+        open_buy = number(quantity, positive=False) > 0
         with closing(sqlite3.connect(uri, uri=True, timeout=0)) as db:
             fills = [
                 json.loads(raw)
@@ -291,10 +291,23 @@ def _paper_evidence(root, scope, quantity):
                     (2 * window + int(open_buy),),
                 )
             ]
-        if any(row["binding"] != scope.binding("paper") for row in fills):
-            raise ValueError
+        binding = scope.binding("paper")
+        seen = set()
+        for row in fills:
+            trade_id = row["last"]["id"]
+            if (
+                row["binding"] != binding
+                or not isinstance(trade_id, str)
+                or not trade_id
+                or trade_id in seen
+            ):
+                raise ValueError
+            seen.add(trade_id)
         if open_buy:
-            entry = fills.pop(0)["last"]
+            current = fills.pop(0)
+            if number(current["qty"]) != D(quantity):
+                raise ValueError
+            entry = current["last"]
             if entry["side"] != "buy" or number(entry["units"]) != D(quantity):
                 raise ValueError
         profits = []
@@ -331,6 +344,8 @@ def _paper_evidence(root, scope, quantity):
         return report
     except (
         Blocked,
+        OSError,
+        RecursionError,
         sqlite3.Error,
         ArithmeticError,
         ValueError,

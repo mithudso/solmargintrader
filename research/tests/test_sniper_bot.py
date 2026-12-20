@@ -123,6 +123,38 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(result["action"], "already-processed")
         self.assertEqual(result["paper_evidence"], {"status": "unavailable"})
 
+    def test_repeated_pair_and_invalid_open_quantity_are_unavailable(self):
+        self.run_once()
+        with journal(self.root, SCOPE) as (state, _):
+            state["qty"] = "999"
+            self.assertEqual(
+                engine._paper_evidence(self.root, SCOPE, state["qty"]),
+                {"status": "unavailable"},
+            )
+        self.run_once(exit_only=True)
+        with sqlite3.connect(self.root / (SCOPE.name + ".sqlite")) as db:
+            db.execute(
+                "INSERT INTO events SELECT * FROM events WHERE event='filled' ORDER BY rowid"
+            )
+        db.close()
+        self.assertEqual(
+            self.run_once(read=None)["paper_evidence"], {"status": "unavailable"}
+        )
+
+    def test_history_io_error_cannot_block_settlement(self):
+        connect = sqlite3.connect
+
+        def open_db(*args, **kwargs):
+            if kwargs.get("uri"):
+                raise OSError("read unavailable")
+            return connect(*args, **kwargs)
+
+        with patch.object(engine.sqlite3, "connect", side_effect=open_db):
+            result = self.run_once()
+            self.assertEqual(result["action"], "filled")
+            self.assertEqual(result["paper_evidence"], {"status": "unavailable"})
+        self.assertTrue(self.run_once(read=None)["paper_evidence"]["open_excluded"])
+
     def test_daily_control_does_not_borrow_cash_decision_or_funded_permissions(self):
         self.assertEqual(
             self.run_once(Scope("jupiter", "SOL", 86400), read=cash)["action"], "flat"

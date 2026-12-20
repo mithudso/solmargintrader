@@ -1,5 +1,6 @@
 /** Retrospective Classic comparison on completed control trades. Pure and paper only. */
 import { adjusted, bustBp, classicNet } from './reversal-clock.js';
+import { TIMEFRAMES } from './scalp-auto.js';
 
 // An exploratory minimum for this diagnostic, not a fitted decision threshold.
 export const EVIDENCE_WARMUP = 20;
@@ -19,7 +20,8 @@ function reprice(row, symbol, bot, barrier) {
       row.leverage !== bot.payout.leverage || !finite(row.netPct) || row.netPct < -100 ||
       typeof row.bot !== 'string' || !row.bot.trim() || /^Blitz\b/.test(row.bot) ||
       (row.botId != null ? row.botId !== bot.id : row.bot !== bot.name && row.bot !== bot.displayName)) return null;
-  const { side, entry, exit, bestBp, worstBp, leverage } = row;
+  const { side, entry, exit, bestBp, worstBp, leverage, timeframeS } = row;
+  if (!TIMEFRAMES.includes(timeframeS)) return null;
   const call = clock(row.callAt), open = clock(row.openAt), close = clock(row.closeAt);
   if (!(call > 0 && call <= open && open < close) || (side !== 'long' && side !== 'short') ||
       ![entry, exit, bestBp, worstBp].every(finite) || entry <= 0 || exit <= 0 || bestBp < 0 || worstBp > 0) return null;
@@ -40,7 +42,7 @@ function reprice(row, symbol, bot, barrier) {
     if (!(press >= open + 15_000 && press <= close)) return null;
   }
   const net = bust ? -100 : classicNet(cap ? high : bp, leverage);
-  return finite(net) ? { call, close, net, original: row.netPct } : null;
+  return finite(net) ? { call, open, close, side, entry, exit, net, timeframeS, original: row.netPct } : null;
 }
 
 /** Use the current botOutcomes scope. Never alter its history or the collector. */
@@ -48,18 +50,34 @@ export function paperEvidence(rows, { symbol, page, bot }) {
   if (page !== '1000x' || bot.payout.model !== '1000x' || !Number.isInteger(bot.payout.leverage)) return null;
   const barrier = bustBp(bot.payout.leverage);
   if (!(barrier > 0)) return null;
-  const entries = rows.map(row => reprice(row, symbol, bot, barrier)).filter(Boolean).sort((a, b) => a.call - b.call);
+  // Multiple windows can save one signal under different row IDs. Count it
+  // once, or discard the group when the fills or results disagree.
+  const unique = new Map();
+  for (const row of rows) {
+    const trade = reprice(row, symbol, bot, barrier);
+    if (!trade) continue;
+    const key = trade.timeframeS + '/' + trade.call;
+    const previous = unique.get(key);
+    if (previous === undefined) unique.set(key, trade);
+    else if (previous && Object.keys(trade).some(k => previous[k] !== trade[k])) unique.set(key, null);
+  }
+  const entries = [...unique.values()].filter(Boolean).sort((a, b) => a.call - b.call || a.timeframeS - b.timeframeS);
   const settled = [...entries].sort((a, b) => a.close - b.close);
-  let prior = 0, total = 0, best = -Infinity, kept = 0, retained = 0, warmup = 0;
+  const byHorizon = new Map();
+  let prior = 0, kept = 0, retained = 0, warmup = 0;
   for (const trade of entries) {
+    if (!byHorizon.has(trade.timeframeS)) byHorizon.set(trade.timeframeS, { n: 0, total: 0, best: -Infinity });
     // Consult only results available strictly before the call, even for a
     // delayed entry. Skips still settle in the control and inform later calls.
     while (prior < settled.length && settled[prior].close < trade.call) {
-      const { net } = settled[prior++];
-      total += net;
-      best = Math.max(best, net);
+      const { net, timeframeS } = settled[prior++];
+      const history = byHorizon.get(timeframeS);
+      history.n++;
+      history.total += net;
+      history.best = Math.max(history.best, net);
     }
-    if (prior < EVIDENCE_WARMUP) warmup++;
+    const { n, total, best } = byHorizon.get(trade.timeframeS);
+    if (n < EVIDENCE_WARMUP) warmup++;
     else if (total > 0 && total - best > 0) {
       kept++;
       retained += trade.net;
@@ -69,7 +87,7 @@ export function paperEvidence(rows, { symbol, page, bot }) {
   const sum = entries.reduce((s, t) => s + t.net, 0);
   const peak = entries.reduce((x, t) => Math.max(x, t.net), -Infinity);
   return {
-    n, omitted: rows.length - n, warmup, kept,
+    n, omitted: rows.length - n, horizons: byHorizon.size, warmup, kept,
     original: mean(entries.reduce((s, t) => s + t.original, 0), n),
     net: mean(sum, n), best: n ? peak : null, withoutBest: n > 1 ? (sum - peak) / (n - 1) : null,
     perTrade: mean(retained, kept), perOpportunity: mean(retained, n), delta: mean(retained - sum, n),

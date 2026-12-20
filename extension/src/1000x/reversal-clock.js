@@ -115,6 +115,17 @@ export class ReversalClock {
   #until = 0;
   #jump = null;
 
+  /** Readiness is based on elapsed oracle time, never on a wall-clock timeout. */
+  status() {
+    const last = this.#history.at(-1)?.at;
+    const span = last === undefined ? 0 : last - this.#history[0].at;
+    return {
+      warmup: Math.max(0, Math.ceil((MINUTE - span) / SECOND)),
+      cooldown: last === undefined ? 0 : Math.max(0, Math.ceil((this.#until - last) / SECOND)),
+      observing: this.#jump !== null,
+    };
+  }
+
   #cancel(reason) {
     const jump = this.#jump;
     this.#jump = null;
