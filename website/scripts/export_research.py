@@ -11,7 +11,9 @@ import hashlib
 import json
 import re
 import subprocess
+from html import unescape
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "website/public/research"
@@ -24,11 +26,43 @@ def encoded(value):
     return (json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode()
 
 
+# Match machine locations at path boundaries. Do not match the path
+# immediately after a public hostname, such as a website media directory.
+LOCAL_LOCATION = re.compile(
+    r"""(?ix)
+    (?<![\w])(?:
+        file:/+ |
+        /(?:Users|Volumes|private|Library|Applications|System|home|root|mnt|media|
+            tmp|var|opt|etc|usr|run|srv|data|storage|workspace|workspaces|absolute|path|proc)/ |
+        ~(?:[a-z_][\w.-]*)?/ | \$(?:HOME|\{HOME\})/ | %(?:USERPROFILE|HOMEDRIVE)%[/\\] |
+        [a-z]:[/\\] | \\\\[\w.-]{2,}\\
+    )
+    (?:\\[ ]|[^\s)\]`<>"'])*"""
+)
+REDACTION = "[local artifact not published]"
+
+
+def has_local_reference(text):
+    """Catch paths in the original text and in escaped links."""
+    if LOCAL_LOCATION.search(text):
+        return True
+    decoded = unescape(unquote(text))
+    return decoded != text and bool(LOCAL_LOCATION.search(decoded))
+
+
 def public_body(text):
-    # Preserve research conclusions, but do not publish workstation locations.
-    text = re.sub(r"/Users/[^\s)\]`<>\"']+", "[local artifact not published]", text)
-    text = re.sub(r"(?<!\w)~/(?:\.local|\.config|\.ssh|\.research|\.global-ai-hub)/[^\s)\]`<>\"']+", "[local artifact not published]", text)
-    return text
+    # Preserve evidence, including public URLs and source hashes. Private
+    # locations are never sent to a browser, including in download links.
+    safe = LOCAL_LOCATION.sub(REDACTION, text)
+    if has_local_reference(safe):
+        safe = re.sub(
+            r"""[^\s<>`"']+""",
+            lambda m: REDACTION if has_local_reference(m.group()) else m.group(),
+            safe,
+        )
+    if has_local_reference(safe):
+        raise ValueError("Local reference survived the publication transform")
+    return safe
 
 
 def title_summary(source, text):

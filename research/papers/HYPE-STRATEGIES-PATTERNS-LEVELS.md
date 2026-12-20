@@ -2,12 +2,14 @@
 
 Over two years of daily HYPE candles, no tested rule beat holding the coin, and trend rules only reduced the worst decline. No short-term pattern tested passed its controls, and past price levels held no more often than arbitrary lines nearby. Rules that won on shorter windows won in one market direction or one week.
 
-Version: 1.0.1
+Version: 1.0.2
 Date: 2026-11-27
 Author: Oraclebot Research
 Status: Working paper. Historical backtests and descriptive statistics; not peer reviewed, not prospectively validated. Nothing was traded.
 
 [Download the paper as PDF](https://oraclebot.io/papers/hype-strategies-patterns-levels.pdf)
+
+**Correction, December 19, 2026.** Section 4.1 uses the November 30 rerun of the Binance week. An error had reduced the size of positions in volatility-target rules. At a fee of 60 basis points per fill, the corrected one-minute selection lost 14.79% over 337 exits in the final test. The original selection lost 0.52%. The correction also changes the shares of profitable rules and the counts passing the strict screen. The separate 31-day Binance comparison has no corrected ranking. The ATR rules use price ranges to size positions. They do not place protective stops.
 
 ## Abstract
 
@@ -80,26 +82,26 @@ Share of the 1,707 unfiltered rules that made money over the whole week:
 | Bar size | At 10 bps per fill | At 60 bps per fill | Holding, 10 bps |
 |---|---:|---:|---:|
 | 1 minute | 4.0% | 1.1% | −0.2% |
-| 5 minutes | 44.1% | 4.9% | +0.3% |
-| 10 minutes | 65.4% | 10.0% | +0.5% |
-| 1 hour (1,027 completed) | 66.4% | 38.7% | +0.6% |
+| 5 minutes | 45.5% | 5.0% | +0.3% |
+| 10 minutes | 65.6% | 10.3% | +0.5% |
+| 1 hour (1,027 completed) | 66.5% | 38.3% | +0.6% |
 
 Costs decide the one-minute result. A rule that trades every few minutes pays the fee hundreds of times in a week, and almost none of them earn it back.
 
-Twelve distinct 5-minute rules pass the strict screen (nine ATR-sized, two GARCH volatility-target, one volatility-target), with three 10-minute rules and three 1-hour rules. No 1-minute rule passes. ATR is the average true range, a measure of how far price moves per bar; an ATR-sized rule follows the trend, risks a fixed share of the account per trade and sets its stop a multiple of ATR away.
+Fifteen five-minute rules passed the strict screen. Nine sized positions by average true range (ATR), four used a volatility target and two used a GARCH volatility target. Four ten-minute rules and two hourly rules passed. No one-minute rule passed. ATR measures the typical distance prices move per bar. The ATR trend rule uses a multiple of that distance to calculate how much to invest. A move beyond it can cost more than the sizing budget.
 
 | Bars | Rule | Whole week, 10 bps | Whole week, 60 bps | Validation / test, 60 bps | Worst decline | Exits |
 |---|---|---:|---:|---:|---:|---:|
-| 5m | ATR-sized: ATR 45, risk 1%, stop 2 ATR, trend 200 | +16.3% | +4.1% | +2.6% / +3.5% | −6.4% | 76 |
-| 5m | ATR-sized: ATR 30, risk 1%, stop 1.5 ATR, trend 200 | +16.5% | +4.0% | +3.6% / +3.5% | −7.4% | 40 |
-| 10m | ATR-sized: ATR 30, risk 1%, stop 2 ATR, trend 100 | +14.3% | +4.1% | +1.2% / +0.7% | −4.6% | 98 |
+| 5m | ATR-sized: ATR 45, risk 1%, size at 2 ATR, trend 200 | +16.3% | +4.1% | +2.6% / +3.5% | −6.4% | 76 |
+| 5m | ATR-sized: ATR 30, risk 1%, size at 1.5 ATR, trend 200 | +16.5% | +4.0% | +3.6% / +3.5% | −7.4% | 40 |
+| 10m | ATR-sized: ATR 30, risk 1%, size at 2 ATR, trend 100 | +14.3% | +4.1% | +1.2% / +0.7% | −4.6% | 98 |
 | 1h | Average of MACD 12/26/9, PPO 12/26/9 and RSI 14 (30 → 50) | +4.6% | +0.5% | +1.3% / +0.6% | −5.7% | 40 |
 
 What the frozen selection rule picked, and what the pick did on the final test at each fee level:
 
 | Bars | Picked on validation | Validation, 10 bps | Final test at 10 / 15 / 25 / 60 bps | Test exits |
 |---|---|---:|---|---:|
-| 1m | Moving-average ribbon with a slope filter (a volatility-target rule at 60 bps) | +5.0% | −1.7% / −3.1% / −5.8% / −0.5% | 325 to 445 |
+| 1m | Moving-average ribbon with a slope filter | +5.0% | −1.7% / −3.1% / −5.8% / −14.8% | 325 to 337 |
 | 5m | ATR-sized, ATR 30 (a momentum and swing gate at 25 bps) | +4.8% | +6.6% / +6.3% / +0.3% / +3.5% | 3 (30 at 25 bps) |
 | 10m | MACD and on-balance-volume gate | +6.7% | +0.6% / −0.1% / −1.5% / −6.2% | 17 |
 | 1h | Average of MACD, PPO and RSI | +2.6% | +1.9% / +1.8% / +1.5% / +0.6% | 14 |
@@ -116,7 +118,7 @@ The table gives the median whole-week return of single-rule strategies on 5-minu
 | Keltner breakout | +8.1% | Z-score reversion | −8.0% |
 | Ichimoku | +6.9% | Bollinger reversion, stochastic | −7.3% |
 
-On 5-minute bars this week, slow trend filters with wide stops made money, and fast oscillators and reversion rules lost. That did not hold on 1-minute bars. There the ATR-sized family's median was −31.5%, and no family had a positive median except dollar-cost averaging.
+On 5-minute bars this week, slow trend filters with range-based sizing made money, and fast oscillators and reversion rules lost. That did not hold on 1-minute bars. There the ATR-sized family's median was −31.5%, and no family had a positive median except dollar-cost averaging.
 
 Three reference models from the ZEC suite, at 10 bps:
 

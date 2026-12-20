@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T03:31:28+00:00",
+  "generatedAt": "2026-12-20T03:48:50+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4588,
+      "matchingFiles": 4628,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 195
+          "hits": 196
         },
         {
           "path": "research/results/btc_filter.json",
@@ -72,6 +72,10 @@
         {
           "path": "extension/src/1000x/scalp.js",
           "hits": 130
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 127
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
@@ -140,10 +144,6 @@
         {
           "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-READINESS.md",
           "hits": 52
-        },
-        {
-          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-REFERENCE.md",
-          "hits": 52
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4461,
+      "matchingFiles": 4539,
       "shown": 30,
       "files": [
         {
@@ -179,6 +179,10 @@
         {
           "path": "docs/FILES.md",
           "hits": 481
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 437
         },
         {
           "path": "research/RESEARCH-COMPENDIUM.md",
@@ -279,10 +283,6 @@
         {
           "path": "research/results/venue_repricing.json",
           "hits": 54
-        },
-        {
-          "path": ".cdo/reviews-2026-11-12/research-scripts.json",
-          "hits": 53
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4080,
+      "matchingFiles": 4087,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 3932,
+      "matchingFiles": 4009,
       "shown": 30,
       "files": [
         {
@@ -457,6 +457,10 @@
         {
           "path": "research/hype-suite/levels/coin-levels.json",
           "hits": 234
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 186
         },
         {
           "path": "llms/jupsol-llms.txt",
@@ -557,10 +561,6 @@
         {
           "path": "research/strategy_experiment/original/core/dcasim.py",
           "hits": 37
-        },
-        {
-          "path": "soltui/help.py",
-          "hits": 36
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2119,
+      "matchingFiles": 2166,
       "shown": 30,
       "files": [
         {
@@ -617,6 +617,10 @@
         {
           "path": "extension/test/fixtures/1000x-scalp-parity.json",
           "hits": 248
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 235
         },
         {
           "path": "research/json/tradingview-card-readiness.json",
@@ -693,10 +697,6 @@
         {
           "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-COVERAGE.md",
           "hits": 116
-        },
-        {
-          "path": "docs/TRADINGVIEW-CARD-COVERAGE.md",
-          "hits": 116
         }
       ],
       "source": "backtester/core/strategies/__init__.py FAMILY"
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1816,
+      "matchingFiles": 1846,
       "shown": 30,
       "files": [
         {
@@ -755,6 +755,10 @@
         {
           "path": "research/json/zec-expanded-20261113.llms/special-runner-summary.json",
           "hits": 156
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 153
         },
         {
           "path": "research/RESEARCH-COMPENDIUM.md",
@@ -831,10 +835,6 @@
         {
           "path": "extension/README.md",
           "hits": 66
-        },
-        {
-          "path": "research/json/strategy_experiment/results/auxiliary.json",
-          "hits": 59
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1774,
+      "matchingFiles": 1803,
       "shown": 30,
       "files": [
         {
@@ -869,6 +869,10 @@
         {
           "path": "research/json/tradingview-script-understanding.json",
           "hits": 144
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 123
         },
         {
           "path": "research/results/signal_transfer.json",
@@ -969,10 +973,6 @@
         {
           "path": "research/strategy_experiment/original/strategy_cards/incomplete/tv_ghocsiv7_gap_filling_strategy.md",
           "hits": 40
-        },
-        {
-          "path": "research/json/strategy_experiment/FILES.md",
-          "hits": 38
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1607,
+      "matchingFiles": 1705,
       "shown": 30,
       "files": [
         {
@@ -1032,6 +1032,10 @@
         {
           "path": "prompts.md",
           "hits": 329
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 326
         },
         {
           "path": "archive/root-docs/indexes/FILES.md",
@@ -1108,10 +1112,6 @@
         {
           "path": "llms-sitemap.txt",
           "hits": 114
-        },
-        {
-          "path": "skills/trading-and-investing/SKILL.md",
-          "hits": 109
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1388,
+      "matchingFiles": 1399,
       "shown": 30,
       "files": [
         {
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 1013,
+      "matchingFiles": 1032,
       "shown": 30,
       "files": [
         {
@@ -1318,6 +1318,10 @@
         {
           "path": "research/papers/RANKED_LISTS.md",
           "hits": 80
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 78
         },
         {
           "path": "research/json/lab/btc-1d-s7/ledger.jsonl",
@@ -1378,10 +1382,6 @@
         {
           "path": "research/json/strategy_experiment/results/initial-gapped-run/manifest.json",
           "hits": 48
-        },
-        {
-          "path": "research/json/strategy_experiment/results/manifest.json",
-          "hits": 48
         }
       ],
       "source": "backtester/core/strategies/__init__.py FAMILY"
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 961,
+      "matchingFiles": 988,
       "shown": 30,
       "files": [
         {
@@ -1471,6 +1471,10 @@
           "hits": 68
         },
         {
+          "path": "website/src/journal-data.json",
+          "hits": 67
+        },
+        {
           "path": "archive/root-docs/indexes/FILES.md",
           "hits": 61
         },
@@ -1513,10 +1517,6 @@
         {
           "path": ".cdo/reviews-2026-11-12/pipeline-pr241-ui-current.json",
           "hits": 42
-        },
-        {
-          "path": "research/json/tradingview-script-profiles/shard-c.jsonl",
-          "hits": 41
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 806,
+      "matchingFiles": 817,
       "shown": 30,
       "files": [
         {
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 750,
+      "matchingFiles": 758,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 684,
+      "matchingFiles": 688,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 652,
+      "matchingFiles": 676,
       "shown": 30,
       "files": [
         {
@@ -1949,6 +1949,10 @@
         {
           "path": "research/json/tradingview-card-coverage.json",
           "hits": 409
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 122
         },
         {
           "path": "research/json/scalp-1s-20261127/summary.json",
@@ -2057,10 +2061,6 @@
         {
           "path": "research/papers/TRADINGVIEW-SCRIPT-CARDS.md",
           "hits": 40
-        },
-        {
-          "path": "research/json/scalp-1s-questions-20261128/summary.json",
-          "hits": 37
         }
       ],
       "source": "backtester/core/strategies/__init__.py FAMILY"
@@ -2077,7 +2077,7 @@
         "k_test",
         "path_sharpes"
       ],
-      "matchingFiles": 349,
+      "matchingFiles": 351,
       "shown": 30,
       "files": [
         {
@@ -2215,7 +2215,7 @@
         "anti-informative",
         "multiple-testing"
       ],
-      "matchingFiles": 274,
+      "matchingFiles": 281,
       "shown": 30,
       "files": [
         {
@@ -2342,6 +2342,143 @@
       "source": "curated-from-repo-vocabulary"
     },
     {
+      "id": "robustness",
+      "label": "Perturbation and robustness",
+      "why": "Second independent axis beside CPCV: nudge each parameter +/-10% and re-run. A point that collapses is a spike, not a plateau.",
+      "terms": [
+        "perturb",
+        "perturbation",
+        "ratio_to_iqr",
+        "sign_flips",
+        "stability"
+      ],
+      "matchingFiles": 276,
+      "shown": 30,
+      "files": [
+        {
+          "path": "llms-filemap.txt",
+          "hits": 132
+        },
+        {
+          "path": "docs/FILES.md",
+          "hits": 107
+        },
+        {
+          "path": "archive/root-docs/indexes/FILES.md",
+          "hits": 100
+        },
+        {
+          "path": "llms-executable.txt",
+          "hits": 89
+        },
+        {
+          "path": "research/scripts/perturb.py",
+          "hits": 56
+        },
+        {
+          "path": "research/json/native-pairs-week-20261117/markets/ETH-USD/summary.json",
+          "hits": 33
+        },
+        {
+          "path": "llms-sitemap.txt",
+          "hits": 32
+        },
+        {
+          "path": "research/json/zec-expanded-20261113.llms/summary-statistics.json",
+          "hits": 32
+        },
+        {
+          "path": "research/scripts/verify_numbers.py",
+          "hits": 31
+        },
+        {
+          "path": "research/json/eth-week-20261117/summary.json",
+          "hits": 30
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 29
+        },
+        {
+          "path": "research/papers/RANKED_LISTS.md",
+          "hits": 26
+        },
+        {
+          "path": "research/json/native-pairs-week-20261117/markets/ZEC-USD/summary.json",
+          "hits": 24
+        },
+        {
+          "path": "research/json/tradingview-card-coverage.json",
+          "hits": 23
+        },
+        {
+          "path": "research/hype-suite/HYPE-31d/summary.json",
+          "hits": 21
+        },
+        {
+          "path": "research/hype-suite/ZEC-31d/summary.json",
+          "hits": 21
+        },
+        {
+          "path": "research/json/hype-week-20261127/summary.json",
+          "hits": 21
+        },
+        {
+          "path": "soltui/compound.py",
+          "hits": 16
+        },
+        {
+          "path": ".cdo/reviews-2026-11-12/research-scripts.json",
+          "hits": 15
+        },
+        {
+          "path": "research/json/native-pairs-week-20261117/markets/BTC-USD/summary.json",
+          "hits": 15
+        },
+        {
+          "path": "research/tests/test_audit_boundaries.py",
+          "hits": 14
+        },
+        {
+          "path": "papers/schedule.json",
+          "hits": 13
+        },
+        {
+          "path": "research/hype-suite/HYPE-31d/selected-1m.json",
+          "hits": 12
+        },
+        {
+          "path": "research/hype-suite/ZEC-31d/selected-1m.json",
+          "hits": 12
+        },
+        {
+          "path": "research/papers/coin-intelligence/sol-solana.md",
+          "hits": 11
+        },
+        {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 10
+        },
+        {
+          "path": "soltui/tests/test_bgqueue.py",
+          "hits": 10
+        },
+        {
+          "path": "research/scripts/triggers.py",
+          "hits": 10
+        },
+        {
+          "path": "research/results/perturb_all_singles_long.txt",
+          "hits": 9
+        },
+        {
+          "path": "research/results/perturb_all_singles_medium.txt",
+          "hits": 9
+        }
+      ],
+      "source": "curated-from-repo-vocabulary"
+    },
+    {
       "id": "family:volume-flow",
       "label": "Strategy family: volume-flow",
       "why": "A value of the FAMILY dict in backtester/core/strategies/__init__.py, which is the repo's own taxonomy rather than one imposed here.",
@@ -2349,7 +2486,7 @@
         "obv",
         "volume-flow"
       ],
-      "matchingFiles": 273,
+      "matchingFiles": 275,
       "shown": 30,
       "files": [
         {
@@ -2476,143 +2613,6 @@
       "source": "backtester/core/strategies/__init__.py FAMILY"
     },
     {
-      "id": "robustness",
-      "label": "Perturbation and robustness",
-      "why": "Second independent axis beside CPCV: nudge each parameter +/-10% and re-run. A point that collapses is a spike, not a plateau.",
-      "terms": [
-        "perturb",
-        "perturbation",
-        "ratio_to_iqr",
-        "sign_flips",
-        "stability"
-      ],
-      "matchingFiles": 270,
-      "shown": 30,
-      "files": [
-        {
-          "path": "llms-filemap.txt",
-          "hits": 132
-        },
-        {
-          "path": "docs/FILES.md",
-          "hits": 107
-        },
-        {
-          "path": "archive/root-docs/indexes/FILES.md",
-          "hits": 100
-        },
-        {
-          "path": "llms-executable.txt",
-          "hits": 89
-        },
-        {
-          "path": "research/scripts/perturb.py",
-          "hits": 56
-        },
-        {
-          "path": "research/json/native-pairs-week-20261117/markets/ETH-USD/summary.json",
-          "hits": 33
-        },
-        {
-          "path": "llms-sitemap.txt",
-          "hits": 32
-        },
-        {
-          "path": "research/json/zec-expanded-20261113.llms/summary-statistics.json",
-          "hits": 32
-        },
-        {
-          "path": "research/scripts/verify_numbers.py",
-          "hits": 31
-        },
-        {
-          "path": "research/json/eth-week-20261117/summary.json",
-          "hits": 30
-        },
-        {
-          "path": "research/papers/RANKED_LISTS.md",
-          "hits": 26
-        },
-        {
-          "path": "research/json/native-pairs-week-20261117/markets/ZEC-USD/summary.json",
-          "hits": 24
-        },
-        {
-          "path": "research/json/tradingview-card-coverage.json",
-          "hits": 23
-        },
-        {
-          "path": "research/hype-suite/HYPE-31d/summary.json",
-          "hits": 21
-        },
-        {
-          "path": "research/hype-suite/ZEC-31d/summary.json",
-          "hits": 21
-        },
-        {
-          "path": "research/json/hype-week-20261127/summary.json",
-          "hits": 21
-        },
-        {
-          "path": "soltui/compound.py",
-          "hits": 16
-        },
-        {
-          "path": ".cdo/reviews-2026-11-12/research-scripts.json",
-          "hits": 15
-        },
-        {
-          "path": "research/json/native-pairs-week-20261117/markets/BTC-USD/summary.json",
-          "hits": 15
-        },
-        {
-          "path": "research/tests/test_audit_boundaries.py",
-          "hits": 14
-        },
-        {
-          "path": "research/hype-suite/HYPE-31d/selected-1m.json",
-          "hits": 12
-        },
-        {
-          "path": "research/hype-suite/ZEC-31d/selected-1m.json",
-          "hits": 12
-        },
-        {
-          "path": "research/papers/coin-intelligence/sol-solana.md",
-          "hits": 11
-        },
-        {
-          "path": "research/RESEARCH-COMPENDIUM.md",
-          "hits": 10
-        },
-        {
-          "path": "soltui/tests/test_bgqueue.py",
-          "hits": 10
-        },
-        {
-          "path": "research/scripts/triggers.py",
-          "hits": 10
-        },
-        {
-          "path": "research/results/perturb_all_singles_long.txt",
-          "hits": 9
-        },
-        {
-          "path": "research/results/perturb_all_singles_medium.txt",
-          "hits": 9
-        },
-        {
-          "path": "research/hype-suite/HYPE-31d/selected-5m.json",
-          "hits": 9
-        },
-        {
-          "path": "research/hype-suite/ZEC-31d/selected-5m.json",
-          "hits": 9
-        }
-      ],
-      "source": "curated-from-repo-vocabulary"
-    },
-    {
       "id": "family:mean-reversion",
       "label": "Strategy family: mean-reversion",
       "why": "A value of the FAMILY dict in backtester/core/strategies/__init__.py, which is the repo's own taxonomy rather than one imposed here.",
@@ -2623,7 +2623,7 @@
         "vwap_reversion",
         "ou_reversion"
       ],
-      "matchingFiles": 269,
+      "matchingFiles": 271,
       "shown": 30,
       "files": [
         {
@@ -2759,7 +2759,7 @@
         "garch",
         "risk-overlay"
       ],
-      "matchingFiles": 149,
+      "matchingFiles": 152,
       "shown": 30,
       "files": [
         {

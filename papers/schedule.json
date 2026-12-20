@@ -1,0 +1,2459 @@
+{
+  "version": 1,
+  "sourceRevision": "b2296240e86c47a2a0bb2db3bde9b53582351c38",
+  "editions": [
+    {
+      "slug": "zec-two-bar-reversal",
+      "date": "2026-11-14",
+      "sources": [
+        "research/papers/ZEC-TWO-BAR-REVERSAL.md"
+      ],
+      "category": "Research",
+      "review": "Verified rolling versus new streak counts, gap and flat treatment, and preserved working paper attribution.",
+      "sha256": "65b55861fb4ce721ea3013402282a8bed82302e44d7eadd0b0f35ab405c20846"
+    },
+    {
+      "slug": "hype-strategies-patterns-levels",
+      "date": "2026-11-27",
+      "sources": [
+        "research/papers/HYPE-STRATEGIES-PATTERNS-LEVELS.md",
+        "research/papers/HYPE-STUDY.md",
+        "research/papers/results/hype_study_2026-11-27.md",
+        "research/json/hype-structure-20261127/structure.md",
+        "research/json/hype-structure-20261127/backtests/all-1d-perp1x-short/report.md",
+        "research/json/hype-structure-20261127/backtests/all-1d-spot-25bps/report.md",
+        "research/json/hype-structure-20261127/backtests/all-1d-spot-6bps/report.md",
+        "research/json/hype-structure-20261127/backtests/all-1h-perp1x-short/report.md",
+        "research/json/hype-structure-20261127/backtests/all-1h-spot-25bps/report.md",
+        "research/json/hype-structure-20261127/backtests/all-1h-spot-6bps/report.md",
+        "research/papers/results/voltarget_rerun_20261130.md"
+      ],
+      "category": "Research",
+      "review": "Combined the study and illustrated working paper, verifying all horizons, cost sensitivity and placebo levels. Bound the HYPE comparison, dated price structure and six hourly or daily regime and fee appendices to the illustrated study. Read perpetual borrowing scenarios alongside the later correction. Checked per-fill execution assumptions separately from the stated fee rates. Checked the sizing error, the corrected week and the uncorrected Binance month separately.",
+      "sha256": "295a5cc04d08e9d5c06dfdd7373116fb6de0571972a4d73d1065af9e445b2d60"
+    },
+    {
+      "slug": "rebalance-less-pay-less",
+      "date": "2026-12-20",
+      "category": "Research",
+      "sources": [
+        "docs/OPPORTUNITY-REPLICATION.md"
+      ],
+      "review": "Separated Kraken-native replay, fee-only repricing on Coinbase history, date-specific schedules and later losses. Verified the 0.02% execution allowance and simultaneous growth intervals against the paired comparisons.",
+      "sha256": "1288cd0a389c2561cbce5b675e5718027f9a6ecf1f42642b36842dd13ff01020"
+    },
+    {
+      "slug": "strategy-atr-position-sizing",
+      "date": "2026-12-21",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/atr_position_sizing.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Reconciled the two-ATR sizing distance with the formula and verified no stop executes.",
+      "sha256": "c0215f3f76bf909c9e51cf5aa84f6cdd9c473567656141ab10b49a3280651e13"
+    },
+    {
+      "slug": "which-coins-belong-in-a-market-screen",
+      "date": "2026-12-22",
+      "sources": [
+        "research/papers/TOP_COINS.md"
+      ],
+      "category": "Intelligence",
+      "review": "Verified CoinGecko snapshot, exclusions, ambiguous ticker and conflicting provider rankings.",
+      "sha256": "8647a047a636155a3a0995fadc1d95912edd713c7c71154cfa00bb2feca6d77c"
+    },
+    {
+      "slug": "after-a-big-price-move",
+      "date": "2026-12-23",
+      "sources": [
+        "research/papers/BIG-MOVE-CYCLE.md"
+      ],
+      "category": "Research",
+      "review": "Checked event windows, matched controls, uncertainty and settlement feeds.",
+      "sha256": "939aad4b02e59f018bca3b54d5f53180480510ea7bd5ceaeb276797e86781aa7"
+    },
+    {
+      "slug": "strategy-breakout",
+      "date": "2026-12-24",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/breakout.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified prior-day ranges, separate delay and cost scenarios, and round trips.",
+      "sha256": "187c2f5ad0a50b0805fa034fc52660fbc6f3a7f05973533a2b71b9e19fa8abc9"
+    },
+    {
+      "slug": "forecasting-the-next-fifteen-seconds",
+      "date": "2026-12-25",
+      "sources": [
+        "research/papers/BLITZ-15S.md"
+      ],
+      "category": "Research",
+      "review": "Separated absolute volatility from direction and verified sample gaps and fee units.",
+      "sha256": "cb5ec0d47886837ab0360de6a173c3346399f59c973f2e719f813592c10109c7"
+    },
+    {
+      "slug": "how-to-compare-a-week-of-crypto-candles",
+      "date": "2026-12-26",
+      "sources": [
+        "research/papers/WEEKLY-COIN-STUDY.md"
+      ],
+      "category": "Research",
+      "review": "Converted the methodology to a reader guide, keeping native quote currencies, cutoff handling and limitations.",
+      "sha256": "297960ade983df3c684bcbc58d2911e90325a82268748cf5d25a0d03fa007b45"
+    },
+    {
+      "slug": "coinbase-one-and-the-cost-of-a-round-trip",
+      "date": "2026-12-27",
+      "sources": [
+        "research/papers/COINBASE-ONE-SPOT.md"
+      ],
+      "category": "Strategy",
+      "review": "Checked Coinbase terms separately from illustrative spread and eight-asset replay.",
+      "sha256": "41b4bfa2a6d994aced047ead19952bf4673245c983eae289c732920e86e7d8b3"
+    },
+    {
+      "slug": "solana-cash-versus-margin",
+      "date": "2026-12-28",
+      "category": "Research",
+      "sources": [
+        "docs/CASH-COMPARISON.md"
+      ],
+      "review": "Kept the 31-rule denominator and perpetual-price proxy prominent, including unequal and matched cost controls.",
+      "sha256": "6a1b83c91a2ef074e011a9541d37c04f4ece020a92ea654b484aa5c0340c1767"
+    },
+    {
+      "slug": "crypto-research-november-review",
+      "date": "2026-12-29",
+      "category": "Intelligence",
+      "sources": [
+        "research/RESEARCH-COMPENDIUM.md"
+      ],
+      "review": "Dated the historical synthesis and retained controls, short sample limitations and reused histories.",
+      "sha256": "a567c8d355287df6b98368ecf8fb92fbc829f08e1a199eb436ca14899d782a1b"
+    },
+    {
+      "slug": "zero-fee-short-comparison",
+      "date": "2026-12-30",
+      "category": "Research",
+      "sources": [
+        "research/papers/results/cross_chain_short_zero_fee_reread.md"
+      ],
+      "review": "Preserved the add-back method and slippage distinction across both 300-coin comparisons.",
+      "sha256": "2bbeacefa0b98749420a782a4d5237571d5494214858df9088fdd7f65b232699"
+    },
+    {
+      "slug": "zec-five-minute-mean-reversion",
+      "date": "2026-12-31",
+      "sources": [
+        "research/papers/ZEC-5M-MEAN-REVERSION-CARD.md",
+        "research/papers/ZEC-5M-MEAN-REVERSION.md"
+      ],
+      "category": "Strategy",
+      "review": "Combined the parameter card and study, checking the fee crossover and 104-bar holdout.",
+      "sha256": "0630bfbd12df0bef73b73e99168d766eb05edbabbe29f647c2a12946430fa7db"
+    },
+    {
+      "slug": "strategy-chain-value",
+      "date": "2027-01-01",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/discount_to_anchor.md",
+        "research/papers/strategy_research/mvrv_nupl_valuation.md",
+        "research/papers/strategy_research/tv_43000773994_realized_market_cap.md",
+        "research/papers/strategy_research/tv_43000773995_rvt_ratio_90_days.md",
+        "research/papers/strategy_research/tv_43000778537_spent_output_profit_ratio_sopr.md",
+        "research/papers/strategy_research/tv_43000778577_stock_to_flow_ratio_in_usd.md",
+        "research/papers/strategy_research/tv_43000796657_supply_in_profit.md"
+      ],
+      "review": "Separated realized value, supply in profit, spent outputs, turnover and scarcity.",
+      "sha256": "3f8181ec892f94721b1aa278d10d3005b951b0f33e6b8106ecb1b91c8a36084f"
+    },
+    {
+      "slug": "strategy-calendar",
+      "date": "2027-01-02",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/day_trading.md",
+        "research/papers/strategy_research/tv_builtin_sessions.md",
+        "research/papers/strategy_research/tv_hnpilzeg_market_sessions_by_leviathan.md",
+        "research/papers/strategy_research/tv_nw5ogfdo_ict_killzones_pivots_tfo.md",
+        "research/papers/strategy_research/tv_o2toj6ez_bitcoin_monthly_seasonality_alpha_extract.md",
+        "research/papers/strategy_research/tv_t1v41bl5_session_edge_profiler_flux_charts.md",
+        "research/papers/strategy_research/tv_ucux0rjl_tops_bottoms_time_of_day_report.md",
+        "research/papers/strategy_research/tv_wixmhdwt_seasonality_tfo.md",
+        "research/papers/strategy_research/tv_xlv4mwjk_time_range_statistics.md",
+        "research/papers/strategy_research/tv_yr3kt0ui_time_of_day_session_performance_stats_quantalgo.md"
+      ],
+      "review": "Separated time-of-high statistics from advance entry returns and addressed repeated searches.",
+      "sha256": "5255593d3de432d1fb81edfec1ccc290848d22f0aa68b17b1665d8c111a4e7a1"
+    },
+    {
+      "slug": "strategy-buy-and-hold",
+      "date": "2027-01-03",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/buy_and_hold.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Separated the passive control from the 22-fill filtered version and independent starting balances.",
+      "sha256": "a625aeece2491370ebe0ad1e994a1d751fe00433dd604fdbeeeebdc318551c40"
+    },
+    {
+      "slug": "ethereum-weekly-cost-test",
+      "date": "2027-01-04",
+      "category": "Research",
+      "sources": [
+        "research/json/eth-week-20261117/report.md"
+      ],
+      "review": "Verified contemporaneous correlations separately from corrected predictive tests and the same selected hourly strategy at four fees.",
+      "sha256": "25992b356b18a7b7bda213e5fcbfbb38e6e138456b400b8984254dd48c5f166b"
+    },
+    {
+      "slug": "strategy-vwap-reversion",
+      "date": "2027-01-05",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/vwap_reversion.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Checked typical-price weighting, 2% threshold, roll-off effect and larger filtered losses.",
+      "sha256": "38bc0cb8bebc62becfa279c05950f636a976250fa6a2f6d3a1eb4b07309e633b"
+    },
+    {
+      "slug": "zec-volty-added-week",
+      "date": "2027-01-06",
+      "category": "Research",
+      "sources": [
+        "research/papers/results/zec_gum_25x_5m_walk_forward.md",
+        "research/papers/results/zec_gum_25x_5m_card_1.md",
+        "research/papers/results/zec_gum_25x_5m_card_2.md",
+        "research/papers/results/zec_gum_25x_5m_card_3.md"
+      ],
+      "review": "Checked all three selected cards, fixed stops, reset sums, overlapping continuous window and missing liquidations.",
+      "sha256": "f854fd3cb0dd2f73524395f6eb9f8b73558319b3bbd0d67637b07b63dff72933"
+    },
+    {
+      "slug": "oversold-bear-market-switch",
+      "date": "2027-01-07",
+      "category": "Strategy",
+      "sources": [
+        "docs/REGIME-INVERSION.md"
+      ],
+      "review": "Kept the 240-case selection warning, identical short-only paths, shared selloff and financing assumptions.",
+      "sha256": "53f563030a950b6b4ed92a53cd771da1b036c68b949be81f2d5f4e88c412eca7"
+    },
+    {
+      "slug": "strategy-market-breadth",
+      "date": "2027-01-08",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/tv_3aqxmxoc_s_p_500_vs_stocks.md",
+        "research/papers/strategy_research/tv_43000589093_advance_decline_ratio.md",
+        "research/papers/strategy_research/tv_43000589126_cumulative_volume_index_cvi.md",
+        "research/papers/strategy_research/tv_43000644914_advance_decline_ratio_bars.md",
+        "research/papers/strategy_research/tv_b3almahh_indices_sector_sigmaspikes.md",
+        "research/papers/strategy_research/tv_builtin_advance_decline.md",
+        "research/papers/strategy_research/tv_x2y6hyok_bitcoin_bullish_percent_index.md"
+      ],
+      "review": "Checked constituent, candle and volume counts and point-in-time membership.",
+      "sha256": "a5f88ec2b82bdd2203be7a557cd3487c63dfe9d46a3bf86a226370d6c1ed0fb2"
+    },
+    {
+      "slug": "statistical-checks-for-signals",
+      "date": "2027-01-09",
+      "category": "Research",
+      "sources": [
+        "docs/STATISTICAL-GATES.md"
+      ],
+      "review": "Explained multiple tests, benchmark calibration, repeated observations and limits of the statistical protocol.",
+      "sha256": "b7eadd696dfed1beacc9c1ada3eb184bb1c9f7dda28e091e27af1a322766ce36"
+    },
+    {
+      "slug": "testing-936-short-horizon-strategies",
+      "date": "2027-01-10",
+      "sources": [
+        "research/papers/SCALP-PAPER-BACKTEST.md"
+      ],
+      "category": "Strategy",
+      "review": "Verified confidence screen, leverage eligibility, paper timing and four-sample outcomes.",
+      "sha256": "f8e938f9a736f215b6622d64c2368c45d4b833dcc60dc59627db825c07d013b7"
+    },
+    {
+      "slug": "missing-coinbase-candles",
+      "date": "2027-01-11",
+      "sources": [
+        "research/papers/CANDLE-GAP-AUDIT.md"
+      ],
+      "category": "Research",
+      "review": "Verified 26 of 31 sampled runs and separated audited minutes from extrapolation.",
+      "sha256": "0afbaddc1c4481cda66af2ee68444278ef2c22800f042aee83db49dfbdc19073"
+    },
+    {
+      "slug": "five-sol-strategies-under-perturbation",
+      "date": "2027-01-12",
+      "sources": [
+        "research/papers/TOP5-RECOMMENDATION.md",
+        "research/results/perturb_long_all_dual_momentum_vol_regime.txt",
+        "research/results/perturb_long_all_macd_vol_regime.txt",
+        "research/results/perturb_long_any_adx_trend_ou_reversion.txt",
+        "research/results/perturb_long_any_hurst_switch_ou_reversion.txt",
+        "research/results/perturb_long_any_ou_reversion_obv_trend.txt",
+        "research/results/perturb_long_obv_trend.txt",
+        "research/results/perturb_long_vol_regime.txt"
+      ],
+      "category": "Strategy",
+      "review": "Verified seven eligible configurations, five candidates, neighborhood tests and unequal path denominators. Matched seven long-horizon tables, including the two additional candidates. Used 93% at the long horizon for the persistence and reversion rule. The original 100% figure used a different horizon.",
+      "sha256": "7c9c971657088119a400f77cb8b0087ce4999b152f158cc346240c503a760e67"
+    },
+    {
+      "slug": "signals-across-eight-coins",
+      "date": "2027-01-13",
+      "category": "Research",
+      "sources": [
+        "docs/SIGNAL-TRANSFER.md"
+      ],
+      "review": "Checked eight-market funding, calendar windows, event clustering and duplicated premium conditions.",
+      "sha256": "963f1394c5c746faacf447214823181bc2a87668d9be8b623dc9c6456c5d3eb7"
+    },
+    {
+      "slug": "strategy-percentage-price-oscillator",
+      "date": "2027-01-14",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/ppo.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified the slow-average denominator, signal, paired MACD results and four extra first-period fills.",
+      "sha256": "d1974bc1a1f503025ab5ac0032fbcaeed6527e30ef42d83ab281c1132498d7a5"
+    },
+    {
+      "slug": "strategy-intraday-volume",
+      "date": "2027-01-15",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/tv_43000705489_relative_volume_at_time.md",
+        "research/papers/strategy_research/tv_dfy6orqi_intraday_volume_swings.md",
+        "research/papers/strategy_research/tv_glj0deuy_indicator_introduction_custom_volume_periodic_peaks_troughs.md",
+        "research/papers/strategy_research/tv_lvqopkkp_volume_surprise_luxalgo.md",
+        "research/papers/strategy_research/tv_n0f50jkv_relative_volume_at_time.md",
+        "research/papers/strategy_research/tv_niy5oyf7_volume_by_session.md",
+        "research/papers/strategy_research/tv_ta_relativevolume.md",
+        "research/papers/strategy_research/tv_tbz9rgx9_weekly_volume_heatmap.md",
+        "research/papers/strategy_research/tv_tstsp9sk_peak_trading_activity_graphs_luxalgo.md",
+        "research/papers/strategy_research/tv_ulzjcb7h_volume_by_time_luxalgo.md",
+        "backtester/guides/tv_h93g3fqn_how_to_trade_holiday_s_and_low_volume_environments.md"
+      ],
+      "review": "Checked interval versus cumulative ratios and handling of incomplete minutes.",
+      "sha256": "a1c130f84dafe98f633052d90aa34e4f63974fbe4bb792c0311219724dff08d0"
+    },
+    {
+      "slug": "strategy-quoted-depth",
+      "date": "2027-01-16",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/avellaneda_stoikov_mm.md",
+        "research/papers/strategy_research/order_book_imbalance.md",
+        "research/papers/strategy_research/scalping.md",
+        "research/papers/strategy_research/tv_34r4mh5w_market_microstructure_analytics.md",
+        "research/papers/strategy_research/tv_8mvftxpg_tape_lucf.md",
+        "research/papers/strategy_research/tv_sg5cvyr9_tick_data_detailed.md",
+        "research/papers/strategy_research/tv_ygno2g1v_tick_chart.md"
+      ],
+      "review": "Separated displayed depth, inventory pricing and actual queue priority.",
+      "sha256": "1fc2ccfaab5c00b1d746d551b40813c572fb47de63eb0a9bf637842b407ad274"
+    },
+    {
+      "slug": "strategy-ema-crossover",
+      "date": "2027-01-17",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/ema_crossover.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Checked moving-average spans, one round trip in each period and filter warm-up comparison.",
+      "sha256": "ab9b5db68069751dba0117f23a98e81aafafd1ce4bf81cea8ade781a67545770"
+    },
+    {
+      "slug": "zec-perpetuals-fixed-exposure",
+      "date": "2027-01-18",
+      "category": "Research",
+      "sources": [
+        "research/papers/results/zec_gum_5m_10m_replay.md"
+      ],
+      "review": "Verified equal exposure, retrospective window dates, prior RSI exit flaw and matched liquidation denominators.",
+      "sha256": "dc4c07eeb1c29ca5ecad4bc9f7e6d032d069919516cd999feab3bf871ad2670d"
+    },
+    {
+      "slug": "solana-trend-versus-sniper",
+      "date": "2027-01-19",
+      "category": "Strategy",
+      "sources": [
+        "docs/SNIPER-V2.md"
+      ],
+      "review": "Reconciled single-coin replay, overlapping periods, daily-only results and timing controls.",
+      "sha256": "b1924b5123804b8d84559797c502ea1bad469ad6708700b9db0793903c82fe17"
+    },
+    {
+      "slug": "strategy-correlation",
+      "date": "2027-01-20",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/tv_builtin_correlation_coefficient.md",
+        "research/papers/strategy_research/tv_builtin_correlation_log.md",
+        "research/papers/strategy_research/tv_builtin_ratio.md",
+        "research/papers/strategy_research/tv_builtin_spread.md",
+        "research/papers/strategy_research/tv_ipvs7b7x_multi_ticker_anchored_candles.md",
+        "research/papers/strategy_research/tv_method_intermarket_correlation.md",
+        "research/papers/strategy_research/tv_y3pnzg2q_correlation_heatmap.md",
+        "backtester/guides/tv_0n0xkpl7_bitcoin_and_correlation_alternative_trading_strategies_cc.md"
+      ],
+      "review": "Verified alignment, lag, ratio and spread distinctions and absence of a hedge result.",
+      "sha256": "10fa3925bdefb422e51f99541ee873cc9692ef89089f1875160284e4a220f415"
+    },
+    {
+      "slug": "strategy-stochastic",
+      "date": "2027-01-21",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/stochastic.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified the level test above the three-day average, two thresholds and filter reversal.",
+      "sha256": "66f7b039f18770328ca8895571bac8b51e4a1a405e0692fee1cd17fc20cc1ef0"
+    },
+    {
+      "slug": "one-second-prices-and-thirty-second-forecasts",
+      "date": "2027-01-22",
+      "sources": [
+        "research/papers/SCALP-1S-STUDY.md"
+      ],
+      "category": "Research",
+      "review": "Verified trend-vote thresholds, three slices, inverted forecasts and payout hurdle.",
+      "sha256": "c7fd4f840e74f5056843fdf618b530b6f0509ffacb5ca4c7e3f710c6f6ce4fc3"
+    },
+    {
+      "slug": "xrp-escrow-and-circulating-supply",
+      "date": "2027-01-23",
+      "sources": [
+        "research/papers/coin-intelligence/xrp-ripple.md"
+      ],
+      "category": "Intelligence",
+      "review": "Separated ledger totals, issuer-labelled escrow, provider circulation and monthly release.",
+      "sha256": "e9ce5fffb20d313fa5fe6703a7edf179dba8c84623bfc9ded5b0e43e2257b3e3"
+    },
+    {
+      "slug": "strategy-mean-reversion-half-life",
+      "date": "2027-01-24",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/ou_half_life_sizing.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Checked the 250-observation estimate, time cap, screen and single second-period round trip.",
+      "sha256": "c5780e29689362a553286be86727f333a01bf2b363a946fd6936752772506b8e"
+    },
+    {
+      "slug": "from-a-trading-signal-to-a-confirmed-fill",
+      "date": "2027-01-25",
+      "sources": [
+        "research/papers/docs/trading-signals-concept-family.md"
+      ],
+      "category": "Research",
+      "review": "Preserved alert, quote, execution and settlement boundaries and dated platform assumptions.",
+      "sha256": "51271860a1bad1cc80d600fc92e285608657a8bb03910e253047002964ebb441"
+    },
+    {
+      "slug": "volty-on-five-zcash-timeframes",
+      "date": "2027-01-26",
+      "sources": [
+        "research/papers/docs/VOLTY-ZEC-STUDY.md"
+      ],
+      "category": "Strategy",
+      "review": "Checked fixed versus adaptive daily outcomes, 250 settings and synthetic costs.",
+      "sha256": "1a0fc8c7b97a53fbb9015ccfd068420eae9f9e9db073c191bd8c423ebbb7b85d"
+    },
+    {
+      "slug": "strategy-smoothing",
+      "date": "2027-01-27",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/tv_1imcwzbc_the_simplest_scalping_strategy_with_3_ema_s_for_20_pips_per_day.md",
+        "research/papers/strategy_research/tv_builtin_arnaud_legoux_moving_average.md",
+        "research/papers/strategy_research/tv_builtin_double_ema.md",
+        "research/papers/strategy_research/tv_builtin_guppy_multiple_moving_average.md",
+        "research/papers/strategy_research/tv_builtin_hull_moving_average.md",
+        "research/papers/strategy_research/tv_builtin_mcginley_dynamic.md",
+        "research/papers/strategy_research/tv_builtin_moving_average_double.md",
+        "research/papers/strategy_research/tv_builtin_moving_average_hamming.md",
+        "research/papers/strategy_research/tv_builtin_moving_average_multiple.md",
+        "research/papers/strategy_research/tv_builtin_moving_average_triple.md",
+        "research/papers/strategy_research/tv_builtin_moving_average_weighted.md",
+        "research/papers/strategy_research/tv_builtin_triple_ema.md",
+        "research/papers/strategy_research/tv_dyb13ida_hull_candles_bigbitsio.md",
+        "research/papers/strategy_research/tv_gamszeig_logarithmic_moving_average_lma_quantalgo.md",
+        "research/papers/strategy_research/tv_hefekydl_sma_directional_matrix_luxalgo.md",
+        "research/papers/strategy_research/tv_odyzzlzu_median_convergence_divergence.md",
+        "research/papers/strategy_research/tv_tnq7fvvw_trend_target_ribbon_boswaves.md",
+        "backtester/guides/tv_gjpxvoub_education_excerpt_sma_lwma_gma_tma_ema.md"
+      ],
+      "review": "Recalculated the ten-day spike, identified shared inputs and withheld performance claims.",
+      "sha256": "0686b6be64e37dda41b08b0b2aa6e820c7945db9f41204a60ad87224e11a9426"
+    },
+    {
+      "slug": "strategy-z-score",
+      "date": "2027-01-28",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/zscore.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified the dispersion conversion, 19.15-point rounded gap and loss under exclusion.",
+      "sha256": "8ab617c86a98c68d4d4a2f4119e38736a3435b0e35557e928d326ed658d02e9e"
+    },
+    {
+      "slug": "designing-a-zcash-ensemble",
+      "date": "2027-01-29",
+      "sources": [
+        "research/papers/ZEC-ENSEMBLE-HYPOTHESES.md"
+      ],
+      "category": "Research",
+      "review": "Checked 826 per timeframe, voting semantics, test windows and next-open spot fills.",
+      "sha256": "70a8d4a029f9a5e2729bc7b4b18dd4a3f996564b0bf56ee16044b982e1c1cd98"
+    },
+    {
+      "slug": "bitcoin-halvings-and-markets",
+      "date": "2027-01-30",
+      "sources": [
+        "research/papers/coin-intelligence/btc-bitcoin.md"
+      ],
+      "category": "Intelligence",
+      "review": "Checked subsidy sequence, block heights, date uncertainty and historical drawdown basis.",
+      "sha256": "a2d132c0c80e47a02fe11df5376d0ad54fe0ba836d1d4ee0794f82ca5b45b2c8"
+    },
+    {
+      "slug": "strategy-on-balance-volume",
+      "date": "2027-01-31",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/obv_trend.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified all-volume sign convention, 54 fills and negative filtered second result with prior observations.",
+      "sha256": "335e24d8a2d4c9d465487c11c192a46b6b01fcd4e727a60ea0b5ab5ac20376e9"
+    },
+    {
+      "slug": "where-defi-yield-comes-from",
+      "date": "2027-02-01",
+      "sources": [
+        "research/papers/docs/profitable-crypto-strategies-analysis.md",
+        "research/papers/profitable-crypto-strategies-analysis.md"
+      ],
+      "category": "Research",
+      "review": "Merged byte-identical copies and qualified undated yields, model assumptions and unsupported return estimates.",
+      "sha256": "65f0acd5f7316fd77da98fb32cf5287c2c1658b9d65d168f312ff1ac9025895e"
+    },
+    {
+      "slug": "strategy-range-oscillators",
+      "date": "2027-02-02",
+      "category": "Strategy",
+      "sources": [
+        "research/papers/strategy_research/tv_43000599840_rob_booker_reversal.md",
+        "research/papers/strategy_research/tv_43000645066_rsi_strategy.md",
+        "research/papers/strategy_research/tv_43000707882_stochastic_momentum_index_smi.md",
+        "research/papers/strategy_research/tv_builtin_chande_momentum_oscillator.md",
+        "research/papers/strategy_research/tv_builtin_connors_rsi.md",
+        "research/papers/strategy_research/tv_builtin_relative_vigor_index.md",
+        "research/papers/strategy_research/tv_builtin_smi_ergodic_indicator_oscillator.md",
+        "research/papers/strategy_research/tv_builtin_stochastic_rsi.md",
+        "research/papers/strategy_research/tv_builtin_ultimate_oscillator.md",
+        "research/papers/strategy_research/tv_builtin_williams_r.md",
+        "research/papers/strategy_research/tv_method_rsi_divergence.md",
+        "backtester/guides/tv_gyifyer4_how_to_identify_mean_reversion_vs_complete_reversal.md",
+        "backtester/guides/tv_rtorjfrl_how_to_use_the_rsi_to_find_oversold_stocks_now_recovering.md"
+      ],
+      "review": "Verified threshold, initial rise and recross examples and preserved pivot timing uncertainty.",
+      "sha256": "4c920875fc119d17c0e0b0b18be82adaeda26aeb802c071313570ebcf7fd40c0"
+    },
+    {
+      "slug": "coinbase-native-pairs",
+      "date": "2027-02-03",
+      "category": "Research",
+      "sources": [
+        "research/json/native-pairs-week-20261117/report.md",
+        "research/json/native-pairs-week-20261117/markets/BTC-USD/report.md",
+        "research/json/native-pairs-week-20261117/markets/ETH-USD/report.md",
+        "research/json/native-pairs-week-20261117/markets/ZEC-USD/report.md"
+      ],
+      "review": "Matched native market availability, reduced minute counts and six planned comparisons to all three child reports.",
+      "sha256": "95d321fa7e051bab126bdd78690367d753bc7686d8826f21f44e121b65c66ec2"
+    },
+    {
+      "slug": "strategy-5x-account-depletion",
+      "date": "2027-02-04",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/lev_medium.md"
+      ],
+      "review": "Checked recovery arithmetic, 62.1% liquidations and 66.3% path depletion.",
+      "sha256": "2df1709d27c79e853a7f5e996a96fce5eb64eb4a8ae8d37be6bab83f75470a9b"
+    },
+    {
+      "slug": "losing-streak-deposits",
+      "date": "2027-02-05",
+      "category": "Research",
+      "sources": [
+        "docs/DEPOSIT-REPLAY.md"
+      ],
+      "review": "Checked first wins versus recovered streaks, leverage, reset limit, costs and resampled funding failures.",
+      "sha256": "26f3bfea3e6387403cf96cc86bea14cb9d85935cbce74590143a76891a49040e"
+    },
+    {
+      "slug": "ethereum-usage-fees-and-supply",
+      "date": "2027-02-06",
+      "sources": [
+        "research/papers/coin-intelligence/eth-ethereum.md"
+      ],
+      "category": "Intelligence",
+      "review": "Separated validator issuance and fee burn from historical 90-day risk and layer-two demand.",
+      "sha256": "0bbba353bded38812fc7f45613e6066988c98171cd1bc25e79f28cb845c763a5"
+    },
+    {
+      "slug": "strategy-200-day-average",
+      "date": "2027-02-07",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/sma_regime.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified 200-day default, one round trip, passive control and first peak decline.",
+      "sha256": "3401121dda6c07b0c495121cea257119e06b5325a650a0acbb3cf918c1cb0003"
+    },
+    {
+      "slug": "strategy-trend-projections",
+      "date": "2027-02-08",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/tv_method_fib_extensions.md",
+        "research/papers/strategy_research/tv_method_pitchfork.md",
+        "research/papers/strategy_research/tv_sq5xt0ez_hyperfork_matrix.md",
+        "backtester/guides/tv_4psxdoyc_a_technique_from_1202_really.md",
+        "backtester/guides/tv_e5hytuxi_my_fib_methodology_for_defining_trend.md",
+        "backtester/guides/tv_rdxjz0lr_elliot_waves_complete_guide_chapter_2_3_extensions.md"
+      ],
+      "review": "Checked anchor arithmetic and distinguished projections from tested forecasts.",
+      "sha256": "056dc556fbce0aeb41c2741d7a4ded9a483c42e30fb53c42520f62700972f5a8"
+    },
+    {
+      "slug": "kraken-grid-design",
+      "date": "2027-02-09",
+      "category": "Strategy",
+      "sources": [
+        "docs/KRAKEN-MAKER-GRID.md"
+      ],
+      "review": "Retained independent funding, timing, geometric levels and separation of diagnostic ZEC cases.",
+      "sha256": "7f46a9965b007ffe9ab1d7db0df956f91996bd63096bd45cfaacfa966276bab9"
+    },
+    {
+      "slug": "designing-a-five-minute-sol-test",
+      "date": "2027-02-10",
+      "sources": [
+        "research/papers/FIVE-MINUTE-PERPS.md",
+        "research/papers/five-minute-perps-suite/competency-questions.md",
+        "research/papers/five-minute-perps-suite/run-report.md"
+      ],
+      "category": "Research",
+      "review": "Verified binary break-even arithmetic and preserved research design status. Questions and project results support the five-minute research design. The report establishes no new SOL return.",
+      "sha256": "8d969bd8b994d8ea8422dce073a839fa2ce5a060803a13cbccc1b065a2808b6d"
+    },
+    {
+      "slug": "strategy-moving-average-crossover",
+      "date": "2027-02-11",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/ma_crossover.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Checked 4 versus 28 fills, uncertain-market exclusion and second-window reversal.",
+      "sha256": "b85626a037a116105c7e0cfbc78159c8973b8c056339101f26f120d27db0f246"
+    },
+    {
+      "slug": "hype-volatility-sizing-correction",
+      "date": "2027-02-12",
+      "category": "Research",
+      "sources": [
+        "research/papers/results/voltarget_rerun_20261130.md",
+        "research/json/hype-week-20261127/report.md"
+      ],
+      "review": "Identified the duplicated frequency adjustment and retained only corrected one-minute selections for the week.",
+      "sha256": "5aaa81daec601bd231aee55b670611f690866e20bc7bd3dc31ec8b32addcab8e"
+    },
+    {
+      "slug": "strategy-signed-volume",
+      "date": "2027-02-13",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/trade_flow_imbalance.md",
+        "research/papers/strategy_research/tv_builtin_accumulation_distribution.md",
+        "research/papers/strategy_research/tv_builtin_chaikin_oscillator.md",
+        "research/papers/strategy_research/tv_builtin_net_volume.md",
+        "research/papers/strategy_research/tv_d4tdeuru_volume_composition_flowly_indicators.md",
+        "research/papers/strategy_research/tv_method_volume_delta.md",
+        "research/papers/strategy_research/tv_nlygzrmb_short_volume_stamper.md",
+        "research/papers/strategy_research/tv_tpseizhp_volume_x_ray_lucf.md",
+        "research/papers/strategy_research/tv_xh8tldte_realtime_delta_volume_action_lucf.md"
+      ],
+      "review": "Verified signed-volume example and separated direct prints from candle estimates.",
+      "sha256": "f40504822f64635be7492605acf32b79aee72630195ffec3b53f9b16891ccca6"
+    },
+    {
+      "slug": "strategy-resting-ladder",
+      "date": "2027-02-14",
+      "category": "Strategy",
+      "sources": [
+        "backtester/guides/ladder_grid.md"
+      ],
+      "review": "Used November full-account review in place of superseded August figures and checked both denominators.",
+      "sha256": "e6d4b2d6338f98efa49257b330e16d696ab033680fbe7a1139c3218693b24847"
+    },
+    {
+      "slug": "strategy-test-design",
+      "date": "2027-02-15",
+      "category": "Research",
+      "sources": [
+        "docs/STRATEGY-LAB.md"
+      ],
+      "review": "Preserved the chronological split, admission accounting, stress costs, one-use holdout and forward distinction.",
+      "sha256": "bdf856dba980a069b9a5b07340ac1c0188f857d34fe379ea3493ede60fd9b3c9"
+    },
+    {
+      "slug": "can-chart-shape-rescue-a-reversal",
+      "date": "2027-02-16",
+      "sources": [
+        "research/papers/REVERSAL-SHAPES.md"
+      ],
+      "category": "Strategy",
+      "review": "Checked 64 candidates per asset, 60/20/20 split and both gross and net results.",
+      "sha256": "ad1bdc5577e8187745df66f01bf4af47070206ba1b726c6218db2ff456327d1e"
+    },
+    {
+      "slug": "one-percent-a-day",
+      "date": "2027-02-17",
+      "category": "Research",
+      "sources": [
+        "research/papers/results/target_1pct_day_2026-11-27.md",
+        "research/json/target-1pct-day/report.md"
+      ],
+      "review": "Kept an explicit compounding horizon and differentiated leveraged buy-and-hold gains from the active rules.",
+      "sha256": "106b81868f0bf6cc8d333163a3d49635c587755cc7653351969b9b4c3d0b7df6"
+    },
+    {
+      "slug": "bitcoin-filter-baskets",
+      "date": "2027-02-18",
+      "category": "Strategy",
+      "sources": [
+        "docs/BTC-FILTER.md"
+      ],
+      "review": "Separated the filter from the standalone allocation, controls, return horizon and execution sensitivity.",
+      "sha256": "5d726d3a4267a346d6402090835e02dd3b03830c2e546d6075a0a7fbbceb4014"
+    },
+    {
+      "slug": "counting-historical-trials",
+      "date": "2027-02-19",
+      "category": "Research",
+      "sources": [
+        "research/papers/results/historical_trial_ledger_20261130.md"
+      ],
+      "review": "Separated weekly, minute and trade observations, unscored accounts and the independent daily ZEC adjustment.",
+      "sha256": "331258a5c56e3d29292fb15b6869f01b58bd1ba87378a7b784c890dceb5d9a43"
+    },
+    {
+      "slug": "strategy-volume-and-price",
+      "date": "2027-02-20",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/tv_43000668584_24_hour_volume.md",
+        "research/papers/strategy_research/tv_43000717955_bull_bear_power.md",
+        "research/papers/strategy_research/tv_43000773005_negative_volume_index_nvi.md",
+        "research/papers/strategy_research/tv_builtin_ease_of_movement.md",
+        "research/papers/strategy_research/tv_builtin_elder_s_force_index.md",
+        "research/papers/strategy_research/tv_builtin_money_flow_index.md",
+        "research/papers/strategy_research/tv_builtin_price_volume_trend.md",
+        "research/papers/strategy_research/tv_builtin_volume_oscillator.md",
+        "research/papers/strategy_research/tv_lcgcwwwi_bar_balance_lucf.md",
+        "research/papers/strategy_research/tv_lwoxh0vh_range_volume_change.md",
+        "backtester/guides/tv_43000724995_understanding_volume_candle_charts.md",
+        "backtester/guides/tv_eabatkg5_how_to_use_volume_with_trends.md",
+        "backtester/guides/tv_xfrmtqfi_using_psychology_large_price_moves_and_volume_to_spot_bottoms.md"
+      ],
+      "review": "Checked volume direction, low-volume selection and untested reversal hypothesis.",
+      "sha256": "fb91a93305bd2edd36f39d4297a5e598d925df86ad9352b77b4eeacbe39c8fa2"
+    },
+    {
+      "slug": "matching-a-spot-strategy-to-chart-shape",
+      "date": "2027-02-21",
+      "sources": [
+        "research/papers/SHAPE-AWARE-SPOT.md"
+      ],
+      "category": "Strategy",
+      "review": "Verified chronological folds, eight common markets, hourly controls and fee stress.",
+      "sha256": "1f794087d22455e7a210e7fc22e6b63b1b8bde8db7468819a54f46d092de1249"
+    },
+    {
+      "slug": "counting-the-cost-of-a-jupiter-trade",
+      "date": "2027-02-22",
+      "sources": [
+        "research/papers/docs/JUPITER-EXPERIMENT-COSTS.md"
+      ],
+      "category": "Research",
+      "review": "Checked notional versus collateral conversion, unit costs and spot double counting.",
+      "sha256": "2820e5ff38641bb90981309fc28ae5a003395b9e45d8e7073016203fc28dad1a"
+    },
+    {
+      "slug": "strategy-scheduled-purchases",
+      "date": "2027-02-23",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/dca.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Checked target-weight arithmetic, seven-day interval, 65 fills per period and passive control.",
+      "sha256": "3a97f052a538824f9e79aea9558b4eb4ffb289b0ee3e199f2538638035f65a16"
+    },
+    {
+      "slug": "five-minute-direction-scorecard",
+      "date": "2027-02-24",
+      "category": "Research",
+      "sources": [
+        "docs/COMPOUND-5M-PAPER.md",
+        "docs/COMPOUND-5M.md"
+      ],
+      "review": "Distinguished the 1,420 original configurations from later formula changes and rechecked the round-trip charge.",
+      "sha256": "f9dc868a842b1a5ad9f14b50892adfada82e877f3aa7f79f5b336cdca048cc56"
+    },
+    {
+      "slug": "directional-consensus-paper-test",
+      "date": "2027-02-25",
+      "category": "Strategy",
+      "sources": [
+        "docs/COUNCIL.md",
+        "docs/LIVE-PREDICTION-SCORE.md"
+      ],
+      "review": "Separated equal-weight vote eligibility, confidence and market-specific hypothetical fills.",
+      "sha256": "f905347de10cce28ed5b447318fb6af196297b8ccdf6d77a0f160a7b2548e1da"
+    },
+    {
+      "slug": "how-to-read-a-sol-strategy-ranking",
+      "date": "2027-02-26",
+      "sources": [
+        "research/papers/RANKED_LISTS.md",
+        "research/papers/results/cpcv_combos_tables.md",
+        "research/papers/results/cpcv_tables.md",
+        "research/papers/results/tables.md",
+        "research/results/geometry_long_k2.txt",
+        "research/results/geometry_medium_k2.txt",
+        "research/results/geometry_short_k2.txt"
+      ],
+      "category": "Research",
+      "review": "Reconciled 1,121 distinct configurations, realized path counts and adjusted Sharpe comparisons. Grouped single-split and block-validation ranking appendices. Retained the distinction between evaluation paths and configurations. Compared all three horizons with six to twelve blocks and two test blocks, holding 25 strategies fixed.",
+      "sha256": "f6d64d124f93b390439935d0cc9d1c7d78156d497ea29f0b80eb117c5304f6b4"
+    },
+    {
+      "slug": "strategy-chain-costs",
+      "date": "2027-02-27",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/tv_43000773997_transaction_fees.md",
+        "research/papers/strategy_research/tv_43000778547_transaction_fees.md",
+        "research/papers/strategy_research/tv_43000778548_mean_transaction_fees.md",
+        "research/papers/strategy_research/tv_43000778549_median_transaction_fees.md",
+        "research/papers/strategy_research/tv_43000778550_total_gas_used.md",
+        "research/papers/strategy_research/tv_43000778551_mean_gas_used.md",
+        "research/papers/strategy_research/tv_43000778552_median_gas_used.md",
+        "research/papers/strategy_research/tv_43000778553_mean_transaction_gas_price.md",
+        "research/papers/strategy_research/tv_43000778554_median_transaction_gas_price.md",
+        "research/papers/strategy_research/tv_43000778584_mean_transaction_gas_limit.md",
+        "research/papers/strategy_research/tv_43000778585_median_transaction_gas_limit.md"
+      ],
+      "review": "Verified gas limit versus use, unit conversion and separate transaction-level distributions.",
+      "sha256": "13371c5f31a1a6c747e76bf0586da6033feb5d0be939ddf52a4097032a5f1e08"
+    },
+    {
+      "slug": "twenty-five-trading-hypotheses",
+      "date": "2027-02-28",
+      "category": "Strategy",
+      "sources": [
+        "docs/OPPORTUNITY-STRATEGIES.md"
+      ],
+      "review": "Grouped all 25 hypotheses by necessary data and kept evidence limits for related implementations.",
+      "sha256": "1db45dda44eff61318653e375218cc45b7f4041e6747cf3df3c6b67471706768"
+    },
+    {
+      "slug": "strategy-channel-order-rules",
+      "date": "2027-03-01",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/tv_43000599828_channel_breakout_strategy.md",
+        "research/papers/strategy_research/tv_43000601862_price_channel_strategy.md",
+        "research/papers/TRADINGVIEW-NINE-COMMON-PROXY-2329.md",
+        "research/papers/TRADINGVIEW-SEVEN-SOURCE-CONTRACT-2324.md",
+        "research/papers/tv_channel_breakout_rabbithole.md",
+        "research/papers/tv_price_channel_rabbithole.md"
+      ],
+      "review": "Verified two different entry contracts, 10-minute costed account changes and both price-order alternatives.",
+      "sha256": "33ceeb8582a992c89aa02a047551a124c08e6f8a67d121632ed67aa827947346"
+    },
+    {
+      "slug": "strategy-20x-liquidations",
+      "date": "2027-03-02",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/lev_high.md"
+      ],
+      "review": "Reconciled the 4.74% pre-borrow cushion, intraday coverage and 99.4% liquidation share.",
+      "sha256": "9a9e4c9c15149c9fe2d2f69dc36ccd66f4667c8f01047b79050ca3bb7923788f"
+    },
+    {
+      "slug": "strategy-options-risk",
+      "date": "2027-03-03",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/implied_vs_realised_vol.md",
+        "research/papers/strategy_research/tv_5ghqjxjj_vol_control_fund_positioning.md",
+        "research/papers/strategy_research/tv_method_iron_condor.md",
+        "research/papers/strategy_research/tv_method_short_strangle.md",
+        "research/papers/strategy_research/tv_method_vertical_debit_spread.md",
+        "research/papers/strategy_research/tv_p6xx04kb_vix_multi_tool.md",
+        "research/papers/strategy_research/tv_ujgvguvt_volatility_risk_premium.md",
+        "research/papers/strategy_research/tv_yhpgau7a_carrier_volatility_pumori.md",
+        "research/papers/strategy_research/vol_of_vol_term_structure.md",
+        "backtester/guides/tv_dluyt9rs_trader_s_guide_to_options_part_2.md",
+        "backtester/guides/tv_ozhquifn_trader_s_guide_to_options_part_3.md"
+      ],
+      "review": "Checked forward measurement window and uncapped versus bounded option payoffs.",
+      "sha256": "eb689f41fff16c8e0c989b42785b97470872c3960eca19115cc1cb6d8d1fe6b6"
+    },
+    {
+      "slug": "how-fast-volume-follows-price",
+      "date": "2027-03-04",
+      "sources": [
+        "research/papers/LAG-STUDY.md",
+        "research/json/lag-study-20261128/1000x.txt",
+        "research/json/lag-study-20261128/binance.txt",
+        "research/json/lag-study-20261128/gum.txt",
+        "research/json/lag-study-20261128/tick.txt"
+      ],
+      "category": "Research",
+      "review": "Separated the 27-day response curve from the short Saturday sample and exact lag test. Associated four plain-text diagnostic tables covering venue volume, activity timing and price autocorrelation. No personal identifiers are required.",
+      "sha256": "1aa23fca1906c3a532018408ca0ab85ecb3ea409a3f45f674fd05166f07568d5"
+    },
+    {
+      "slug": "buying-the-relative-discount",
+      "date": "2027-03-05",
+      "sources": [
+        "research/papers/RATIO-ROTATION.md"
+      ],
+      "category": "Strategy",
+      "review": "Used the detailed 36-per-direction breakdown, corrected same-period comparison and distinct-panel tests.",
+      "sha256": "b4938872b74e84d4ba853f496039abfa3f0f25ffc3aad0fdc9f62e1433691bb1"
+    },
+    {
+      "slug": "reading-a-defi-risk-screen",
+      "date": "2027-03-06",
+      "sources": [
+        "research/papers/defillama-llms-risk-analysis.md"
+      ],
+      "category": "Intelligence",
+      "review": "Converted unsupported entity allegations into evidence questions, separating project documents from independent corroboration.",
+      "sha256": "3efa7fe2944870778d8b5b64524f6295a842d9db59510a4840251899042505b4"
+    },
+    {
+      "slug": "strategy-source-stops",
+      "date": "2027-03-07",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/pivot_reversal_v33_source_research.md",
+        "research/papers/strategy_research/sar_v33_source_research.md",
+        "research/papers/strategy_research/tv_43000589195_pivot_points_high_low.md",
+        "research/papers/strategy_research/tv_43000599888_pivot_extension_strategy.md",
+        "research/papers/SAR-PIVOT-SOURCE-REVIEW-2324.md"
+      ],
+      "review": "Checked four-left two-right confirmation, acceleration limits and unverified tie policy.",
+      "sha256": "862933ac91a18e75b28ed258163b5b171bceab237dafb4c30d7e6a5b72c1e1d3"
+    },
+    {
+      "slug": "kraken-passive-orders",
+      "date": "2027-03-08",
+      "category": "Strategy",
+      "sources": [
+        "docs/KRAKEN-PASSIVE.md"
+      ],
+      "review": "Isolated fixed-fill fee substitution from the cost of changing which orders trade.",
+      "sha256": "93da485b06496d59f799e9004ab015db38a3b128e61a5391b0c3b947ba5d0bed"
+    },
+    {
+      "slug": "what-a-trading-monitor-should-show",
+      "date": "2027-03-09",
+      "sources": [
+        "research/papers/docs/crypto-bot-monitor-full-suite-20261109.md"
+      ],
+      "category": "Research",
+      "review": "Preserved monitoring domains and gaps, with no claims of implemented recovery or guaranteed latency.",
+      "sha256": "651b2550c4d0a3b57b4e38dfd5f9483cecf3bf9b9885df8294ead10a6e7d1801"
+    },
+    {
+      "slug": "strategy-fib-retracement",
+      "date": "2027-03-10",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/fib_retracement.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified retracement boundaries, exit rules, trade count and prehistory sensitivity.",
+      "sha256": "f774b31b4ff61f25873d33e4c689ce48d51f300cde6042893c86139fb9c1df8b"
+    },
+    {
+      "slug": "after-a-zcash-reversal-begins",
+      "date": "2027-03-11",
+      "sources": [
+        "research/papers/ZEC-REVERSAL-EXCURSIONS.md"
+      ],
+      "category": "Research",
+      "review": "Checked 1–9 versus 5–9 minute signals, later lows and ten-minute endpoint counts.",
+      "sha256": "16e750839c1c8513c9c2cb63e049890aee3857c67cff069d5a8bd6904299686b"
+    },
+    {
+      "slug": "strategy-ma-ribbon",
+      "date": "2027-03-12",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/ma_ribbon.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified the five spans, adjacent-pair rule and highest base fill count across 31 names.",
+      "sha256": "31faf49c98152bcf039615cb0f8c4a9d0426addc12e826c0f56ecadc7369f04f"
+    },
+    {
+      "slug": "hyperliquid-token-and-vault",
+      "date": "2027-03-13",
+      "sources": [
+        "research/papers/coin-intelligence/hype-hyperliquid.md"
+      ],
+      "category": "Intelligence",
+      "review": "Verified dated float and dilution figures and distinguished vault holdings from HYPE exposure.",
+      "sha256": "31ba536a0c6523a9df7a27b53bec1584e90c0c7375a8ad4b77346db100b3ffbf"
+    },
+    {
+      "slug": "short-horizon-jupiter-perpetuals",
+      "date": "2027-03-14",
+      "sources": [
+        "research/papers/docs/short-horizon-leverage-concept-family.md"
+      ],
+      "category": "Research",
+      "review": "Identified the August borrowing stress as superseded and scoped oracle pricing to JLP markets.",
+      "sha256": "24bf935809734254e833b915ea690625525838029d4eec55dea456bb0cbb643c"
+    },
+    {
+      "slug": "using-hourly-trends-for-second-long-trades",
+      "date": "2027-03-15",
+      "sources": [
+        "research/papers/SHORT-ONLY-REGIMES.md"
+      ],
+      "category": "Strategy",
+      "review": "Verified causal slopes, coverage gaps, coin-day error grouping and median losses.",
+      "sha256": "1d5df61c46444bb5219e9956a2aabf55c30ebffe36288aa910b7f7d87ccffdb7"
+    },
+    {
+      "slug": "kraken-cost-of-turnover",
+      "date": "2027-03-16",
+      "category": "Research",
+      "sources": [
+        "docs/KRAKEN-TURNOVER.md"
+      ],
+      "review": "Checked price gain minus taker charges and execution against closing cash and kept subscription and Pro rules separate.",
+      "sha256": "be217aa5d0510493b3614cee22dfb02229bfc7b62f8966ad4dd656eac5d754e2"
+    },
+    {
+      "slug": "strategy-stop-distance",
+      "date": "2027-03-17",
+      "category": "Strategy",
+      "sources": [
+        "research/papers/strategy_research/tv_43000594676_volatility_stop.md",
+        "research/papers/strategy_research/tv_43000773115_ulcer_index.md",
+        "research/papers/strategy_research/tv_builtin_chande_kroll_stop.md",
+        "research/papers/strategy_research/tv_method_atr_trailing.md",
+        "research/papers/strategy_research/tv_method_kelly_sizing.md",
+        "research/papers/strategy_research/tv_method_risk_based_sizing.md",
+        "research/papers/strategy_research/tv_method_trailing_stop.md",
+        "backtester/guides/tv_moaqapdw_advanced_how_to_aggressively_grow_a_small_10k_account.md"
+      ],
+      "review": "Recalculated stop gap arithmetic and separated sizing assumptions from realized drawdown.",
+      "sha256": "29e86f3c3fe4d91130ab8753c4e61478b8b75237f31e8a0015e577ed38000038"
+    },
+    {
+      "slug": "how-to-audit-a-strategy-search",
+      "date": "2027-03-18",
+      "sources": [
+        "research/papers/docs/strategy-optimization-concept-family.md",
+        "research/results/perturb_all_singles_long.txt",
+        "research/results/perturb_all_singles_medium.txt",
+        "research/results/perturb_all_singles_short.txt",
+        "research/results/perturb_medium_adx_trend.txt"
+      ],
+      "category": "Research",
+      "review": "Checked separate trial populations for overfitting and deflated Sharpe, with causal and data-quality checks. Compared all three one-at-a-time perturbation tables with the medium ADX example and separated sign flips from estimated profitability.",
+      "sha256": "048d3736e40709a3a5e4e456089b350b7e32e15781abc137ab6f0d141ceaf6ba"
+    },
+    {
+      "slug": "strategy-keltner",
+      "date": "2027-03-19",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/keltner.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Checked the gap-sensitive true range, center exit and paired Bollinger comparison.",
+      "sha256": "92a44eb7bcb64f5d19031113c1334511b24760cfece13ef9c5d47b6bf2d25b2c"
+    },
+    {
+      "slug": "rain-market-value-and-exit-liquidity",
+      "date": "2027-03-20",
+      "sources": [
+        "research/papers/coin-intelligence/rain-rain.md"
+      ],
+      "category": "Intelligence",
+      "review": "Verified conflicting ranks, thin aggregate depth and distinction between holdings and purchase rights.",
+      "sha256": "cd603061077c788235aee274270927bd5a8f4a0a18a05080b2d1a350cabc259d"
+    },
+    {
+      "slug": "replaying-a-day-of-zcash-trades",
+      "date": "2027-03-21",
+      "sources": [
+        "research/papers/ZEC-GRANULAR-BACKTESTS.md"
+      ],
+      "category": "Research",
+      "review": "Checked tape versus record counts, fee basis, warm-up exclusions and duplicate executions.",
+      "sha256": "4a28f53a55c26525851ecd7b16382739377e14ec6dc0b8338cbcf1f17e0e81b8"
+    },
+    {
+      "slug": "strategy-timeframes",
+      "date": "2027-03-22",
+      "category": "Strategy",
+      "sources": [
+        "research/papers/strategy_research/tv_hjxrfmmg_session_candles_reversals_flowly_indicators.md",
+        "research/papers/strategy_research/tv_ikvq3zpr_defining_a_single_market_indicator_in_tradingview.md",
+        "research/papers/strategy_research/tv_k2br8xol_intraday_spark_chart_astrideunicorn.md",
+        "research/papers/strategy_research/tv_swwmsmqw_indicator_panel.md",
+        "backtester/guides/tv_7biqbrfz_how_to_utilize_multi_time_frame_analysis_in_your_trading.md",
+        "backtester/guides/tv_gbc8qoy8_a_quick_guide_to_multi_timeframe_scaling.md",
+        "backtester/guides/tv_gfhcvho3_how_to_use_multi_timeframe_analysis_and_what_it_means.md",
+        "backtester/guides/tv_lbrwvaq7_my_trading_strategy_in_4_simple_steps.md"
+      ],
+      "review": "Verified completed versus partial hourly information and timestamp requirement.",
+      "sha256": "5d433b624317387c407be80ca83388dc31e894aabb04861e3367801e969c2008"
+    },
+    {
+      "slug": "fifteen-crypto-pairs-four-usable-histories",
+      "date": "2027-03-23",
+      "sources": [],
+      "category": "Research",
+      "review": "Verified expanded five-coin panel, native orientation, gap reduction and 15-way correction.",
+      "archiveDigests": [
+        "3e7c6cedfd3c0ab34f7fb67c476b3b964fbb00b50dbc191011959b9325805d04"
+      ],
+      "archiveNote": "This edition draws on an archived study. The underlying research files are not distributed with the article.",
+      "sha256": "5bf4084378200cc631e8008bf0eea4d3983b722d21267dc516e47c2f6a28d002"
+    },
+    {
+      "slug": "strategy-covered-calls",
+      "date": "2027-03-24",
+      "category": "Strategy",
+      "sources": [
+        "research/papers/strategy_research/tv_43000589129_dividend_yield.md",
+        "research/papers/strategy_research/tv_43000793423_options_volume_profile_see_call_and_put_volume_right_on_the_chart.md",
+        "research/papers/strategy_research/tv_lu0mtsud_earnings_snapshot_trendoscope.md",
+        "research/papers/strategy_research/tv_method_covered_call.md",
+        "research/papers/strategy_research/tv_okuj0d2n_earnings_price_move_cheat_sheet_kt.md",
+        "backtester/guides/tv_pon9i3pi_tutorial_how_smac_can_help_find_the_ideal_covered_call_strike.md"
+      ],
+      "review": "Recalculated the $8 gain and $17 loss and qualified the earnings comparison.",
+      "sha256": "e18323b4fe64aebf9e2a22c1e62377d711f381ddcabe078bba33d46a6efe960e"
+    },
+    {
+      "slug": "zec-ensemble-missing-bars",
+      "date": "2027-03-25",
+      "category": "Research",
+      "sources": [
+        "docs/ZEC-ENSEMBLES-FORWARD.md",
+        "research/papers/results/zec_ensembles_per_bar_scoring_2026-11-30.md"
+      ],
+      "review": "Separated common observed prefix from proposed 4,320-hour replacement sample, preserving quote-currency and price limits. Distinguished descriptive 285-row records from the fresh 4,320-observation proposal.",
+      "sha256": "78d745be108014b11a7677951013b2fe84e7500b6337db702be8418862323066"
+    },
+    {
+      "slug": "strategy-bar-patterns",
+      "date": "2027-03-26",
+      "category": "Strategy",
+      "sources": [
+        "research/papers/strategy_research/tv_43000591665_inside_bar_strategy.md",
+        "research/papers/strategy_research/tv_43000599823_barupdn_strategy.md",
+        "research/papers/strategy_research/tv_43000599836_consecutive_up_down_strategy.md",
+        "research/papers/strategy_research/tv_43000599876_greedy_strategy.md",
+        "research/papers/strategy_research/tv_43000599887_outside_bar_strategy.md",
+        "research/papers/strategy_research/tv_method_inside_bar.md",
+        "backtester/guides/tv_pxnwlarh_how_i_trade_price_action_structures_patterns.md"
+      ],
+      "review": "Verified inside-range and rising-close arithmetic and order ambiguity on an outside bar.",
+      "sha256": "f5cd4888be5a477ba89c91e8a003334245833efd66d0780435c23c42dc7da60e"
+    },
+    {
+      "slug": "open-questions-in-crypto-trading",
+      "date": "2027-03-27",
+      "category": "Intelligence",
+      "sources": [
+        "research/OUTSIDE-RESEARCH-TOPICS.md"
+      ],
+      "review": "Translated twelve open questions into an evidence agenda without assigning conclusions to proposed research.",
+      "sha256": "7f15a2a3227201354ed149e23ec4271ca97e05819ec7422bee9237d92142424b"
+    },
+    {
+      "slug": "solana-indicator-warmup",
+      "date": "2027-03-28",
+      "category": "Research",
+      "sources": [
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Separated underlying rules from wrappers and traced changes in profitability to initialization and best trades.",
+      "sha256": "723f365918a66564d3c114dabc11bfed9f251d6332bcd9caa0e7c55f1277178e"
+    },
+    {
+      "slug": "zec-forward-breakout-controls",
+      "date": "2027-03-29",
+      "category": "Strategy",
+      "sources": [
+        "docs/META-FORWARD.md",
+        "research/papers/results/meta_forward_per_bar_scoring_2026-11-30.md"
+      ],
+      "review": "Distinguished independent books, fixed-unit passive allocation, modeled exit costs and prescheduled evaluation dates. Updated original timing protocol to include the interrupted record and discarded incomplete outcome.",
+      "sha256": "4f833829ab87213da92eab6563ad6da47309e93bd7b27df255ad35d915f5e4a2"
+    },
+    {
+      "slug": "prices-after-crypto-news",
+      "date": "2027-03-30",
+      "sources": [
+        "research/papers/NEWS-EVENT-STUDY.md"
+      ],
+      "category": "Research",
+      "review": "Preserved outcome-blind event selection, hour benchmark, prior-week control and time-proxy limitations.",
+      "sha256": "69f2c0377aeeaeee87f3f67ee23a05f821c7e174e96dc29901faea0a4dd3dd51"
+    },
+    {
+      "slug": "short-selling-across-trading-horizons",
+      "date": "2027-03-31",
+      "sources": [
+        "research/papers/SHORT-ONLY-SCALP.md"
+      ],
+      "category": "Strategy",
+      "review": "Kept five-minute and seconds-long results separate and identified drift in every recording.",
+      "sha256": "95bd271a607414a36e77efc77168d033235939b8d13b995f2726ae07efd3fa51"
+    },
+    {
+      "slug": "kraken-grid-combined-filters",
+      "date": "2027-04-01",
+      "category": "Research",
+      "sources": [
+        "docs/KRAKEN-GRID-CONFIRMATION.md"
+      ],
+      "review": "Compared all four arms at identical settings with explicit interaction sign and drawdowns.",
+      "sha256": "ce57f0bf4249c699c3717c27773cea34d577bf3f43e2dd7b651fc8a3b41beb08"
+    },
+    {
+      "slug": "strategy-flat-price-trigger",
+      "date": "2027-04-02",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/trigger_trade.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified the 140-bar flat control, 2.664% loss, stop setting and unknown real-world frequency.",
+      "sha256": "a07c182692c41d358c6e1474a1ec1a630ae36012f073c178bc65eb922d31f155"
+    },
+    {
+      "slug": "strategy-event-signals",
+      "date": "2027-04-03",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/event_driven.md",
+        "research/papers/strategy_research/prediction_markets.md",
+        "research/papers/strategy_research/social_sentiment.md",
+        "research/papers/strategy_research/tv_mekxyft0_bias_and_sentiment_strength_bass_indicator_by_mattzab.md",
+        "research/papers/strategy_research/tv_snufopt6_modified_mannarino_market_risk_indicator_mmmri_mmri.md",
+        "research/papers/strategy_research/tv_udti2iuw_central_bank_liquidity_gap_indicator.md"
+      ],
+      "review": "Separated first release, ingestion and effective time and treated sentiment and odds as untested signals.",
+      "sha256": "f816ae99ffd18151011604540dbf72edd97c07cec041176b1841340466e1ad29"
+    },
+    {
+      "slug": "sol-leverage-and-account-survival",
+      "date": "2027-04-04",
+      "sources": [
+        "research/papers/LEVERAGE-TIERS.md"
+      ],
+      "category": "Research",
+      "review": "Matched corrected rates, two-block path counts, ruin threshold and liquidation convention.",
+      "sha256": "56238141d28501d0307a8f6bcdc633eb5504a458d69119a28fa3ffbe175c7226"
+    },
+    {
+      "slug": "strategy-adx-trend-strength",
+      "date": "2027-04-05",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/adx_filtered_trend.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified ADX direction, threshold and second-period fill increase.",
+      "sha256": "517d8949e9aaa1303c329740e6b4f90ed6c36107c7e44162ecc224fc8f71be9e"
+    },
+    {
+      "slug": "strategy-candlestick-patterns",
+      "date": "2027-04-06",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/tv_43000583769_bearish_engulfing_recognizing_sellers_taking_over_at_an_uptrend_s.md",
+        "research/papers/strategy_research/tv_43000583771_bullish_engulfing_recognizing_buyers_taking_over_at_a_downtrend_s.md",
+        "research/papers/strategy_research/tv_43000583777_bearish_harami_how_to_confirm_a_slowdown_at_the_top_of_an_uptrend.md",
+        "research/papers/strategy_research/tv_43000583778_harami_bullish.md",
+        "research/papers/strategy_research/tv_43000583782_kicking_bullish.md",
+        "research/papers/strategy_research/tv_43000583785_marubozu_black_bearish.md",
+        "research/papers/strategy_research/tv_43000583786_marubozu_white_bullish.md",
+        "research/papers/strategy_research/tv_43000583791_spinning_top_black.md",
+        "research/papers/strategy_research/tv_library_x8mujqgt_long_shadow.md",
+        "research/papers/strategy_research/tv_library_x8mujqgt_spinning_top.md",
+        "research/papers/strategy_research/tv_method_doji.md",
+        "research/papers/strategy_research/tv_method_engulfing.md"
+      ],
+      "review": "Checked both nested ranges and the opposite nesting of candle bodies.",
+      "sha256": "b0d1fbd7bd3fa08501212f155612f51e3b55f1e2fa5ca3813065adebd92c686e"
+    },
+    {
+      "slug": "reading-reversals-on-four-clocks",
+      "date": "2027-04-07",
+      "sources": [
+        "research/papers/MTF-REVERSAL.md"
+      ],
+      "category": "Strategy",
+      "review": "Verified matched-event baseline, 9.8 basis point threshold and coverage on final split.",
+      "sha256": "a3fe28d71427218537d721485a7b18aa20a7a6969351b1e43c0c48150c8bfdaf"
+    },
+    {
+      "slug": "can-sol-strategies-travel",
+      "date": "2027-04-08",
+      "sources": [
+        "research/papers/CROSS-ASSET-TRANSFER.md"
+      ],
+      "category": "Research",
+      "review": "Reconciled all ten negative Sharpe changes and fixed-parameter comparison.",
+      "sha256": "e0acee33902d5e49c5401cb56363c0976af0cd0f2a3d72742aff1ca1a21195d3"
+    },
+    {
+      "slug": "strategy-grid",
+      "date": "2027-04-09",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/grid.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified the four allocation boundaries and separated target resizing from order simulation.",
+      "sha256": "194628180f13a362846bc5c837aabd4518f0fbb4814fb682d1db0bcdaf84f158"
+    },
+    {
+      "slug": "strategy-deposits",
+      "date": "2027-04-10",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/staking_ratio_flow.md",
+        "research/papers/strategy_research/tv_43000778578_ethereum_new_deposits.md",
+        "research/papers/strategy_research/tv_43000778579_ethereum_new_value_staked.md",
+        "research/papers/strategy_research/tv_43000778580_ethereum_new_unique_depositors.md",
+        "research/papers/strategy_research/tv_43000778581_ethereum_total_number_of_deposits.md",
+        "research/papers/strategy_research/tv_43000778582_ethereum_total_unique_depositors.md",
+        "research/papers/strategy_research/tv_43000778583_ethereum_total_value_staked.md",
+        "research/papers/strategy_research/tv_43000778588_us_spot_crypto_etf_balances.md",
+        "research/papers/strategy_research/tv_43000778589_us_spot_crypto_etf_flows.md",
+        "research/papers/strategy_research/tv_43000778591_etf_flows.md"
+      ],
+      "review": "Checked qualified Ethereum deposits versus unique addresses, holdings versus flows and separate protocol rules.",
+      "sha256": "752ea907dbe3cd527716f964cf7eff85631e05a8247038f98f851fcde2043838"
+    },
+    {
+      "slug": "eight-signals-first-replay",
+      "date": "2027-04-11",
+      "category": "Research",
+      "sources": [
+        "docs/SIGNAL-EXPERIMENTS.md"
+      ],
+      "review": "Rechecked 16 crossings, correlated basket, multiple comparison interval and unavailable data for two rules.",
+      "sha256": "2c993cbbcc306f1b7eade1d2427f0f93d1da45165042061e7cf188170aa4c641"
+    },
+    {
+      "slug": "when-sol-leaves-the-grid",
+      "date": "2027-04-12",
+      "sources": [
+        "research/papers/GRID-REVIEW.md"
+      ],
+      "category": "Strategy",
+      "review": "Checked static and reset outcomes against the untouched 94-day test and cost stress.",
+      "sha256": "df56e1302f00986a2369ae84e7f436ed98372807ff77d3d4db2d1a21d6cfee1c"
+    },
+    {
+      "slug": "chart-shapes-that-last-seconds",
+      "date": "2027-04-13",
+      "sources": [
+        "research/papers/SCALP-SHAPES.md"
+      ],
+      "category": "Research",
+      "review": "Checked zero exclusions, short-window detector caveat, overlap and subsequent recordings.",
+      "sha256": "153cf058d504b9c59625ffb5de165243bda7752e4f64481f04d4ef2264087d7b"
+    },
+    {
+      "slug": "one-zcash-rule-against-ensembles",
+      "date": "2027-04-14",
+      "sources": [
+        "research/papers/docs/ZEC-ENSEMBLE-STUDY.md"
+      ],
+      "category": "Strategy",
+      "review": "Verified 1,652 trials, 1,084 behaviors, dated test, common-calendar comparison and doubling costs.",
+      "sha256": "479168702e61104f47437e3f22a5ffde2cae2e9dfa0f25370bed6d173386171f"
+    },
+    {
+      "slug": "strategy-arbitrage",
+      "date": "2027-04-15",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/dex_cex_dislocation.md",
+        "backtester/guides/triangular_arbitrage.md"
+      ],
+      "review": "Verified the distinction between quote screening, executable depth and cross-venue settlement.",
+      "sha256": "ca2c202a7b76f293363e5bd29575cb26282553ca080a2210bbdcff8f361a50d4"
+    },
+    {
+      "slug": "the-sol-strategy-field-guide",
+      "date": "2027-04-16",
+      "sources": [
+        "research/papers/STRATEGIES.md"
+      ],
+      "category": "Strategy",
+      "review": "Separated 42 catalogued mechanisms from 25 tested rules and identified the single-split regime boundary.",
+      "sha256": "6d2f68f5d12e6874b4700b02c57bd23390d1fc4e927190dc06d0283b3955e73f"
+    },
+    {
+      "slug": "tron-settlement-and-price-risk",
+      "date": "2027-04-17",
+      "sources": [
+        "research/papers/coin-intelligence/trx-tron.md"
+      ],
+      "category": "Intelligence",
+      "review": "Checked Kraken versus Coinbase series, historical drawdown and resource model.",
+      "sha256": "6e6c370688418c8a79d7f8285effd97e93a8c4b91e8f4bfb839d3a33fb7afa57"
+    },
+    {
+      "slug": "kraken-grid-open-inventory",
+      "date": "2027-04-18",
+      "category": "Research",
+      "sources": [
+        "docs/KRAKEN-GRID-RESULTS.md"
+      ],
+      "review": "Reconciled realized and open losses to the later account balance and separated fill sensitivity from profit.",
+      "sha256": "25af3df002aa907d5a0d9638fb44e21f1836b41da45d642af91e8943ed71bbf2"
+    },
+    {
+      "slug": "when-to-ignore-a-trading-signal",
+      "date": "2027-04-19",
+      "sources": [],
+      "category": "Strategy",
+      "review": "Distilled the proposal into a prospective design, with cost ratios as hypotheses and no promoted strategy.",
+      "archiveDigests": [
+        "572191dd14e5d456ebafaa7a3f765b14deddb547beffb7b8a14f3bb334d0318a"
+      ],
+      "archiveNote": "This edition draws on an archived study. The underlying research files are not distributed with the article.",
+      "sha256": "4afb8ab54762f92a17843fb3636a0c6cd4fc7a8a45c643b3c41a2c1ca865a0cf"
+    },
+    {
+      "slug": "zec-adx-timing-protocol",
+      "date": "2027-04-20",
+      "category": "Research",
+      "sources": [
+        "research/papers/results/zec_adx_lab_per_bar_scoring_2026-11-30.md"
+      ],
+      "review": "Separated the 30-exit main decision from the 365-day timing comparison and retained the stress fee and exposure matching.",
+      "sha256": "5c22aea3e1b1521156aa9384acc594c333dcb8a549d5b366e29c131ae1d3bebf"
+    },
+    {
+      "slug": "strategy-price-structure",
+      "date": "2027-04-21",
+      "category": "Strategy",
+      "sources": [
+        "research/papers/strategy_research/tv_119rqjou_potential_breakout_on_btcusd_to_the_upside.md",
+        "research/papers/strategy_research/tv_builtin_pivot_points_standard.md",
+        "research/papers/strategy_research/tv_builtin_williams_fractal.md",
+        "research/papers/strategy_research/tv_method_head_shoulders.md",
+        "research/papers/strategy_research/tv_method_liquidity_sweep.md",
+        "research/papers/strategy_research/tv_method_triple_top_bottom.md",
+        "research/papers/strategy_research/tv_r8g2yhdg_order_block_finder_experimental.md",
+        "research/papers/strategy_research/tv_x2llrvbe_higher_order_pivots.md",
+        "research/papers/strategy_research/tv_xyaiqwd8_auto_trendline_indicator_based_on_fractals.md",
+        "backtester/guides/tv_gjugg1kv_key_ideas_to_trade_big_daily_structures_example_on_amat.md",
+        "backtester/guides/tv_lncfcfod_googl_ipo_base_to_study_for_future_trades.md",
+        "backtester/guides/tv_xebjei3o_how_to_identify_valid_high_probability_price_action_structures.md"
+      ],
+      "review": "Checked causal breakout and failed-break timing and removed attribution to unobserved participants.",
+      "sha256": "dcefb0af827b7a9c5880dd2329b87bede828cd556b829d6d987e11b660803650"
+    },
+    {
+      "slug": "shifting-an-ethereum-test-by-115-minutes",
+      "date": "2027-04-22",
+      "sources": [
+        "research/json/eth-week-20261117/report.md"
+      ],
+      "category": "Research",
+      "review": "Compared overlapping Binance ETH weeks ending at 17:13 and 19:08 UTC and preserved test exits.",
+      "archiveDigests": [
+        "0502ce4693214fcf8217bae231bf9082627bfd32bc67d1623912921979b546c9"
+      ],
+      "archiveNote": "This edition draws on an archived study. The underlying research files are not distributed with the article.",
+      "sha256": "50c4f120219d1916eddb18ce56ce963f06f9c3dc863e8ebcb3a7f12b67a21f51"
+    },
+    {
+      "slug": "strategy-momentum-stops",
+      "date": "2027-04-23",
+      "category": "Strategy",
+      "sources": [
+        "research/papers/strategy_research/tv_43000599883_momentum_strategy.md",
+        "research/papers/strategy_research/tv_builtin_momentum.md",
+        "research/papers/tv_momentum_rabbithole.md"
+      ],
+      "review": "Verified 14 closes, cancellation at equality and the worked momentum difference.",
+      "sha256": "0c2337d278f932a94653204459f08e786ad757f252e4a14d3923a9037b41c6fd"
+    },
+    {
+      "slug": "kraken-chart-rules",
+      "date": "2027-04-24",
+      "category": "Research",
+      "sources": [
+        "docs/KRAKEN-TRADINGVIEW.md"
+      ],
+      "review": "Preserved original code credits and boundaries between indicators, strategy adaptations and venue execution.",
+      "sha256": "361fe181204964053ec439474e483e3d64a07b59a2772bec2691d5d9acc53320"
+    },
+    {
+      "slug": "zcash-privacy-and-changing-market-risk",
+      "date": "2027-04-25",
+      "sources": [
+        "research/papers/coin-intelligence/zec-zcash.md"
+      ],
+      "category": "Intelligence",
+      "review": "Preserved public versus shielded scope, venue status date and 30 versus 365 day comparisons.",
+      "sha256": "4f76724c3b7a4e3deb7d7dfc3deab2e5560c41d9494a8daaf5e019bab4f958f4"
+    },
+    {
+      "slug": "cutting-zcash-trading-fees",
+      "date": "2027-04-26",
+      "sources": [
+        "research/papers/ZEC-GRANULAR-FEE-SENSITIVITY.md"
+      ],
+      "category": "Strategy",
+      "review": "Verified fee-only replay, book model and distinct positive counts at each frequency.",
+      "sha256": "d9a6f46f92579e2acd8d2d91f04f5515e8831f7ff930e8b846a4d3e136171dc2"
+    },
+    {
+      "slug": "what-leverage-changes",
+      "date": "2027-04-27",
+      "sources": [
+        "research/papers/LEVERAGE-ECONOMICS.md"
+      ],
+      "category": "Research",
+      "review": "Verified position-value fee arithmetic and distinct observed long and short borrowing assumptions.",
+      "sha256": "83d721bc378f5ca5e33a4f9c0d88c77798d2912a9556223b2defddc8511ab8d6"
+    },
+    {
+      "slug": "strategy-hurst-switch",
+      "date": "2027-04-28",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/hurst_regime_test.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified zero fills, Hurst transform, prior-history delay and omitted-winner sensitivity.",
+      "sha256": "d1a16fbb84d755d61c20808fbc258ee548d08fac49ffc0ae956d8fc7c4c68b77"
+    },
+    {
+      "slug": "eth-daily-breakout-stress-test",
+      "date": "2027-04-29",
+      "category": "Research",
+      "sources": [
+        "research/topics/tradingview-scripts/README.md"
+      ],
+      "review": "The public daily ETH/USD section reports zero qualifying settings. The replay logic confirms 320 combinations, annual resets, next-open entries, stressed costs, best-trade removal and execution checks. No later return or individual failure cause is inferred.",
+      "sha256": "38b4ec447796f6eef717fdd5c1a47473f5b02822b69e9ea411fdc2bc02cfd43c"
+    },
+    {
+      "slug": "strategy-volatility-stop-entries",
+      "date": "2027-04-30",
+      "category": "Strategy",
+      "sources": [
+        "research/papers/strategy_research/tv_43000599890_volty_expan_close_strategy.md",
+        "backtester/guides/volty_expan_close.md",
+        "research/papers/tv_volty_close_rabbithole.md",
+        "research/papers/docs/VOLTY-ZEC-STUDY.md"
+      ],
+      "review": "Verified 250 trials, simple range average, fixed versus adaptive versus passive and synthetic carry.",
+      "sha256": "0901735e2a569d304d43115fcbcc950fa36bfe09ffe22a398e25d0c8d8d4670b"
+    },
+    {
+      "slug": "jupiter-cost-of-borrowing",
+      "date": "2027-05-01",
+      "category": "Research",
+      "sources": [
+        "research/papers/results/borrow_fee_rerun_20261130.md"
+      ],
+      "review": "Reconciled corrected fixed hourly rates with unchanged spot controls and the leverage-specific median paths.",
+      "sha256": "ba38bcab26e575f1b43da54dcc6e3e167391054fa8da5a766a0ef44ee4cb6ec7"
+    },
+    {
+      "slug": "strategy-positioning",
+      "date": "2027-05-02",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/funding_utilization_extremes.md",
+        "research/papers/strategy_research/liquidation_cascade_proximity.md",
+        "research/papers/strategy_research/open_interest_divergence.md",
+        "research/papers/strategy_research/tv_43000762397_long_short_accounts.md",
+        "research/papers/strategy_research/tv_43000762399_long_short_ratio_accounts.md",
+        "research/papers/strategy_research/tv_43000784536_basis.md",
+        "research/papers/strategy_research/tv_method_futures_hedge.md",
+        "backtester/guides/tv_43000762388_understanding_crypto_open_interest.md",
+        "backtester/guides/tv_43000762390_funding_rate_a_guide_to_market_sentiment.md"
+      ],
+      "review": "Checked account ratios versus open contracts and separated funding from utilization-based borrow.",
+      "sha256": "bf6fc2fde0828d8e3cf1e22f2ae4cf5cafd30a59c0360add3e336b9e9f7ce913"
+    },
+    {
+      "slug": "small-forecast-edges-and-compounding",
+      "date": "2027-05-03",
+      "sources": [
+        "research/papers/COMPOUND-FRONTIER.md"
+      ],
+      "category": "Strategy",
+      "review": "Checked next-open timing, signed returns and round-trip hurdle against the November search.",
+      "sha256": "a073eb0830e119bed060c8157b12f7c04f238ff060e65a84d79817792801167f"
+    },
+    {
+      "slug": "strategy-price-charts",
+      "date": "2027-05-04",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/tv_method_heikin_ashi.md",
+        "backtester/guides/tv_43000474007_understanding_range_charts.md",
+        "backtester/guides/tv_43000502272_learn_to_use_kagi_charts.md",
+        "backtester/guides/tv_43000502273_introduction_to_line_break_charts.md",
+        "backtester/guides/tv_43000502276_learn_using_point_and_figure_charts.md"
+      ],
+      "review": "Verified chart construction differences, elapsed-time risk and separation of synthetic prices from fills.",
+      "sha256": "c57e9ef25c1b741e29d51fabcf2116c8a551c244064e5dbda1439796d6e9ecb7"
+    },
+    {
+      "slug": "strategy-forecast-fit",
+      "date": "2027-05-05",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/tv_0ghsw1kr_moving_regression.md",
+        "research/papers/strategy_research/tv_a3eudme3_raff_regression_channel_rrc.md",
+        "research/papers/strategy_research/tv_builtin_least_squares_moving_average.md",
+        "research/papers/strategy_research/tv_builtin_linear_regression_slope.md",
+        "research/papers/strategy_research/tv_builtin_regression_trend.md",
+        "research/papers/strategy_research/tv_builtin_standard_error.md",
+        "research/papers/strategy_research/tv_ddvp5qaz_match_finder_theultimator5.md",
+        "research/papers/strategy_research/tv_fgvtpifr_tf_segmented_linear_regression.md",
+        "research/papers/strategy_research/tv_method_logistic_prediction.md",
+        "research/papers/strategy_research/tv_mketjg7e_periodic_linear_regressions_luxalgo.md",
+        "research/papers/strategy_research/tv_nueh5q6t_linear_regression_all_data.md",
+        "research/papers/strategy_research/tv_uudeajsi_quadratic_regression.md"
+      ],
+      "review": "Verified rolling versus full-history fits, pattern search leakage and forward evaluation.",
+      "sha256": "5486d0ba47f175191b531a3d60bb5ca9643d7f4b283a336a89455010f0bc6717"
+    },
+    {
+      "slug": "bitcoin-trend-spread-test",
+      "date": "2027-05-06",
+      "category": "Strategy",
+      "sources": [
+        "docs/OBSERVED-SPOT-COHORT.md"
+      ],
+      "review": "Kept the observed spot pilot distinct from confirmation and preserved the exact threshold components.",
+      "sha256": "cc60ad357ea59248714c953f2db4159cafdc5544853cf488a0d2a9c7fa540be9"
+    },
+    {
+      "slug": "from-signal-to-executable-quote",
+      "date": "2027-05-07",
+      "category": "Research",
+      "sources": [
+        "docs/CRYPTO-STRATEGY-VALIDATION.md"
+      ],
+      "review": "Preserved arrival ordering, depth rejection, conservative exit marking and the separate statistical decision.",
+      "sha256": "99795ceb78ce946cb50583134aae969ed8c5c7909e05df125fcb38266c7e4621"
+    },
+    {
+      "slug": "hype-over-thirty-one-days",
+      "date": "2027-05-08",
+      "sources": [
+        "research/papers/results/voltarget_rerun_20261130.md",
+        "research/papers/results/hype_study_2026-11-27.md"
+      ],
+      "category": "Strategy",
+      "review": "Verified the separate October 27 to November 27 Binance sample, fee columns and nine test exits. Checked the sizing error, the corrected week and the uncorrected Binance month separately.",
+      "archiveDigests": [
+        "9c1b936e4338a5adc15f60982726fff3730869dca14fafd3bf1c186746f3659a"
+      ],
+      "archiveNote": "This edition draws on an archived study. The underlying research files are not distributed with the article.",
+      "sha256": "9ef6891dc21d8e0c440e7a6a2d27ba2c0b5b0da73eab5df83f34d45d1ae70108"
+    },
+    {
+      "slug": "bnb-supply-and-market-depth",
+      "date": "2027-05-09",
+      "sources": [
+        "research/papers/coin-intelligence/bnb-binance-coin.md"
+      ],
+      "category": "Intelligence",
+      "review": "Verified July burn amounts and kept same-day CoinGecko turnover inputs together.",
+      "sha256": "731341c15b3d6f39aeac8cf0509afc5434b0a8815026ed991090fcb9340ec2e9"
+    },
+    {
+      "slug": "strategy-trend-direction",
+      "date": "2027-05-10",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/tv_43000594673_woodies_cci.md",
+        "research/papers/strategy_research/tv_builtin_accelerator_oscillator.md",
+        "research/papers/strategy_research/tv_builtin_aroon.md",
+        "research/papers/strategy_research/tv_builtin_awesome_oscillator.md",
+        "research/papers/strategy_research/tv_builtin_choppiness_index.md",
+        "research/papers/strategy_research/tv_builtin_coppock_curve.md",
+        "research/papers/strategy_research/tv_builtin_detrended_price_oscillator.md",
+        "research/papers/strategy_research/tv_builtin_know_sure_thing.md",
+        "research/papers/strategy_research/tv_builtin_majority_rule.md",
+        "research/papers/strategy_research/tv_builtin_rank_correlation_index.md",
+        "research/papers/strategy_research/tv_builtin_trend_strength_index.md",
+        "research/papers/strategy_research/tv_builtin_trix.md",
+        "research/papers/strategy_research/tv_builtin_true_strength_indicator.md",
+        "research/papers/strategy_research/tv_builtin_vortex_indicator.md",
+        "backtester/guides/tv_8hiw5vzw_tutorial_how_to_identify_potentially_strong_trend_days.md",
+        "backtester/guides/tv_exaabrye_education_trends_and_basic_patterns.md",
+        "backtester/guides/tv_hjgk75ze_how_to_identify_ethereums_trend.md"
+      ],
+      "review": "Separated directional, persistence and acceleration measures and retained the untested status.",
+      "sha256": "190f72b4d67ae6c44c2deeeba81ae152c110dbde04dc030a1c29226c56d405d1"
+    },
+    {
+      "slug": "kraken-paper-valuation",
+      "date": "2027-05-11",
+      "category": "Strategy",
+      "sources": [
+        "docs/KRAKEN-FORWARD.md",
+        "docs/KRAKEN-MONITOR.md"
+      ],
+      "review": "Separated forward liquidation values, residual inventory, historical runs and the 90-day grid protocol.",
+      "sha256": "68fd2ab0249e1c613d059d0facdd5e946c75e21e2e336b1ad54cefd5c51eeab0"
+    },
+    {
+      "slug": "sizing-fixes-and-forecast-accuracy",
+      "date": "2027-05-12",
+      "category": "Research",
+      "sources": [
+        "research/json/strategy_experiment/README.md",
+        "research/json/strategy_experiment/REPORT.md",
+        "research/json/strategy_experiment/audit_integrity.md",
+        "research/json/strategy_experiment/audit_realism.md",
+        "research/json/strategy_experiment/results/auxiliary.md",
+        "research/json/strategy_experiment/results/comparison.md",
+        "research/json/strategy_experiment/results/initial-gapped-run/comparison.md"
+      ],
+      "review": "Separated the initial gapped replay from completed comparisons, preserving unchanged directions and the executable horizon.",
+      "sha256": "5e422a72ec3f80d923ef70582060f9c69c62eeb654643e277009da8debdb9c36"
+    },
+    {
+      "slug": "coinbase-grid-trading-and-market-cycles",
+      "date": "2027-05-13",
+      "sources": [
+        "research/papers/COINBASE50-GRID-CYCLES.md"
+      ],
+      "category": "Strategy",
+      "review": "Distinguished 17 eligible histories from 50-asset cycle screen and preserved passive comparison.",
+      "sha256": "df3a01e55b2ba35b64bc40d582655a1f5c9df451a1eaa6e9e0b989641e22fd61"
+    },
+    {
+      "slug": "four-tests-of-market-timing",
+      "date": "2027-05-14",
+      "category": "Research",
+      "sources": [
+        "docs/OPPORTUNITY-FOLLOWUPS.md"
+      ],
+      "review": "Separated rule changes from controls and real observed quotes from synthetic implementation checks.",
+      "sha256": "9ff89ea1efdc6001d93828e9826065ba1dcc12447e9e55135ab427f69c63efe0"
+    },
+    {
+      "slug": "strategy-rsi",
+      "date": "2027-05-15",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/rsi.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Checked Wilder smoothing, stateful thresholds, completed trades and the first-window sign change.",
+      "sha256": "9f44ca454e6aac47f7eb5ebcac67f2a7b5dd07e9aa62dc54f55c19daf6c46ddf"
+    },
+    {
+      "slug": "solana-risk-beyond-the-last-rally",
+      "date": "2027-05-16",
+      "sources": [
+        "research/papers/coin-intelligence/sol-solana.md"
+      ],
+      "category": "Intelligence",
+      "review": "Matched close-to-close losses, aligned daily returns and market-specific execution limits.",
+      "sha256": "e498aba48690e023bdbf3af6fca92a6c40ffaa6332f917c9d23d896711ef5311"
+    },
+    {
+      "slug": "nine-coins-and-the-cost-of-hindsight",
+      "date": "2027-05-17",
+      "sources": [
+        "research/papers/SWEEP-9COIN.md"
+      ],
+      "category": "Research",
+      "review": "Checked six signal families versus separate grid, 46 later months and SOL survivor results.",
+      "sha256": "e062a5998cf857effa97e2e039a05bbe0f33fbf0cc72edf8880cedea447e8fba"
+    },
+    {
+      "slug": "zec-short-only-comparison",
+      "date": "2027-05-18",
+      "category": "Strategy",
+      "sources": [
+        "research/papers/results/zec_gum_25x_5m_directions.md"
+      ],
+      "review": "Checked directional restrictions, contribution totals, nested sample, margin versus exposure and four-exit exception.",
+      "sha256": "c3cb6d32e55812d53b6f9df64a5ce7cca7b72b861caf49bd323ea6c9dc88aa75"
+    },
+    {
+      "slug": "testing-a-zec-breakout-against-cash",
+      "date": "2027-05-19",
+      "sources": [
+        "research/papers/META-ANALYSIS.md"
+      ],
+      "category": "Research",
+      "review": "Verified evaluation cutoff, per-side execution costs, exposure control and drawdowns.",
+      "sha256": "8c8aa36bbcbb0c96438964242ef27293b4515de5236d07b6c53d2cc8fa5ce7ca"
+    },
+    {
+      "slug": "bitcoin-rejected-crossovers",
+      "date": "2027-05-20",
+      "category": "Strategy",
+      "sources": [
+        "docs/REJECTED-SHORTS.md"
+      ],
+      "review": "Retained the post hoc warning and the interaction between trade concentration and recurring financing.",
+      "sha256": "5aa4a15064724a009111903e66210b30051b76930f7bf851774f2d71bf17fb2f"
+    },
+    {
+      "slug": "does-zcash-follow-a-clock",
+      "date": "2027-05-21",
+      "sources": [
+        "research/papers/ZEC-CYCLE-VALIDATION.md"
+      ],
+      "category": "Research",
+      "review": "Checked half-cycle interpretation, multiple-testing adjustment and upper search boundary.",
+      "sha256": "48d709c193e27e520674bef01a0efb9e127887537588f8ce55ab7ef185030843"
+    },
+    {
+      "slug": "strategy-macd",
+      "date": "2027-05-22",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/macd.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified MACD signal timing, passive comparison, loss from peak and filtered second return.",
+      "sha256": "3b22d2c51852c4b2e3b9044feb7402dc62283e24745700b2e5c1c1d3b1dcca6b"
+    },
+    {
+      "slug": "strategy-value-by-price",
+      "date": "2027-05-23",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/tv_43000502040_volume_profile_indicators_basic_concepts.md",
+        "research/papers/strategy_research/tv_43000678766_visible_average_price.md",
+        "research/papers/strategy_research/tv_builtin_anchored_vwap.md",
+        "research/papers/strategy_research/tv_builtin_average_price.md",
+        "research/papers/strategy_research/tv_builtin_median_price.md",
+        "research/papers/strategy_research/tv_builtin_typical_price.md",
+        "research/papers/strategy_research/tv_builtin_vwma.md",
+        "research/papers/strategy_research/tv_djr8hv4v_waindrops_makit0.md",
+        "research/papers/strategy_research/tv_lx3zlt9l_volume_profile_3d_zeiierman.md",
+        "research/papers/strategy_research/tv_ny63myd9_time_volume_point_of_control_flowly_indicators.md",
+        "research/papers/strategy_research/tv_qe4dq4zm_chart_vwap.md",
+        "backtester/guides/tv_43000725590_time_price_opportunity_charts_explained.md",
+        "backtester/guides/tv_43000745275_session_volume_profile_charts_explained.md",
+        "backtester/guides/tv_p3xsntqp_how_to_use_session_volume_hd_to_study_price_and_volume.md",
+        "backtester/guides/tv_tdtl9jea_how_to_use_the_new_fixed_range_volume_profile_drawing_tool.md"
+      ],
+      "review": "Verified distinction among time profile, volume profile and visible-bar weighting.",
+      "sha256": "19babf20d4fbf0fce23d532d9ff539191e955d99f2922630b043a757b5cbc42d"
+    },
+    {
+      "slug": "strategy-band-width",
+      "date": "2027-05-24",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/tv_43000501972_bollinger_bandwidth_bbw.md",
+        "research/papers/strategy_research/tv_43000599826_bollinger_bands_strategy_directed.md",
+        "research/papers/strategy_research/tv_43000695003_average_daily_range_adr_indicator.md",
+        "research/papers/strategy_research/tv_builtin_bollinger_bands_b.md",
+        "research/papers/strategy_research/tv_builtin_bollinger_bands_width.md",
+        "research/papers/strategy_research/tv_builtin_chaikin_volatility.md",
+        "research/papers/strategy_research/tv_builtin_envelopes.md",
+        "research/papers/strategy_research/tv_builtin_mass_index.md",
+        "research/papers/strategy_research/tv_builtin_volatility_o_h_l_c.md",
+        "research/papers/strategy_research/tv_builtin_volatility_zero_trend_close_to_close.md",
+        "research/papers/strategy_research/tv_rbeervr5_rolling_z_score_trend_quantalgo.md",
+        "research/papers/strategy_research/tv_ta_rms.md",
+        "research/papers/strategy_research/tv_y1x3vuyd_bollinger_band_and_t_line_timing.md",
+        "research/papers/strategy_research/tv_yyrxrhi9_atr_rope.md"
+      ],
+      "review": "Checked width versus position, daily range versus close dispersion and zero-width treatment.",
+      "sha256": "c5be00bfe71164daa340c0f1276ba785b0606c7c1592798880b4987bc35aefec"
+    },
+    {
+      "slug": "strategy-momentum-ranking",
+      "date": "2027-05-25",
+      "category": "Strategy",
+      "sources": [
+        "research/papers/strategy_research/tv_1uw4irtx_all_time_high_low_widget.md",
+        "research/papers/strategy_research/tv_2vec0xzu_annual_returns_comparison_by_muqwishi.md",
+        "research/papers/strategy_research/tv_43000736064_performance.md",
+        "research/papers/strategy_research/tv_7jm5ebze_yelober_sector_rotation_detector.md",
+        "research/papers/strategy_research/tv_builtin_52_week_high_low.md",
+        "research/papers/strategy_research/tv_enc8rzn0_modern_portfolio_management_indicator.md",
+        "research/papers/strategy_research/tv_fuzfly3o_is_it_time_to_lighten_equities_and_go_overweight_gold.md",
+        "research/papers/strategy_research/tv_lei57qv6_rotation_in_international_markets.md",
+        "research/papers/strategy_research/tv_method_dominance_rotation.md",
+        "research/papers/strategy_research/tv_yjxpjg0y_multi_asset_performance_spaghetti_by_leviathan.md",
+        "research/papers/strategy_research/xs_momentum.md",
+        "backtester/guides/tv_lfe3imad_how_to_find_the_best_trending_momentum_stocks_across_the_globe.md"
+      ],
+      "review": "Checked relative versus absolute momentum, universe changes and cost requirements.",
+      "sha256": "e9b1dc27d51919c057f8de4df4c815e3682c5d75d126fbf38a28cff3f8cc64c7"
+    },
+    {
+      "slug": "strategy-price-gaps",
+      "date": "2027-05-26",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/tv_43000592713_bearish_falling_window_interpreting_a_price_gap_within_a_downtren.md",
+        "research/papers/strategy_research/tv_43000592721_rising_window_bullish.md",
+        "research/papers/strategy_research/tv_43000592723_bearish_downside_tasuki_gap_how_to_confirm_a_downtrend_will_conti.md",
+        "research/papers/strategy_research/tv_ejmwjmdf_dynamic_gap_probability_tool.md",
+        "research/papers/strategy_research/tv_method_fair_value_gap.md",
+        "research/papers/strategy_research/tv_method_oops_gap_reversal.md"
+      ],
+      "review": "Distinguished opening jumps, full-range gaps, moving-average distance and unresolved observations.",
+      "sha256": "3cdccb5dbecce011334596c06e9eea8de24f383178891e8c4d24109aaa065e7d"
+    },
+    {
+      "slug": "strategy-volatility-target",
+      "date": "2027-05-27",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/voltarget.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified the cap, lookbacks, volatility illustration and alternate forecast comparison.",
+      "sha256": "ebc136220b839af54e77d7b8e45001b9bea3fd956ca0845405cd1c67f6b81d85"
+    },
+    {
+      "slug": "kraken-grid-six-followups",
+      "date": "2027-05-28",
+      "category": "Research",
+      "sources": [
+        "docs/KRAKEN-GRID-FOLLOWUPS.md"
+      ],
+      "review": "Kept reserve-matched comparison, overlap, frequency and selection caveat distinct.",
+      "sha256": "fad84ca2a22bcc4ea8aabd94e161ccb2619f906de9271045cabd133e95cdb692"
+    },
+    {
+      "slug": "eight-signals-before-testing",
+      "date": "2027-05-29",
+      "category": "Strategy",
+      "sources": [
+        "docs/TRADING-SIGNAL-IDEAS.md"
+      ],
+      "review": "Kept the eight original proposals separate from later results and identified each competing explanation.",
+      "sha256": "fa1d647a02db370bc4a58ab327ac43ffdd4b6b5585769cbb6cc8187be69511ef"
+    },
+    {
+      "slug": "strategy-unspent-outputs",
+      "date": "2027-05-30",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/tv_43000778563_total_utxos.md",
+        "research/papers/strategy_research/tv_43000778564_created_utxos.md",
+        "research/papers/strategy_research/tv_43000778565_spent_utxos.md",
+        "research/papers/strategy_research/tv_43000778566_mean_utxo_value_created.md",
+        "research/papers/strategy_research/tv_43000778567_median_utxo_value_created.md",
+        "research/papers/strategy_research/tv_43000778568_total_utxo_value_created.md",
+        "research/papers/strategy_research/tv_43000778569_mean_utxo_value_spent.md",
+        "research/papers/strategy_research/tv_43000778570_median_utxo_value_spent.md",
+        "research/papers/strategy_research/tv_43000778572_total_utxo_value_spent.md"
+      ],
+      "review": "Verified UTXO change arithmetic and distinct created and spent distributions.",
+      "sha256": "e501aa2177641a3b676b74b8b0e0039bda99f065c65e170377f5058c5dd61861"
+    },
+    {
+      "slug": "strategy-zigzag-timing",
+      "date": "2027-05-31",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/rs_zigzag_pa_v1.md",
+        "research/papers/strategy_research/tv_43000591664_zigzag_indicator.md",
+        "research/papers/RS-ZIGZAG-PA-SOURCE-CONTRACT-2333.md",
+        "research/papers/RS-ZIGZAG-PROXY-2333.md"
+      ],
+      "review": "Checked separate equal-size counterfactual, legacy lookahead, both intervals and review status.",
+      "sha256": "efedf15781d3eb508fc6c949830e4a705a0370cacf3dd50146d8e0525bf59a42"
+    },
+    {
+      "slug": "strategy-dual-momentum",
+      "date": "2027-06-01",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/dual_momentum_12_1.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified t minus 12 to t minus 1 and ruled out a monthly or multi-asset interpretation.",
+      "sha256": "09adc47de130c544c6350a2a30f192e4900856b8115f1fb4e1652c3b59532d2b"
+    },
+    {
+      "slug": "searching-for-a-reliable-sol-signal",
+      "date": "2027-06-02",
+      "sources": [
+        "research/papers/RELIABLE_SIGNALS.md"
+      ],
+      "category": "Research",
+      "review": "Checked both hypothesis counts, horizon and direction multiplication, and zero discovery survivors.",
+      "sha256": "7f5efefc527f30d9cfd5f1ab57518052a1accf00a3cb9ced03fab42e823b59de"
+    },
+    {
+      "slug": "hype-rsi-rolling-test",
+      "date": "2027-06-03",
+      "category": "Strategy",
+      "sources": [
+        "research/papers/results/hype_walk_forward_2026-11-27.md",
+        "research/papers/results/hype_forward_per_bar_scoring_2026-11-30.md",
+        "docs/EXPERIMENT-REGISTER.md"
+      ],
+      "review": "Separated weekly selection and the predeclared paper test from the December 18 evidence review verifying the inconclusive two-trip result.",
+      "sha256": "e2ed2433b5f21207cefdc156977d2991ad45df422b0bfbbaf56fb66de24a02ce"
+    },
+    {
+      "slug": "hype-coinbase-validation",
+      "date": "2027-06-04",
+      "category": "Research",
+      "sources": [
+        "research/papers/results/hype_suite_20261127.md",
+        "research/hype-suite/HYPE-31d/report.md",
+        "research/hype-suite/ZEC-31d/report.md"
+      ],
+      "review": "Retained the continuous-window limitation, ten-exit rule and later-period losses, excluding obsolete one-minute picks.",
+      "sha256": "7a5c58057a4a0d10f7a53fd55e82459ec5dcad96d184097dffa11a9c7fab1738"
+    },
+    {
+      "slug": "strategy-transfer-statistics",
+      "date": "2027-06-05",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/tv_43000778538_mean_transfer_volume.md",
+        "research/papers/strategy_research/tv_43000778539_median_transfer_volume.md",
+        "research/papers/strategy_research/tv_43000778541_transfer_count.md",
+        "research/papers/strategy_research/tv_43000778542_transfer_rate.md",
+        "research/papers/strategy_research/tv_43000778543_transaction_rate.md",
+        "research/papers/strategy_research/tv_43000778555_block_height.md",
+        "research/papers/strategy_research/tv_43000778556_blocks_mined.md",
+        "research/papers/strategy_research/tv_43000778557_mean_block_interval.md",
+        "research/papers/strategy_research/tv_43000778558_median_block_interval.md",
+        "research/papers/strategy_research/tv_43000778559_total_block_size_in_bytes.md",
+        "research/papers/strategy_research/tv_43000778560_mean_block_size_in_bytes.md",
+        "research/papers/strategy_research/tv_43000778573_total_transactions_size_in_bytes.md",
+        "research/papers/strategy_research/tv_43000778574_mean_transaction_size_in_bytes.md"
+      ],
+      "review": "Checked nonzero transfers, transactions, block production, byte sizes and rates.",
+      "sha256": "759675ea8b4f1e3bd416572dc0e61ebc779784ed6a7d7492c597b8e5a29d9fb4"
+    },
+    {
+      "slug": "when-a-tradingview-alert-changes-the-trade",
+      "date": "2027-06-06",
+      "sources": [
+        "research/papers/docs/VOLTY-TRADINGVIEW-ALERT-REVIEW.md"
+      ],
+      "category": "Strategy",
+      "review": "Separated displayed zero-cost results from market-order fees and long-only execution, removing private account details.",
+      "sha256": "7b00b21376c9d814d918683b81c4a96e4cef8c01105dc78183391884dffcacba"
+    },
+    {
+      "slug": "two-trades-and-the-trend",
+      "date": "2027-06-07",
+      "category": "Research",
+      "sources": [
+        "docs/OPPORTUNITY-RESEARCH.md"
+      ],
+      "review": "Distinguished historical screens, replays with entries and removal of episode contributions, with funding exclusions.",
+      "sha256": "13334523ed3f6c49285b358f4f4c5e3e815c5f7706ecf72e0ca820af09fe3308"
+    },
+    {
+      "slug": "strategy-safety-orders",
+      "date": "2027-06-08",
+      "category": "Strategy",
+      "sources": [
+        "research/papers/strategy_research/tv_e5azkgtc_best_dollar_cost_average.md",
+        "research/papers/strategy_research/tv_hxxk64fl_sip_evaluator_and_screener_trendoscope.md",
+        "research/papers/strategy_research/tv_method_martingale_sizing.md",
+        "research/papers/strategy_research/tv_zartjpet_simple_investing_strategy_affordable_for_all.md",
+        "backtester/guides/dca_bot.md"
+      ],
+      "review": "Checked five equal orders, 2% depth increments, total budget and distinction from scheduled investing.",
+      "sha256": "e21141d1494d18ba4cbcf6e1918e97c40f2f1fddc244c6a0e1f1c4edc8635627"
+    },
+    {
+      "slug": "risk-forecasting-versus-return",
+      "date": "2027-06-09",
+      "category": "Research",
+      "sources": [
+        "docs/OPPORTUNITY-FRONTIER.md"
+      ],
+      "review": "Preserved paired settings per venue, adjusted uncertainty, shared shocks and the 2022 omission check. Updated the Binance archive link to its verified spot-data listing.",
+      "sha256": "7991fb219684edd9ea1e8d74f2ade5ec25182c9c66d8919182c0f8416036395c"
+    },
+    {
+      "slug": "when-sol-signals-repeat-each-other",
+      "date": "2027-06-10",
+      "sources": [],
+      "category": "Strategy",
+      "review": "Retained matched calendars, lag comparison and historical 27/54 basis point scenarios, distinct from later Coinbase pricing.",
+      "archiveDigests": [
+        "62737804d066a649322d4599c9c781cecff4f2da9b198f01df5bcb7e15b18029"
+      ],
+      "archiveNote": "This edition draws on an archived study. The underlying research files are not distributed with the article.",
+      "sha256": "7796af78cd7b71eb81bbea46d2233742dcc0c038c2357c5171cead1ccf46384b"
+    },
+    {
+      "slug": "how-long-a-strong-signal-lasts",
+      "date": "2027-06-11",
+      "sources": [
+        "research/papers/SIGNAL-SHADOW.md"
+      ],
+      "category": "Research",
+      "review": "Preserved onset definition, five-second entry delay, follow-up samples and streak limits.",
+      "sha256": "d89d98b0f1744465a43bee52ae740b26631840647b5ba37c3f45606e9fca2903"
+    },
+    {
+      "slug": "trading-experiment-evidence",
+      "date": "2027-06-12",
+      "category": "Intelligence",
+      "sources": [
+        "docs/EXPERIMENT-REGISTER.md"
+      ],
+      "review": "Separated overlapping trial counts, discovery and validation, and preserved the underpowered HYPE verdict.",
+      "sha256": "6a33e2b4d42d3eb17293f730aa7f4333ae7d4f26b80e86b4a189b28a8ffba863"
+    },
+    {
+      "slug": "strategy-60-day-momentum",
+      "date": "2027-06-13",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/ts_momentum.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Checked both sets of regime exclusions and base versus filtered fill counts.",
+      "sha256": "9c5c3a2be6f4f0f4d2919947e16a7b4a10a0154ea8d53f54a378250fb9c39cd6"
+    },
+    {
+      "slug": "when-a-sol-scan-has-no-answer",
+      "date": "2027-06-14",
+      "sources": [],
+      "category": "Research",
+      "review": "Isolated dated research snapshot and reconciled overlapping intervals with unavailable inputs.",
+      "archiveDigests": [
+        "57f78a0c78e45f87b63ccc96e521eaf9ede1bac4c5cd671ba77ef5808b65a8ef"
+      ],
+      "archiveNote": "This edition draws on an archived study. The underlying research files are not distributed with the article.",
+      "sha256": "a04da7aea9701b9038c2b2aa1f537d2874e13efa00605ae2061dfac18adb1554"
+    },
+    {
+      "slug": "strategy-bollinger-reversion",
+      "date": "2027-06-15",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/bb_reversion.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Checked the sign reversal with identical fill counts and the sample versus population distinction.",
+      "sha256": "13d515e5bc39203e46114a8644c82873705d66799d15217f39e247d807f79364"
+    },
+    {
+      "slug": "when-two-sol-order-book-signals-agree",
+      "date": "2027-06-16",
+      "sources": [],
+      "category": "Research",
+      "review": "Checked paired versus single denominators, sampling dates and trigger time, with no return inference. Clarified that the count measures joint triggers.",
+      "archiveDigests": [
+        "fa37e86762fd15ea758fa31e1f457bbf80646a722d895ec76449145f85ac646d"
+      ],
+      "archiveNote": "This edition draws on an archived study. The underlying research files are not distributed with the article.",
+      "sha256": "64e18557b36967ea8771b972116b983674efe779a5d7b7977beb6bea837934ea"
+    },
+    {
+      "slug": "what-9433-volty-trades-cost",
+      "date": "2027-06-17",
+      "sources": [
+        "research/papers/docs/VOLTY-PREDICTIVE-CHECKS.md"
+      ],
+      "category": "Strategy",
+      "review": "Verified exact chart parameters, 64,800-bar evaluation, alternative paths and uncertainty limits.",
+      "sha256": "687a3268790e3cc8fe6fb2ded615ae6f4bb0a19d7f4303a6aeda69e4946c9637"
+    },
+    {
+      "slug": "strategy-rolling-pairs",
+      "date": "2027-06-18",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/kalman_hedge_ratio.md",
+        "backtester/guides/jlp_vs_sol_relative_value.md",
+        "backtester/guides/pairs_cointegration.md"
+      ],
+      "review": "Verified both rolling exclusion counts, zero evaluations with trades under screening and untested dynamic hedge and JLP extensions.",
+      "sha256": "654f992a915058accf544720fce9960d1ff85d02e97a59bc3ecab4dbe6a2372b"
+    },
+    {
+      "slug": "dogecoin-supply-and-bitcoin-exposure",
+      "date": "2027-06-19",
+      "sources": [
+        "research/papers/coin-intelligence/doge-dogecoin.md"
+      ],
+      "category": "Intelligence",
+      "review": "Checked reward arithmetic and matched trailing volatility, beta and correlation windows.",
+      "sha256": "ab9032e0070448ce9743d662a11414df8873572b68920b20677403985fba6d3b"
+    },
+    {
+      "slug": "strategy-ichimoku",
+      "date": "2027-06-20",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/ichimoku_cloud.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified displaced ranges, 11 round trips, omitted-winner arithmetic and cross-asset limitation.",
+      "sha256": "e624d1972943d5658acd3a2baebceeb037643420e9c1ce858f63769161883770"
+    },
+    {
+      "slug": "four-strategy-searches",
+      "date": "2027-06-21",
+      "category": "Research",
+      "sources": [
+        "research/json/lab/btc-1d-s7/report.md",
+        "research/json/lab/sol-1d-s7/report.md",
+        "research/json/lab/sol-1h-s7/report.md",
+        "research/json/lab/hype-1h-s7/report.md"
+      ],
+      "review": "Read all four independent search reports and retained trial counts, stress costs, overlap risk and validation decisions.",
+      "sha256": "9df794897a00040e7050733637e38155a3753db89d95b614766ed66cc763c641"
+    },
+    {
+      "slug": "strategy-calm-uptrends",
+      "date": "2027-06-22",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/vol_regime_hmm.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Checked rolling median implementation, lookbacks and zero-trade handling.",
+      "sha256": "72b9985fd2705f409d403acd5ef521141580d64141b32128b2e1b7815044d5b5"
+    },
+    {
+      "slug": "what-a-bigger-zcash-search-found",
+      "date": "2027-06-23",
+      "sources": [
+        "research/papers/ZEC-EXPANDED-STRATEGIES.md"
+      ],
+      "category": "Research",
+      "review": "Verified 85,312 total rows, completed counts and matched-history contribution of shape filters.",
+      "sha256": "2ad7ef53c6069f6b397914fba306ffc401a7adf28066e79f92968e2380cde3b1"
+    },
+    {
+      "slug": "surviving-a-second-reversal",
+      "date": "2027-06-24",
+      "sources": [
+        "research/papers/REVERSAL-SECOND-TURN.md"
+      ],
+      "category": "Strategy",
+      "review": "Verified first and second decision timing, close-fee reserve, paths and retained failures.",
+      "sha256": "1c65dfd29a95ae4f912ba4378c21bf6cea4bbe6a8c082914d4075aecb8b6cf8f"
+    },
+    {
+      "slug": "one-minute-strategies-on-eight-coins",
+      "date": "2027-06-25",
+      "sources": [
+        "research/results/minute_sweep_x1_common.txt"
+      ],
+      "category": "Research",
+      "review": "Matched all 200 combinations and five positive net rows. Marked single-pass, gross and modeled costs explicitly.",
+      "sha256": "db01ba40efe3742f25ed75efceabadb168c5bd060f7d3af2e50391e18c5925e2"
+    },
+    {
+      "slug": "strategy-wallets",
+      "date": "2027-06-26",
+      "category": "Intelligence",
+      "sources": [
+        "research/papers/strategy_research/exchange_net_flow.md",
+        "research/papers/strategy_research/tv_43000773986_1_year_active_supply.md",
+        "research/papers/strategy_research/tv_43000773987_addresses_with_balance_x_of_supply.md",
+        "research/papers/strategy_research/tv_43000773988_addresses_with_balance_x_usd.md",
+        "research/papers/strategy_research/tv_43000773989_average_transaction_volume.md",
+        "research/papers/strategy_research/tv_43000773990_held_tokens_in_addresses_x_usd.md",
+        "research/papers/strategy_research/tv_43000773991_held_tokens_in_addresses_x_tokens.md",
+        "research/papers/strategy_research/tv_43000773992_held_tokens_in_addresses_x_of_supply.md",
+        "research/papers/strategy_research/tv_43000773993_large_transaction_volume.md",
+        "research/papers/strategy_research/tv_43000778534_sending_addresses.md",
+        "research/papers/strategy_research/tv_43000778535_receiving_addresses.md",
+        "research/papers/strategy_research/tv_43000778587_active_addresses_with_contracts.md"
+      ],
+      "review": "Checked units, cutoff effects, active-supply scope and address ownership limitations.",
+      "sha256": "645568c636f6b2d1e1fc239273c489c1c962308f2b0ba3886f2f9128341956fd"
+    },
+    {
+      "slug": "the-delay-between-target-and-payout",
+      "date": "2027-06-27",
+      "sources": [
+        "research/papers/EXIT50-REVERSAL.md"
+      ],
+      "category": "Strategy",
+      "review": "Checked liquidation priority, close delay, collateral basis and selection period.",
+      "sha256": "d6af3dc65913a022858deacbdd5e94ea280afbe986d1286ec56306efda4f9cc2"
+    },
+    {
+      "slug": "strategy-moving-average-confirmation",
+      "date": "2027-06-28",
+      "category": "Research",
+      "sources": [
+        "research/papers/strategy_research/single_ma_v31_source_research.md",
+        "research/papers/strategy_research/tv_builtin_ma_with_ema_cross.md",
+        "research/papers/strategy_research/two_ma_v31_source_research.md",
+        "research/papers/tv_moving_average_rabbithole.md",
+        "research/papers/tv_two_ma_rabbithole.md"
+      ],
+      "review": "Verified equality reset, distinction between market instructions and fills, common proxy balances and interval change.",
+      "sha256": "0aa10bb6002d79d7643e7c3e02ce49b00695ac58295c1dc13156ec6b40866348"
+    },
+    {
+      "slug": "strategy-swing-confluence",
+      "date": "2027-06-29",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/swing_confluence.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Verified two-of-four condition, plain breakout comparison and aggregate equivalence only.",
+      "sha256": "f52995dfa1e055c96fb71bd02e4a941ab6f0c848ba66876e7fe4e296ccdda1e2"
+    },
+    {
+      "slug": "jupiter-leverage-before-the-stop",
+      "date": "2027-06-30",
+      "category": "Research",
+      "sources": [
+        "docs/JUPITER-PERPS-PAPER.md"
+      ],
+      "review": "Separated fixed collateral from fixed notional and retained observed replay dates, illustrative liquidations and costs.",
+      "sha256": "3672853825407a119d677bce5f6e76348c76ca90a16fa8c042808b54041df40e"
+    },
+    {
+      "slug": "strategy-bollinger-breakout",
+      "date": "2027-07-01",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/bb_breakout.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Checked population dispersion, mean exit, disabled squeeze and drawdown.",
+      "sha256": "34b4b9ca3dac9ccc9b589dedf7429cb55a21534f1f0082c3d17161c53a70b944"
+    },
+    {
+      "slug": "two-rising-bars-across-coins",
+      "date": "2027-07-02",
+      "sources": [
+        "research/papers/CROSSCOIN-REVERSAL-PATTERNS.md"
+      ],
+      "category": "Research",
+      "review": "Checked both venue windows, flat bars, look-ahead risk and midpoint replication.",
+      "sha256": "c4e25f1a1c53ceb0e5fc972dc910511440323d0684188717db4ff8c74668cbf3"
+    },
+    {
+      "slug": "where-trading-rankings-mislead",
+      "date": "2027-07-03",
+      "category": "Intelligence",
+      "sources": [
+        "docs/STRATEGY-REVIEW.md"
+      ],
+      "review": "Traced the BTC difference to a single disagreement and distinguished scoring anomalies from investment performance.",
+      "sha256": "001a661d0609fdd1df2b4cfd3f100f831b99402c674a8d832ed10a5518b2cce1"
+    },
+    {
+      "slug": "strategy-exponential-volatility",
+      "date": "2027-07-04",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/garch_vol_forecast.md",
+        "docs/STRATEGY-REGISTER.md"
+      ],
+      "review": "Checked the fixed 0.94 decay, exposure cap, alternate estimator and fill counts.",
+      "sha256": "c9c6e49d4ebe477d3a6041a22aee332e1763219a1af42e89035ebf5a115ba5b6"
+    },
+    {
+      "slug": "testing-whether-one-market-leads-another",
+      "date": "2027-07-05",
+      "sources": [
+        "research/papers/NONLINEAR-LEAD-LAG-CHILDREN.md",
+        "research/papers/nonlinear-lead-lag-children/run-report.md"
+      ],
+      "category": "Research",
+      "review": "Retained estimator bias, conditioning, lag search, direction and research-only status. Bound the four-method evidence summary to its primary study without inferring a predictive trading result.",
+      "sha256": "f4864108b411856f0bb18085cb833ee302591b971b2686bc8cd0fd468d246f41"
+    },
+    {
+      "slug": "strategy-2x-borrow-costs",
+      "date": "2027-07-06",
+      "category": "Strategy",
+      "sources": [
+        "backtester/strategy_cards/lev_low.md"
+      ],
+      "review": "Verified corrected and prior borrow rates, $0.73 illustration and separate depletion and liquidation counts.",
+      "sha256": "4116671f480924d09729396aedfc1b3907bbe39d90c5f931bca79e5e8bde06c8"
+    },
+    {
+      "slug": "zec-volty-reference-test",
+      "date": "2027-07-07",
+      "category": "Research",
+      "sources": [
+        "docs/VOLTY-FORWARD-SERVICE.md",
+        "research/papers/results/volty_forward_per_bar_scoring_2026-11-30.md"
+      ],
+      "review": "Paired prospective timing requirements and post-commit correction with the later lifecycle record for all six accounts. Preserved five missed windows and the 180-day survivor test as exploratory only.",
+      "sha256": "a52da89a705407861128136627e4fcd84319c6ec2a7fd94fa6967f336b14e397"
+    }
+  ]
+}

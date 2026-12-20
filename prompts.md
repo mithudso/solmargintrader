@@ -1,5 +1,19 @@
 # Prompt history
 
+## Publication privacy
+
+Version: 450
+Delta: v449 to v450. Exclude local drive references from public materials.
+
+> Make sure all local drive filepath references are not included.
+
+## Public research collection and daily publication
+
+Version: 449
+Delta: v448 to v449. Requested consolidated, reader-facing editions and a daily website schedule. Machine paths omitted per the follow-up.
+
+> Combine all of the research, strategy, and intelligence papers that are in the documentation folder and the research folder and scattered throughout the repo into one folder, then run the optimizer agent on each of them with the understanding that they will be user facing and published on the website. Then schedule them to publish to the website once a day until.
+
 ## Daily strategy scope
 
 Version: 448
