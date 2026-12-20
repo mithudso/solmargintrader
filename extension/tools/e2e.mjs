@@ -259,7 +259,9 @@ try {
       'src/core/commands.js', 'src/core/risk.js', 'src/core/pnl.js', 'src/core/csv.js',
       'src/ui/soltui-panel.js', 'src/ui/workspace-model.js', 'src/ui/signal-desk.js',
       'src/ui/desk-model.js', 'src/ui/signal-desk.css', 'src/perps/panel.html',
-      'src/perps/panel.css', 'src/perps/panel.js', 'src/perps/chart-candles.js', 'src/perps/volty-status.js'];
+      'src/perps/panel.css', 'src/perps/panel.js', 'src/perps/chart-candles.js', 'src/perps/volty-status.js',
+      'src/perps/strategies.js', 'src/perps/workbench.js', 'src/perps/replay.js',
+      'src/perps/zec-comparison.js', 'src/perps/zec-study.js'];
     for (const file of files) {
       const loaded = await sw.ev(`fetch(chrome.runtime.getURL(${JSON.stringify(file)})).then(r => {if(!r.ok)throw new Error('source unavailable');return r.text()})`);
       const expected = createHash('sha256').update(fs.readFileSync(path.join(EXT, file))).digest('hex');
@@ -498,7 +500,7 @@ try {
   });
   if (!listing) throw new Error('cannot continue without the soltui command list');
 
-  await check('ZEC Perps shows Volty closed-trade performance, decisions, settlement, and market freshness on both routes', async () => {
+  await check('Both ZEC Perps routes show read-only Volty status and a paper-only strategy comparison', async () => {
     assertSoltuiCallAllowed('zec.volty.status', {}, listing);
     for (const side of ['long', 'short']) {
       const page = await openPage(`src/perps/panel.html#market=ZEC&side=${side}`);
@@ -539,6 +541,41 @@ try {
         }
         assert(rendered.text.indexOf('Gross P&L') < rendered.text.indexOf('GUM mark'), 'performance must precede market levels');
         eq(rendered.controls, 0, 'Volty verification section must be read-only');
+        assert(await browser.waitFor(() => page.ev("!document.getElementById('study-copy').disabled")),
+          'ZEC paper comparison ready');
+        const comparison = await page.ev(`(() => {
+          const get = id => document.getElementById(id);
+          const change = (id, value) => {
+            get(id).value = value;
+            get(id).dispatchEvent(new Event('change'));
+          };
+          get('study-link').click();
+          get('study-candidate').click();
+          const sensitivity = get('study-body').textContent;
+          const warning = get('study-caution').textContent;
+          change('study-mode', 'stress');
+          const stressBlocked = get('study-copy').disabled;
+          change('study-leverage', '50');
+          change('study-mode', 'maker');
+          const blocked = get('study-copy').disabled;
+          change('study-mode', 'taker');
+          change('study-exits', '0.5/0.1');
+          get('study-rows').querySelector('[value="zec-channel-15m"]').click();
+          const draft = get('preset').value;
+          get('study-copy').click();
+          return { sensitivity, warning, stressBlocked, blocked, draft, count: get('study-rows').childElementCount, route: location.hash,
+            caution: get('study-caution').textContent, action: get('auto').dataset.action,
+            values: ['preset', 'step', 'direction', 'sizing', 'amount', 'leverage', 'tp', 'sl'].map(id => get(id).value) };
+        })()`);
+        assert(comparison.stressBlocked && comparison.sensitivity.includes('-1.68%')
+          && comparison.sensitivity.includes('+14.33%') && comparison.warning.includes('delayed'),
+        'hindsight case discloses delayed-fill risk and stress is comparison-only');
+        assert(comparison.blocked && comparison.caution.includes('50×') && comparison.route.includes('side=' + side),
+          'replay preserves route, warns at 50× and disables maker loading');
+        eq(comparison.count, 5, 'five ZEC strategy variants');
+        eq(comparison.draft, '', 'browsing replays must preserve the draft');
+        same(comparison.values, ['zec-channel-15m', '900', '0', 'notional', '250', '50', '0.5', '0.1'], 'explicit taker settings copy');
+        eq(comparison.action, 'start', 'settings copy must leave paper trading stopped');
         await browser.call('Emulation.setDeviceMetricsOverride', { width: 320, height: 690, deviceScaleFactor: 1, mobile: false }, page.sessionId);
         // Exercise the space taken by classic scrollbars even on macOS.
         await page.ev(`(() => {

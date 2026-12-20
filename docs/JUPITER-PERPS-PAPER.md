@@ -4,7 +4,7 @@ Open the [SOL JupUSD route](https://jup.ag/perps/long/JupUSD-SOL) with the unpac
 
 Select **Fixed collateral** to keep the dollar margin constant as leverage changes. Select **Fixed notional** to keep the exposure constant and vary the margin. Take-profit and stop-loss are distances from entry in underlying price percent. A zero disables that level. The chart and preview show entry, estimated liquidation, take-profit and stop-loss. A stop at or beyond estimated liquidation displays a warning. The preview uses the currently selected side and full requested size. A strategy may open a smaller position based on its signal.
 
-**Open paper** and **Close paper** use observed quotes. Select a strategy and use **Start strategy** to trade a new closed-bar signal or armed Volty level. Volty supports **Long**, **Short** and **Long and short**. The two-sided choice holds one net position per market and can admit either direction. A one-sided choice keeps the opposite signal as an exit. Long-only presets supply long signals. The ZEC **Volty 10 × 1.5** preset matches the ungated five-minute rule in the [frozen direction study](../research/papers/results/zec_gum_25x_5m_directions.md).
+**Open paper** and **Close paper** use observed quotes. Select a strategy and use **Start strategy** to trade a new closed-bar signal or armed Volty level. Volty and the ZEC Channel, Pivot and SMA presets support **Long**, **Short** and **Long and short**. The two-sided choice holds one net position per market and can admit either direction. A one-sided choice keeps the opposite signal as an exit. Long-only presets supply long signals. The ZEC **Volty 10 × 1.5** preset matches the ungated five-minute rule in the [frozen direction study](../research/papers/results/zec_gum_25x_5m_directions.md).
 
 **Open positions** lists the saved paper positions across all five markets. Choose **TP / SL and signals** to edit the position's price exits or add indicator exits. MACD can cross above or below its signal line. RSI can cross 30 or 60 in either configured direction. **Any rule** uses the first qualifying newly closed candle. **All on one candle** requires all chosen crosses on that candle. A price stop can fill at a worse sampled price after a gap. Liquidation takes priority. Managing a position does not arm orders on Jupiter.
 
@@ -30,7 +30,7 @@ Paper entries capture the shared 1000x feature vector from contiguous completed 
 | ZEC | GUM Beta, USDC collateral | 50× | 3.5 bps taker, 0.5 bps maker, 75 bps liquidation fee; no base, price impact or borrow fee. Hourly directional funding. First maintenance tier is 100 bps (positions to $10,000). A position is liquidated when its collateral with unrealized PnL no longer covers the maintenance margin plus the close's taker fee and the liquidation fee: about 18 bps from entry at 50×. What is left after the loss and fees is returned. |
 | HYPE | GUM Beta, USDC collateral | 25× | Same observed GUM fees. First maintenance tier is 200 bps (to $25,000): about 118 bps from entry at 25×. |
 
-JupUSD in the ZEC and HYPE URLs does not change their underlying product. GUM documents no venue-native TP/SL for these markets. The controls in this panel simulate exits on observed prices. GUM paper position sizes are restricted to the modeled first maintenance tier and market-order quantity and notional limits. Neither product model sends orders.
+JupUSD in the ZEC and HYPE URLs does not change their underlying product. The controls in this panel simulate exits on observed prices. GUM paper position sizes are restricted to the modeled first maintenance tier and market-order quantity and notional limits. Neither product model sends orders.
 
 The panel reads current JLP base fee, impact cap and side-specific hourly borrow from the portal's public pool-info endpoint. The linear impact step follows the documented values for SOL, ETH and BTC (ETH and BTC were $1.5M and $2.4M before extension 0.48.0). JLP fees and liquidation can differ when price impact, conversion costs or pool settings change. GUM market terms and one-hour funding are read from the public markets and funding endpoints. Its chart shows trades and the paper engine observes the separate mark. The JLP chart and quotes use Jupiter Pyth. Source clocks and missing data pause automatic entries.
 
@@ -40,6 +40,54 @@ Sources
 - https://docs.jup.ag/user-docs/trade/perps/liquidation
 - https://docs.jup.ag/user-docs/trade/perps/beta-markets
 - https://api.gum.ag/app/perps/markets
+
+## ZEC strategy comparison
+
+On https://jup.ag/perps/long/USDC-ZEC or https://jup.ag/perps/short/USDC-ZEC open **Compare strategies** in the Perps paper panel. Use the validation and hindsight buttons to inspect the two Channel setups, or change leverage, fill model and exits to compare all five rules. **Load paper settings** copies the selected taker setup into the idle paper form. Review the sizing, direction and exits before using **Start strategy**. Loading leaves the paper account stopped. It cannot change the Volty bot or place a Jupiter order.
+
+**No setup cleared every check.** All 60 configurations at 50× lost money after costs in both periods and each experienced liquidation. The best later result at 50× was −1.82% with a resting limit simulation. The best taker result was −13.71%. A 50× taker position starts about 0.18% from modeled liquidation, so even a 0.3% stop can trigger too late.
+
+### Results at equal exposure
+
+The table shows taker trades with signal exits only. Each period starts flat with $1,000 and targets $250 of exposure per trade, rounded down to the venue lot. Leverage changes the isolated deposit, roughly $25 at 10× or $5 at 50×. Percentages measure changes in the whole account. The final column repeats the same signal rules at 50×.
+
+| Strategy | 10× validation | 10× later test | 10× later without top two wins | 10× later exits | 10× later max drawdown | 50× later test |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Price Channel 15m | +12.99% | +9.05% | −2.70% | 89 | 6.18% | −80.14% |
+| Price Channel 10m | +12.56% | +20.13% | +9.88% | 128 | 5.39% | −94.47% |
+| Pivot Reversal 10m | +9.58% | +8.96% | +1.12% | 205 | 11.55% | −88.30% |
+| Pivot Reversal 15m | +10.98% | +6.30% | −3.14% | 142 | 8.62% | −56.39% |
+| SMA 9/18 15m | −0.77% | +7.15% | −1.76% | 183 | 5.03% | −23.29% |
+
+The 15-minute Channel led validation. Removing its largest two later wins erased the gain. The 10-minute Channel stood out **after** inspecting both periods. Its later 128 exits included 51 wins, $24.91 in trading and network costs, a $0.23 net funding credit and zero modeled liquidations. At 5 bps of slippage it still gained 18.21% in the later period.
+
+**Timing mattered.** A separate check delayed both Channel setups at 10× until the next traded minute opened. At 2 bps slippage, the 10-minute setup earned 4.11% and 14.33%. Removing the two biggest wins in each window changed those results to −1.68% and +4.10%. With both delay and 5 bps slippage the first figure after trimming fell to −4.94%. This hindsight result needs fresh forward paper data before any claim of repeatability.
+
+### Signals and execution
+
+- **Price Channel 20, 10m and 15m.** After 21 completed bars, use the latest 20 highs and lows as breakout stops. Reverse on the opposite stop.
+- **Pivot Reversal 4/2, 10m and 15m.** A pivot must strictly exceed all four preceding highs and both subsequent highs, or fall below the corresponding lows. Wait for the two confirming closes. Enter one $0.01 tick beyond the pivot.
+- **SMA 9/18, 15m.** Enter or reverse at the first minute open following a confirmed crossover. A cross expires if that minute has no trades.
+
+Both directions share one position. The paper workbench allows either side or both. A blocked direction can still close an opposite position. The historical test used both sides. Signal-only exits have no fixed price stop or target. The three alternative take-profit and stop-loss pairs were 0.5%/0.1%, 0.5%/0.3% and 1.5%/0.8% of entry price. Each ran at 10×, 15×, 20×, 25× and 50×.
+
+- **Taker and stress.** Charge 3.5 bps per side plus 2 or 5 bps slippage. Charge $0.01 per fill in every model. Apply signed historical hourly funding. Reserve 100 bps maintenance plus the closing taker fee and a 75 bps liquidation fee.
+- **Maker entry.** Post a limit 2 bps inside the trigger, rounded away from the market to a tick. Require the next minute to open on the passive side and trade at least one tick through the limit. Skip gaps, empty minutes and newly closed signal bars. Charge 0.5 bps for filled entries. Exits take liquidity. Queue priority and available size are unknown.
+- **Uncertain prices.** Trade candles approximate marks. Skip ambiguous double entries from flat unless the open identifies the first trigger. Prioritize protective gaps and resolve uncertain wick order adversely, including liquidation before a nearer intrabar stop. Empty minutes can accrue funding but cannot fill orders. Close residual positions at the boundary using the last print and applicable costs. Drawdown samples closes and exits. Subtracting the best two trades holds the other trades fixed and can show losses beyond initial equity.
+
+### Data and selection
+
+The 129,600 consecutive GUM minutes include 1,165 without trades. The 2,161 funding observations cover both endpoints. All dates are UTC in 2026. September 21–30 supplied history. October 1–November 18 was validation and November 19–December 19 was the later test. Each period used only completed signal bars, with prior history available for indicator warmup.
+
+Rank eligible taker cases by validation return, then lower leverage, smaller drawdown and fixed grid order. Require at least ten closed trades, no refusals or liquidations and positive returns before and after subtracting the largest two wins. Apply the same checks to the later period and both periods at higher slippage. The delayed-fill diagnostic is separate from the 300 cases. These variants share price history and signals. Only a new period can test the hindsight pick independently.
+
+To verify the packaged results from the repository root, capture public observations into a new private temporary directory. The check compares all results and a digest of the minutes, funding and modeled terms. Changes to historical prints or current market terms can prevent an exact match.
+
+```sh
+capture_dir="$(mktemp -d)"
+node research/scripts/perps/zec-perps-capture.mjs --with-trades --start 2026-09-21T00:00:00Z --end 2026-12-20T00:00:00Z --output "$capture_dir/ZEC.json"
+node research/scripts/perps/zec-tv-study.mjs --capture "$capture_dir/ZEC.json" --check
+```
 
 ## Seven-day replay
 
@@ -66,8 +114,9 @@ Read [the complete replay grid](../research/results/jupiter_perps_leverage_20261
 Run from the repository root. Use a new output directory to capture data and `--offline` to replay an existing capture. The CLI issues public reads in acquisition mode. The input and result hashes are in the [companion receipt](../research/json/results/jupiter_perps_leverage_20261118_receipt.json). Reobserved funding or venue-candle revisions can change a fresh capture.
 
 ```sh
-node research/scripts/perps/perps-sweep.mjs --output /absolute/path/to/new-perps-capture --end 2026-11-18T01:10:00Z
-node research/scripts/perps/perps-sweep.mjs --offline --output /absolute/path/to/new-perps-capture --end 2026-11-18T01:10:00Z
+run_dir="$(mktemp -d)"
+node research/scripts/perps/perps-sweep.mjs --output "$run_dir/capture" --end 2026-11-18T01:10:00Z
+node research/scripts/perps/perps-sweep.mjs --offline --output "$run_dir/capture" --end 2026-11-18T01:10:00Z
 ```
 
 ## Funded execution requirements

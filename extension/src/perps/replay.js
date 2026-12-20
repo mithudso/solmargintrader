@@ -1,5 +1,5 @@
 import { barrier, carryCost, liquidationPrice, planPosition, settle } from './model.js';
-import { breakout, signalMap } from './strategies.js';
+import { breakout, consumeStops, signalMap, usesStops } from './strategies.js';
 import { evaluateExitSignals, validateExitSignals } from './managed-exits.js';
 
 export const PAPER_CAPITAL = 1000;
@@ -151,13 +151,33 @@ export class PaperBroker {
   observe(bar, { decision, decisionKind, long, short, exitMinutes }) {
     const time = bar.time;
     let ended = false;
+    if (decision !== undefined) {
+      this.signal = decision;
+      this.lastBreakout = 0;
+    }
+    const stops = usesStops(decisionKind);
+    const directional = stops || decisionKind === 'sma';
+    const atOpen = { open: bar.open, high: bar.open, low: bar.open };
+    let entry = null;
+    if (stops && this.signal) {
+      const direction = this.position?.direction ?? this.lastBreakout;
+      if (decisionKind === 'volty') {
+        entry = breakout(bar, this.signal, direction);
+      } else {
+        const triggered = consumeStops(bar, this.signal, direction);
+        entry = triggered.entry;
+        this.signal = triggered.remaining;
+      }
+    } else if (decisionKind === 'sma' && (decision?.direction === 1 || decision?.direction === -1)
+        && decision.direction !== this.position?.direction) {
+      entry = { direction: decision.direction, price: bar.open };
+    }
     if (this.position) {
       const position = this.position;
       const market = position.direction === 1 ? long : short;
       position.carry += carryCost({ ...position, market }, position.time, time, bar.open);
       position.time = time;
-      const atOpen = { open: bar.open, high: bar.open, low: bar.open };
-      const signalExit = decision !== undefined && decisionKind !== 'volty' && !decision?.weight
+      const signalExit = decision !== undefined && !directional && !decision?.weight
         ? { reason: 'signal', price: bar.open } : null;
       const policy = position.exitPolicy;
       const managed = policy && time > policy.armedAt;
@@ -165,31 +185,28 @@ export class PaperBroker {
       const protective = policy && !managed ? { ...position, ...policy.priorBrackets } : position;
       const opening = barrier(protective, atOpen, position.carry);
       const activePolicy = managed ? policy : policy?.priorSignal;
+      // A known opening reversal precedes the rest of the candle. A gap through
+      // a protective level still takes priority, and prevents immediate re-entry.
+      const openingReversal = decisionKind !== 'volty' && entry?.price === bar.open;
+      const intrabar = openingReversal ? null : barrier(protective, bar, position.carry);
       const exit = activePolicy
-        ? opening ?? barrier(protective, bar, position.carry) ?? this.managedExit(activePolicy, bar, exitMinutes) ?? signalExit
-        : opening ?? signalExit ?? barrier(protective, bar, position.carry);
+        ? opening ?? intrabar ?? this.managedExit(activePolicy, bar, exitMinutes) ?? signalExit
+        : opening ?? signalExit ?? intrabar;
       if (exit) {
         this.close(time, exit);
         ended = true;
       }
     }
-    if (decision !== undefined) {
-      this.signal = decision;
-      this.lastBreakout = 0;
-    }
-    if (decisionKind === 'volty') {
-      if (this.signal && !ended) {
-        const entry = breakout(bar, this.signal, this.position?.direction ?? this.lastBreakout);
-        if (entry) {
-          this.lastBreakout = entry.direction;
-          this.close(time, { reason: 'signal', price: entry.price });
-          if (this.allowsEntry(entry.direction)) {
-            this.open(time, entry.price, entry.direction, entry.direction === 1 ? long : short, 1);
-          }
-          if (this.position) {
-            const exit = barrier(this.position, { ...bar, open: entry.price }, 0);
-            if (exit) this.close(time, exit);
-          }
+    if (directional) {
+      if (entry && !ended) {
+        this.lastBreakout = entry.direction;
+        this.close(time, { reason: 'signal', price: entry.price });
+        if (this.allowsEntry(entry.direction)) {
+          this.open(time, entry.price, entry.direction, entry.direction === 1 ? long : short, 1);
+        }
+        if (this.position) {
+          const exit = barrier(this.position, { ...bar, open: entry.price }, 0);
+          if (exit) this.close(time, exit);
         }
       }
     } else if (decision !== undefined) {

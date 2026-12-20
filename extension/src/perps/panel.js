@@ -4,7 +4,7 @@ import { formingChartCandle } from './chart-candles.js';
 import { readMinutes, readSnapshot } from './market.js';
 import { liquidationPrice, MARKETS, planPosition, settle } from './model.js';
 import { PAPER_CAPITAL } from './replay.js';
-import { aggregateMinutes, INTERVALS, RISK_PRESETS, workbenchPresets } from './strategies.js';
+import { aggregateMinutes, INTERVALS, isDirectional, RISK_PRESETS, TV_PRESETS, workbenchPresets } from './strategies.js';
 import { beginPaper, closePaper, freshQuote, managePaper, observePaper, stopPaperEntries } from './workbench.js';
 import { causalEntryFeatures, openWorkbenchStore, paperMarketKey } from './workbench-store.js';
 import { mountVoltyStatus } from './volty-status.js';
@@ -43,6 +43,8 @@ let chartForming = false;
 let polling = false;
 let pollTimer;
 let voltyView;
+let studyView;
+let accountsLoaded = false;
 let editing;
 let learned = [];
 let forecast = null;
@@ -196,8 +198,9 @@ function render() {
   const locked = running || !!held;
   for (const id of formIds) $(id).disabled = locked;
   if (!locked && preset) $('step').disabled = true;
-  $('direction').options[1].disabled = Boolean(preset && preset.kind !== 'volty');
-  $('direction').options[2].disabled = preset?.kind !== 'volty';
+  $('direction').options[1].disabled = Boolean(preset && !isDirectional(preset));
+  $('direction').options[2].disabled = !isDirectional(preset);
+  studyView?.setLock(studyLock());
   $('status').textContent = [quote ? `${usd(quote.price)} · ${utc(quote.time)}` : feed.issue || 'Waiting for fresh market data…',
     feed.historyIssue].filter(Boolean).join(' · ');
   $('preset-info').textContent = preset ? `${INTERVALS[preset.step]} · ${preset.details} · ${preset.source}${preset.assets.includes(asset) ? '' : ' · Cross-market transfer'}` : '';
@@ -360,6 +363,7 @@ async function poll() {
   try {
     if (!store) store = await openWorkbenchStore(indexedDB);
     for (const { key, account } of await store.getAccounts()) accounts.set(key, account);
+    accountsLoaded = true;
     const active = [...accounts.values()].filter(account => account.running || account.broker.position).map(account => account.asset);
     await Promise.all([...new Set([asset, ...active])].map(symbol => refreshFeed(symbol, accounts.get(marketKey(symbol)))));
     await refreshLearning();
@@ -376,6 +380,7 @@ async function poll() {
 async function editAccount(key, reduce, inEditor = false) {
   if (!store || busy || storageIssue) return;
   busy = true;
+  studyView?.setLock(studyLock());
   actionIssue = '';
   try {
     const result = await store.update(key, reduce);
@@ -425,8 +430,49 @@ function requestEntry(allowStrategy) {
   return current => beginPaper(current, feed, { ...request, now: now() });
 }
 
+function studyLock() {
+  const account = accounts.get(marketKey(asset));
+  if (account?.running || account?.broker.position) return 'Paper settings are locked while this strategy or position is active.';
+  if (storageIssue) return 'Paper account unavailable.';
+  return busy || !accountsLoaded ? 'Checking paper account…' : '';
+}
+
+// Only edits the draft. No account mutation, entry request or synthetic button click.
+function loadPaperSettings(row, notional) {
+  const preset = TV_PRESETS.find(item => item.id === row.id);
+  if (disposed || asset !== 'ZEC' || row.mode !== 'taker' || !preset || studyLock()) return false;
+  const exit = Object.entries(RISK_PRESETS).find(([, rule]) => rule.tp === row.tp && rule.sl === row.sl);
+  $('preset').value = row.id;
+  $('step').value = String(preset.step);
+  $('direction').value = '0';
+  $('exit-preset').value = exit?.[0] ?? 'custom';
+  $('tp').value = String(row.tp);
+  $('sl').value = String(row.sl);
+  $('sizing').value = 'notional';
+  $('amount').value = String(notional);
+  $('leverage').value = String(row.leverage);
+  $('slippageBps').value = '2';
+  $('networkUsd').value = '0.01';
+  $('additiveBps').value = '0';
+  feedFor(asset).lastHistory = 0;
+  refreshChart(true);
+  render();
+  $('preset').focus();
+  return true;
+}
+
 if (market) {
-  if (asset === 'ZEC') voltyView = mountVoltyStatus($('volty'));
+  if (asset === 'ZEC') {
+    voltyView = mountVoltyStatus($('volty'));
+    import('./zec-comparison.js').then(({ mountComparison }) => {
+      if (disposed) return;
+      studyView = mountComparison(loadPaperSettings);
+      studyView.setLock(studyLock());
+    }).catch(() => {
+      $('zec-study').textContent = 'ZEC strategy replay unavailable.';
+      $('zec-study').hidden = false;
+    });
+  }
   $('market').textContent = `${asset}/USD · ${market.venue === 'JLP' ? 'JLP · JupUSD input' : 'GUM Beta · USDC'}`;
   $('source').textContent = market.venue === 'JLP' ? 'Jupiter Pyth oracle candles and prices' : 'GUM trade candles · GUM sampled mark';
   $('impact-field').hidden = market.venue !== 'JLP';
@@ -440,7 +486,8 @@ if (market) {
   $('preset').addEventListener('change', () => {
     const preset = selection();
     if (preset) $('step').value = String(preset.step);
-    if (preset?.kind !== 'volty' && (direction() === 0 || preset && direction() === -1)) $('direction').value = '1';
+    if (TV_PRESETS.includes(preset)) $('direction').value = '0';
+    else if (!isDirectional(preset) && (direction() === 0 || preset && direction() === -1)) $('direction').value = '1';
     $('exit-preset').value = preset?.bracket ? 'custom' : 'original';
     $('tp').value = String(preset?.bracket?.tp ?? 0);
     $('sl').value = String(preset?.bracket?.sl ?? 0);
