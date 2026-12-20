@@ -1,5 +1,12 @@
 # Prompt history
 
+## Paired paper experiments after the optimizer review
+
+Version: 462
+Delta: v461 to v462. Scope the follow-up experiments.
+
+> Do a full-suite research on all of the recommended concepts and design and implement experiments and backtests for each.
+
 ## Optimize paper tools and private Pine study
 
 Version: 461
