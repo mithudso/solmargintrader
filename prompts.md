@@ -1,5 +1,12 @@
 # Prompt history
 
+## Sniper profitability forecasts and breakout alternatives
+
+Version: 466
+Delta: v465 to v466. Record the research and implementation request.
+
+> Do a full-suite research on all of the recommended concepts and design and implement experiments and backtests for each and implement all recommendataions for the sniper
+
 ## Sniper and Pine profitability ideas
 
 Version: 465

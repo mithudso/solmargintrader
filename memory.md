@@ -1,5 +1,16 @@
 # Work continuation
 
+## Sniper profitability forecasts and breakout alternatives
+
+Version: 924
+Delta: v923 to v924. Record the research and implementation request.
+
+Map the eight Sniper and six Pine recommendations to research, tests and fee-aware replay. Add live-updating paper-only forecasts to Sniper. Keep signed orders, funded settings, existing Auto decisions and risk controls unchanged. Validate browser and merged behavior.
+
+Prespecified at 2026-12-20 20:34:35 UTC. BTC ETH SOL ZEC. Train on Dec 16 12:00 to Dec 18 00:00 UTC. Historical Dec 18-19, later Dec 20 00:00–20:00 preobserved data. Reserve Dec 20 20:45–21:00 UTC forward check. Independent detector reset, 45s clearance and post-gap warmup, 3bp turn or refresh after 5s. No order path. Follow or fade, Classic 500 to 1000x by 100, first mark at least 2s after decision, lock 15s, modeled close 5s, stress 10s exit and 0.5bp worse each leg, per-mark barriers. Remaining favorable extension from observation and time to last extension peak before contrary confirmation or 30s, zero allowed. Fixed training empirical cells with shrinkage, pooled or symbol baselines, directional progress/velocity/acceleration, swing size, age and retracement, peer directions on contemporaneous known BTC+ETH, trailing regime, exhaustion, winner sensitivity. Positive stressed edge and downside constraints for paper calls. Compare isolated and omitted components to cash, fixed sides/leverage, matched hour and symbol skips, and count top winners >=100% stake retained. Chronological single-open policies plus overlapping diagnostics. Missing peers disable conditional peer evidence. No fitting to reserved data.
+
+Kraken daily ETH/USD evidence variant 25.3%, earlier 18.4% controls, $2500 capital and $200 entries. Signal years 2025 vs 2026, next open, 3% stop/24 days, 4h chronology. 0/25/50/75/100% target with 2+2 pivots, 2x14 ATR or 5 day channel trails. 25/50% and delayed starters, add after one 4h bar on hold or progress. Separate long 0/2.5 and short 2/2.5bp every 4h. ATR/median move/range/volume/past 10 win rate, trailing 10 same-side net budget, one reclaim in five daily closes with 1/2 close cooldown. 85bp per side, 90bp stressed plus upper carry doubled. No tuning.
+
 ## Swing confirmation and profitability tests
 
 Version: 923
