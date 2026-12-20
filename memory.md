@@ -1,5 +1,19 @@
 # Work continuation
 
+## Short moves and breakout comparison delivery
+
+Version: 903
+Delta: v902 to v903. Extended the daily episode comparison to three more assets. Measured single updates and rolling moves on the recorded Jupiter feed separately. Compared a first-signal reversal with continuation, delayed fills and collateral loss under the Classic rules. Kept the later dates separate from threshold selection. A contemporaneous public trade is evidence of association only. Only earlier receipts qualify for the predictive comparison.
+
+The private offline dashboard separates descriptive maxima from the first qualifying move in each cooldown. Rebuild it from all three summaries after any replay change. Keep market data, event files and results outside Git. The recorder has coverage gaps and supplies indicative prices, so execution and prospective performance remain unverified. No funded actions or runtime changes.
+
+Both Pine follow-ups passed trusted publication and independent claim review. Reuse their receipts and the continuation checkpoint in the hosted research library. The lifecycle harness passed 19 scenarios, 478 trade comparisons and 199 forecast comparisons. An actual fill starts each clock. Sparse intrabar arrays do not establish continuous observation.
+
+## Short moves and breakout comparisons
+
+Version: 902
+Delta: v901 to v902. Compare daily breakout episodes with short-horizon Jupiter price changes. Preserve venue, instrument, history, costs and timing assumptions. Keep market files and results outside Git and resume the two remaining Pine questions through the hosted research ledger. No execution changes.
+
 ## Daily Pine lifecycle delivery
 
 Version: 901
