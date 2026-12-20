@@ -3,13 +3,14 @@ import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
-import { readJson, readMinutes, readSnapshot } from '../../../extension/src/perps/market.js';
+import { parseGumMinutes, readJson, readMinutes, readSnapshot } from '../../../extension/src/perps/market.js';
 
 const { values } = parseArgs({ options: {
+  'with-trades': { type: 'boolean' },
   start: { type: 'string' }, end: { type: 'string' }, output: { type: 'string' }, help: { type: 'boolean' },
 } });
 if (values.help) {
-  console.log('node research/scripts/perps/zec-perps-capture.mjs --start ISO_UTC --end ISO_UTC --output FILE');
+  console.log('node research/scripts/perps/zec-perps-capture.mjs --start ISO_UTC --end ISO_UTC --output FILE [--with-trades]');
   process.exit(0);
 }
 
@@ -33,6 +34,18 @@ async function withRetry(read) {
   }
 }
 
+async function captureMinutes(from, to) {
+  if (!values['with-trades']) return readMinutes(asset, from, to);
+  const query = new URLSearchParams({ from: String(from), to: String(to), interval: '1m' });
+  const rows = await readJson(endpoint + 'ohlcv/' + asset + '?' + query);
+  const bars = parseGumMinutes(asset, rows);
+  if (rows.length !== bars.length || rows.some(row => !Number.isSafeInteger(row.n) || row.n < 0)) {
+    throw new Error('Missing trade count or duplicate minute.');
+  }
+  const counts = new Map(rows.map(row => [row.t / 1000, row.n]));
+  return bars.filter(bar => bar.time >= from && bar.time < to).map(bar => ({ ...bar, trades: counts.get(bar.time) }));
+}
+
 const snapshot = await withRetry(() => readSnapshot(asset));
 const capturedAt = new Date().toISOString();
 const minutes = [];
@@ -40,7 +53,7 @@ const pageSeconds = 43200;
 for (let from = start; from < end; from += 4 * pageSeconds) {
   const starts = [0, 1, 2, 3].map(page => from + page * pageSeconds).filter(time => time < end);
   const pages = await Promise.all(starts.map(time =>
-    withRetry(() => readMinutes(asset, time, Math.min(time + pageSeconds, end)))));
+    withRetry(() => captureMinutes(time, Math.min(time + pageSeconds, end)))));
   for (const page of pages) minutes.push(...page);
 }
 const missingMinutes = (end - start) / 60 - minutes.length;

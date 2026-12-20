@@ -1,7 +1,7 @@
 import { causalEntryFeatures } from './workbench-store.js';
 import { planPosition } from './model.js';
 import { PaperBroker, PAPER_CAPITAL } from './replay.js';
-import { signalMap, workbenchPresets } from './strategies.js';
+import { isDirectional, signalMap, usesStops, workbenchPresets } from './strategies.js';
 
 export const QUOTE_MAX_AGE = 20;
 
@@ -33,8 +33,8 @@ export function beginPaper(current, feed, { asset, settings, direction, strategy
   if (current?.running || current?.broker.position) throw new Error('This paper account already has an active strategy or position.');
   const preset = strategy && workbenchPresets(asset).find(value => value.id === strategy);
   if (strategy && !preset) throw new Error('Unknown paper strategy.');
-  if ((!preset || preset.kind !== 'volty') && direction === 0) throw new Error('Choose a single direction for this entry.');
-  if (preset && preset.kind !== 'volty' && direction !== 1) throw new Error('This strategy only supplies long signals.');
+  if (!isDirectional(preset) && direction === 0) throw new Error('Choose a single direction for this entry.');
+  if (preset && !isDirectional(preset) && direction !== 1) throw new Error('This strategy only supplies long signals.');
   for (const side of direction === 0 ? [1, -1] : [direction]) {
     const terms = side === 1 ? feed.snapshot.long : feed.snapshot.short;
     const position = planPosition(settings, terms, quote.price, side);
@@ -50,7 +50,7 @@ export function beginPaper(current, feed, { asset, settings, direction, strategy
   if (preset) {
     const decision = signalMap(feed.history, preset).get(lastDecision);
     if (!decision) throw new Error('Wait for the strategy to warm up on the latest closed candle.');
-    if (preset.kind === 'volty') broker.signal = decision;
+    if (usesStops(preset.kind)) broker.signal = decision;
   } else {
     broker.open(quote.time, quote.price, direction, direction === 1 ? feed.snapshot.long : feed.snapshot.short, 1);
     if (!broker.position) throw new Error(broker.note || 'Paper entry was refused.');
@@ -100,8 +100,12 @@ export function observePaper(current, feed, now, makeId) {
     const boundary = preset ? Math.floor(point.time / preset.step) * preset.step : 0;
     const planned = account.running && point.time - boundary < 60 ? decisions.get(boundary) : undefined;
     const decision = boundary > account.lastDecision ? planned : undefined;
-    if (account.running && boundary > account.lastDecision && planned === undefined && point.time - boundary >= 45) {
-      pause(account, broker, 'The next closed signal candle is unavailable. Strategy entries are paused.');
+    if (account.running && boundary > account.lastDecision && planned === undefined) {
+      // While the new candle is arriving, an earlier channel or pivot is no longer current.
+      if (preset.kind === 'channel' || preset.kind === 'pivot') broker.signal = null;
+      if (point.time - boundary >= 45) {
+        pause(account, broker, 'The next closed signal candle is unavailable. Strategy entries are paused.');
+      }
     }
     if (account.running && decision !== undefined) account.lastDecision = boundary;
     const { bar, market } = observation(feed.snapshot, point, decision, account.running ? preset.kind : 'manual', feed.history);

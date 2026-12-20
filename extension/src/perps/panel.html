@@ -6,7 +6,11 @@
   <link href="panel.css" rel="stylesheet">
 </head>
 <body>
-  <header><div><h1 id="market">Jupiter Perps</h1><p id="source"></p></div><strong>Paper</strong></header>
+  <header>
+    <div><h1 id="market">Jupiter Perps</h1><p id="source"></p></div>
+    <button id="study-link" type="button" aria-controls="zec-study" hidden>Compare strategies ↓</button>
+    <strong>Paper</strong>
+  </header>
   <p id="status" role="status">Waiting for fresh market data…</p>
   <section id="volty" aria-labelledby="volty-heading" hidden>
     <div class="section-bar volty-header">
@@ -57,10 +61,60 @@
     <dl id="candle-learning" aria-label="Candle model direction forecasts"></dl>
     <p id="learning-error" class="muted" role="status"></p>
   </details>
-  <section aria-label="Paper trade settings">
+  <section id="zec-study" aria-labelledby="study-heading" hidden>
+    <div class="section-bar">
+      <h2 id="study-heading" tabindex="-1">ZEC · Strategy replay</h2>
+      <span class="study-badge">Paper only</span>
+    </div>
+    <p id="study-verdict"></p>
+    <div class="study-picks">
+      <button type="button" id="study-reset" hidden></button>
+      <button type="button" id="study-candidate" hidden></button>
+    </div>
+    <p class="muted" id="study-periods"></p>
+    <div class="study-filters">
+      <label>Leverage<select id="study-leverage"></select></label>
+      <label>Fill model<select id="study-mode">
+        <option value="taker">Taker</option>
+        <option value="maker">Maker entry</option>
+        <option value="stress">Higher slip</option>
+      </select></label>
+      <label>TP / SL (%)<select id="study-exits"></select></label>
+    </div>
+    <p id="study-costs" class="muted"></p>
+    <fieldset class="study-choices">
+      <legend>Net account return after costs</legend>
+      <div class="study-row study-head" aria-hidden="true">
+        <span>Strategy</span><span>Validation</span><span>Later test</span>
+      </div>
+      <div id="study-rows"></div>
+    </fieldset>
+    <div id="study-result" aria-live="polite" aria-atomic="true">
+      <p id="study-name"></p>
+      <table id="study-metrics">
+        <thead><tr><th scope="col">Risk &amp; activity</th><th scope="col">Validation</th><th scope="col">Later test</th></tr></thead>
+        <tbody id="study-body"></tbody>
+      </table>
+      <p id="study-caution"></p>
+    </div>
+    <div class="actions">
+      <button type="button" id="study-copy" disabled>Load paper settings</button>
+    </div>
+    <p class="muted" id="study-note" role="status"></p>
+    <details>
+      <summary>How to read this replay</summary>
+      <p id="study-method"></p>
+      <p>One-minute GUM trades approximate the mark. Minutes without trades cannot fill an order. The replay uses hourly funding and $0.01 per fill. Negative funding costs mean credits. The paper account uses sampled marks and current terms.</p>
+      <p>Validation ranks eligible taker setups by net return before the later test. Each period must have at least ten exits, no liquidations or refusals, and positive net returns even without the best two wins. The same checks apply at higher slippage.</p>
+      <p>We identified the hindsight candidate after seeing the test results. It needs a fresh paper trial. Positive returns alone do not qualify a strategy.</p>
+      <p>The extra delay check fills breakouts and reversals at the open of the next minute with trades. “Without top 2” removes each period’s two biggest wins.</p>
+      <p>TP and SL are percentages of price. Signal only turns both off. Check estimated liquidation before starting a paper run.</p>
+    </details>
+  </section>
+  <section id="paper-settings" aria-label="Paper trade settings">
     <div class="fields">
       <label class="wide">Strategy<select id="preset"><option value="">Manual</option></select></label>
-      <label>Candles<select id="step"><option value="60">1m</option><option value="300">5m</option><option value="600">10m</option><option value="3600">1h</option></select></label>
+      <label>Candles<select id="step"><option value="60">1m</option><option value="300">5m</option><option value="600">10m</option><option value="900">15m</option><option value="3600">1h</option></select></label>
       <label>Side<select id="direction"><option value="1">Long</option><option value="-1">Short</option><option value="0" disabled>Long and short</option></select></label>
       <label>Size basis<select id="sizing"><option value="collateral">Fixed collateral</option><option value="notional">Fixed notional</option></select></label>
       <label>Size (USD)<input id="amount" type="number" min="0.01" step="any" value="25"></label>
@@ -106,7 +160,7 @@
       <div class="fields">
         <label>Take profit (%)<input id="edit-tp" type="number" min="0" max="99.99" step="any" required></label>
         <label>Stop loss (%)<input id="edit-sl" type="number" min="0" max="99.99" step="any" required></label>
-        <label>Signal candles<select id="signal-step"><option value="60">1m</option><option value="300">5m</option><option value="600">10m</option></select></label>
+        <label>Signal candles<select id="signal-step"><option value="60">1m</option><option value="300">5m</option><option value="600">10m</option><option value="900">15m</option></select></label>
         <label>Indicator rules<select id="signal-mode"><option value="any">Any rule</option><option value="all">All on one candle</option></select></label>
         <label>MACD cross<select id="signal-macd"><option value="">Off</option><option value="either">Either direction</option><option value="down">Below signal</option><option value="up">Above signal</option></select></label>
         <label>RSI lower cross<select id="signal-rsi-low"><option value="">Off</option><option value="down">Below 30</option><option value="up">Above 30</option></select></label>

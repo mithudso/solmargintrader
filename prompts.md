@@ -2,10 +2,21 @@
 
 ## Sniper profitability forecasts and breakout alternatives
 
-Version: 466
-Delta: v465 to v466. Record the research and implementation request.
+Version: 467
+Delta: v466 to v467. Record the research and implementation request.
 
 > Do a full-suite research on all of the recommended concepts and design and implement experiments and backtests for each and implement all recommendataions for the sniper
+
+## Jupiter ZEC Perps comparison
+
+Version: 466
+Delta: v465 to v466. Record the request for Jupiter-specific strategy testing and the Perps page update.
+
+> Recently there was a comparison of the tradingview strategies, which ones were profitable aftyer fees? I'm shifting to 50x perp ZEC trading instead of the 1000x
+
+> On Jup.ag not kraekn
+
+> perform all the recommended tests and update the perps auto trading page with the best findings and strategies found
 
 ## Sniper and Pine profitability ideas
 

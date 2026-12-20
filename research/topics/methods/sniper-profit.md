@@ -1,6 +1,6 @@
 # Sniper profitability and ETH breakout alternatives
 
-Version 1.0.0 · 20 December 2026 · First chronological replay
+Version 1.0.1 · 20 December 2026 · Added the reserved replay and selection audit
 
 The constrained policy never entered in either descriptive window. Its return
 per opportunity was zero. Its return per trade is undefined. At 500× the
@@ -78,6 +78,26 @@ Omitting peer, regime, exhaustion or large-winner logic separately left
 coverage at zero. Their marginal benefit remains unidentified. Report
 matched skips, independent stress clocks and overlapping opportunity
 statistics separately from closed trades.
+
+## Reserved replay and selection audit
+
+The 15 minutes starting at 20:45 UTC yielded 744 decisions with 705
+complete paths. The combined policy and the adaptive comparison stayed
+flat. Four overlapping 1000× Follow opportunities doubled. The independent
+Follow book caught one and lost 15.95% per entry across 137 trades.
+At 500× it lost 7.58% per entry across 133 trades. Distance error was
+2.62 bp versus 2.84 bp for the symbol baseline. Time error was 8.34
+versus 8.44 seconds. The sample covers only a fraction of an hour.
+
+An audit of the two earlier periods explains the zero entries. All
+80 positive adaptive forecasts were 900× fades of volatile ZEC, each
+with modeled bust risk of 25.52%. The 12% ceiling ruled them out.
+The unconstrained comparison skipped ten busy signals, lost 17.42%
+per entry across the remaining 70 and recorded 19 busts. The 21 later
+entries came from only five UTC hours. Combining the two periods weights
+each closed stake equally. It does not simulate a compounded account.
+A second replay matched the training file and all three sets of scores
+and row digests exactly.
 
 ## ETH daily breakout
 

@@ -1,6 +1,6 @@
 # Jupiter 1000x: 1s scalp window and exit guard
 
-Version 2.41.0 · Extension 0.57.0 adds Sniper paper forecasts and comparison books.
+Version 2.41.0 · Extension 0.58.0 adds Sniper paper forecasts and comparison books.
 
 ## Paper forecasts
 

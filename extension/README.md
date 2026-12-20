@@ -15,6 +15,15 @@ direction and managed exits, and saves paper positions, trade history and
 learning in Chrome's local database. The [Perps guide](../docs/JUPITER-PERPS-PAPER.md)
 covers the controls, separate JLP and GUM terms and replay evidence.
 
+### ZEC strategy comparison (0.57.0)
+
+Use **Compare strategies** on either ZEC route to inspect Price Channel, Pivot
+Reversal and SMA 9/18. Filter by leverage, fills and exits. **Load paper settings**
+copies a taker case into the draft. It leaves **Start strategy** to you.
+The [ZEC comparison](../docs/JUPITER-PERPS-PAPER.md#zec-strategy-comparison) shows why
+the two leading Channel setups still need forward testing. Every 50× case lost
+money in both periods. The separate Volty bot keeps its existing configuration.
+
 ## ZEC Volty 25× bot
 
 Open the standalone **ZEC Volty 25×** section on either ZEC Perps route. It shows
@@ -32,7 +41,7 @@ complete checkpoints to private SQLite storage; the panel shows acknowledged dis
 status and provides **Save now**. Browser learning continues if backup is unavailable.
 See [storage, exact-identity recovery and limits](../docs/ORACLE-LEARNING-STORAGE.md).
 
-## Profit forecasts in Sniper (0.57.0)
+## Profit forecasts in Sniper (0.58.0)
 
 Open **1000x Scalp → Sniper** on BTC, ETH, SOL or ZEC. The paper panel
 estimates the remaining move and time to the next extreme. It compares
