@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T18:07:48+00:00",
+  "generatedAt": "2026-12-20T18:54:32+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 587
+          "hits": 589
         },
         {
           "path": "llms-executable.txt",
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1847,
+      "matchingFiles": 1848,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1808,
+      "matchingFiles": 1811,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1727,
+      "matchingFiles": 1729,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 758
+          "hits": 767
         },
         {
           "path": "llms-filemap.txt",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 331
+          "hits": 333
         },
         {
           "path": "website/src/journal-data.json",
@@ -1082,6 +1082,10 @@
           "hits": 129
         },
         {
+          "path": "extension/README.md",
+          "hits": 128
+        },
+        {
           "path": "skills/trading-and-investing/references/jupiter-swap-routing-and-orders.md",
           "hits": 127
         },
@@ -1090,7 +1094,7 @@
           "hits": 125
         },
         {
-          "path": "extension/README.md",
+          "path": "docs/JUPITER-1000X-SCALP.md",
           "hits": 124
         },
         {
@@ -1098,12 +1102,8 @@
           "hits": 124
         },
         {
-          "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 118
-        },
-        {
           "path": "extension/tools/1000x-e2e.mjs",
-          "hits": 117
+          "hits": 119
         },
         {
           "path": "oracle_leverage/sdk/package-lock.json",

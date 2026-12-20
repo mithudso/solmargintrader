@@ -142,6 +142,12 @@ class Interface(unittest.IsolatedAsyncioTestCase):
             await self.ready(app, pilot)
             await self.indicators_ready(app, pilot, lambda frame: frame["live"])
             before = {x["name"]: x["value"] for x in app.indicator_frame["indicators"]}
+            swings = app.query_one("#swings", Static)
+            closed = str(swings.content)
+            self.assertIn("Coinbase ZEC/USD · 1m closes · 3 bp", closed)
+            self.assertIn("Low $100.50000", closed)
+            self.assertIn("Confirmed 01-02 03:45", closed)
+            self.assertIn("Up leg · Forming high $100.55000", closed)
             frozen_rows = json.loads(json.dumps(app.current_frame["rows"]))
             stream.update(104)
             await self.indicators_ready(
@@ -151,6 +157,7 @@ class Interface(unittest.IsolatedAsyncioTestCase):
             )
             after = {x["name"]: x["value"] for x in app.indicator_frame["indicators"]}
             self.assertNotEqual(before["RSI 14"], after["RSI 14"])
+            self.assertEqual(str(swings.content), closed)
             self.assertNotEqual(before["Balance of power"], after["Balance of power"])
             self.assertEqual(len(calls), 1)
             self.assertEqual(app.current_frame["rows"], frozen_rows)
@@ -307,6 +314,9 @@ class Interface(unittest.IsolatedAsyncioTestCase):
             )
             hold[0] = True
             self.now[0] += 120
+            app.paint()
+            self.assertIn("stale", str(app.query_one("#swings", Static).content))
+            self.assertNotIn("Confirmed", str(app.query_one("#swings", Static).content))
             await self.indicators_ready(app, pilot, lambda frame: frame.get("stale"))
             self.assertIn(
                 "STALE / EXPIRED", str(app.query_one("#two-bar", Static).content)
@@ -676,6 +686,7 @@ class Interface(unittest.IsolatedAsyncioTestCase):
                 "unavailable", str(app.query_one("#chart-clock", Static).content)
             )
             self.assertFalse(app.query_one("#price-chart", Sparkline).data)
+            self.assertIn("unavailable", str(app.query_one("#swings", Static).content))
 
     async def test_indicator_cursor_survives_live_painting(self):
         app = self.app()

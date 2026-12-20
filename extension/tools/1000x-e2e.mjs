@@ -31,6 +31,7 @@ const STREAM = 'wss://perps-api.jup.ag/v1/pyth/stream';
 const PORTAL = 'https://jup.ag/1000x?market=SOL&mode=classic';
 const SHA = data => createHash('sha256').update(data).digest('hex');
 const reviewedFiles = ['manifest.json', 'src/1000x/autotrade-view.js', 'src/1000x/content.js', 'src/1000x/feed.js', 'src/1000x/timeframes.js', 'src/1000x/indicators.js', 'src/1000x/panel-model.js', 'src/1000x/reversal.js', 'src/1000x/oracle-model.js', 'src/1000x/oracle-store.js', 'src/1000x/oracle-controller.js', 'src/1000x/oracle-view.js', 'src/1000x/panel.js', 'src/1000x/panel.html', 'src/1000x/panel.css', 'src/bg/jupiter-indicator-window.js', 'src/jupiter/attribution.js', 'vendor/lightweight-charts/lightweight-charts.standalone.production.mjs'];
+reviewedFiles.push('src/1000x/swings.js', 'src/1000x/swing-view.js', 'src/1000x/swings.css');
 const source = Object.fromEntries(reviewedFiles.map(file => [file, SHA(fs.readFileSync(path.join(EXT, file)))]));
 const manifest = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'));
 const { TIMEFRAMES } = await import(pathToFileURL(path.join(EXT, 'src/1000x/timeframes.js')));
@@ -440,6 +441,33 @@ try {
       const reversal = await panelSnapshot(panel); same(reversal.rows, high.rows, 'intrabar quote changed completed-candle explanations');
       fixture.state.priceOverride = null; await ev(panel, `(()=>{const s=document.querySelector('#timeframe');s.value='60';s.dispatchEvent(new Event('change'))})()`); await fresh(); return { high, reversal };
     });
+    await check('streaming Oracle confirms quote swings only after the opposite move reaches the threshold', async () => {
+      const quote = async price => {
+        fixture.state.priceOverride = price;
+        await until(() => ev(panel, `document.getElementById('market').textContent.endsWith('$${price}')`), `Oracle price $${price}`);
+        return ev(panel, `({
+          state: document.getElementById('price-swings').dataset.state,
+          last: document.getElementById('swing-last').textContent,
+          forming: document.getElementById('swing-forming').textContent,
+          newest: document.querySelector('#swing-history tr')?.textContent,
+        })`);
+      };
+      try {
+        same(await ev(panel, "document.getElementById('swing-threshold').value"), '3', 'default swing threshold in bp');
+        await quote(96);
+        const rising = await quote(106);
+        assert(rising.state === 'up' && /High.*106/i.test(rising.forming), 'high did not form on the rising leg');
+        const falling = await quote(96);
+        assert(falling.state === 'down' && /High.*106/i.test(falling.last) && /Low.*96/i.test(falling.forming),
+          'swing high did not confirm at the reversal');
+        const bounce = await quote(96.02); // 2.08 bp from the low.
+        assert(bounce.state === 'down' && /High.*106/i.test(bounce.last), 'small bounce confirmed the low too soon');
+        const recovery = await quote(96.05);
+        assert(recovery.state === 'up' && /Low.*\$96(?:\.0+)?(?![\d.])/i.test(recovery.last) && /96/.test(recovery.newest),
+          'larger bounce did not confirm the original low in the readout and history');
+        return { rising, falling, bounce, recovery };
+      } finally { fixture.state.priceOverride = null; }
+    });
     await check('immediate reconnect backfill cannot reuse an old fresh quote before the replacement stream sends', async () => {
       const before = await fresh(), beforeAt = Date.now();
       const oldAgeMs = Number(/age ([\d.]+)s/.exec(before.timing)?.[1]) * 1000;
@@ -462,6 +490,7 @@ try {
         same(fixture.state.sent, baseline.frames, 'replacement stream sent a frame while suspended');
         awaiting = await panelSnapshot(panel);
         assert(awaiting.state !== 'live', 'immediate reconnect history revived live status from an old quote');
+        same(await ev(panel, "document.getElementById('price-swings').dataset.state"), 'waiting', 'reconnect retained a swing');
         assert(awaiting.rows.every(row => row.signal === 'Unavailable until feed is fresh'), 'old quote restored an explanatory signal before a replacement-stream frame');
         await screenshot('05-reconnect-awaiting-new-quote');
       } finally {
@@ -481,12 +510,14 @@ try {
           && /alignment unavailable/.test(snapshot.heuristic)
           && snapshot.rows.every(row => row.signal === 'Unavailable until feed is fresh') ? { ...snapshot, immediate } : null;
       }, 'UI three-second freshness gate', 6500);
+      const swingState = await ev(panel, "document.getElementById('price-swings').dataset.state");
       await screenshot('02-stale-no-signals'); fixture.state.quotes = true;
       // A pause may straddle a minute and leave an observed opening partial.
       // Fresh ticks alone cannot certify that missing close; request real history.
       await refresh(); await fresh();
       const { zscore, rsi, bop, macd } = stale.immediate;
       same([zscore, rsi, bop, macd], ['—', '—', '—', '—'], 'stale current values must clear');
+      same(swingState, 'waiting', 'stale swing must clear');
       return stale;
     });
     await check('lagging and malformed history fail closed; fresh ticks cannot revive stale readings', async () => {

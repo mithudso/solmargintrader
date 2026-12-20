@@ -1,3 +1,4 @@
+import { mountSwings } from './swing-view.js';
 import { JupiterFeed, TIMEFRAMES } from './feed.js';
 import { DEFAULT_INDICATORS, validateIndicatorConfig } from './indicators.js';
 import { panelModel, Z_SCORE_LENGTH } from './panel-model.js';
@@ -50,6 +51,7 @@ const oracle = new OracleController({ store: new MirroredOracleStore(new OracleS
 document.querySelector('header .tag').textContent = 'Paper default';
 $('api-attribution').textContent = `${POWERED_BY} — 1000x public catalog; Pyth oracle history and stream.`;
 const SYMBOL = new URLSearchParams(location.hash.slice(1)).get('market') || '';
+const swings = mountSwings($('price-swings'), SYMBOL);
 if (detachedPanel && SYMBOL) document.title = `${SYMBOL} · Jupiter 1000x indicators`;
 const STORAGE = 'jupiter1000xIndicatorView';
 const FEED_ERRORS = {
@@ -194,6 +196,7 @@ function visibility() {
 function draw() {
   drawQueued = false;
   if (disposed || !latest) return;
+  swings.draw(Date.now());
   try { model = panelModel(latest, config); }
   catch {
     // Chart arithmetic is independent of the shared minute learner. Its own
@@ -311,6 +314,7 @@ async function restart() {
   if (!windowValidated || disposed) return;
   oracle.suspend();
   liveOracle.suspend();
+  swings.reset();
   feed?.stop(); latest = null; model = null; viewIdentity = null; clearChart(); resetContext(); drawImmediate();
   $('status').textContent = 'Connecting to Jupiter…'; $('status').dataset.state = 'connecting';
   document.querySelectorAll('[data-value]').forEach(el => { el.textContent = 'Warming up'; });
@@ -320,6 +324,7 @@ async function restart() {
     latest = snapshot;
     liveOracle.observe(snapshot);
     if (!document.hidden) oracle.observe(snapshot);
+    swings.observe(snapshot, Date.now());
     queueDraw();
   } });
   try { await feed.start(); } catch { $('status').textContent = 'Jupiter data unavailable — no signal'; $('status').dataset.state = 'error'; }

@@ -1,5 +1,19 @@
 # Work continuation
 
+## Swing display verification
+
+Version: 921
+Delta: v920 to v921. Added the shared tick detector and the completed-candle Oracle display.
+
+Extension 0.56.0 shows independent window-local Pyth swings in Sniper and above Live Oracle. The default is 3 bp. The Oracle terminal uses 3 bp on completed Coinbase ZEC/USD closes at the selected interval. No execution, learner or forecast input changed. Local verification passed 1,123 extension tests, 138 terminal and leverage tests, 31 Oracle, 27 Scalp and 28 general browser checks. The 20 December 2026 17:00 UTC archive reproduced 1,151 confirmed turns across 28,792 quotes and four thresholds versus the chart ZigZag. This is detector parity only. Retain the actual confirmation clock for any later study. Verify the merged source and loaded version separately. Leave protected windows under the normal reload gate.
+
+## Price swings in Sniper and Oracle
+
+Version: 920
+Delta: v919 to v920. Record the swing detection request.
+
+Add advisory swing detection to the Sniper and Oracle displays. Distinguish forming extremes from confirmed turns, gate stale inputs and preserve order behavior. Next, verify both surfaces with deterministic replay, browser checks and the merged build.
+
 ## Frozen replay verification
 
 Version: 919

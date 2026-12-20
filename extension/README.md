@@ -32,6 +32,19 @@ complete checkpoints to private SQLite storage; the panel shows acknowledged dis
 status and provides **Save now**. Browser learning continues if backup is unavailable.
 See [storage, exact-identity recovery and limits](../docs/ORACLE-LEARNING-STORAGE.md).
 
+## Price swings in Sniper and Oracle (0.56.0)
+
+Open **Sniper** in the 1000x Scalp window or look above **Live Oracle** in
+the Jupiter indicator panel. Both use the same directional change rule on
+the window’s fresh Pyth USD ticks. Each window starts from its own first
+observation. The spot bar and chart interval controls do not resample these ticks.
+
+The solid line joins confirmed highs and lows. The dashed line follows a
+forming extreme. The progress bar shows how far price has reversed toward
+confirmation. Choose 3, 5, 10 or 20 basis points per window. Changing the
+threshold discards the prior turns. This advisory never fires Auto’s Swing
+rule or a paper order. See the [swing guide](../docs/JUPITER-1000X-SCALP.md#price-swings).
+
 ## Live Oracle (0.12.2)
 
 The Live Oracle estimates whether the price at each selected horizon will be
