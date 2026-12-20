@@ -15,10 +15,12 @@ from .replay import load_events
 COINS = ("ZEC", "BTC", "SOL", "ETH")
 
 
-def extract(args):
+def extract(args, *, allow_quiet=False):
     root, symbol, end_hour, out = args
     events, meta = load_events(root, symbol, end_hour)
     if events.empty:
+        if allow_quiet:
+            return symbol, meta
         raise ValueError(f"No eligible events for {symbol}")
     clocks = events[
         [

@@ -33,6 +33,33 @@ Require a continuous minute of quotes after each jump, even after exit. This ret
 
 Compare each selection with all events covered by that signal. Pool by event, so asset weights can change. Use 2,000 paired UTC-hour bootstrap draws and withhold intervals for selections spanning fewer than eight hours. These are exploratory intervals without a multiple-testing adjustment. Price retracement, risk prediction and net profitability are different outcomes. This retrospective test cannot establish that a single large trader caused a jump or that a strategy is safe to deploy.
 
+## Frozen liquidation screen
+
+Use the original experiment directory as `PRIOR` and a fresh private directory as `VALIDATION`. The validation module checks the original decision and result SHA-256 values before reading the new evaluation. It requires the exact original study, including its archived liquidation inputs as reflected in the saved decisions. A different training run needs a separately specified benchmark. The source tree contains no private captures.
+
+```sh
+python -B -m research.jump_reversal.prepare "$MARKET_ARCHIVE" "$VALIDATION" --end-hour 20261220T13 --workers 2
+python -B -m research.jump_reversal.risk_validation "$MARKET_ARCHIVE" "$PRIOR" "$VALIDATION" --until 20261220T1510
+```
+
+Supply separate public forced-order archives in each evaluation directory under the venue names described above, including the forward subdirectory for the final window. A missing venue stays unavailable. Venue reports have assumed delays and limited coverage. Two aligned reports can come from the same liquidation. Open interest alone cannot establish who traded.
+
+The original evaluation ends at 08:00 UTC on December 20. The next comparison uses previously unexamined closed hours from 10:00 through 14:00 UTC exclusive that day. The optional `--until` window begins at 15:00 UTC, after the rules were frozen, and ends at the specified exclusive UTC minute. The first run seals recorded public streams and one warm-up hour in a private archive. Replays verify its membership, record count, time bounds and hashes. Keep the same cutoff on replay. Withhold the incomplete final minute of potential triggers so no outcome crosses the cutoff. This is a paper replay of new observations. No trades or keeper fills were recorded.
+
+Apply the original coefficient matrix, feature transforms, signal thresholds and risk cutoffs to each asset without fitting them again. Reproduce the earlier selections before scoring later signals. The tests cover all six signals separately and include an unfiltered reference plus a Kraken liquidation control. Overlapping rules cannot be added together as a portfolio.
+
+| Test | Comparison and interpretation |
+| --- | --- |
+| Selective risk | Keep a signal if its predicted liquidation probability is at or below the asset's training 20th percentile. Compare accepted and rejected trades, coverage and mean per original signal with skipped trades in cash. Exclude missing predictions from both sides and count them separately. A fully skipped group earns zero per signal but has no accepted-trade mean. |
+| Calibration | Compare Brier loss against the training frequency. Show observed and predicted liquidation rates in fixed probability ranges split at 10%, 20%, 30% and 50%. Lower squared error can reflect better ranking without better calibration. |
+| Path and costs | Record first liquidation time, best and worst excursions before absorption and break-even touches. Distinguish terminal moves too small to pay costs from favorable moves after liquidation. Neither a peak nor a trough is available to a live decision. |
+| Execution | Replace both two-second delays by one or five seconds. Separately charge 0.5 bp adverse movement on each fill or one extra percent of collateral per trade. The external expense can take a total loss to 101%. Compare fee removal with a symmetric gross control preserving the original barriers. These are sensitivities, not measured execution prices. |
+| Temporal validation | Score the periods independently. Estimate paired intervals on the original signal timestamps using 2,000 shared UTC-hour resamples when eight or more hours are available. Tiny later windows cannot establish durability. |
+
+A secondary control added after inspecting the first extension computes the exact expected mean of random subsets with the same retained count in each asset. Weight each asset's unfiltered mean by its retained count. This separates less exposure from better selection. It is exploratory and uses hindsight to match counts.
+
+The aggregate JSON includes period definitions, provenance, calibration and every rule by asset. The compressed decision table includes the execution scenarios on each event. Both remain private. Rerunning the validation in the same directory replaces these two derived outputs.
+
 ## Product rules
 
 - https://docs.jup.ag/user-docs/trade/1000x/trading.md
