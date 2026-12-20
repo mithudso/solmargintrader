@@ -1,6 +1,29 @@
 # Jupiter 1000x: 1s scalp window and exit guard
 
-Version 2.39.0 · Extension 0.55.1 adds paired jump comparisons and separates paper evidence by forecast timeframe.
+Version 2.40.0 · Extension 0.56.0 adds live swing detection to Sniper and Oracle.
+
+## Price swings
+
+In **Sniper** or above **Live Oracle**, watch the current leg, the last
+confirmed turn and the extreme still forming. The default 3 basis points
+equals 0.03%. A high at $100 is confirmed only when a later price reaches
+$99.97 or less. Each higher price before confirmation moves the threshold.
+A low requires the same percentage move up. Ties retain the first timestamp.
+
+- The leg change and elapsed time run from the last confirmed extreme to
+  the latest quote. The progress bar tracks the reversal from the forming
+  extreme. The dashed line can move until a reversal confirms it.
+- **Recent swings** lists up to eight turns, newest first. Each has the
+  extreme time, confirmation time and delay on the exchange clock. Leg size
+  and duration run between consecutive extremes. Higher and lower compare
+  successive highs or successive lows. The first turn has no preceding leg.
+- Each window tracks its own selected Pyth USD market. A new source, a
+  disconnect, a bad quote, or a gap over two seconds on either clock restarts
+  detection. Changing **Reversal** starts over at the last fresh quote.
+  The threshold applies to this window until it closes.
+- The spot scan, Oracle probabilities, existing chart ZigZag and Auto Swing
+  entry rule are independent. A confirmed turn describes an observed move.
+  It cannot establish a profitable reversal after delay, slippage and fees.
 
 ## What it is
 

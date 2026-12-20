@@ -759,6 +759,42 @@ try {
     }
   });
 
+  await check('Sniper tracks live oracle swings independently of the spot scan and resets on a threshold change', async () => {
+    const before = JSON.stringify(await clicks());
+    const original = fixture.state.price;
+    const swing = async direction => until(() => state(`(() => {
+      const root = document.querySelector('#panel-sniper #price-swings');
+      if (!root?.getClientRects().length || root.dataset.state !== '${direction}') return null;
+      return { last: document.getElementById('swing-last').textContent,
+        forming: document.getElementById('swing-forming').textContent,
+        newest: document.querySelector('#swing-history tr')?.textContent };
+    })()`), `Sniper swing ${direction}`);
+    await state(sniperFixture);
+    try {
+      await openTab('sniper');
+      assert(await state("document.getElementById('swing-threshold').value === '3'"), 'unexpected Sniper swing threshold');
+      await swing('tracking');
+      // At $100 the fixture wobbles by at most 0.4 bp, far below the 8 bp move.
+      fixture.state.price = 100.08;
+      const up = await swing('up');
+      assert(/Low/i.test(up.last) && /High.*100\.0[78]/i.test(up.forming), 'missing live high or confirmed low');
+      fixture.state.price = 100;
+      const down = await swing('down');
+      assert(/High.*100\.0[78]/i.test(down.last) && /100\.0[78]/.test(down.newest) && /Low/i.test(down.forming),
+        'Sniper did not retain the confirmed high');
+      await setSelect('swing-threshold', '20');
+      const reset = await swing('tracking');
+      assert(!/100\.0[78]/.test(reset.last + reset.newest), 'threshold change mixed swing histories');
+      assert(await guardState(scalp) === 'idle' && JSON.stringify(await clicks()) === before, 'swing display affected trading controls');
+      return { up, down, reset };
+    } finally {
+      fixture.state.price = original;
+      await state('window.__sniper.restore()');
+      await setSelect('swing-threshold', '3');
+      await openTab('live');
+    }
+  });
+
   await check('arming needs a trusted click and valid levels, in price or in basis points', async () => {
     await setInput(scalp, 'guard-tp', '5');
     await ev(scalp, `document.getElementById('guard-arm').click()`);

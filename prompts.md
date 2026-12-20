@@ -1,5 +1,12 @@
 # Prompt history
 
+## Price swings in Sniper and Oracle
+
+Version: 463
+Delta: v462 to v463. Record the swing detection request.
+
+> Add swing detection to the sniper and oracle
+
 ## Paired paper experiments after the optimizer review
 
 Version: 462

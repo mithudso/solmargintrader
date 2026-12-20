@@ -1,7 +1,7 @@
 # Oracle winning-strategy TUI
 
-Version: 1.2.0
-Delta: show the current ten-minute setup in the top title bar and add optional deduplicated sounds.
+Version: 1.3.0
+Delta: Show confirmed swings and the developing leg below the chart.
 
 Start the interactive, read-only workbench:
 
@@ -14,6 +14,16 @@ shape chart on the left and numeric indicators on the right. The complete
 **908 configuration/timeframe/mode groups** from **1,566 positive fee rows**
 remain available through the strategy picker. The existing SolTUI environment
 already provides Textual; this entry point does not install or start a service.
+
+## Price swings
+
+Beneath the chart, **Swings** uses consecutive completed Coinbase ZEC/USD closes
+at the selected interval. A close down at least 3 basis points (0.03%) from the
+running high confirms that high. The inverse confirms a low. The first UTC time
+marks the extreme close. The second marks the close that confirmed it. The next
+leg can still change. A gap restarts the sequence and stale data clears the
+reading. The chart lookback, developing trade and Jupiter relay never set these
+pivots. The display has no effect on trades, alerts or strategy votes.
 
 ## Controls
 

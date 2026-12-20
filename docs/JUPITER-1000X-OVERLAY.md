@@ -1,6 +1,12 @@
 # Jupiter 1000x indicator window
 
-Version: 1.6.0. Delta: document the current indicator row and detachable window, 2026-11-22.
+Version: 1.7.0
+Delta: Added the Pyth tick swing display above Live Oracle, 2026-12-20.
+
+The [price swing display](JUPITER-1000X-SCALP.md#price-swings) shows confirmed
+turns, confirmation lag, and a provisional extreme for the selected symbol.
+It continues through chart interval changes on the same fresh stream. The
+chart’s candle-based ZigZag and both Oracle learners keep their own settings.
 
 ## Decision and scope
 

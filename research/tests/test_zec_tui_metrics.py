@@ -127,6 +127,44 @@ class Metrics(unittest.TestCase):
             },
         }
 
+    def test_swing_equality_ties_and_confirming_close_time(self):
+        def swing(prices):
+            rows = candles(len(prices), 60)
+            for bar, price in zip(rows.values(), prices, strict=True):
+                bar.update(open=price, high=price, low=price, close=price)
+            end = len(rows) * 60
+            self.now[0] = end
+            return self.get(rows=rows, end=end)["swing"]
+
+        self.assertIsNone(swing([100, 100.01, 100.02]))
+        low = swing([100, 100, 100.03, 100.05, 100.05, 100.04])
+        self.assertEqual(
+            low,
+            {
+                "kind": "low",
+                "price": 100,
+                "at": 60,
+                "confirmed_at": 180,
+                "forming_price": 100.05,
+                "forming_at": 240,
+            },
+        )
+        high = swing([100, 100, 100.03, 100.05, 100.05, 100.04, 100.01])
+        self.assertEqual(
+            (high["kind"], high["at"], high["confirmed_at"]), ("high", 240, 420)
+        )
+        down = swing([100, 99.97, 99.95, 99.95])
+        self.assertEqual(
+            (down["kind"], down["confirmed_at"], down["forming_at"]), ("high", 120, 180)
+        )
+
+    def test_swings_ignore_live_and_lookback_and_restart_after_gap(self):
+        first = self.get()["swing"]
+        self.assertIsNotNone(first)
+        self.assertEqual(self.get(live=self.snapshot(500), lookback=48)["swing"], first)
+        del self.rows[5880]
+        self.assertIsNone(self.get(live=self.snapshot(500))["swing"])
+
     def test_histories_use_each_prefix_and_align_with_candle_times(self):
         frame = self.get()
         self.assertEqual(frame["context"], "view-a")
@@ -185,6 +223,7 @@ class Metrics(unittest.TestCase):
         self.now[0] = 6065
         expired = self.get()
         self.assertTrue(expired["stale"])
+        self.assertIsNone(expired["swing"])
         self.assertTrue(expired["two_bar"]["stale"])
         self.assertEqual(first["two_bar"]["target_at"], expired["two_bar"]["target_at"])
         self.assertIsNone(expired["two_bar"]["direction"])

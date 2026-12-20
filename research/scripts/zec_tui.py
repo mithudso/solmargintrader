@@ -33,7 +33,7 @@ from research.zec_feed_settings import load_feeds
 from research.zec_shape_view import shape_guide, shape_summary
 from research.zec_tui_alerts import HALF, bearish_alert
 from research.zec_tui_chart import MarketChart
-from research.zec_tui_metrics import IndicatorSession
+from research.zec_tui_metrics import SWING_BP, IndicatorSession
 from research.zec_tui_model import LOOKBACKS, WorkingSet, default_path, label, row_key
 from research.zec_tui_notifications import (
     NotificationEvents,
@@ -51,6 +51,32 @@ from research.zec_tui_stream import DisabledStream, TradeStream
 from research.zec_tui_workers import LatestWorker
 
 
+def swing_readout(metrics: dict | None, interval: str, now: float, stale: bool) -> str:
+    title = f"Swings · Coinbase ZEC/USD · {interval} closes · {SWING_BP} bp"
+    asof = (metrics or {}).get("asof")
+    if stale or (metrics and metrics.get("stale")):
+        return f"{title} · stale"
+    if not metrics or asof is None or metrics.get("status") == "unavailable":
+        return f"{title} · waiting for completed candles"
+    # Paint can cross the boundary before the indicator worker refreshes.
+    if not asof <= now < asof + live.STEPS[interval]:
+        return f"{title} · stale"
+    swing = metrics.get("swing")
+    if not swing:
+        return f"{title} · waiting for a turn"
+
+    def stamp(key):
+        return live.iso(swing[key])[5:16].replace("T", " ")
+
+    leg, forming = ("Up", "high") if swing["kind"] == "low" else ("Down", "low")
+    return (
+        f"{title} · UTC\n"
+        f"{swing['kind'].title()} ${swing['price']:,.5f} at {stamp('at')} · "
+        f"Confirmed {stamp('confirmed_at')}\n"
+        f"{leg} leg · Forming {forming} ${swing['forming_price']:,.5f} at {stamp('forming_at')}"
+    )
+
+
 def ended_signal_window_text(event):
     """Distinguish elapsed wall time from the observed qualifying span."""
     elapsed = event.get("duration_ms")
@@ -64,9 +90,11 @@ def ended_signal_window_text(event):
         else "unavailable"
     )
     sustained = (
-        "sustained 15s" if event.get("sustained") is True else
-        "not sustained 15s" if event.get("sustained") is False else
-        "sustained status unavailable"
+        "sustained 15s"
+        if event.get("sustained") is True
+        else "not sustained 15s"
+        if event.get("sustained") is False
+        else "sustained status unavailable"
     )
     return (
         f" · ended {event.get('reason', 'unknown')} · elapsed {elapsed_text}"
@@ -388,6 +416,7 @@ class OracleWinnersApp(App):
     #shape { height: auto; min-height: 9; border: round #2c637d; padding: 0 1; }
     #price-chart { height: 8; color: #68d7e3; }
     #chart-clock { height: 2; color: #a8c1dd; }
+    #swings { height: auto; padding: 0 1; background: #142d40; color: #c3e6fa; }
     #watchlist { height: 1fr; min-height: 7; }
     #focus-detail { height: 4; color: #a8c1dd; }
     #right { width: 39; margin-left: 1; border: round #2c637d; }
@@ -458,8 +487,11 @@ class OracleWinnersApp(App):
         )
         self.alert_worker = LatestWorker(alert_loader, name="oracle-ten-minute-alerts")
         from oracle_leverage.signals import status as signal_status
+
         if signal_loader is None:
-            signal_loader = lambda _request, cancelled: {} if cancelled() else signal_status()
+            signal_loader = lambda _request, cancelled: (
+                {} if cancelled() else signal_status()
+            )
         self.signal_worker = LatestWorker(signal_loader, name="oracle-shared-signals")
         self.signal_result = None
         self._signal_rendered = None
@@ -555,7 +587,12 @@ class OracleWinnersApp(App):
         yield Static("Connecting to existing ZEC/USD recorder…", id="market")
         with Horizontal(classes="controls"):
             yield Label("Jupiter relay asset")
-            yield Select([("ZEC", "ZEC"), ("BTC", "BTC")], value="ZEC", allow_blank=False, id="signal-asset")
+            yield Select(
+                [("ZEC", "ZEC"), ("BTC", "BTC")],
+                value="ZEC",
+                allow_blank=False,
+                id="signal-asset",
+            )
         yield Static("Jupiter relay · waiting for shared signals", id="shared-signals")
         yield Static(
             "Select a timeframe and choose the strategies you want to watch.",
@@ -566,6 +603,7 @@ class OracleWinnersApp(App):
                 yield Static("Shape: waiting for completed bars", id="shape")
                 yield MarketChart([], id="price-chart")
                 yield Static("", id="chart-clock")
+                yield Static("Swings · waiting for completed candles", id="swings")
                 yield DataTable(id="watchlist", cursor_type="row")
                 yield Static("", id="focus-detail")
             with VerticalScroll(id="right"):
@@ -812,19 +850,40 @@ class OracleWinnersApp(App):
         else:
             display_now = max(self.signal_result["now_ms"], time.time() * 1000)
             fresh = state.get("fresh", False) and display_now <= state["expires_at_ms"]
-            text.append("● live" if fresh else "○ old", style="green" if fresh else "dim")
+            text.append(
+                "● live" if fresh else "○ old", style="green" if fresh else "dim"
+            )
             age = max(0, (display_now - state["as_of_ms"]) / 1000)
-            text.append(f" · {state.get('status', '')} · age {age:.0f}s · Jupiter ${state['quote']['price']:,.4f} · raw uncalibrated score · {state.get('source', '')}\n")
+            text.append(
+                f" · {state.get('status', '')} · age {age:.0f}s · Jupiter ${state['quote']['price']:,.4f} · raw uncalibrated score · {state.get('source', '')}\n"
+            )
             for horizon, row in state.get("horizons", {}).items():
                 scores = row.get("scores")
                 direction = row.get("direction", "FLAT")
-                style = "green" if direction == "UP" else "red" if direction == "DOWN" else "dim"
+                style = (
+                    "green"
+                    if direction == "UP"
+                    else "red"
+                    if direction == "DOWN"
+                    else "dim"
+                )
                 arrow = {"UP": "↑", "DOWN": "↓", "FLAT": "→"}.get(direction, "→")
-                score = (" / ".join(f"{scores[k] * 100:.1f}%" for k in ("up", "down", "flat")) + " U/D/F") if scores else "warming"
+                score = (
+                    (
+                        " / ".join(
+                            f"{scores[k] * 100:.1f}%" for k in ("up", "down", "flat")
+                        )
+                        + " U/D/F"
+                    )
+                    if scores
+                    else "warming"
+                )
                 window = row.get("window")
                 suffix = ""
                 if window and fresh:
-                    suffix = f" · 80% window {window['duration_ms'] / 1000:.1f}s" + (" sustained" if window['sustained'] else "")
+                    suffix = f" · 80% window {window['duration_ms'] / 1000:.1f}s" + (
+                        " sustained" if window["sustained"] else ""
+                    )
                 elif window:
                     suffix = " · window ended (stale)"
                 elif row.get("history"):
@@ -832,8 +891,15 @@ class OracleWinnersApp(App):
                     suffix = ended_signal_window_text(last)
                 resolved = row.get("resolved", 0)
                 metric = row.get("candidate", {})
-                accuracy = f"{100 * metric.get('hits', 0) / resolved:.0f}%" if resolved else "n/a"
-                text.append(f"{horizon}s  {arrow} {direction}  score {score}  n={row.get('samples', 0)}  accuracy {accuracy}{suffix}\n", style=style)
+                accuracy = (
+                    f"{100 * metric.get('hits', 0) / resolved:.0f}%"
+                    if resolved
+                    else "n/a"
+                )
+                text.append(
+                    f"{horizon}s  {arrow} {direction}  score {score}  n={row.get('samples', 0)}  accuracy {accuracy}{suffix}\n",
+                    style=style,
+                )
         rendered = (text.plain, tuple(str(span) for span in text.spans))
         if rendered != self._signal_rendered:
             self.query_one("#shared-signals", Static).update(text)
@@ -854,6 +920,7 @@ class OracleWinnersApp(App):
             "Two-bar reversal unavailable; awaiting completed candles."
         )
         self.query_one("#price-chart", MarketChart).set_frame(None)
+        self.query_one("#swings", Static).update("Swings unavailable")
         self.query_one("#chart-clock", Static).update(
             "Chart unavailable; awaiting valid completed candles."
         )
@@ -988,6 +1055,16 @@ class OracleWinnersApp(App):
         metrics = self.indicator_frame
         if metrics and metrics.get("context") != self.indicator_context():
             metrics = None
+        self.query_one("#swings", Static).update(
+            Text(
+                swing_readout(
+                    metrics,
+                    self.state.interval,
+                    frame["generated_at"],
+                    details["stale"],
+                )
+            )
+        )
         readings = (metrics or {}).get("indicators", details["indicators"])
         if self.selected_indicator and self.selected_indicator not in {
             item["name"] for item in readings

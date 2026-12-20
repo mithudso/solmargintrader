@@ -15,10 +15,12 @@ from functools import lru_cache
 
 import numpy as np
 
+from backtester.core.scorecard import zigzag_state
 from research import zec_live as live
 from research.zec_tui_model import market_indicators
 
 STREAK_HASH = "83c4b4b15f990a8d7b7e4804f6c1d2ea15d3f784c2d500033cc4c94fc33734df"
+SWING_BP = 3
 
 
 @lru_cache(maxsize=1)
@@ -180,6 +182,37 @@ def clean_bars(rows, step, end):
     return {k: v[start:] for k, v in bars.items()}
 
 
+def closed_swing(bars: dict, step: int, end: int) -> dict | None:
+    """Latest confirmed close pivot and the moving extreme on the next leg."""
+    times, close = bars["ts"], bars["close"]
+    if (
+        len(close) < 2
+        or times[-1] + step != end
+        or not np.all(np.diff(times) == step)
+        or not np.all(np.isfinite(close) & (close > 0))
+    ):
+        return None
+    leg, pivot = zigzag_state(close, SWING_BP / 10_000)
+    turns = np.flatnonzero(np.diff(leg, prepend=0))
+    if not len(turns):
+        return None
+    # The confirming close starts the next leg. Search the preceding leg
+    # for the first occurrence of the extreme, including any tied closes.
+    confirmed = turns[-1]
+    start = turns[-2] if len(turns) > 1 else 0
+    extreme = start + np.argmax(close[start:confirmed] == pivot[confirmed])
+    rising = leg[-1] > 0
+    forming = confirmed + (np.argmax if rising else np.argmin)(close[confirmed:])
+    return {
+        "kind": "low" if rising else "high",
+        "price": float(close[extreme]),
+        "at": int(times[extreme]) + step,
+        "confirmed_at": int(times[confirmed]) + step,
+        "forming_price": float(close[forming]),
+        "forming_at": int(times[forming]) + step,
+    }
+
+
 def valid_live_bar(snapshot, interval, end, now):
     """Return a genuine fresh, same-bucket bar; never bridge missing periods."""
     if not snapshot or not snapshot.get("connected"):
@@ -248,6 +281,7 @@ class IndicatorSession:
                 "times": bars["ts"][-lookback:].tolist(),
                 "indicators": values,
                 "series": series,
+                "swing": closed_swing(bars, live.STEPS[interval], end),
                 "two_bar": two_bar_context(closed, interval, end),
             }
             if cancelled():
@@ -263,6 +297,7 @@ class IndicatorSession:
         frame["two_bar"]["stale"] = frame["stale"]
         if frame["stale"]:
             frame["status"] = "stale"
+            frame["swing"] = None
             frame["two_bar"]["last_direction"] = frame["two_bar"]["direction"]
             frame["two_bar"]["direction"] = None
             frame["two_bar"]["text"] = (

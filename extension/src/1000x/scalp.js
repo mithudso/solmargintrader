@@ -12,6 +12,7 @@
  */
 import { mountForecast } from './sniper-forecast.js';
 import { mountReversals } from './reversal-view.js';
+import { mountSwings } from './swing-view.js';
 import { JupiterFeed, JUPITER_ENDPOINTS } from './feed.js';
 import { SecondBars, realizedVolBps, slopeBps, vote } from './scalp-indicators.js';
 import { SCALP_MODEL, HORIZON_S, readSlopes, SlopeHistory, SlopeScore, SCORE_HORIZONS, cone, ScoreBook, payoutPercent, bustFraction } from './scalp-model.js';
@@ -180,6 +181,7 @@ const sniper = !PERPS && SYMBOL_OK ? sniperPanel({
   runningSteps: () => bots.runningSteps(),
   botState: (id, step) => bots.runningState(sniperId(id, step)),
 }) : null;
+const swings = sniper ? mountSwings($('price-swings'), SYMBOL) : null;
 const readoutTabs = sniper ? ['live', 'experiments', 'sniper'] : ['live', 'experiments'];
 $('tab-sniper').hidden = !sniper;
 const showPaper = SYMBOL_OK && !VIEW_ONLY;
@@ -2317,11 +2319,13 @@ function onUpdate(snapshot) {
     // Quotes keep arriving in a hidden window where timers are throttled; use them as the clock too.
     tick();
   }
+  swings?.observe(snapshot, Date.now());
   queueDraw();
 }
 
 /** (Re)start the public feed. A terminal feed is replaced, never left dead under an armed guard. */
 async function startFeed() {
+  swings?.reset();
   reversals?.reset();
   lastFeedStartMs = Date.now();
   feed?.stop();
@@ -2375,6 +2379,7 @@ function draw() {
   $('price').textContent = quote ? `$${priceText(quote.price)}` : '—';
   forecast?.draw(live, Date.now());
   reversals?.draw(Date.now());
+  swings?.draw(Date.now());
   const state = live ? 'live' : latest?.status === 'error' || latest?.status === 'unsupported' ? 'error' : quote ? 'stale' : 'connecting';
   $('feed').dataset.state = state;
   $('feed').textContent = live ? `Live oracle price · ${((Date.now() - quote.exchangeMs) / 1000).toFixed(1)} s old · ${seconds.bars.length} one-second bars`

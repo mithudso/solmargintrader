@@ -15,6 +15,8 @@ export const OWNER_SOURCE_FILES = [
   "src/1000x/reversal-clock.js",
   "src/1000x/reversal-study.js",
   "src/1000x/reversal-view.js",
+  "src/1000x/swings.js",
+  "src/1000x/swing-view.js",
   "src/1000x/paper-evidence.js",
   "src/1000x/scalp-auto.js",
   "src/1000x/scalp-trades.js",
