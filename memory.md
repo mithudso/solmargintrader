@@ -1,5 +1,15 @@
 # Work continuation
 
+## Joint paper forecast evaluation
+
+Version: 913
+Delta: v912 to v913. Added five path forecasts, a chronological joint regression, five omission tests, a second decision clock, execution stresses and exact prior-screen reproduction. The historical and later comparisons found no positive joint decisions. Duration forecast errors depend on the comparator and the decision time. Retain the separate registered replay, evidence receipts and interactive results privately. Keep trading disabled. Any further evaluation needs independent data and the original parameters.
+
+## Joint prediction of reversal outcomes
+
+Version: 912
+Delta: v911 to v912. Evaluate liquidation before the lock ends, attainable break-even, favorable excursion, remaining jump duration and net payout both individually and jointly. Reuse the historical paper baseline and preserve subsequent observations separately. Do not change execution settings.
+
 ## Selective reversal evaluation
 
 Version: 911

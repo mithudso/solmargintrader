@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-20T15:05:42+00:00",
+  "generatedAt": "2026-12-20T15:34:39+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "a62e786",
+  "commit": "7a01f68",
   "counts": {
-    "files": 8882,
-    "bytes": 441618970,
+    "files": 8890,
+    "bytes": 441678091,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1711,
-      "test": 747,
-      "code-python": 738,
+      "test": 751,
+      "code-python": 742,
       "result": 499,
       "config": 280,
       "code-js": 227,
@@ -22,7 +22,7 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5198,
+      "research": 5206,
       "backtester": 1683,
       "extension": 299,
       "soltui": 217,
@@ -62,7 +62,7 @@
       ".remember": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 8198
+    "withSummary": 8206
   },
   "files": [
     {
@@ -83636,11 +83636,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 911 Delta: v910 to v911. Replayed the fixed risk cutoff with all six original signals and a separate later archive. Added paired cash and matched-count comparisons, calibration, execution stresses, a checksum-bound forward snapshot, and tests. Risk ranking improved on the later sample while accepted trades lost more than the equal-count control.",
+      "summary": "Version: 913 Delta: v912 to v913. Added five path forecasts, a chronological joint regression, five omission tests, a second decision clock, execution stresses and exact prior-screen reproduction. The historical and later comparisons found no positive joint decisions. Duration forecast errors depend on the comparator and the decision time.",
       "summarySource": "opening-prose",
-      "bytes": 1168069,
-      "lines": 6804,
-      "sha1": "483a3609eb9d8bbddfe3dd512ea9fe09feb77e16",
+      "bytes": 1168991,
+      "lines": 6814,
+      "sha1": "1dc29d037e0e0731eda202a06b93ec82e5aada0d",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -91878,11 +91878,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 456 Delta: v455 to v456. Follow up on the six reversal tests with an independent replay, selective risk filtering and execution stress. Version: 455",
+      "summary": "Version: 457 Delta: v456 to v457. Follow up on five forecasts and a combined paper entry rule. Version: 456",
       "summarySource": "opening-prose",
-      "bytes": 374312,
-      "lines": 6261,
-      "sha1": "459d7213bbbf16bb67beb996b7fa0bfc13f70282",
+      "bytes": 374574,
+      "lines": 6268,
+      "sha1": "7b605f3348cd212a9cbe6f2a1dce17ec317941ec",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -101492,6 +101492,146 @@
         "json",
         "pathlib",
         "re"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/jump_reversal/joint_metrics.py",
+      "path": "research/jump_reversal/joint_metrics.py",
+      "dir": "research/jump_reversal",
+      "name": "joint_metrics.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "joint_metrics",
+      "summary": "Score frozen paper forecasts and filters on identical opportunities. Net returns are percent of one fresh stake. Win and bust rates are percentages. Forecast probabilities are fractions. Skipped trades earn zero in per-signal returns and in paired hour-block comparisons to taking every trade.",
+      "summarySource": "docstring",
+      "bytes": 5055,
+      "lines": 138,
+      "sha1": "65335ae25ea9e1b81ca4b7811f867537a4c5752a",
+      "symbols": [
+        "_BINARY",
+        "_RULES",
+        "_check()",
+        "_rule()",
+        "_error()",
+        "_ablation()",
+        "summarize()"
+      ],
+      "imports": [
+        "joint_model",
+        "numpy",
+        "pandas",
+        "prepare",
+        "risk_validation"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/jump_reversal/joint_model.py",
+      "path": "research/jump_reversal/joint_model.py",
+      "dir": "research/jump_reversal",
+      "name": "joint_model.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "joint_model",
+      "summary": "Chronological, per-asset stacking of joint paper reversal forecasts.",
+      "summarySource": "docstring",
+      "bytes": 7690,
+      "lines": 194,
+      "sha1": "53226e3554e75909dd15b20f254a1f1a9a53ecfd",
+      "symbols": [
+        "TARGETS",
+        "LOWER_BETTER",
+        "NEIGHBORS",
+        "PURGE_MS",
+        "_features()",
+        "_neighbors()",
+        "_forecast()",
+        "_ridge()",
+        "_expected()",
+        "_cross_fit()",
+        "fit()",
+        "predict()"
+      ],
+      "imports": [
+        "itertools",
+        "numpy",
+        "pandas",
+        "replay"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/jump_reversal/joint_paths.py",
+      "path": "research/jump_reversal/joint_paths.py",
+      "dir": "research/jump_reversal",
+      "name": "joint_paths.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Give quiet assets the same columns as an active one.",
+      "summary": "Paper targets for the same oracle jumps observed after three or six seconds. Only replay.FEATURES are forecast inputs. The duration describes the oracle path independently of a simulated trade, while excursions stop at the first absorbing barrier or scheduled close. Timestamps are UTC milliseconds. Observation, remaining_sec and seconds_to_bust are durations in seconds.",
+      "summarySource": "docstring",
+      "bytes": 4821,
+      "lines": 139,
+      "sha1": "b8ddc2aa561992e24721762830082f70d74c2f2d",
+      "symbols": [
+        "_COLUMNS",
+        "_remaining()",
+        "_later()",
+        "build()"
+      ],
+      "imports": [
+        "numpy",
+        "pandas",
+        "pathlib"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/jump_reversal/joint_study.py",
+      "path": "research/jump_reversal/joint_study.py",
+      "dir": "research/jump_reversal",
+      "name": "joint_study.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "joint_study",
+      "summary": "Registered, offline comparison of five forecasts and a joint decision. All returns describe separate fixed stakes. No portfolio or order adapter.",
+      "summarySource": "docstring",
+      "bytes": 10110,
+      "lines": 257,
+      "sha1": "0508248d2a2b9c56f091e062b525bd79c0b04802",
+      "symbols": [
+        "WINDOWS",
+        "HISTORY",
+        "PILOT_SHA",
+        "REFERENCE_SHA",
+        "KEY",
+        "OBSERVATIONS",
+        "_historical()",
+        "freeze()",
+        "_capture()",
+        "old_risk()",
+        "evaluate()",
+        "verify_comparator()",
+        "diagnostics()",
+        "run()",
+        "main()"
+      ],
+      "imports": [
+        "argparse",
+        "concurrent",
+        "datetime",
+        "hashlib",
+        "json",
+        "numpy",
+        "pandas",
+        "pathlib",
+        "prepare",
+        "replay"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -250315,6 +250455,125 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_jump_joint_metrics.py",
+      "path": "research/tests/test_jump_joint_metrics.py",
+      "dir": "research/tests",
+      "name": "test_jump_joint_metrics.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_jump_joint_metrics",
+      "summary": "Synthetic acceptance, scoring and denominator checks for the joint study.",
+      "summarySource": "docstring",
+      "bytes": 6326,
+      "lines": 150,
+      "sha1": "bb86430e8c99ee228c6f4b3e67a13f9d27fc1467",
+      "symbols": [
+        "fixture()",
+        "select()",
+        "class JointMetricsTests"
+      ],
+      "imports": [
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_jump_joint_model.py",
+      "path": "research/tests/test_jump_joint_model.py",
+      "dir": "research/tests",
+      "name": "test_jump_joint_model.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_jump_joint_model",
+      "summary": "Offline tests with synthetic events only, including an independent ridge fit.",
+      "summarySource": "docstring",
+      "bytes": 8698,
+      "lines": 195,
+      "sha1": "42a3c9843ae4474467d8b3a0ac457bb9057f4804",
+      "symbols": [
+        "_events()",
+        "_reference_ridge()",
+        "class JointModelTests"
+      ],
+      "imports": [
+        "json",
+        "numpy",
+        "pandas",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_jump_joint_paths.py",
+      "path": "research/tests/test_jump_joint_paths.py",
+      "dir": "research/tests",
+      "name": "test_jump_joint_paths.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_jump_joint_paths",
+      "summary": "Boundary and causality tests for the paper-only oracle path study.",
+      "summarySource": "docstring",
+      "bytes": 5900,
+      "lines": 134,
+      "sha1": "d2d9912735bf37b6e5dd360acc0097c6d1dcd1a2",
+      "symbols": [
+        "tape()",
+        "observe()",
+        "class JointPathsTests"
+      ],
+      "imports": [
+        "numpy",
+        "pandas",
+        "pathlib",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/tests/test_jump_joint_study.py",
+      "path": "research/tests/test_jump_joint_study.py",
+      "dir": "research/tests",
+      "name": "test_jump_joint_study.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_jump_joint_study",
+      "summary": "End-to-end guards for joint scoring on synthetic paper observations.",
+      "summarySource": "docstring",
+      "bytes": 4995,
+      "lines": 121,
+      "sha1": "096b9d78b4788451ee92586e52b69e719aed253e",
+      "symbols": [
+        "class JointStudyTests"
+      ],
+      "imports": [
+        "numpy",
+        "pandas",
+        "pathlib",
+        "research",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_jump_micro.py",
       "path": "research/tests/test_jump_micro.py",
       "dir": "research/tests",
@@ -254883,9 +255142,9 @@
       "title": "Jupiter Classic jump reversals",
       "summary": "This is an offline study. Each event risks a separate unit of collateral on a reversal. No wallet, API key, order submission or execution service is involved. Use Python 3.14 or later with NumPy and pandas from the research environment. From the repository root, set `MARKET_ARCHIVE` to the local recorder archive and `STUDY` to a private output directory.",
       "summarySource": "opening-prose",
-      "bytes": 8992,
-      "lines": 67,
-      "sha1": "7e89678f024db4a464cbc42a5f7ea1b27b5eaea7",
+      "bytes": 13334,
+      "lines": 95,
+      "sha1": "b700e22fcee15e6dd6aad44ea766c2895a3f858d",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -270367,5 +270626,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "5a7b48320924913806e4faa48ca4874522bb98450cf806e37cc54754e8b92450"
+  "textSha256": "9ecabc980599c0d54f8691dc0a4d787a5593a66691ae7b7827af3a659c7e83eb"
 }

@@ -60,6 +60,34 @@ A secondary control added after inspecting the first extension computes the exac
 
 The aggregate JSON includes period definitions, provenance, calibration and every rule by asset. The compressed decision table includes the execution scenarios on each event. Both remain private. Rerunning the validation in the same directory replaces these two derived outputs.
 
+## Joint path forecasts
+
+Use the original research output, the completed risk validation including its first pilot, and a separate private output directory. The runner verifies the prior results, event table and pilot snapshot by checksum. Repeats require the same frozen fitted parameters. The forward option seals the public recording only after the end of the registered window. Subsequent runs read the sealed copy.
+
+```sh
+python -B -m research.jump_reversal.joint_study "$MARKET_ARCHIVE" "$PRIOR" "$VALIDATION" "$JOINT" --forward
+```
+
+Each asset uses the same single-update jump of at least 3 bp and a one-minute cooldown. Decide three seconds after receipt. A separate six-second replay takes the original triggers, requires fresh observations again, updates the inputs and moves both fills. Comparing the two does not double the number of independent events. Price inputs stop strictly before decision time. Use only jump magnitude, sign, prior local volatility, signed progress, retreat from the extreme and last-second movement.
+
+| Forecast | Realized label | Standalone selection |
+| --- | --- | --- |
+| Early liquidation | First observed bust by 15 seconds after fill, including the boundary | Low probability |
+| Break-even first | Favorable mark strictly clears the nonlinear cost hurdle before liquidation and by scheduled exit | High probability |
+| Maximum favorable excursion | Best move in basis points through absorption or scheduled close | High forecast |
+| Remaining duration | Seconds to the first half retracement, zero if already crossed, capped at 30 seconds from decision | Short forecast |
+| Net return | Realized percentage of one fixed stake after fees and absorption | High forecast |
+
+Fit 80 nearest neighbors separately per asset and decision time on complete observations before December 18, 2026 UTC. Standardize from the fit sample and clip at five standard deviations. Average all five outcomes over the same neighbors. Reserve 40% of training as warmup and generate predictions in three successive fifths with a full minute of label separation. The five earlier predictions enter a ridge fit for realized net return. The penalty is 0.05 times sample size with a free intercept.
+
+The primary rule requires positive joint expected net. Compare with cash, taking every eligible reversal and the original three-second risk screen. Standalone rules use the favorable fifth of earlier validation scores as an inclusive threshold. Ties and distribution shifts change the fraction accepted. The secondary joint ranking threshold uses nested predictions from the last two fifths. Refit the joint regression without each input to measure its incremental contribution. Thresholds never use the evaluation outcomes.
+
+Historical and later windows match the risk study. Its 15:00–15:10 pilot is also previously observed. The separate December 20, 2026 window runs from 15:25 to 15:40 UTC and requires the full minute after each trigger to fit strictly inside it. A complete observed path is a retrospective data-quality requirement. It can select easier periods and is unavailable when placing a trade.
+
+Score binary forecasts with Brier loss and continuous means with root mean squared error. Also report descriptive mean absolute error. The per-asset training mean is the reference. An exploratory duration diagnostic restricts evaluation to positive remaining times and includes training means and medians for that subset. An observation exactly at the cutoff may resolve a duration without entering the forecast. Treat this subset as descriptive. A capped wait supplies no evidence of the eventual turn time. A favorable mark during the lock can disappear before a close is possible.
+
+Report return per accepted trade and per opportunity with cash for skips. Include the same matched-count, paired hourly interval, delay and slippage comparisons as above. An empty selection has no trade return. Include every rule, even when a threshold accepts nothing. Interpret isolated asset wins cautiously given the shared events, repeated comparisons and small later samples. The fixed model assumes a bust at first eligibility, two seconds of delay each way and immediate submission at the first manual close time for Classic. It cannot establish actual fills, keeper timing, or the identity or motivation of a trader.
+
 ## Product rules
 
 - https://docs.jup.ag/user-docs/trade/1000x/trading.md
