@@ -759,7 +759,7 @@ try {
     }
   });
 
-  await check('Sniper tracks live oracle swings independently of the spot scan and resets on a threshold change', async () => {
+  await check('Sniper tracks live oracle swings, isolates its paper forecast and accepts optional peer quotes', async () => {
     const before = JSON.stringify(await clicks());
     const original = fixture.state.price;
     const swing = async direction => until(() => state(`(() => {
@@ -769,11 +769,35 @@ try {
         forming: document.getElementById('swing-forming').textContent,
         newest: document.querySelector('#swing-history tr')?.textContent };
     })()`), `Sniper swing ${direction}`);
+    const paper = async () => state(`(() => {
+      const panel = document.getElementById('sniper-profit');
+      return { state: panel.dataset.state, visible: !!document.getElementById('profit-forecast').getClientRects().length,
+        reason: document.getElementById('profit-reason').textContent, action: document.getElementById('profit-action').textContent,
+        leg: document.getElementById('profit-leg').textContent, peers: document.getElementById('profit-peers').textContent };
+    })()`);
     await state(sniperFixture);
     try {
       await openTab('sniper');
       assert(await state("document.getElementById('swing-threshold').value === '3'"), 'unexpected Sniper swing threshold');
       await swing('tracking');
+      assert(await state(`document.querySelector('#panel-sniper #sniper-profit[data-state]')?.getClientRects().length
+        && document.getElementById('profit-share').checked
+        && !document.querySelector('#sniper-profit button, #sniper-profit form')`), 'paper forecast missing or interactive order controls found');
+      const warmup = await paper();
+      assert(!warmup.visible && warmup.state === 'waiting' && /3 bp/.test(warmup.reason), 'forecast before a confirmed turn');
+      await state(`(() => {
+        const peer = new BroadcastChannel('sniper-public-marks-v1'), at = Date.now() - 50;
+        peer.postMessage({ symbol: 'BTC', streamStatus: 'live',
+          quote: { price: 90000, exchangeMs: at, receivedMs: at + 20 },
+          sourceIdentity: { symbol: 'BTC', feedId: 1, marketAddress: 'A'.repeat(32), stream: 'fixed_rate@200ms', kind: 'oracle-ohlc' } });
+        peer.close();
+      })()`);
+      await until(() => state(`document.getElementById('profit-peers').textContent.includes('s old')`), 'extension-local BTC mark');
+      const toggle = `document.getElementById('profit-share')`;
+      await trustedClick(scalp, toggle, { stable: true });
+      assert(await text(scalp, 'profit-peers') === 'Sharing off', 'switch did not drop peer data');
+      await trustedClick(scalp, toggle, { stable: true });
+      assert(await state(`${toggle}.checked`), 'could not resume cross-asset comparison');
       // At $100 the fixture wobbles by at most 0.4 bp, far below the 8 bp move.
       fixture.state.price = 100.08;
       const up = await swing('up');
@@ -782,11 +806,28 @@ try {
       const down = await swing('down');
       assert(/High.*100\.0[78]/i.test(down.last) && /100\.0[78]/.test(down.newest) && /Low/i.test(down.forming),
         'Sniper did not retain the confirmed high');
+      // This estimator needs 30 s of contiguous live ticks, independent of the spot scan.
+      await until(() => state(`document.getElementById('sniper-profit').dataset.state === 'ready'
+        && document.getElementById('profit-leg').textContent === 'Down'
+        && document.getElementById('profit-follow-risk').textContent.includes('% bust')
+        && document.getElementById('profit-fade-net').textContent.includes('% expected net')`), 'paper estimates on the down leg', 35_000);
+      const estimate = await paper();
+      assert(estimate.visible, 'paper estimates were hidden after the down leg');
+      if (OUT) {
+        const clip = await state(`(() => {
+          const box = document.getElementById('sniper-profit').getBoundingClientRect();
+          return { x: box.left + scrollX, y: box.top + scrollY, width: box.width, height: box.height, scale: 1 };
+        })()`);
+        const shot = await browser.call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip }, scalp.sessionId);
+        fs.writeFileSync(path.join(OUT, 'sniper-paper.png'), Buffer.from(shot.data, 'base64'));
+      }
       await setSelect('swing-threshold', '20');
       const reset = await swing('tracking');
       assert(!/100\.0[78]/.test(reset.last + reset.newest), 'threshold change mixed swing histories');
+      const afterReset = await paper();
+      assert(afterReset.visible && afterReset.leg === 'Down', 'changing the chart threshold reset the independent 3 bp model');
       assert(await guardState(scalp) === 'idle' && JSON.stringify(await clicks()) === before, 'swing display affected trading controls');
-      return { up, down, reset };
+      return { up, down, reset, warmup, estimate, afterReset };
     } finally {
       fixture.state.price = original;
       await state('window.__sniper.restore()');

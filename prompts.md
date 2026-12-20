@@ -1,5 +1,12 @@
 # Prompt history
 
+## Sniper profitability forecasts and breakout alternatives
+
+Version: 467
+Delta: v466 to v467. Record the research and implementation request.
+
+> Do a full-suite research on all of the recommended concepts and design and implement experiments and backtests for each and implement all recommendataions for the sniper
+
 ## Jupiter ZEC Perps comparison
 
 Version: 466

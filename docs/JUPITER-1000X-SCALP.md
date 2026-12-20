@@ -1,6 +1,40 @@
 # Jupiter 1000x: 1s scalp window and exit guard
 
-Version 2.40.0 · Extension 0.56.0 adds live swing detection to Sniper and Oracle.
+Version 2.41.0 · Extension 0.58.0 adds Sniper paper forecasts and comparison books.
+
+## Paper forecasts
+
+On BTC, ETH, SOL and ZEC, open **Sniper**. Wait for 30 seconds of continuous
+public marks and a confirmed 3 bp swing. Changing the visual reversal setting
+leaves this study at 3 bp. A new turn or five seconds of further movement
+updates the forecast. Move left estimates the additional favorable distance
+until the next opposite turn or 30 seconds. Time left estimates when that
+additional extreme occurs. No further extension counts as zero for both.
+The displayed support grade reflects sample size. Overlapping examples
+can share the same price path.
+
+Each side shows an estimated net percentage of stake, win, bust and
+doubling probabilities, and stressed return. The paper model ranks six
+leverages per direction on the lower of ordinary and stressed net. It
+stays in cash without a positive estimate in both or if modeled bust
+risk exceeds 12%. That threshold is an experimental assumption. A bust
+loses the entire simulated stake.
+
+The **Follow 1000×** and **Adaptive** comparisons keep independent session
+results even in cash. The former enters on each free opportunity. The latter
+requires positive estimated net in both scenarios and ignores the other
+vetoes. Each book permits a single position. A stale stream interrupts
+open results. Closing the window clears session totals. Missed winners count
+overlapping 1000× Follow doubles, including those during a busy interval.
+
+To enable both references, open BTC and ETH Scalp windows on their own
+market tabs alongside SOL or ZEC. Sharing defaults on. Each window can
+turn it off. Only public Pyth quotes and feed identity pass between
+windows of this extension. Missing or stale peers remove that evidence.
+Neither the panel nor its controls change Auto, sign, submit or close trades.
+
+The [study and limitations](../research/topics/methods/sniper-profit.md)
+cover receipt timing, exit delays, stress costs and historical results.
 
 ## Price swings
 

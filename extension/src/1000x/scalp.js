@@ -13,6 +13,7 @@
 import { mountForecast } from './sniper-forecast.js';
 import { mountReversals } from './reversal-view.js';
 import { mountSwings } from './swing-view.js';
+import { mountProfit, supportsProfit } from './profit-view.js';
 import { JupiterFeed, JUPITER_ENDPOINTS } from './feed.js';
 import { SecondBars, realizedVolBps, slopeBps, vote } from './scalp-indicators.js';
 import { SCALP_MODEL, HORIZON_S, readSlopes, SlopeHistory, SlopeScore, SCORE_HORIZONS, cone, ScoreBook, payoutPercent, bustFraction } from './scalp-model.js';
@@ -182,6 +183,7 @@ const sniper = !PERPS && SYMBOL_OK ? sniperPanel({
   botState: (id, step) => bots.runningState(sniperId(id, step)),
 }) : null;
 const swings = sniper ? mountSwings($('price-swings'), SYMBOL) : null;
+let profit = null;
 const readoutTabs = sniper ? ['live', 'experiments', 'sniper'] : ['live', 'experiments'];
 $('tab-sniper').hidden = !sniper;
 const showPaper = SYMBOL_OK && !VIEW_ONLY;
@@ -662,6 +664,7 @@ function showTab(name) {
     $(`panel-${tab}`).hidden = tab !== name;
   }
   sniper?.show(name === 'sniper');
+  if (name === 'sniper') profit?.draw(Date.now());
   if (name === 'experiments') drawExperiments();
   if (name === 'bots') drawBots();
   if (name === 'live') { drawRibbon(); queueDraw(); }
@@ -2320,12 +2323,14 @@ function onUpdate(snapshot) {
     tick();
   }
   swings?.observe(snapshot, Date.now());
+  profit?.observe(snapshot, Date.now());
   queueDraw();
 }
 
 /** (Re)start the public feed. A terminal feed is replaced, never left dead under an armed guard. */
 async function startFeed() {
   swings?.reset();
+  profit?.reset();
   reversals?.reset();
   lastFeedStartMs = Date.now();
   feed?.stop();
@@ -2380,6 +2385,7 @@ function draw() {
   forecast?.draw(live, Date.now());
   reversals?.draw(Date.now());
   swings?.draw(Date.now());
+  if (activeTab === 'sniper') profit?.draw(Date.now());
   const state = live ? 'live' : latest?.status === 'error' || latest?.status === 'unsupported' ? 'error' : quote ? 'stale' : 'connecting';
   $('feed').dataset.state = state;
   $('feed').textContent = live ? `Live oracle price · ${((Date.now() - quote.exchangeMs) / 1000).toFixed(1)} s old · ${seconds.bars.length} one-second bars`
@@ -2651,7 +2657,7 @@ window.addEventListener('beforeunload', event => {
   if (anyLive() || entry.pending || opening || auto.mode === 'live') { event.preventDefault(); event.returnValue = ''; }
 });
 window.addEventListener('resize', drawRibbon);
-window.addEventListener('pagehide', () => { void chrome.storage?.session?.remove(LIVE_WATCH_KEY).catch(() => {}); void saveExperiments(); disposed = true; sniper?.dispose(); clearInterval(timer); releaseLock?.(); feed?.stop(); chart.remove(); }, { once: true });
+window.addEventListener('pagehide', () => { void chrome.storage?.session?.remove(LIVE_WATCH_KEY).catch(() => {}); void saveExperiments(); disposed = true; sniper?.dispose(); clearInterval(timer); releaseLock?.(); feed?.stop(); chart.remove(); profit?.dispose(); }, { once: true });
 
 const timer = setInterval(() => { tick(); queueDraw(); }, 250);
 
@@ -2701,6 +2707,16 @@ if (paperReadFailed) botsNote = 'Could not read saved paper bots. Using defaults
   for (const [name, value] of [['blitz-what', b.what], ['blitz-entry', b.entryNeed], ['blitz-busy', b.busyPct]]) document.querySelector(`input[name="${name}"][value="${value}"]`).checked = true;
 }
 drawPositions(); draw(); drawTrades(); drawBots(); drawBlitz();
+// Keep model loading independent of live controls, even if the model fails.
+if (sniper && supportsProfit(SYMBOL)) {
+  const panel = $('sniper-profit');
+  void import('./profit-engine.js').then(({ ProfitEngine }) => {
+    if (!disposed) profit = mountProfit(panel, SYMBOL, new ProfitEngine(SYMBOL));
+  }).catch(() => {
+    panel.hidden = false;
+    panel.textContent = 'Sniper paper forecast unavailable. The model could not load.';
+  });
+}
 if (SYMBOL_OK) {
   await startFeed();
 } else {

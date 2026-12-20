@@ -1,5 +1,23 @@
 # Work continuation
 
+## Paper forecasts and the cost of skipping large moves
+
+Version: 927
+Delta: v926 to v927. Implemented eight Sniper hypotheses and all six Pine experiment families.
+
+Extension 0.58.0 adds a separate paper panel, public cross-window quotes and two comparison books. No signed orders or Auto changes. The Sniper profit study in Methods documents the frozen model, 26 policies, 37 ETH variants, data requirements and reproduction commands. Positive stressed net plus the 12% bust limit yielded no entries in the two descriptive windows. The adaptive comparison reversed sign between samples. No ETH rule survived both stressed costs and exclusion of its two biggest gains in 2026. The 20:45–21:00 UTC reserved slice had 705 complete opportunities, four missed Follow doubles and no combined entries. All 70 adaptive trades in the earlier windows faded ZEC at 900× with 19 busts. Model and replay digests matched on repetition. Seek independent days before relying on estimates. Research run 4421e7eb97ff516624223e0eee644f55caae38f2b40877428b380ed401333cf7.
+
+## Sniper profitability forecasts and breakout alternatives
+
+Version: 926
+Delta: v925 to v926. Record the research and implementation request.
+
+Map the eight Sniper and six Pine recommendations to research, tests and fee-aware replay. Add live-updating paper-only forecasts to Sniper. Keep signed orders, funded settings, existing Auto decisions and risk controls unchanged. Validate browser and merged behavior.
+
+Prespecified at 2026-12-20 20:34:35 UTC. BTC ETH SOL ZEC. Train on Dec 16 12:00 to Dec 18 00:00 UTC. Historical Dec 18-19, later Dec 20 00:00–20:00 preobserved data. Reserve Dec 20 20:45–21:00 UTC forward check. Independent detector reset, 45s clearance and post-gap warmup, 3bp turn or refresh after 5s. No order path. Follow or fade, Classic 500 to 1000x by 100, first mark at least 2s after decision, lock 15s, modeled close 5s, stress 10s exit and 0.5bp worse each leg, per-mark barriers. Remaining favorable extension from observation and time to last extension peak before contrary confirmation or 30s, zero allowed. Fixed training empirical cells with shrinkage, pooled or symbol baselines, directional progress/velocity/acceleration, swing size, age and retracement, peer directions on contemporaneous known BTC+ETH, trailing regime, exhaustion, winner sensitivity. Positive stressed edge and downside constraints for paper calls. Compare isolated and omitted components to cash, fixed sides/leverage, matched hour and symbol skips, and count top winners >=100% stake retained. Chronological single-open policies plus overlapping diagnostics. Missing peers disable conditional peer evidence. No fitting to reserved data.
+
+Kraken daily ETH/USD evidence variant 25.3%, earlier 18.4% controls, $2500 capital and $200 entries. Signal years 2025 vs 2026, next open, 3% stop/24 days, 4h chronology. 0/25/50/75/100% target with 2+2 pivots, 2x14 ATR or 5 day channel trails. 25/50% and delayed starters, add after one 4h bar on hold or progress. Separate long 0/2.5 and short 2/2.5bp every 4h. ATR/median move/range/volume/past 10 win rate, trailing 10 same-side net budget, one reclaim in five daily closes with 1/2 close cooldown. 85bp per side, 90bp stressed plus upper carry doubled. No tuning.
+
 ## Jupiter ZEC Perps comparison delivery
 
 Version: 925

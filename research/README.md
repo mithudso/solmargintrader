@@ -4,6 +4,8 @@ Start with the [December strategy review](../docs/STRATEGY-REVIEW.md) for the st
 
 ## Browse by topic
 
+The [Sniper profit study](topics/methods/sniper-profit.md) compares 26 paper policies and 37 ETH breakout variants, including missed large moves and costs.
+
 The [swing confirmation study](topics/methods/swing-paper.md) tests Sniper and Oracle timing, fees, liquidation and ETH breakout sizing.
 
 The [paired paper experiments](topics/methods/paired-paper.md) compare the same reversal opportunities, isolate the ETH entry filter and replay Kraken evidence rules after costs.
