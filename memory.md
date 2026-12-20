@@ -7,7 +7,7 @@ Delta: v928 to v929. Added ZEC Auto for the two 10× Price Channel presets in ex
 
 The 10-minute trial led the later period in hindsight. The 15-minute trial led validation. Both need independent forward observation. Rechecked all 300 published cases and compared 28 controls with tenfold exposure. At that exposure the 10-minute validation drawdown widened to 60.52% and reached 74.01% with fills delayed to the next traded minute and 5 bps of slippage. Keep the one-click trial at $250 notional. Preserve existing paper accounts and show their actual sizing.
 
-The public GUM worker and panel share the paper ledger. The worker checks active 10× ZEC Channels roughly every 30 seconds. A paused run can manage a held exit only. Fresh marks retire triggers even when recovery blocks entry. Isolated and browser tests cover this setup. To verify a loaded build, check the extension version, compare two background timestamps with the panel collapsed and inspect run identity and fresh levels when reopened. Avoid changing funded controls or the separate 25× owner.
+The public GUM worker and panel share the paper ledger. The worker checks active 10× ZEC Channels roughly every 30 seconds. A paused run can manage a held exit only. Fresh marks retire triggers even when recovery blocks entry. The optional browser check uses two Chrome alarms to open and reverse with the panel closed. It clears the synthetic key after its assertion to keep the unrelated one-minute grid read on the keyless fixture. To verify a loaded build, check the extension version, compare two background timestamps with the panel collapsed and inspect run identity and fresh levels when reopened. Avoid changing funded controls or the separate 25× owner.
 
 ## Jupiter ZEC Perps 10× Auto
 

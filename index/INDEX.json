@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-20T21:44:58+00:00",
+  "generatedAt": "2026-12-20T21:51:28+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "eb6277b",
+  "commit": "81c97c2",
   "counts": {
     "files": 8946,
-    "bytes": 443086871,
+    "bytes": 443089523,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1714,
@@ -65747,9 +65747,9 @@
       "title": "Testing",
       "summary": "The `botmanager/` package has its own unittest suite and CI job. Install the four regular local projects into an isolated Python 3.13 environment, then run from the repository root:",
       "summarySource": "opening-prose",
-      "bytes": 39370,
-      "lines": 411,
-      "sha1": "e370d6aaceab430b710f3921c615edfa6b801e6c",
+      "bytes": 39570,
+      "lines": 414,
+      "sha1": "057fdce68ecc3255f536ce09fda58ef9b02a4ec9",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -80184,9 +80184,9 @@
       "title": "e2e",
       "summary": "Real-browser end-to-end check. Loads the unpacked extension into Chrome for Testing, drives the real service worker, popup and dashboard over the DevTools pipe, and asserts what a human would otherwise have to click through at chrome://extensions.",
       "summarySource": "docstring",
-      "bytes": 53578,
-      "lines": 929,
-      "sha1": "bf1c678ee4a2e9004eac371a22e8b4f0a2b3dda0",
+      "bytes": 55867,
+      "lines": 968,
+      "sha1": "0e379ba57d1ed8d42813368389184c4bdfab5d74",
       "symbols": [
         "CANARY",
         "EXT",
@@ -84314,9 +84314,9 @@
       "title": "Work continuation",
       "summary": "Version: 929 Delta: v928 to v929. Added ZEC Auto for the two 10\u00d7 Price Channel presets in extension 0.59.0. The 10-minute trial led the later period in hindsight. The 15-minute trial led validation. Both need independent forward observation. Rechecked all 300 published cases and compared 28 controls with tenfold exposure.",
       "summarySource": "opening-prose",
-      "bytes": 1183199,
+      "bytes": 1183362,
       "lines": 6928,
-      "sha1": "75852fcc79a0f018fcd53e33e4fd19d6a201829f",
+      "sha1": "5701e7388c6a23d3e960be35c2dc060b75cb6a5b",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -272102,5 +272102,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "4441f420d335e7b66606fa6c1cb3b7b2913abca937b2704bc63cbce17eb164e1"
+  "textSha256": "4ac8b5a394369769361182706aa8934cb269071e16d69b1c3a51f249b785298b"
 }

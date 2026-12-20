@@ -97,7 +97,10 @@ The ZEC Auto tests cover 10× Channel sizing, account migration, cold starts,
 stale and duplicate marks, delayed candles, exit-only pauses, resume identity,
 and competing panel and alarm writes. Chrome starts a synthetic paper trial,
 checks the half-minute alarm, reopens the account on the other route and
-pauses, resumes and pauses again. Public price freshness and continued operation
+pauses, resumes and pauses again. Add `--zec-background` to the browser check
+to move the fixture mark above and below the channel while the panel is closed.
+Two real Chrome alarms must open a long and reverse it with one settlement.
+Public price freshness and continued operation
 with the panel collapsed need a separate check on the running profile.
 
 | Area | Examples |

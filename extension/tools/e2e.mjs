@@ -7,6 +7,7 @@
  * would otherwise have to click through at chrome://extensions.
  *
  *   node tools/e2e.mjs                       newest Chrome for Testing in ~/.cache/puppeteer
+ *   node tools/e2e.mjs --zec-background       include two real alarms with the ZEC paper panel closed
  *   CHROME=/path/to/chrome node tools/e2e.mjs
  *   E2E_NO_SANDBOX=1 node tools/e2e.mjs      containers and CI runners without user namespaces
  *
@@ -99,7 +100,9 @@ const READ_RPC = /^(eth_(call|chainId|getBalance|blockNumber)|get[A-Z][A-Za-z]*)
 const pageErrors = [];
 const chartFixtureStart = Date.parse('2026-11-19T12:00:00Z') / 1000;
 let chartFixtureEnabled = false;
+const testBackground = process.argv.includes('--zec-background');
 let zecAutoFixtureEnabled = false;
+let zecFixtureMark = 100;
 
 function gumChartFixture(url) {
   const start = Math.max(chartFixtureStart - 4 * 3600, Number(url.searchParams.get('from')));
@@ -111,12 +114,12 @@ function gumChartFixture(url) {
   }));
 }
 
-// Use the panel's real clock. A mark strictly inside both channels keeps the
-// account flat through pause and resume, including at a minute boundary.
+// Use the panel's real clock. Hold the mark inside both channels until the
+// optional background check moves it outside each level in turn.
 function zecAutoFixture(url) {
   const timestamp = Math.floor(Date.now() / 1000);
   if (url.pathname === '/app/perps/markets') return JSON.stringify([{
-    symbol: 'ZEC', maxLeverage: 50, markPrice: 100, timestamp,
+    symbol: 'ZEC', maxLeverage: 50, markPrice: zecFixtureMark, timestamp,
     takerFeeBps: 3.5, makerFeeBps: 1.2, liquidationFeeBps: 75, stepSize: 0.001,
     riskTiers: [{ maintenanceMarginRatioBps: 100, notionalCap: 10000 }],
     orderLimitConfig: { market: { maxOpenOrderNotional: 20000, minOrderNotional: 5, maxOpenOrderQty: 25 } },
@@ -217,7 +220,7 @@ const watchdog = setTimeout(async () => {
   console.error('e2e: global timeout');
   await browser.close().catch(() => {});
   process.exit(1);
-}, 120_000);
+}, testBackground ? 220_000 : 120_000);
 watchdog.unref();
 
 /* --------------------------------------------------------------- target helpers -- */
@@ -502,6 +505,9 @@ try {
     // The one allowed home for the key is chrome.storage.local under `secrets`.
     const secrets = await sw.ev(`chrome.storage.local.get('secrets')`);
     eq(secrets.secrets?.apiKey, CANARY, 'the key is stored locally, where the design says it lives');
+    // The one-minute grid read must never pick up the synthetic canary.
+    const cleared = await send('setApiKey', { apiKey: '' });
+    eq([cleared.ok, cleared.stored, cleared.keyLength], [true, false, 0], 'return the fixture to keyless reads');
   });
 
   /* ------------------------------------------------------------ soltui bridge -- */
@@ -751,6 +757,39 @@ try {
       assert(await verifyActive() !== initial, 'resume must rotate the run identity');
       await click('pause');
       await waitForState('Paused', 'resume');
+
+      if (testBackground) {
+        await click('resume');
+        const runId = await verifyActive();
+        await browser.call('Target.closeTarget', { targetId: page.targetId });
+        page = null;
+        // Observe from the popup, which has no paper poll loop. Only Chrome's
+        // own alarms can process a breakout with the panel gone.
+        const readLedger = () => popup.ev(`import(chrome.runtime.getURL('src/perps/workbench-store.js')).then(async m => {
+          const db = await m.openWorkbenchStore();
+          try {
+            const { account: a } = await db.getAccount(m.paperMarketKey('GUM', 'ZEC'));
+            return { last: a.lastPoint, heartbeat: a.autoHeartbeat, run: a.runId,
+              direction: a.broker.position?.direction ?? 0, exits: a.exits, reason: a.recent.at(-1)?.reason };
+          } finally { db.close(); }
+        })`);
+        let previous = await readLedger();
+        eq(previous.direction, 0, 'background trial starts flat');
+        for (const direction of [1, -1]) {
+          zecFixtureMark = direction === 1 ? 102 : 98;
+          const next = await browser.waitFor(async () => {
+            const account = await readLedger();
+            return account.direction === direction && account;
+          }, 46_000, 1000);
+          assert(next && next.last > previous.last && next.heartbeat > (previous.heartbeat ?? 0),
+            'missing ZEC background fill or heartbeat');
+          eq([next.run, next.exits], [runId, previous.exits + (direction === 1 ? 0 : 1)],
+            'background run identity and settlement count');
+          if (direction === -1) eq(next.reason, 'signal', 'opposite stop reverses once');
+          previous = next;
+        }
+        console.log('         two background ZEC paper fills, one signal exit, both panels closed');
+      }
     } finally {
       zecAutoFixtureEnabled = false;
       if (page) await browser.call('Target.closeTarget', { targetId: page.targetId });
