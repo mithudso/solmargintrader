@@ -1,5 +1,12 @@
 # Prompt history
 
+## Daily Pine lifecycle and dashboard
+
+Version: 452
+Delta: v451 to v452. Record the lifecycle and dashboard request.
+
+> Where is the interactive dashyboard? I don't see any chrome window. Also design and implement all of the recommendations you mentioned into the script. And expand the frontier pine script concepts until saturation.
+
 ## Daily Pine code review
 
 Version: 451

@@ -1,5 +1,19 @@
 # Work continuation
 
+## Daily Pine lifecycle delivery
+
+Version: 901
+Delta: v900 to v901. Restored the offline dashboard in a visible Chrome window and verified local input, reset and date handling. Delivered a separate private daily strategy with a day-two stall exit, historical forecasts and an optional time-limited reversal mode. The replay passed 19 scenarios, 478 trade comparisons and 199 forecast comparisons. The native TradingView compiler and forward performance remain unverified. No orders or alerts were sent.
+
+The original and the new paper files stay outside Git. Continue research from the MongoDB run and its individual publication receipts. Reuse completed gates and verify current qualification separately from save status.
+
+## Daily Pine lifecycle study
+
+Version: 900
+Delta: v899 to v900. Begin the daily advisory and reversal study.
+
+Deliver the offline dashboard and a separate Pine paper variant. Preserve the baseline, isolate simulations from execution, and verify the controls against the earlier replay. Keep private sources and personal results outside Git. The MongoDB run holds frontier research.
+
 ## Daily Pine code audit delivery
 
 Version: 899
