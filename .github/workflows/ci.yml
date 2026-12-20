@@ -108,6 +108,9 @@ jobs:
       - name: Offline adaptive learner and volatility studies
         run: node --test ../research/opportunities/*.test.mjs
 
+      - name: Matched paper controls and Pine attribution
+        run: node --test ../research/paper_validation/*.test.mjs ../research/paper_validation/*.test.cjs
+
       # A reload of an unpacked extension shows only the manifest version, so a
       # change that keeps it reads as "nothing changed" (2026-11-07, 0.1.0).
       - name: Version bumped when extension code changes
@@ -220,6 +223,9 @@ jobs:
 
       - name: Jupiter jump and liquidation replay contracts
         run: python3 -W error::ResourceWarning -m unittest discover -s research/tests -p 'test_jump_*.py' -v
+
+      - name: Paired decision timing and Kraken evidence
+        run: python3 -W error::ResourceWarning -m unittest discover -s research/tests -p 'test_paper_validation_*.py' -v
 
       - name: Reversal selection and paper-only leveraged observer
         run: python3 -W error::ResourceWarning -m unittest research.tests.test_reversal_shapes research.tests.test_reversal_second_turn research.tests.test_mtf_reversal oracle_leverage.tests.test_mtf_forward oracle_leverage.tests.test_quotes oracle_leverage.tests.test_console oracle_leverage.tests.test_forward oracle_leverage.tests.test_market oracle_leverage.tests.test_process_adapters -v

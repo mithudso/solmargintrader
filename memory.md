@@ -1,5 +1,17 @@
 # Work continuation
 
+## Frozen replay verification
+
+Version: 919
+Delta: v918 to v919. Added paper-only timing, ledger, cost and concentration experiments plus CI fixtures. Verified 6,888 reference decisions, 65 additional matched jumps with seven in the reserved window, 23 daily ETH histories, 110 Kraken account paths and 1,551 evidence fault checks. The prospective sample is too small for promotion. No private outputs or models belong in Git. A later test must use a new untouched interval. Preserve the 17:50 UTC cutoff, the original controls, distinct payout rules and historical partial-day exclusions. The three method additions passed independent publication review. Tests passed locally. Check the remote CI and merged source before reporting delivery.
+
+## Paired paper experiments after the optimizer review
+
+Version: 918
+Delta: v917 to v918. Scope the follow-up experiments.
+
+Study the review of PR 511 with separate Jupiter matched clocks, Kraken daily paper evidence and ETH daily filters. Keep the earlier models, evidence and running paper accounts intact. Record the checks, limitations and release after validation.
+
 ## Optimizer results for the paper release
 
 Version: 917

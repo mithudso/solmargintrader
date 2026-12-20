@@ -4,6 +4,8 @@ Start with the [December strategy review](../docs/STRATEGY-REVIEW.md) for the st
 
 ## Browse by topic
 
+The [paired paper experiments](topics/methods/paired-paper.md) compare the same reversal opportunities, isolate the ETH entry filter and replay Kraken evidence rules after costs.
+
 | Topic | Start here |
 | --- | --- |
 | [Strategy selection](topics/strategies/README.md) | [Rankings and sweeps](topics/strategies/README.md#rankings-and-sweeps) · [Portfolio choices](topics/strategies/README.md#portfolio-choices) · [New hypotheses](topics/strategies/README.md#new-hypotheses) |
