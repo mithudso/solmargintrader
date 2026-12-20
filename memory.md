@@ -1,5 +1,37 @@
 # Work continuation
 
+## Daily ETH retrieval check
+
+Version: 894
+Delta: v893 to v894. The first remote checks for the daily replay reported five stale structural index entries. Refresh only the offline metadata, text and concept artifacts and check the committed tree before merging. Keep semantic services paused.
+## Daily ETH study delivery
+
+Version: 893
+Delta: v892 to v893. Added an offline daily breakout replay and synthetic tests. Kept the original Pine, optimized research copy, input data and all account results outside Git.
+
+The historical replay distinguishes pre-cutoff parameter ranking, the supplied daily date range and the older one-second executor. No candidate passed all three earlier stress periods. The optimizer retained the default signals. Native chart compilation remains unverified. The requested read-only ledger comparison and local report are complete. No execution settings changed. Recheck the documented command, chart compatibility and input hashes before a future extension. Sixty-five focused tests, Ruff, the documentation check and local report rendering passed.
+
+## Daily strategy scope
+
+Version: 892
+Delta: v891 to v892. Distinguish the new daily rules from the earlier alert.
+
+The supplied daily strategy is a separate unrun modification. Evaluate it with historical prices. The legacy strategy has a separate fee reconciliation. Keep exchange history and private estimates local, outside version control. Finish validation and delivery.
+
+## Daily ETH fill reconciliation
+
+Version: 891
+Delta: v890 to v891. Distinguish model trades from the observed execution history.
+
+Verified the model on the daily candle sample and separately checked fee assumptions. The user reported losses. Reconcile via Kraken MCP only and keep any personal order, fill and ledger records private. Authentication, final tests and delivery remain.
+
+## Daily ETH breakout fee replay
+
+Version: 890
+Delta: v889 to v890. Record the ETH daily replay and optimizer request.
+
+In progress. Reproduce ETH/USD one-day breakout orders using the original signal date, account and bracket settings. Compare the built-in charge with explicit Kraken costs before the optimizer pass. Preserve the input. Keep derived trading records and the Pine copy local. Remaining work includes the baseline, independent checks, candidate evaluation and delivery.
+
 ## Research guides and document archive
 
 Version: 889

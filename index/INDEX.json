@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-19T22:35:35+00:00",
+  "generatedAt": "2026-12-20T03:31:28+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "f5afa0e",
+  "commit": "8b55390",
   "counts": {
-    "files": 8650,
-    "bytes": 440151224,
+    "files": 8652,
+    "bytes": 440180773,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1506,
-      "test": 737,
-      "code-python": 726,
+      "test": 738,
+      "code-python": 727,
       "result": 499,
       "config": 278,
       "code-js": 225,
@@ -22,7 +22,7 @@
       "code-shell": 6
     },
     "byTopDir": {
-      "research": 5179,
+      "research": 5181,
       "backtester": 1683,
       "extension": 299,
       "soltui": 217,
@@ -61,7 +61,7 @@
       ".remember": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 7970
+    "withSummary": 7972
   },
   "files": [
     {
@@ -83617,11 +83617,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 889 Delta: v888 to v889. Organized the research landing page into six topic guides and moved 66 earlier root documents to the archive. Kept published articles, source snapshots, manifests and Python entry points in place. Local downloads and handoffs stay outside version control. Verified 335 navigation links and preserved the ten original research commands.",
+      "summary": "Version: 894 Delta: v893 to v894. The first remote checks for the daily replay reported five stale structural index entries. Refresh only the offline metadata, text and concept artifacts and check the committed tree before merging. Keep semantic services paused. Version: 893",
       "summarySource": "opening-prose",
-      "bytes": 1155756,
-      "lines": 6669,
-      "sha1": "79f987643c0110487b95c948bd8798389cc8003b",
+      "bytes": 1158086,
+      "lines": 6701,
+      "sha1": "b87cb9c17b819437eb7ae5ce4306ae9267a7c86c",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -88187,11 +88187,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 445 Delta: v444 to v445. Requested a folder cleanup and a research hierarchy. Version: 444",
+      "summary": "Version: 448 Delta: v447 to v448. Distinguish the new daily rules from the earlier alert. Version: 447",
       "summarySource": "opening-prose",
-      "bytes": 370974,
-      "lines": 6182,
-      "sha1": "8df291d0601a670d23124e4ac5bd688fcc16fd6e",
+      "bytes": 371688,
+      "lines": 6205,
+      "sha1": "caa41e0cb5165fccb079d06187bae11058f90838",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -99156,6 +99156,72 @@
         "pathlib",
         "study_design",
         "venue_repricing"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "research/opportunities/kraken_daily_breakout.py",
+      "path": "research/opportunities/kraken_daily_breakout.py",
+      "dir": "research/opportunities",
+      "name": "kraken_daily_breakout.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "Funding is quoted per 4h in basis points of the full margin extension.",
+      "summary": "Paper-only April 2025 ETH/USD breakout study on closed Kraken candles. Replays the default settings of a single Pine v6 strategy in integer cents. Never interprets untrusted Pine or assumes that a maker order would fill. The 320-case screen uses only the three years preceding the signal cutoff.",
+      "summarySource": "docstring",
+      "bytes": 19954,
+      "lines": 583,
+      "sha1": "6554762d22b13052d561bf48d6932fd4a9b5f249",
+      "symbols": [
+        "SOURCE_SHA",
+        "DATA_SHA",
+        "SLOT",
+        "DAY",
+        "FIRST",
+        "START",
+        "LAST",
+        "stamp()",
+        "day_of()",
+        "class Bar",
+        "cents()",
+        "bar()",
+        "join()",
+        "api()",
+        "compress()",
+        "merge()",
+        "prepare()",
+        "class Rule",
+        "class Trade",
+        "read_blocks()",
+        "oscillator()",
+        "breakouts()",
+        "ticks()",
+        "bracket()",
+        "simulate()",
+        "class Costs",
+        "MODELS",
+        "account()",
+        "materialize()",
+        "screen()",
+        "write_table()",
+        "report()",
+        "main()"
+      ],
+      "imports": [
+        "argparse",
+        "collections",
+        "csv",
+        "dataclasses",
+        "datetime",
+        "decimal",
+        "hashlib",
+        "itertools",
+        "json",
+        "kraken_turnover",
+        "math",
+        "pathlib",
+        "typing"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -246212,6 +246278,35 @@
       "frontmatter": {}
     },
     {
+      "id": "research/tests/test_kraken_daily_breakout.py",
+      "path": "research/tests/test_kraken_daily_breakout.py",
+      "dir": "research/tests",
+      "name": "test_kraken_daily_breakout.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_kraken_daily_breakout",
+      "summary": "Synthetic checks for the ETH/USD paper-only daily breakout replay.",
+      "summarySource": "docstring",
+      "bytes": 5159,
+      "lines": 125,
+      "sha1": "60b1db5a850664734a70f47561a50580a260d7b4",
+      "symbols": [
+        "candle()",
+        "run_trade()",
+        "class DailyBreakoutTests"
+      ],
+      "imports": [
+        "dataclasses",
+        "datetime",
+        "research",
+        "unittest"
+      ],
+      "internalImports": [
+        "research"
+      ],
+      "frontmatter": {}
+    },
+    {
       "id": "research/tests/test_lab.py",
       "path": "research/tests/test_lab.py",
       "dir": "research/tests",
@@ -250585,9 +250680,9 @@
       "title": "TradingView",
       "summary": "Start with the [platform reference](../../../docs/TRADINGVIEW-REFERENCE.md). A script description, a translated rule and a replay of that rule represent different levels of implementation. The [research card library](../../papers/strategy_research/) contains ideas without implemented runners.",
       "summarySource": "opening-prose",
-      "bytes": 2582,
-      "lines": 27,
-      "sha1": "779a4d963ccf6e025b5e9b5351051b89b2e34aa6",
+      "bytes": 3974,
+      "lines": 35,
+      "sha1": "ece83039294318e2ca65a5d6154759d756aaa2ef",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -265817,5 +265912,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "a1f8b6491b1bcb719c3937a4b905919da4d92457e136fd12f76db0fadf7a1e59"
+  "textSha256": "036f3cd92da5cb99489bef6acc45651a1a55a3b6d5e036ba538493583e4e04ad"
 }

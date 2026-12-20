@@ -1,5 +1,28 @@
 # Prompt history
 
+## Daily strategy scope
+
+Version: 448
+Delta: v447 to v448. Distinguish the new daily rules from the earlier alert.
+
+> This a modified version of the scalping-line-1s strategy. It hasnt' been run yet.
+
+## Daily ETH fill reconciliation
+
+Version: 447
+Delta: v446 to v447. Distinguish model trades from the observed execution history.
+
+> The origonal was consistently losing money on every trade.
+
+> Use the kraken mcp server to pull the trade logs
+
+## Daily ETH breakout fee replay
+
+Version: 446
+Delta: v445 to v446. Record the ETH daily replay and optimizer request.
+
+> Backtest this script and evaluate it against fees. And then run the optimizer agent on it: /Users/mitch/Downloads/Scalping-Line-Cost-Filter.pine
+
 ## Research folder organization
 
 Version: 445
