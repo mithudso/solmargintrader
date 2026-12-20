@@ -1,5 +1,23 @@
 # Work continuation
 
+## Swing confirmation and profitability tests
+
+Version: 923
+Delta: v922 to v923. Implemented the frozen replays, interval controls and subsequent sizing comparisons.
+
+The method note under Methods and validation contains commands and limitations. The 3 bp follow book lost 16.68% per stake across 15,827 historical entries and 25.01% across 29 reserved entries. Lower leverage reduced losses. None of the 128 ZEC rules stayed profitable at 10 bp per side across both periods. The 23-signal ETH size comparison reversed after removing the two best wins. Test admission and winner retention on new dates. No orders or changes to trading settings. The full-suite run is run:f572a25c9dc11b4d591bbb42c5e839069875f2af5b089d63b61d4d53d80caed2. Verify the merged checks and preserve private inputs outside Git.
+
+## Swing research and paper replays
+
+Version: 922
+Delta: v921 to v922. Freeze the swing study scope.
+
+Evaluate swing detection from PR 513 at actual confirmation, accounting for the earlier extreme, order delay, lock, loss barrier, fees, side, overlapping opportunities and threshold choice. Compare Pyth and completed Coinbase candles separately. Keep strategy code and services unchanged. Finish replays, tests and delivery.
+
+Protocol frozen 2026-12-20 19:35:32 UTC. 2026-12-18 UTC through Dec 19 inclusive, Dec 20 UTC 00-19 diagnostic separately, 2026-12-20 19:40-19:50 UTC post-freeze holdout, 75s clearance. BTC ETH SOL ZEC. Independent 3 (primary), 5,10,20bp. On confirmation receipt compare follow vs fade first 15s lock, first opposite after lock with 60s timeout vs fixed, cash. Classic 1000x / 2s each latency / path liquidation and cap, stresses 1/5s and +0.5bp per fill, perfect pivot hindsight only. Report per stake, hourly paired bootstrap descriptive 10000 draws seed 20261220, drop best two, single position per asset per threshold and matched event results separately. Compare lag <=3s,3-6,>6s, side, higher and lower vs preceding same kind, aligned HH/HL or LH/LL and countertrend. No refits.
+
+Coinbase ZEC/USD final 365 whole UTC days [2025-11-07, 2026-11-07), split 2026-08-26, only complete days, flat at session end. Low/high and higher-low/lower-high entries, 1/5/10/60m, opposite vs 3 bars, 3/5/10/20bp, costs 0/10/15/25/40/60/85bp per side, $2500 per partition, hold vs cash.
+
 ## Swing display verification
 
 Version: 921

@@ -1,5 +1,19 @@
 # Prompt history
 
+## Sniper and Pine profitability ideas
+
+Version: 465
+Delta: v464 to v465. Record the follow-up during the swing study.
+
+> Brainstorm ways of making the sniper and pine script more profitable.
+
+## Swing research and paper replays
+
+Version: 464
+Delta: v463 to v464. Freeze the swing study scope.
+
+> Do a full-suite research on all of the recommended concepts and design and implement experiments and backtests for each.
+
 ## Price swings in Sniper and Oracle
 
 Version: 463
