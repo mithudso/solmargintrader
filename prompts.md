@@ -1,5 +1,12 @@
 # Prompt history
 
+## Swing research and paper replays
+
+Version: 464
+Delta: v463 to v464. Freeze the swing study scope.
+
+> Do a full-suite research on all of the recommended concepts and design and implement experiments and backtests for each.
+
 ## Price swings in Sniper and Oracle
 
 Version: 463
