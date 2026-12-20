@@ -1,6 +1,7 @@
 import { base58Decode, bytesToBase64 } from '../../extension/src/wallet/solana.js';
 import { authenticateAgent, cleanupAgentAccess, handleOAuth, OAuthError } from './oauth.js';
 import { handleMcp, MCP_PROTOCOL_VERSION } from './mcp.js';
+import { journal } from './journal.js';
 import { executionAvailable } from './trades.js';
 import { BacktestJobError, createBacktestJob, getBacktestJob, listBacktestJobs, reconcileBacktestJobs } from './backtest-jobs.js';
 import { BillingLifecycleError, preparePlanChange, commitPlanChange, getPlanChange, listPlanChanges, cancelPlanChange, setPeriodEndCancellation } from './billing-lifecycle.js';
@@ -464,10 +465,12 @@ async function route(request, env) {
     fail(404, 'endpoint_not_found');
   }
   if (!path.startsWith('/api/')) {
+    const publication = await journal(request, env);
+    if (publication) return publication;
     const asset = env.ASSETS ? await env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
     if (!asset.ok) return asset;
     const response = new Response(asset.body, asset);
-    if (['/llms.txt', '/llms-full.txt', '/index.md', '/research/index.md'].includes(path)) {
+    if (path === '/index.md') {
       response.headers.set('Content-Type', 'text/markdown; charset=utf-8');
       response.headers.set('X-Robots-Tag', 'noindex');
     }

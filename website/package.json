@@ -13,7 +13,7 @@
     "deploy": "wrangler deploy",
     "db:local": "wrangler d1 migrations apply oraclebot-accounts --local",
     "db:remote": "wrangler d1 migrations apply oraclebot-accounts --remote",
-    "test:browser": "node test/ui-browser.mjs && node test/agent-browser.mjs && node test/hosted-browser.mjs && node test/backtest-recovery-browser.mjs"
+    "test:browser": "node test/ui-browser.mjs && node test/agent-browser.mjs && node test/hosted-browser.mjs && node test/backtest-recovery-browser.mjs && node test/journal-browser.mjs"
   },
   "devDependencies": {
     "playwright": "1.65.0",

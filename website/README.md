@@ -242,17 +242,49 @@ npm --prefix website test
 npm --prefix website run check
 npm --prefix website run test:browser
 node --test website/runtime/worker.test.js
-python3 -m unittest website.engine.test_server website.engine.test_research website.engine.test_state website.engine.test_jobs website.engine.test_runtime website.engine.test_signals website.scripts.test_build_paper
+python3 -m unittest website.engine.test_server website.engine.test_research website.engine.test_state website.engine.test_jobs website.engine.test_runtime website.engine.test_signals website.scripts.test_build_paper website.scripts.test_build_journal
+python3 -m website.scripts.build_journal --check
 python3 -m website.scripts.export_research --check
 python3 -m website.scripts.build_discovery --check
 python3 -m research.hype_paper_figures --check
 ```
 
-The canonical homepage and research journal carry public Markdown twins. When
-those texts or the published working paper change, regenerate the discovery
-files with `python3 -m website.scripts.build_discovery`. CI checks that the
-sitemap, robots file and both LLMS files match the source. Hash workspace views
-use the homepage. Unrecognized path routes return 404.
+### Journal editions
+
+The [editorial collection](../papers/README.md) includes all scheduled editions, with
+one Markdown article per slug. The [calendar](../papers/schedule.json) gives the
+release date, category, original evidence, editorial checks and SHA-256 of each
+approved article. Keep private originals outside Git. Cite an archived study with
+its digest and a public description. The repository is public, including future
+editions.
+
+When an editor approves a new edition, append its calendar entry and run
+`python3 -m website.scripts.build_journal` at the repository root. Commit the
+articles, schedule, collection index and generated Worker data together. The
+compiler rejects missing articles, duplicate or skipped dates, stale reviews
+and local machine references. It withholds links to source records containing
+machine paths. Keep the compiled bundle outside the static assets.
+
+The Worker uses its own clock. Each release opens at 9 a.m. New York time
+through daylight saving changes. No daily deployment, database write or
+scheduled trading task is involved. The HTML and Markdown pages, category
+lists, RSS, sitemap and machine-readable indexes all use the same cutoff.
+The first two entries retain their original PDF dates. The last release
+removes the next publication notice. Test the clock in fixtures only.
+
+The searchable research library has a separate publication cycle. When
+shipping the journal alone, retain the deployed library inventory, apply
+the current path redaction to its readable fields, update any corrected
+working paper and recompute the published body and manifest hashes. Check
+the article count and all source identities against the deployed inventory.
+The full export check covers the repository snapshot.
+
+### Working papers and public discovery
+
+The static homepage and journal still provide the baseline Markdown and
+PDFs. Regenerate those discovery files with
+`python3 -m website.scripts.build_discovery` after an update. The Worker
+adds only released journal articles at request time.
 
 To publish a working paper: write it in `research/papers/` in the Markdown
 subset the library reads, give it a build file such as

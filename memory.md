@@ -1,5 +1,26 @@
 # Work continuation
 
+## Journal integration checks
+
+Version: 897
+Delta: v896 to v897. The first remote checks for PR 502 exposed an older JavaScript parser target and outdated npm script inventories. Scoped the ES2025 parser to the journal import and regenerated the two tool inventories. Lint, interface checks, both inventory checks, the 202-edition journal and research export passed locally. Check the final pushed commit, then verify the public site and archive after deployment. Seven external references returned automated access challenges. Their content was not independently revalidated.
+
+## Daily journal release
+
+Version: 896
+Delta: v895 to v896. Consolidated 202 reviewed editions from 575 distinct tracked sources and seven archived reports. The category index covers 90 research papers, 83 strategy papers and 29 intelligence reports. The two previous PDF companions retain their dates. The Worker serves one new edition per day at 9 a.m. New York time from December 20, 2026 through July 7, 2027. It uses the same server clock on the public pages, discovery documents and RSS.
+
+Kept publisher records free of workstation paths and withheld source links where originals contain machine locations. Seven archived inputs remain private with their digests recorded. Corrected the HYPE paper's sizing and updated its published PDF using the November 30 rerun. The separate Binance month remains unconfirmed. An independent check matched 62 SOL result rows. The inputs and trading systems remain unchanged.
+
+Local checks passed on 330 website tests, 15 runtime tests, 116 Python tests, all browser fixtures and the compiler. The journal release uses the 5,137-entry archive deployed at 98e19d3, with machine paths removed and the existing HYPE paper updated. Keep the raw library release separate. The public repository contains the scheduled source editions. Confirm the merged tree and active Cloudflare version, the two existing entries, pre-release 404 responses, the feed, sitemap and archive hashes. The release needs no recurring account job.
+
+## Public papers and daily publication
+
+Version: 895
+Delta: v894 to v895. Inventory existing papers, the archive and the journal. Create reader-facing editions, run the optimizer on each, and schedule one a day through the last queued paper. Preserve evidence paths, earlier publications and private inputs.
+
+Next, verify coverage, release boundaries and the deployed journal.
+
 ## Daily ETH retrieval check
 
 Version: 894
