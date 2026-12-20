@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T19:52:40+00:00",
+  "generatedAt": "2026-12-20T20:54:54+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4644,
+      "matchingFiles": 4648,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 200
+          "hits": 201
         },
         {
           "path": "research/results/btc_filter.json",
@@ -67,7 +67,7 @@
         },
         {
           "path": "extension/tools/1000x-scalp-e2e.mjs",
-          "hits": 143
+          "hits": 144
         },
         {
           "path": "extension/src/1000x/scalp.js",
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4555,
+      "matchingFiles": 4562,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 591
+          "hits": 592
         },
         {
           "path": "llms-executable.txt",
@@ -183,6 +183,10 @@
         {
           "path": "website/src/journal-data.json",
           "hits": 437
+        },
+        {
+          "path": "extension/src/1000x/profit-data.js",
+          "hits": 416
         },
         {
           "path": "research/RESEARCH-COMPENDIUM.md",
@@ -279,10 +283,6 @@
         {
           "path": "papers/schedule.json",
           "hits": 59
-        },
-        {
-          "path": "research/results/minute_sweep_x1_common.txt",
-          "hits": 54
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4103,
+      "matchingFiles": 4107,
       "shown": 30,
       "files": [
         {
@@ -344,6 +344,10 @@
           "hits": 33
         },
         {
+          "path": "memory.md",
+          "hits": 32
+        },
+        {
           "path": "research/strategy_experiment/candidate/core/strategies/advanced.py",
           "hits": 32
         },
@@ -357,10 +361,6 @@
         },
         {
           "path": "docs/TRADINGVIEW-REFERENCE.md",
-          "hits": 31
-        },
-        {
-          "path": "memory.md",
           "hits": 31
         },
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 4018,
+      "matchingFiles": 4019,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2172,
+      "matchingFiles": 2177,
       "shown": 30,
       "files": [
         {
@@ -633,6 +633,10 @@
         {
           "path": "research/papers/TRADINGVIEW-SCRIPT-CARDS.md",
           "hits": 221
+        },
+        {
+          "path": "extension/src/1000x/profit-data.js",
+          "hits": 204
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-b.jsonl",
@@ -693,10 +697,6 @@
         {
           "path": "extension/test/fixtures/1000x-scalp-shapes-parity.json",
           "hits": 129
-        },
-        {
-          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-COVERAGE.md",
-          "hits": 116
         }
       ],
       "source": "backtester/core/strategies/__init__.py FAMILY"
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1849,
+      "matchingFiles": 1852,
       "shown": 30,
       "files": [
         {
@@ -813,6 +813,10 @@
           "hits": 92
         },
         {
+          "path": "extension/src/1000x/scalp.css",
+          "hits": 81
+        },
+        {
           "path": "soltui/tests/test_bots.py",
           "hits": 81
         },
@@ -823,10 +827,6 @@
         {
           "path": "research/json/tradingview-card-readiness.json",
           "hits": 79
-        },
-        {
-          "path": "extension/src/1000x/scalp.css",
-          "hits": 76
         },
         {
           "path": "extension/src/core/grid.js",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1814,
+      "matchingFiles": 1817,
       "shown": 30,
       "files": [
         {
@@ -915,12 +915,12 @@
           "hits": 66
         },
         {
-          "path": "website/public/styles.css",
+          "path": "memory.md",
           "hits": 64
         },
         {
-          "path": "memory.md",
-          "hits": 63
+          "path": "website/public/styles.css",
+          "hits": 64
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-b.jsonl",
@@ -935,12 +935,12 @@
           "hits": 60
         },
         {
-          "path": "research/json/strategy_experiment/results/auxiliary.json",
-          "hits": 47
+          "path": "extension/src/1000x/scalp.css",
+          "hits": 49
         },
         {
-          "path": "extension/src/1000x/scalp.css",
-          "hits": 45
+          "path": "research/json/strategy_experiment/results/auxiliary.json",
+          "hits": 47
         },
         {
           "path": "research/json/tradingview-script-profiles/shard-c.jsonl",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1734,
+      "matchingFiles": 1740,
       "shown": 30,
       "files": [
         {
@@ -1078,12 +1078,12 @@
           "hits": 130
         },
         {
-          "path": "extension/test/market-recorder-fill.test.js",
+          "path": "extension/README.md",
           "hits": 129
         },
         {
-          "path": "extension/README.md",
-          "hits": 128
+          "path": "extension/test/market-recorder-fill.test.js",
+          "hits": 129
         },
         {
           "path": "skills/trading-and-investing/references/jupiter-swap-routing-and-orders.md",
@@ -1094,12 +1094,12 @@
           "hits": 125
         },
         {
-          "path": "docs/JUPITER-1000X-SCALP.md",
+          "path": "skills/trading-and-investing/references/jlp-risk-profile-and-anti-patterns.md",
           "hits": 124
         },
         {
-          "path": "skills/trading-and-investing/references/jlp-risk-profile-and-anti-patterns.md",
-          "hits": 124
+          "path": "docs/JUPITER-1000X-SCALP.md",
+          "hits": 121
         },
         {
           "path": "extension/tools/1000x-e2e.mjs",
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 1032,
+      "matchingFiles": 1033,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 1002,
+      "matchingFiles": 1008,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 829,
+      "matchingFiles": 835,
       "shown": 30,
       "files": [
         {
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 758,
+      "matchingFiles": 766,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 693,
+      "matchingFiles": 694,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 677,
+      "matchingFiles": 679,
       "shown": 30,
       "files": [
         {

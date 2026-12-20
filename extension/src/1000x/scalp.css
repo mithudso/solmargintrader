@@ -279,6 +279,30 @@ header #very-strong,header #turn{display:block;margin:0;padding:0 6px;height:16p
 #panel-sniper summary{color:#a9d8ff;font-size:12px}
 #sniper-status,#sniper-note{font-weight:600}
 #sniper-status[data-error=true]{color:var(--down)}
+#sniper-profit{
+  border:1px solid #476684;border-radius:12px;background:linear-gradient(123deg,#142b39,#151f31 68%);
+  padding:12px;margin:12px 0;container-type:inline-size;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#sniper-profit [hidden]{display:none}
+#sniper-profit :is(h2,h3,dl,dd){margin:0}
+#sniper-profit :is(dt,article span,#profit-sample,#profit-peers,#profit-winners,details p){color:#c1d1e7}
+.profit-head,.profit-peer{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;justify-content:space-between}
+#profit-action{padding:3px 9px;border-radius:10px;color:#d8e6f7;background:#31435a}
+#sniper-profit [data-tone=up]{color:var(--up)}
+#sniper-profit [data-tone=down]{color:var(--down)}
+#profit-reason{margin:6px 0}
+.profit-strip,.profit-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.profit-strip{border-block:1px solid #354d63;padding-block:7px}
+.profit-strip dd{font-size:14px;font-weight:650}
+#profit-context{margin:8px 0}
+.profit-options article{display:grid;gap:2px;padding:8px 10px;border-radius:8px;background:#21344b}
+.profit-options h3{font-weight:600;font-size:12px}
+.profit-options strong{font-size:16px}
+.profit-peer{border-top:1px solid #354d63;margin-top:8px;padding-top:5px}
+.profit-peer label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.profit-peer input{margin:0;accent-color:#78deea}
+#sniper-profit summary{cursor:pointer;padding-block:5px;color:#9ce1f6}
+@container (min-width:410px){.profit-strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (max-width:319px){.profit-options{grid-template-columns:minmax(0,1fr)}}
 #sniper-v2{border:1px solid var(--line);border-radius:10px;padding:10px;background:#151f31;font-variant-numeric:tabular-nums}
 #sniper-v2[data-state=long]{border-color:var(--up)}
 #sniper-v2[data-state=long] .market-body>strong,#sniper-v2 [data-sign="1"]{color:var(--up)}

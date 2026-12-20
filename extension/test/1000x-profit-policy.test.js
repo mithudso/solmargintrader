@@ -1,0 +1,162 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ProfitEngine } from '../src/1000x/profit-engine.js';
+import { ProfitSignals, predict, leg, KEYS, LEVELS, cells } from '../src/1000x/profit-policy.js';
+import { PROFIT_DATA } from '../src/1000x/profit-data.js';
+
+const base = Date.UTC(2026, 11, 19);
+function tick(at, price, symbol = 'SOL') {
+  return { symbol, streamStatus: 'live', sourceIdentity: { symbol, feedId: 1,
+    marketAddress: 'A'.repeat(32), stream: 'fixed_rate@200ms', kind: 'oracle-ohlc' },
+  quote: { exchangeMs: at, receivedMs: at, price } };
+}
+const signal = { symbol: 'SOL', at: base, direction: 'up', trigger: 'turn', regime: 'range',
+  cross: 'unavailable', speed: 0, acceleration: 0, age: 0, previousSize: 8, retrace: 0, extended: false };
+function model(pick, { risk = 0.1, large = 0.02, stress = 1, n = 500 } = {}) {
+  const row = [n, 4, 7, ...KEYS.flatMap(k => [0.51, risk, k === pick ? 2 : -2,
+    k === pick ? stress : -4, large])];
+  return { schema: 1, endMs: base - 1, cells: { SOL: row } };
+}
+function feed(stream, from, until, price = n => n < 145 ? 100 : 100.08) {
+  let row;
+  for (let n = from; n <= until; n++) {
+    const at = base + 200 * n;
+    row = stream.observe(tick(at, price(n)), at);
+  }
+  return row;
+}
+
+test('direction and leverage are selected together, including all twelve combinations', () => {
+  for (const side of ['follow', 'fade']) for (const leverage of LEVELS) {
+    const { forecast: f, decisions } = predict(signal, model(side + leverage), true);
+    assert.equal(f.action, side);
+    assert.equal(f.leverage, leverage);
+    assert.equal(decisions.policy, side + leverage);
+    assert.equal(decisions.adaptive, decisions.policy);
+    assert.equal(f[side].net, 2);
+  }
+});
+
+test('veto exception keeps large winners only inside both net and bust limits', () => {
+  for (const extra of [{ cross: 'oppose' }, { exhausted: true }]) {
+    const s = { ...signal, ...extra };
+    assert.equal(predict(s, model('follow800')).action, 'cash');
+    const { decisions } = predict(s, model('follow800', { risk: 0.12, large: 0.05 }), true);
+    assert.equal(decisions.policy, 'follow800');
+    assert.equal(decisions.noRetention, 'cash');
+    for (const limit of [{ risk: 0.121 }, { stress: 0 }])
+      assert.equal(predict(s, model('follow800', { large: 0.1, ...limit })).action, 'cash');
+    assert.equal(predict(s, model('fade600')).action, 'fade');
+  }
+});
+
+test('rejects incomplete clocks, training overlap, insufficient support and corrupt cohorts', () => {
+  const m = model('follow500');
+  for (const at of [undefined, NaN, base - 2]) assert.throws(() => predict({ ...signal, at }, m));
+  for (const bad of [{}, model(null, { risk: -1 }), model(null, { n: 59 }), model(null, { large: NaN })])
+    assert.throws(() => predict(signal, bad));
+  m.cells[cells(signal)[1]] = [80];
+  assert.throws(() => predict(signal, m));
+  assert.throws(() => new ProfitSignals('UNKNOWN'));
+});
+
+test('sparse matches shrink toward the parent and unsupported cells drop out', () => {
+  const m = model(null), k = cells(signal);
+  m.cells[k[1]] = [100, 8, 3, ...m.cells.SOL.slice(3)];
+  m.cells[k[2]] = [59, 99, 99];
+  const forecast = predict(signal, m);
+  assert.equal(forecast.samples, 100);
+  assert.equal(forecast.remainingSec, 5);
+  assert.equal(forecast.remainingBp, 6);
+  assert.equal(forecast.action, 'cash');
+});
+
+test('only strictly earlier receipts count toward both peer directions', () => {
+  for (const [shift, cross] of [[-1, 'agree'], [0, 'unavailable'], [1, 'unavailable']]) {
+    const s = new ProfitSignals('SOL');
+    feed(s, 0, 149);
+    const at = base + 30000;
+    for (const symbol of ['BTC', 'ETH']) for (let n = -3; n <= 0; n++) {
+      const q = tick(at + n * 1000 - 5, 100 + n, symbol);
+      q.quote.receivedMs = at + 1000 * n + shift;
+      s.peer(q, q.quote.receivedMs);
+    }
+    const row = feed(s, 150, 150);
+    assert.equal(row.signal.cross, cross);
+    assert.equal(row.signal.direction, 'up');
+    assert.equal(feed(s, 150, 150).state, 'repeat');
+  }
+});
+
+test('bad source and feed outages reset the swing and discard stale opportunities', () => {
+  const s = new ProfitSignals('SOL');
+  assert.equal(feed(s, 0, 149).signal, undefined);
+  assert.ok(feed(s, 150, 150).signal);
+  const q = tick(base + 30200, 100);
+  q.sourceIdentity.symbol = 'BTC';
+  assert.equal(s.observe(q, q.quote.receivedMs).state, 'reset');
+  assert.equal(s.fresh(base + 30200), false);
+  assert.equal(feed(s, 152, 152).signal, undefined);
+  assert.equal(feed(s, 180, 180).state, 'reset');
+});
+
+test('a bust during the mandatory lock survives recovery and applies to both directions', () => {
+  for (const [direction, key] of [['up', 'follow1000'], ['down', 'fade1000']]) {
+    const advance = leg(0, direction, key);
+    const point = (at, price) => advance({ at, received: at + 10, price });
+    assert.equal(point(1999, 101), undefined);
+    assert.equal(point(2000, 100), undefined);
+    const bust = point(2400, 99.93);
+    assert.deepEqual(bust, { net: -100, bust: 1, endMs: 2410 });
+    assert.equal(point(22000, 104), bust);
+  }
+  assert.throws(() => leg(0, 'up', 'follow400'));
+});
+
+test('same marks give independent stress and ordinary fill clocks with costs', () => {
+  const normal = leg(0, 'up', 'fade500'), stress = leg(0, 'up', 'fade500', true);
+  const q = at => ({ at, price: 100, received: at });
+  normal(q(2000));
+  stress(q(2000));
+  assert.equal(normal(q(21999)), undefined);
+  assert.equal(normal(q(22000)).net, -5);
+  assert.equal(stress(q(22000)), undefined);
+  assert.ok(stress(q(27000)).net < -9.99);
+});
+
+test('the live session keeps independent clocks, including comparisons when the policy holds cash', () => {
+  const engine = new ProfitEngine('SOL', model('follow1000', { risk: 0.15 }));
+  feed(engine, 0, 150);
+  const at = base + 30000;
+  const a = engine.read(at);
+  assert.equal(a.forecast.action, 'cash');
+  assert.equal(a.stats.open, false);
+  assert.ok(a.stats.comparisons.every(c => c.open));
+  feed(engine, 151, 260, n => n < 170 ? 100.08 : 100.38);
+  const b = engine.read(base + 52000).stats;
+  assert.equal(b.trades, 0);
+  assert.equal(b.net, null);
+  assert.ok(b.comparisons.every(c => c.trades === 1 && c.net >= 100));
+  assert.ok(b.missed >= 1);
+  assert.equal(b.retained, 0);
+});
+
+test('session books count interruptions without recording a fabricated win or loss', () => {
+  const engine = new ProfitEngine('SOL', model('fade600'));
+  feed(engine, 0, 150);
+  assert.equal(engine.read(base + 30000).stats.open, true);
+  const state = engine.read(base + 32001);
+  assert.equal(state.forecast, null);
+  assert.equal(state.stats.invalid, 1);
+  assert.equal(state.stats.net, null);
+  assert.equal(engine.read(base + 34000).stats.invalid, 1);
+});
+
+test('trained views and offline policy match on the same prefix', () => {
+  const engine = new ProfitEngine('SOL'), stream = new ProfitSignals('SOL');
+  const s = feed(stream, 0, 150).signal;
+  feed(engine, 0, 150);
+  assert.deepEqual(engine.read(s.at).forecast, predict(s, PROFIT_DATA, true).forecast);
+  assert.equal(feed(stream, 151, 174).signal, undefined);
+  assert.equal(feed(stream, 175, 175).signal.trigger, 'refresh');
+});

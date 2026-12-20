@@ -32,6 +32,16 @@ complete checkpoints to private SQLite storage; the panel shows acknowledged dis
 status and provides **Save now**. Browser learning continues if backup is unavailable.
 See [storage, exact-identity recovery and limits](../docs/ORACLE-LEARNING-STORAGE.md).
 
+## Profit forecasts in Sniper (0.57.0)
+
+Open **1000x Scalp → Sniper** on BTC, ETH, SOL or ZEC. The paper panel
+estimates the remaining move and time to the next extreme. It compares
+following the current leg with trading against it. It can stay in cash.
+The two independent session comparisons run even when the combined
+policy stays flat. Reference quotes are optional. See the
+[model and controls](../docs/JUPITER-1000X-SCALP.md) and
+[paper results](../research/topics/methods/sniper-profit.md).
+
 ## Price swings in Sniper and Oracle (0.56.0)
 
 Open **Sniper** in the 1000x Scalp window or look above **Live Oracle** in

@@ -1,5 +1,12 @@
 # Work continuation
 
+## Paper forecasts and the cost of skipping large moves
+
+Version: 925
+Delta: v924 to v925. Implemented eight Sniper hypotheses and all six Pine experiment families.
+
+Extension 0.57.0 adds a separate paper panel, public cross-window quotes and two comparison books. No signed orders or Auto changes. The Sniper profit study in Methods documents the frozen model, 26 policies, 37 ETH variants, data requirements and reproduction commands. Positive stressed net plus the 12% bust limit yielded no entries in the two descriptive windows. The adaptive comparison reversed sign between samples. No ETH rule survived both stressed costs and exclusion of its two biggest gains in 2026. Keep the 20:45–21:00 UTC slice separate in the research run, record the final delivery and repeat on independent days before relying on estimates. Research run 4421e7eb97ff516624223e0eee644f55caae38f2b40877428b380ed401333cf7.
+
 ## Sniper profitability forecasts and breakout alternatives
 
 Version: 924

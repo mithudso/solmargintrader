@@ -143,6 +143,55 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
         <p id="sniper-status" role="status"></p>
         <p id="sniper-meta" class="muted"></p>
         <section id="price-swings" aria-label="Live price swings"></section>
+        <section id="sniper-profit" aria-labelledby="profit-title" hidden>
+          <div class="profit-head">
+            <h2 id="profit-title">Sniper · paper forecast</h2>
+            <strong id="profit-action" role="status">Waiting</strong>
+          </div>
+          <p id="profit-reason">Waiting for fresh Pyth prices.</p>
+          <div id="profit-forecast" hidden>
+            <dl class="profit-strip">
+              <div><dt>Current leg</dt><dd id="profit-leg"></dd></div>
+              <div title="Additional movement in the current direction before the next opposite turn or 30 seconds."><dt>Est. move left</dt><dd id="profit-distance"></dd></div>
+              <div title="Estimated seconds to the furthest additional move before the next opposite turn or 30 seconds. Zero if there is no extension."><dt>Est. time left</dt><dd id="profit-time"></dd></div>
+              <div title="Based on the smallest group of matching historical observations. A strong sample has at least 500 matches, a moderate sample at least 150."><dt>Sample depth</dt><dd id="profit-confidence"></dd></div>
+            </dl>
+            <p id="profit-context"></p>
+            <div class="profit-options">
+              <article aria-label="Follow the current leg">
+                <h3 id="profit-follow"></h3>
+                <strong id="profit-follow-net"></strong>
+                <span id="profit-follow-risk"></span>
+                <span id="profit-follow-tail" title="Estimated probability of gaining at least 100% of stake after modeled costs."></span>
+                <span id="profit-follow-stress"></span>
+              </article>
+              <article aria-label="Trade against the current leg">
+                <h3 id="profit-fade"></h3>
+                <strong id="profit-fade-net"></strong>
+                <span id="profit-fade-risk"></span>
+                <span id="profit-fade-tail" title="Estimated probability of gaining at least 100% of stake after modeled costs."></span>
+                <span id="profit-fade-stress"></span>
+              </article>
+            </div>
+            <p id="profit-sample"></p>
+          </div>
+          <div class="profit-peer">
+            <label><input type="checkbox" id="profit-share" checked> <span id="profit-sharing"></span></label>
+            <span id="profit-peers"></span>
+          </div>
+          <p id="profit-book"></p>
+          <p id="profit-controls" title="Mean net per closed paper stake. Each alternative trades independently."></p>
+          <p id="profit-winners"></p>
+          <details>
+            <summary>Model, fills and limitations</summary>
+            <p>Classic paper estimates from a model trained on 16–17 December 2026 UTC. Estimates need 30 s of continuous Pyth prices and a 3 bp turn. They update about every 5 s between turns, independently of the chart threshold above.</p>
+            <p>Follow continues the move. Fade takes the opposite side. The model tests 500× to 1000× in steps of 100×. It requires positive net in both scenarios and at most 12% modeled bust risk. Exhaustion or both peers moving against the leg block Follow unless its modeled chance of doubling the stake reaches 5%.</p>
+            <p>Entry takes 2 s. The model waits 15 s before requesting a close, then allows 5 s to fill. Stress assumes a 10 s close and 0.5 bp worse on each fill. Net is a percentage of one stake after modeled costs. Cash earns zero.</p>
+            <p>Two paper comparisons run alongside the model. Follow always trades with the move at 1000×. Adaptive selects the best positive net across both scenarios without a bust limit or veto. Each runs its own independent position clock.</p>
+            <p>The session simulates one position at a time. While one is open, new forecasts update without opening a second position. Large winners are opportunities where Follow at 1000× gained at least 100% of stake. The model keeps one if its simulated Follow trade also gained at least 100% on that signal. Results reset with this window. No orders are sent and Auto is unaffected.</p>
+            <p>Only public Pyth marks are shared between open 1000x Scalp windows. SOL and ZEC can use BTC and ETH as references. Marks older than 2 s are excluded.</p>
+          </details>
+        </section>
         <section id="reversal-sniper" class="jump-lab" aria-label="Classic jump forecasts" hidden>
           <div class="jump-top">
             <h2>Jump reversals · Classic 1,000×</h2>
