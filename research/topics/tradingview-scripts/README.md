@@ -24,3 +24,11 @@ The [research card library](../../papers/strategy_research/) contains ideas with
 ## Fee replay
 
 Read the [Kraken fee study](../../../docs/KRAKEN-TRADINGVIEW.md) for rule coverage, omissions and execution assumptions. The [signal runner](../../opportunities/kraken_tv_study.py), [fee model](../../opportunities/kraken_tv_fees.py) and [report builder](../../opportunities/kraken_tv_report.py) expose the individual steps. Compare with the [other Kraken studies](../venues/README.md#kraken).
+
+### Daily ETH/USD breakout
+
+The offline daily replay uses a fixed 2022–2026 Kraken spot history. It is a Python interpretation of one daily Pine configuration, with no account access or trading. The data folder must contain the study's four-hour candles in integer cents. The replay verifies the snapshot digest. The optional source argument checks a specific Pine revision without executing it.
+
+Supply a local study directory as the positional argument to the Python module `research.opportunities.kraken_daily_breakout`. For a rebuild, use the daily and minute options with the original Kraken archive inputs and the dated REST snapshots. The two API responses in the study cover Kraken ETHUSD intervals of 1440 and 240 minutes. The last uncommitted REST bar is excluded.
+
+The analysis compares the configured commission, public tier fees and financing sensitivity. All models reuse the same fills. Passive prices are hypothetical. Max drawdown is sampled at trade exits. Three separate years ending 28 April 2025 rank the parameter grid by worst annual stressed performance, with a minimum of five exits per year. A candidate must remain profitable each year after removing its best trade and have no ambiguous or missing execution intervals. The later period begins on 29 April 2025. No settings cleared the screen. Keep the daily results separate from scalping on sub-minute charts.
