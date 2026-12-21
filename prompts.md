@@ -1,5 +1,12 @@
 # Prompt history
 
+## TradingView fee settings
+
+Version: 479
+Delta: v478 to v479. Load and verify the fee-aware strategy.
+
+> Load the pine script into tradingview and set the settings to be more realistic with fees.
+
 ## Live Auto stop notice
 
 Version: 478
