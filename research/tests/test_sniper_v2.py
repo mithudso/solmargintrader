@@ -116,6 +116,31 @@ class MarketTest(unittest.TestCase):
             self.assertEqual(len(report["rows"]), 25)
             self.assertTrue(native["_valid_scan"](report, "SOL", 86400))
 
+    def test_standalone_skips_25_replays_but_matches_full_signal(self):
+        from sniper_bot.engine import read_signal
+
+        daily = panel()
+        for interval in v2.STEPS:
+            intraday = panel(step=interval)
+            with (
+                self.subTest(step=interval),
+                patch.object(sniper.time, "time", return_value=NOW + 5),
+                patch.object(
+                    sniper,
+                    "load_market",
+                    side_effect=lambda _, s, bars=intraday: (
+                        daily if s == v2.DAY else bars
+                    ),
+                ),
+            ):
+                expected = sniper.current_scan("SOL", interval)["v2"]
+                self.assertIsNotNone(expected)
+                with patch.object(sniper, "replay", side_effect=AssertionError):
+                    self.assertEqual(read_signal("SOL", interval), expected)
+                    sniper.time.time.return_value = NOW + interval
+                    with self.assertRaisesRegex(ValueError, "expired"):
+                        read_signal("SOL", interval)
+
     def test_fill_is_next_open_with_entry_size_locked_and_both_fees(self):
         idx = pd.date_range("2026-01-01", periods=4)
         bars = pd.DataFrame(
@@ -131,3 +156,19 @@ class MarketTest(unittest.TestCase):
             simulate(bars, targets, idx[1], idx[-1], 100, 0)
         with self.assertRaises(ValueError):
             simulate(bars, targets, idx[0], idx[-1], 100, 1)
+
+    def test_daily_replay_refuses_shortened_windows_and_missing_decision_bars(self):
+        idx = pd.date_range("2026-01-01", periods=6, tz="UTC")
+        ok = pd.DataFrame({"open": 10.0, "close": 10.0}, index=idx)
+        bad_price = ok.copy()
+        bad_price.loc[idx[-1], "close"] = np.nan
+        for bars in (ok.drop(idx[1]), ok.iloc[:-1], bad_price):
+            with (
+                self.subTest(first=bars.index[1], last=bars.index[-1]),
+                self.assertRaises(ValueError),
+            ):
+                simulate(bars, pd.Series(1.0, index=bars.index), idx[2], idx[-1], 82, 1)
+        target = pd.Series(1.0, index=idx)
+        result = simulate(ok, target, idx[2], idx[-1], 82, 1)
+        self.assertEqual((result["days"], result["trades"]), (4, 1))
+        self.assertAlmostEqual(result["net_pct"], 100 * (0.9918 / 1.0082 - 1), places=4)

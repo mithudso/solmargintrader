@@ -154,6 +154,10 @@ def run_sniper(error: type[Exception], params: dict[str, Any]) -> dict[str, Any]
         raise error("timeout", "Sniper could not refresh spot data in time") from None
     except OSError:
         raise error("failed", "The Sniper research process could not run") from None
+    # The scan subprocess reserves exit 3 for insufficient consecutive bars.
+    # Forward a stable code only. Never surface provider output or stderr.
+    if result.returncode == 3:
+        raise error("insufficient_history", "Sniper requires 100 consecutive completed spot bars")
     if result.returncode:
         raise error("failed", "Sniper could not evaluate the latest closed Coinbase spot bars")
     try:

@@ -25,8 +25,9 @@ const tally = () => ({ trades: 0, ahead: 0, netPct: 0, liquidated: 0, moveBp: 0 
 
 // Rule 18 (carry) and 24 (options) require hedged legs. Neither can be a directional filter.
 function validSniper(rule) {
-  if (rule?.id === 'v2' || rule?.id === 'btc200') return typeof rule.asset === 'string' && /^[A-Z][A-Z0-9]{0,11}$/.test(rule.asset)
-    && [300, 3600, 86400].includes(rule.step);
+  const hasAsset = typeof rule?.asset === 'string' && /^[A-Z][A-Z0-9]{0,11}$/.test(rule.asset);
+  if (rule?.asset !== undefined && !hasAsset) return false;
+  if (rule?.id === 'v2' || rule?.id === 'btc200') return hasAsset && [300, 3600, 86400].includes(rule.step);
   return Number.isInteger(rule?.id) && rule.id >= 1 && rule.id <= 25 && ![18, 24].includes(rule.id)
     && [300, 3600, 86400].includes(rule.step);
 }
@@ -35,6 +36,7 @@ function validSniper(rule) {
 // Weight represents spot exposure. It never scales the bot's simulated leverage or payout.
 function sniperAllows({ id, step, asset }, scan, call, nowMs) {
   if (strongSignal(call) !== 'up' || scan?.step !== step || !Array.isArray(scan.rows)) return false;
+  if (asset && (scan.asset !== asset || scan.version !== 1 || scan.source !== 'Coinbase spot')) return false;
   if (id === 'v2') return validV2(scan, asset, step, nowMs) && scan.v2.status === 'long';
   if (id === 'btc200') return validV2(scan, asset, step, nowMs) && scan.v2.metrics.gap > 0;
   const { as_of: close, expires_at: expiry } = scan;
@@ -76,7 +78,7 @@ export class PaperBots {
     }
     // A swing after a long would open a short. Long-only bots wait for a new strong up call instead.
     const binding = sniper ? { id: sniper.id, step: sniper.step,
-      ...(typeof sniper.id === 'string' ? { asset: sniper.asset } : {}) } : null;
+      ...(sniper.asset ? { asset: sniper.asset } : {}) } : null;
     if (binding) options = { ...options, swing: false };
     // Paper only, and for ever: a bot runs until it is stopped.
     this.#bots.set(id, { id, name: name.trim().slice(0, 60), options: { ...options, forever: true, maxTrades: 1 }, timing: { ...timing }, payout: { ...payout },

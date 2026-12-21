@@ -4,10 +4,10 @@ import argparse
 import json
 import sys
 import time
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from .engine import Blocked, Paper, Scope, tick
+from .engine import Blocked, Paper, Scope, WaitingForBars, tick
 
 
 def adapter_for(root, scope):
@@ -22,17 +22,26 @@ def adapter_for(root, scope):
     return Kraken(root, scope)
 
 
+def budget(raw):
+    try:
+        return Decimal(raw)
+    except InvalidOperation:
+        raise argparse.ArgumentTypeError("Expected a decimal USD amount") from None
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--venue", choices=("jupiter", "kraken"), required=True)
     parser.add_argument("--asset", default="SOL")
     parser.add_argument("--step", type=int, choices=(300, 3600, 86400), default=86400)
-    parser.add_argument("--usd", type=Decimal, default=Decimal(10))
+    parser.add_argument("--usd", type=budget, default=Decimal(10))
     parser.add_argument(
         "--exit", action="store_true", help="Only close owned units, once"
     )
     parser.add_argument(
-        "--watch", action="store_true", help="Run once per completed interval"
+        "--watch",
+        action="store_true",
+        help="Run once per completed interval. Paper waits through gaps in the selected market's recent history.",
     )
     parser.add_argument(
         "--control",
@@ -61,10 +70,18 @@ def main():
     try:
         scope = Scope(args.venue, args.asset, args.step, mode, args.usd, args.control)
         while True:
-            result = tick(root, scope, adapter_for(root, scope), exit_only=args.exit)
-            print(json.dumps(result, allow_nan=False), flush=True)
-            if not args.watch:
-                return 0
+            try:
+                result = tick(
+                    root, scope, adapter_for(root, scope), exit_only=args.exit
+                )
+            except WaitingForBars as exc:
+                if not args.watch or scope.mode != "paper":
+                    raise
+                print(f"Paper skipped this interval. {exc}", file=sys.stderr)
+            else:
+                print(json.dumps(result, allow_nan=False), flush=True)
+                if not args.watch:
+                    return 0
             time.sleep(scope.step - time.time() % scope.step + 5)
     except Blocked as exc:
         print(f"Stopped. {exc}", file=sys.stderr)

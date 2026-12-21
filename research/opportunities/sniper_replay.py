@@ -8,9 +8,11 @@ import json
 import time
 from urllib.request import urlopen
 
+import numpy as np
 import pandas as pd
 
 from .btc_filter import panels
+from .btc_rules import _daily
 from .kraken_data import SOURCES
 from .sniper_v2 import daily_features
 
@@ -63,11 +65,29 @@ def extension(asset):
 
 def simulate(bars, target, first, last, bps, lag):
     """Flat start, close decision, next open or later. One entry allocation until flat."""
-    if lag < 1 or not 0 <= bps < 10000 or not target.index.equals(bars.index):
+    if (
+        type(lag) is not int
+        or lag < 1
+        or not 0 <= bps < 10000
+        or not isinstance(bars.index, pd.DatetimeIndex)
+        or not target.index.equals(bars.index)
+    ):
         raise ValueError("invalid lag, fee or alignment")
+    # A shift is a calendar-day lag only on a gap-free tape, including the
+    # decision just before the requested window. Naive daily fixtures use UTC.
+    _daily(bars.index if bars.index.tz else bars.index.tz_localize("UTC"))
     path = bars.loc[first:last]
+    expected = pd.date_range(first, last, freq="D", tz=bars.index.tz)
+    prices = path[["open", "close"]].to_numpy(float)
+    if (
+        path.empty
+        or not path.index.equals(expected)
+        or not np.isfinite(prices).all()
+        or (prices <= 0).any()
+    ):
+        raise ValueError("missing window or invalid prices")
     weights = target.shift(lag).loc[first:last]
-    if path.empty or not weights.between(0, 1).all():
+    if weights.isna().any() or not weights.between(0, 1).all():
         raise ValueError("missing or invalid exposure")
     cash = peak = 1.0
     units = drawdown = 0.0

@@ -79,12 +79,15 @@ test('both forecasts, risk and large winners remain legible for cash and active 
 test('calendar shows paper comparisons independently of forecast readiness and hides unsupported coins', () => {
   const { view, model, node, text } = scenario();
   model.view = { state: 'waiting', reason: 'Waiting', stats: { ...stats, calendar: {
-    paired: 3, scaled: 1, skipped: 1, net: 0.7, baseline: 1.3, pending: 0.5 } } };
+    paired: 3, scaled: 1, skipped: 1, net: 0.7, baseline: 1.3, pending: 0.5, avgStake: 0.5, uniform: 0.65 } } };
   view.draw(Date.parse('2026-05-13T14:00Z'));
   assert.equal(node('calendar').dataset.session, 'morning');
   assert.equal(text('clock'), 'Wed 10:00 ET');
   assert.match(text('stake'), /62\.5% of Follow 1000×/);
   assert.match(text('calendar-result'), /0\.7% vs Follow 1000× 1\.3%.*3 matched.*1 reduced.*1 skipped.*50\.0%/);
+  assert.equal(text('average-stake'), '50.0%');
+  assert.equal(text('uniform'), '0.7%');
+  assert.equal(text('timing'), '+0.05 pp');
   assert.match(text('research'), /Historical only.*Wednesday.*13th/);
   model.view.stats.calendar.pending = 0;
   view.draw(Date.parse('2026-05-16T14:00Z'));

@@ -8,7 +8,7 @@ export class ProfitEngine {
   #stream;
   #model;
   #symbol;
-  #calendar = { pending: null, paired: 0, scaled: 0, skipped: 0, total: 0, baseline: 0 };
+  #calendar = { pending: null, paired: 0, scaled: 0, skipped: 0, total: 0, baseline: 0, exposure: 0 };
   #forecast;
   #open;
   #closedAt = -1;
@@ -62,6 +62,7 @@ export class ProfitEngine {
           book.paired++;
           if (!book.pending) book.skipped++;
           else if (book.pending < 1) book.scaled++;
+          book.exposure += book.pending;
           book.total += book.pending * result.net;
           book.baseline += result.net;
           book.pending = null;
@@ -129,12 +130,16 @@ export class ProfitEngine {
     const forecast = fresh && this.#forecast && now >= this.#forecast.at && now - this.#forecast.at <= 7000
       ? this.#forecast : null;
     const book = this.#calendar;
+    // Session attribution only. The fixed fraction is known after the closes,
+    // so it cannot participate in forecasts, sizing or entry decisions.
+    const avgStake = book.paired ? book.exposure / book.paired : null;
+    const baseline = book.paired ? book.baseline / book.paired : null;
     return { state: forecast ? 'ready' : 'waiting', forecast,
       reason: fresh ? 'Collecting 30 seconds and a confirmed 3 bp swing' : 'Waiting for live prices',
       stats: { ...stats, open: !!this.#open, net: stats.trades ? this.#total / stats.trades : null,
         calendar: { paired: book.paired, scaled: book.scaled, skipped: book.skipped, pending: book.pending,
           net: book.paired ? book.total / book.paired : null,
-          baseline: book.paired ? book.baseline / book.paired : null },
+          baseline, avgStake, uniform: avgStake ? avgStake * baseline : avgStake },
         comparisons: this.#controls.map(c => ({ name: c.name, trades: c.trades, open: !!c.advance,
           invalid: c.invalid, net: c.trades ? c.total / c.trades : null })),
         retained: stats.winners ? (stats.winners - stats.missed) / stats.winners : null } };

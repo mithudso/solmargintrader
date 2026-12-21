@@ -1,6 +1,6 @@
 # Jupiter 1000x: 1s scalp window and exit guard
 
-Version 2.42.0 · Extension 0.63.0 adds the Sniper calendar comparison.
+Version 2.43.0 · Extension 0.64.0 separates calendar timing from average stake.
 
 ## Calendar comparison
 
@@ -18,6 +18,17 @@ turns a simulated 10% net loss into a 6% loss on the original budget. A
 skipped winner costs the entire opportunity. Both averages use the same
 count of completed Follow trades, including skips. Interrupted trades
 contribute to neither average. Results reset with the window.
+
+After the first matched close, **Average stake** includes zero for each skip.
+**Fixed-size net** multiplies the unrounded average fraction by the mean net
+Follow return. **Timing difference** subtracts that result from Calendar in
+percentage points. If every trade used the same fraction, timing contributed
+zero, even if the lower exposure avoided losses. This is a retrospective
+comparison for this session. It cannot predict the next stake or profit.
+
+If Coinbase lacks 100 consecutive closed bars with positive volume, the
+spot scan explains the gap and blocks new entries for that interval. The
+window retries in one minute. Another interval can still have complete data.
 
 Follow keeps collecting even when Adaptive and the primary model stay
 in cash. All three original books, the saved paper bots and Auto retain

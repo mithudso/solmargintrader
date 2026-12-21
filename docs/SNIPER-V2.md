@@ -1,8 +1,12 @@
 # Sniper v2 • What to test next
 
-21 December 2026 · Version 1.1 · Chrome extension 0.63.0 · Jupiter executor 0.2.2
+21 December 2026 · Version 1.2 · Chrome extension 0.64.0 · Jupiter executor 0.2.2
+
+This revision adds a matched exposure comparison, faster standalone decisions and stricter paper recovery.
 
 ## Calendar paper control
+
+The Sniper panel shows how much of the change comes from the timing of the stake. For each completed Follow opportunity, multiply its net return by the stake fraction set at entry. Subtract the return from using the same average stake throughout. Both calculations include skips at zero stake and exclude interrupted trades. A lower loss alone can reflect simply risking less. This calculation uses closed outcomes and never votes on a new trade.
 
 The intraday experiment asks whether smaller stakes during volatile hours and fewer entries on quiet Saturdays help after costs. The time rules never choose long or short. They leave the original v2 decision and all exits intact.
 
@@ -103,6 +107,12 @@ In the Jupiter 1000x Scalp window, open **Sniper** and select an interval. **Add
 
 The standalone runner uses the same v2 filter directly, without the Scalp call or simulated leverage. Its default is one forward paper decision at the observed public bid or ask with an additional modeled 82 bp each way. Paper ledgers are separate by venue, coin, interval and control. Both paper venue labels use the same public reference. They do not simulate either exchange’s exact fills. The JSON output includes the reason, leaders, units and realized result less fees. Add `--watch` for the next completed bar and each one thereafter. Stopping the process leaves positions in the ledger.
 
+The runner computes the same v2 reading without replaying the 25 display strategies. A decision that expires while waiting for data cannot move the ledger forward. Use full option names. Abbreviations such as `--li` are rejected.
+
+A gap or zero-volume bar in the selected market's latest 100 bars blocks a new decision. Paper `--watch` prints the missing interval and waits until the next regular close. It never invents prices or fills for skipped bars. One-shot runs and other modes stop on that error. A paper fill index keeps the recent settlement lookup small as holds accumulate.
+
+A pending simulated fill needs confirmation that it passed the final checks. A crash after confirmation can recover the fill once. An older pending paper record without that confirmation stops with `Unconfirmed paper intent`. Preserve that ledger for reconciliation. Its proposed price alone cannot prove a fill.
+
 ```sh
 cd /Users/mitch/dev/solmargintrader
 /Users/mitch/.venvs/solmargintrader-docs/bin/python -B -m sniper_bot --venue jupiter --asset SOL
@@ -121,7 +131,7 @@ There is no order command in the native scan or the Sniper tab. The separate com
 - **Jupiter.** The account is the executor owner public key. The existing executor must independently be enrolled and live. Its dedicated sniper-v2 research and dry-run soak, wallet authority, reserve, quote, simulation, transaction verification, caps and journal apply. An override cannot substitute for a research pass here. Manager delegation remains disabled. For SOL/USDC across this executor, the V1 client requests direct Raydium CLMM, Whirlpool or Meteora DLMM routes. This can reduce price competition. If Jupiter rounds a minimum up, the builder requests tighter slippage while retaining the original minimum and exact original quote. The verifier still rejects any weaker bound or unsupported program.
 - **Kraken.** Use a dedicated account with zero initial base inventory and a trading key without withdrawal permission. /Users/mitch/.sniper-v2/kraken.toml contains `api_key` and `secret`. The account binding is the lowercase SHA-256 digest of the public API key. Permissions must cover balances, open and closed orders, trade fees and order submission. The runner checks inventory, open orders, tick and lot precision, order minimums, available funds, fee tier, spread, book depth, age and an independent Coinbase bid and ask. It requests a quote-currency fee and an immediate-or-cancel limit at the observed touch with a five-second deadline. Missing information or a size below the minimum blocks the order. Partial fills leave real inventory, which can be too small for an automated exit.
 - **Stop and exit.** /Users/mitch/.sniper-v2/KILL stops entries. The $10 daily loss stop accumulates losing realized changes and fees, reset by UTC day. Jupiter additionally applies its own rails. Neither control guarantees a maximum loss. `--exit` attempts a single sale of owned units only, with the same venue, mode, account and bar interval. The budget must match the current live policy. It still needs authority and executable prices. The local stop, expired research approval or a missing signal alone do not prevent a tracked reduction.
-- **Recovery.** Each decision runs under an exclusive lock. The local SQLite events record the signal and a unique intent before submission. A receipt alone leaves the intent pending. Settlement requires matching terminal venue evidence. If a send times out, stop and check the venue. The next invocation reconciles the existing ID and returns without a new order, even with `--exit`. Check `units` and `exit_still_needed` after a reconciled fill. Any remaining units require a separate exit decision. A missing or contradictory result remains blocked, including after restart. Do not delete state, assume rejection, replace an identity or retry a submission manually. A rejected or interrupted pre-send attempt without conclusive evidence may need manual reconciliation. The watcher stops on errors. A stopped process cannot monitor exits.
+- **Recovery.** Each decision runs under an exclusive lock. The local SQLite events record the signal and a unique intent before submission. A receipt alone leaves the intent pending. Settlement requires matching terminal venue evidence. If a send times out, stop and check the venue. The next invocation reconciles the existing ID and returns without a new order, even with `--exit`. Check `units` and `exit_still_needed` after a reconciled fill. Any remaining units require a separate exit decision. A missing or contradictory result remains blocked, including after restart. Do not delete state, assume rejection, replace an identity or retry a submission manually. A rejected or interrupted pre-send attempt without conclusive evidence may need manual reconciliation. The watcher stops on errors except for the selected-market history gap in paper mode described above. A stopped process cannot monitor exits.
 
 The authenticated Kraken path has synthetic contract tests only. Jupiter passed unsigned SOL-to-USDC simulation and an in-memory purchase with a test wallet. The USDC-to-SOL network diagnostic returned insufficient funds. There were no funded trades. New live use still needs prospective evidence, actual venue validation and separate approval.
 

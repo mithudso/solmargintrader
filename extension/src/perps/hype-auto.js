@@ -1,6 +1,6 @@
 import { el, usd, signClass } from '../ui/ui-kit.js';
 import { RULE_BY_ID } from './portfolio-signals.js';
-import { HYPE_RULES } from './portfolio-engine.js';
+import { HYPE_RULES, staleMark } from './portfolio-engine.js';
 
 const initialRule = 'pullback-900-guard';
 const key = trial => trial.bots[0].rule;
@@ -13,15 +13,18 @@ export function hypeStatus(trial, now) {
   const monitoring = Boolean(bot.position) || (trial.running && !trial.halted);
   const age = now - (trial.lastTick || trial.started);
   const delayed = monitoring && (age > 75 || age < -5);
-  const label = trial.halted ? 'Halted' : !trial.running ? 'Paused' : delayed ? 'Delayed' : 'Running';
+  const stale = monitoring && staleMark(bot, trial.lastTick, now);
+  const label = trial.halted ? 'Halted' : !trial.running ? 'Paused' : delayed ? 'Delayed' : stale ? 'Waiting for mark' : 'Running';
   const notes = [];
   if (trial.halted) notes.push('5% drawdown halt. No new entries.');
   if (bot.position && (!trial.running || trial.halted)) notes.push('Exits remain active.');
   if (delayed) notes.push('Worker delayed. Prices and exits may be stale.');
+  if (stale) notes.push((bot.lastPoint ? 'Stale mark from ' + clock(bot.lastPoint) + '.' : 'No market mark yet.') +
+    (bot.position ? ' Open P&L and exits need a fresh quote.' : ' Entries need a fresh quote.'));
   if (bot.fundingEstimated) notes.push('Funding across a gap is estimated.');
   if (trial.lastTick) notes.push('Last check ' + clock(trial.lastTick));
   else if (monitoring) notes.push('Waiting for the first background check.');
-  return { label, timing: notes.join(' ') };
+  return { label, timing: notes.join(' '), stale };
 }
 
 // A delayed read must never undo a clicked control. Bind every write to the
@@ -102,11 +105,11 @@ export function mountHype({ rows, read, control, showProfile }) {
     picker.disabled = busy;
     const profile = profiles.get(selected), bot = trial?.bots[0];
     const failed = Boolean(error) || unavailable.includes(selected);
-    const { label, timing } = hypeStatus(trial, now);
+    const { label, timing, stale } = hypeStatus(trial, now);
     const active = trials.filter(t => t.running && !t.halted).length;
     byId('count').textContent = error ? 'Status unavailable' : active + ' running · ' + trials.length + ' saved';
     byId('status').textContent = failed ? 'Unavailable' : busy ? 'Saving…' : label;
-    byId('status').className = failed || label === 'Halted' || label === 'Delayed' ? 'warn' : label === 'Running' ? 'pos' : '';
+    byId('status').className = failed || stale || label === 'Halted' || label === 'Delayed' ? 'warn' : label === 'Running' ? 'pos' : '';
     byId('timing').textContent = failed ? '' : timing;
     byId('error').hidden = !error && !unavailable.length;
     byId('error').textContent = error || (unavailable.length ? 'Unavailable accounts preserved. ' +
@@ -126,7 +129,7 @@ export function mountHype({ rows, read, control, showProfile }) {
       button.disabled = locked || button.hidden;
     }
     byId('review').disabled = busy;
-    byId('list').hidden = !trials.length;
+    byId('list').hidden = Boolean(error) || !trials.length;
     byId('export').disabled = busy || Boolean(error) || !trials.length;
     byId('export').onclick = () => {
       const data = { mode: 'paper', symbol: 'HYPE', trials, unavailable };
@@ -143,7 +146,8 @@ export function mountHype({ rows, read, control, showProfile }) {
         onclick: () => select(b.rule) });
       return el('tr', { dataset: { selected: String(b.rule === selected) } },
         el('td', {}, choose), cell(status.label), cell(!held ? 'Flat' : held.direction > 0 ? 'Long' : 'Short'),
-        cell(usd(b.mark)), cell(held ? money(b.unrealized) : '—', signClass(b.unrealized)),
+        cell(usd(b.mark) + (status.stale ? ' · stale' : ''), status.stale ? 'warn' : ''),
+        cell(held ? money(b.unrealized) : '—', signClass(b.unrealized)),
         cell(money(b.pnl), signClass(b.pnl)), cell(b.wins + ' / ' + b.trades), cell(usd(b.dd)),
         cell(usd(b.fees) + ' / ' + usd(b.carry)));
     }));

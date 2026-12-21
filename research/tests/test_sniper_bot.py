@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import hmac
+import io
 import sqlite3
 import unittest
 from datetime import datetime
@@ -12,6 +13,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 from zoneinfo import ZoneInfoNotFoundError
 
+from sniper_bot import __main__ as cli
 from sniper_bot import engine
 from sniper_bot.__main__ import adapter_for
 from sniper_bot.calendar_risk import calendar_risk
@@ -84,6 +86,162 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(report["closed_round_trips"], 1)
         self.assertEqual(D(report["net_usd_after_fees"]), D(sold["realized_less_fees"]))
         self.assertIsNone(report["without_best_usd"])
+
+    def test_failed_final_paper_admission_cannot_recover_as_a_fill(self):
+        class ExpireBeforeAccept(Paper):
+            def send(adapter, pending, live, admit):
+                self.clock.return_value = BAR + 300
+                super().send(pending, live, admit)
+
+        with self.assertRaisesRegex(Blocked, "Expired decision"):
+            self.run_once(adapter=ExpireBeforeAccept())
+        with journal(self.root, SCOPE) as (state, _):
+            self.assertIsNone(state["pending"])
+        result = self.run_once(read=lambda *a: {**cash(*a), "as_of": BAR + 300})
+        self.assertEqual(result["action"], "flat")
+        self.assertEqual(result["realized_less_fees"], "0")
+        self.assertEqual(result["paper_evidence"]["closed_round_trips"], 0)
+
+    def test_unconfirmed_legacy_paper_intent_never_becomes_a_fill(self):
+        with journal(self.root, SCOPE) as (state, record):
+            state["binding"] = SCOPE.binding(Paper.account)
+            state["bar"] = BAR
+            state["pending"] = {
+                "bar": BAR,
+                "id": "before-admission-marker",
+                "side": "buy",
+                "size": "5",
+                "plan": {"fill": ["0.04", "4", "0.0328"]},
+            }
+            record("intent")
+        for exit_only in (False, True):
+            with self.assertRaisesRegex(Blocked, "Unconfirmed paper intent"):
+                self.run_once(read=None, exit_only=exit_only)
+        with journal(self.root, SCOPE) as (after, _):
+            self.assertEqual(after, state)
+        self.ticker.assert_not_called()
+
+    def test_interrupted_admitted_paper_intent_recovers_once(self):
+        with (
+            patch.object(engine, "settle", side_effect=InterruptedError),
+            self.assertRaises(InterruptedError),
+        ):
+            self.run_once()
+        with journal(self.root, SCOPE) as (state, _):
+            self.assertIs(state["pending"]["paper_admitted"], True)
+        recovered = self.run_once(read=None)
+        self.assertEqual(recovered["action"], "reconciled-filled")
+        self.assertEqual(recovered["settlement"]["id"], state["pending"]["id"])
+        duplicate = self.run_once(read=None)
+        self.assertEqual(duplicate["action"], "already-processed")
+        self.assertEqual(duplicate["units"], recovered["units"])
+        self.ticker.assert_called_once()
+
+    def test_bar_expiring_during_cash_read_never_writes_a_hold(self):
+        def late(*args):
+            self.clock.return_value += 300
+            return cash(*args)
+
+        with self.assertRaisesRegex(Blocked, "Expired decision"):
+            self.run_once(read=late)
+        with journal(self.root, SCOPE) as (state, _):
+            self.assertEqual(state["bar"], 0)
+        self.ticker.assert_not_called()
+
+    def test_short_live_flag_and_malformed_budget_are_usage_errors(self):
+        for flags in (["--li"], ["--usd", "x"]):
+            with (
+                self.subTest(flags=flags),
+                patch("sys.argv", ["sniper_bot", "--venue", "kraken", *flags]),
+                patch("sys.stderr", new_callable=io.StringIO),
+                patch.object(cli, "adapter_for") as adapter,
+                patch.object(cli, "tick") as decision,
+            ):
+                with self.assertRaises(SystemExit) as stop:
+                    cli.main()
+                self.assertEqual(stop.exception.code, 2)
+                adapter.assert_not_called()
+                decision.assert_not_called()
+
+    def test_paper_fill_evidence_reads_index_instead_of_skipped_bars(self):
+        self.run_once(read=cash)
+        db = sqlite3.connect(self.root / (SCOPE.name + ".sqlite"))
+        db.execute("PRAGMA query_only = ON")
+        seen = []
+        db.set_trace_callback(seen.append)
+        with patch.object(engine.sqlite3, "connect", return_value=db):
+            evidence = engine._paper_evidence(self.root, SCOPE, "0")
+        self.assertEqual(evidence["closed_round_trips"], 0)
+        query = next(q for q in seen if "WHERE event='filled'" in q)
+        with sqlite3.connect(self.root / (SCOPE.name + ".sqlite")) as db:
+            plan = list(db.execute("EXPLAIN QUERY PLAN " + query))
+        db.close()
+        self.assertIn("INDEX", plan[0][-1])
+        self.assertNotIn("TEMP B-TREE", str(plan))
+
+    def test_known_coinbase_gap_stops_once_or_waits_for_next_paper_bar(self):
+        from research.opportunities import sniper_market
+
+        def gap(*args, **kwargs):
+            return sniper_market._history("ETH", {}, 3600, BAR)
+
+        for watch in (False, True):
+            args = [
+                "sniper_bot",
+                "--venue",
+                "kraken",
+                "--asset",
+                "ETH",
+                "--step",
+                "3600",
+            ]
+            with (
+                self.subTest(watch=watch),
+                patch("sys.argv", args + (["--watch"] if watch else [])),
+                patch.object(cli.Path, "home", return_value=self.root),
+                patch("research.opportunities.sniper.load_market", side_effect=gap),
+                patch("sys.stderr", new_callable=io.StringIO) as err,
+                patch.object(cli.time, "sleep", side_effect=KeyboardInterrupt) as sleep,
+            ):
+                if watch:
+                    with self.assertRaises(KeyboardInterrupt):
+                        cli.main()
+                    sleep.assert_called_once()
+                else:
+                    self.assertEqual(cli.main(), 1)
+                    sleep.assert_not_called()
+                self.assertIn("ETH-USD", err.getvalue())
+                self.assertIn("100 consecutive", err.getvalue())
+                self.assertIn("UTC", err.getvalue())
+                self.ticker.assert_not_called()
+
+    def test_watch_never_retries_other_failures_or_exposes_third_party_messages(self):
+        with (
+            patch("sys.argv", ["sniper_bot", "--venue", "kraken", "--watch"]),
+            patch.object(cli, "tick", side_effect=ValueError("external detail")) as run,
+            patch("sys.stderr", new_callable=io.StringIO) as err,
+            patch.object(cli.time, "sleep", side_effect=KeyboardInterrupt) as sleep,
+        ):
+            self.assertEqual(cli.main(), 1)
+            self.assertNotIn("external detail", err.getvalue())
+            run.assert_called_once()
+            sleep.assert_not_called()
+
+    def test_watch_never_continues_after_history_gap_in_non_paper_modes(self):
+        for mode in ("--live", "--preview"):
+            with (
+                self.subTest(mode=mode),
+                patch("sys.argv", ["sniper_bot", "--venue", "kraken", mode, "--watch"]),
+                patch.object(cli, "adapter_for"),
+                patch.object(
+                    cli, "tick", side_effect=engine.WaitingForBars("history gap")
+                ) as run,
+                patch("sys.stderr", new_callable=io.StringIO),
+                patch.object(cli.time, "sleep", side_effect=KeyboardInterrupt) as sleep,
+            ):
+                self.assertEqual(cli.main(), 1)
+                run.assert_called_once()
+                sleep.assert_not_called()
 
     def test_paper_exclusions_use_complete_cycles_and_both_fees(self):
         def signal(asset, step):

@@ -18,6 +18,7 @@ export function validV2(scan, asset, step, now) {
       ![v.trend, v.switch, v.breakout, v.pulse].every(b => typeof b === 'boolean') ||
       (v.breakout && step !== 3600) || !m || ![m.rsi, m.atr, m.volume, m.volatility, m.gap, m.stress, m.price].every(Number.isFinite) ||
       m.rsi < 0 || m.rsi > 100 || m.price <= 0 || m.volatility <= 0 || m.volume <= 0 || m.atr < 0 ||
+      (v.btc === -1 && m.gap >= 0) || (v.btc === 1 && m.gap <= 0) || (step === 86400 && !v.pulse) ||
       !Array.isArray(v.leaders) || v.leaders.length !== panel.size) return false;
   const seen = new Set();
   for (const [i, coin] of v.leaders.entries()) {

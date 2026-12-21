@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { matchingProfiles, portfolioSession, workerStatus } from '../src/perps/portfolio.js';
 import { RULES } from '../src/perps/portfolio-signals.js';
+import { hypeStatus } from '../src/perps/hype-auto.js';
 
 const now = 1_800_000_000;
 const running = { running: true, epoch: 4, started: now - 400, lastTick: now - 15, bots: [] };
@@ -46,6 +47,24 @@ test('operator status distinguishes a delayed worker, stalled exits, a drawdown 
   assert.match(held.notice, /exit management/);
   const estimated = { ...paused, bots: [{ fundingEstimated: true }] };
   assert.match(workerStatus(estimated, now + 180).notice, /A gap crossed multiple GUM funding periods\. Carry and P&L use an estimated rate\./);
+});
+
+test('a healthy heartbeat cannot hide stale open P&L and stalled exits on either dashboard', () => {
+  const bot = { symbol: 'HYPE', position: {}, lastPoint: now - 50 };
+  const book = { ...running, bots: [bot] };
+  assert.match(workerStatus(book, now).notice, /HYPE.*Exits need a fresh mark/);
+  assert.equal(hypeStatus(book,now).label, 'Waiting for mark');
+  assert.match(hypeStatus(book,now).timing, /Stale mark.*Open P&L and exits/);
+  const exitOnly = { ...book, running: false };
+  assert.equal(hypeStatus(exitOnly, now).label, 'Paused');
+  assert.match(hypeStatus(exitOnly, now).timing, /Stale mark/);
+  bot.lastPoint = now - 18;
+  assert.equal(workerStatus(book,now).notice, '');
+  assert.equal(hypeStatus(book,now).label, 'Running');
+  bot.lastPoint = 0;
+  bot.position = null;
+  assert.match(hypeStatus(book, now).timing, /No market mark yet/);
+  assert.equal(hypeStatus(exitOnly, now).stale, false);
 });
 
 test('no implicit start and a double click commits once with the expected epoch', async () => {

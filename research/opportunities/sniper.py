@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -12,7 +13,7 @@ import pandas as pd
 from . import signals, sniper_v2
 from .replay import replay, validate
 from .rotation_trial import SECTORS
-from .sniper_market import PANEL, load_market
+from .sniper_market import PANEL, CandleGap, load_market
 
 # Explain gaps explicitly. A missing observation is never a flat signal.
 _NEEDS = {
@@ -133,15 +134,23 @@ def scan(asset, step, market):
     }
 
 
-def current_scan(asset: str, step: int) -> dict:
-    """A failed daily peer disables v2 without losing the original 25 rows."""
+def current_scan(asset: str, step: int, *, signal_only: bool = False) -> dict:
+    """Keep the original 25 rows on peer loss. A v2-only reader skips their replays."""
     with ThreadPoolExecutor(max_workers=1) as pool:
         extra = pool.submit(load_market, asset, 86400) if step != 86400 else None
         market = load_market(asset, step)
-        report = scan(asset, step, market)
+        if signal_only:
+            # snapshot validates the v2 input series independently. Preserve
+            # the decision clock and expiry even when the table isn't requested.
+            as_of = int(market[asset].index[-1].timestamp()) + step
+            report = {"as_of": as_of, "expires_at": as_of + step}
+        else:
+            report = scan(asset, step, market)
         try:
             daily = extra.result() if extra else market
-            report["v2"] = sniper_v2.snapshot(asset, step, market, daily, report["as_of"])
+            report["v2"] = sniper_v2.snapshot(
+                asset, step, market, daily, report["as_of"]
+            )
         except (ValueError, OSError, ArithmeticError):
             report["v2"] = None
     if not report["as_of"] <= time.time() < report["expires_at"]:
@@ -154,7 +163,12 @@ def main():
     parser.add_argument("--asset", required=True)
     parser.add_argument("--step", type=int, choices=(300, 3600, 86400), required=True)
     args = parser.parse_args()
-    report = current_scan(args.asset, args.step)
+    try:
+        report = current_scan(args.asset, args.step)
+    except CandleGap as exc:
+        # Code 3 is reserved for missing consecutive selected-market bars.
+        print(exc, file=sys.stderr)
+        raise SystemExit(3) from None
     print(json.dumps(report, allow_nan=False))
 
 

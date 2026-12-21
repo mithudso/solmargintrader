@@ -1,5 +1,12 @@
 # Prompt history
 
+## Sniper, Pine and Perps optimization
+
+Version: 473
+Delta: v472 to v473. Review the trading tools together.
+
+> Run all of the deep optimizers on the sniper, pine script, and perp trader
+
 ## Calendar effects in Sniper and Pine
 
 Version: 472
