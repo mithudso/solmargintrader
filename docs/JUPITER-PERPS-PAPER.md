@@ -1,6 +1,6 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.65.1 · Adds net paper results, compact account views and stricter live exit checks.
+Extension 0.65.2 · Recognizes the compact Jupiter wallet button and explains account conflicts at startup.
 
 Open the [SOL JupUSD route](https://jup.ag/perps/long/JupUSD-SOL) with the unpacked SolMarginTrader extension. The floating **Perps paper** panel follows the market and side in the URL. It opens on the ETH, BTC, ZEC and HYPE routes too. The window can be dragged, resized or collapsed. Each market starts with $1,000 of virtual equity. Chrome restores the paper accounts from local IndexedDB.
 
@@ -125,6 +125,26 @@ effect on a live session.
    and the new Jupiter tab open and Chrome awake. Check the connected account.
    Start with no open positions or orders. Leave the market form and Positions
    view available to the session. Watch for wallet approval prompts.
+
+**Where to connect.** Use the wallet button at the top right of the Jupiter
+tab opened by **Start live auto**. For HYPE this is https://jup.ag/perps/long/USDC-HYPE
+
+If that tab shows **Connect Wallet**, select the intended wallet there. If the
+button already shows your account, leave it connected. The extension needs no
+separate wallet login, recovery phrase or private key. It recognizes Jupiter's
+compact address label beside the Jupiter Wallet icon. A short label elsewhere
+on the page cannot authorize a session. An unreadable label or multiple visible
+wallet buttons prevent entries. The session stops if it loses the wallet after
+binding. Check the account before starting. Opening the compact wallet menu
+during a session stops automation. Keep the dedicated tab open.
+
+**Starting** means the account checks are still running. **Waiting** means
+the session is looking for a fresh signal. Positive Positions or Open Orders
+counts anywhere on that Perps account stop startup, including other markets.
+The extension leaves those trades alone. A fresh start requires a new review
+and confirmation. An empty count alone cannot authorize an order. Keep the
+Positions table visible for monitoring. If Jupiter shows cards, widen the tab
+or zoom out until the table appears.
 
 One session can trade a single profile on SOL, ETH, BTC, HYPE or ZEC. Each
 market offers 32 rules on 10- or 15-minute bars. The worker needs 32 complete

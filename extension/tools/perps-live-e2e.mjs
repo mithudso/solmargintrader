@@ -13,7 +13,10 @@ const venue = 'https://jup.ag/perps/long/USDC-SOL';
 const api = 'https://perps-api.jup.ag/v1/';
 const feed = api + 'pyth/fixed_rate%40200ms/';
 const fixture = `<!doctype html><html><body>
-<header><button type="button">8HkS…4kPz</button></header>
+<header><button type="button">
+  <img alt="Jupiter Wallet" width="30" height="30" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">
+  <div><span><span translate="no">8H…Pz</span></span></div>
+</button></header>
 <button id="positions" role="tab" aria-selected="true">Positions (0)</button>
 <button role="tab" aria-selected="false">Open Orders (0)</button>
 <button type="button" id="all">Close All</button>
