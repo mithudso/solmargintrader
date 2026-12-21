@@ -488,6 +488,20 @@ if (market) {
       render();
     });
   });
+  // Only the symbol transfers. Workbench presets and live profiles differ.
+  const profiles = $('live-profiles-open');
+  profiles.hidden = false;
+  profiles.textContent = asset + ' live auto profiles ↗';
+  profiles.addEventListener('click', async () => {
+    if (disposed || profiles.disabled || new URLSearchParams(location.hash.slice(1)).get('market') !== asset) return;
+    profiles.disabled = true;
+    try {
+      await chrome.tabs.create({ url: chrome.runtime.getURL('src/perps/portfolio.html#profiles-' + asset) });
+    } catch {
+      actionIssue = 'Could not open live profiles. Open Perps 10× from the extension popup.';
+      if (!disposed) render();
+    } finally { profiles.disabled = false; }
+  });
   if (asset === 'ZEC') {
     const key = marketKey(asset);
     autoView = mountZecAuto($('zec-auto'), {

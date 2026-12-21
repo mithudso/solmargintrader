@@ -1,5 +1,12 @@
 # Prompt history
 
+## Selected Perps live strategy
+
+Version: 474
+Delta: v473 to v474. Add an explicit live session control.
+
+> For the perps page, add a button that will start live auto-trading on the chosen con using the strategy selected.
+
 ## Sniper, Pine and Perps optimization
 
 Version: 473

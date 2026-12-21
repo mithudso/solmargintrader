@@ -1,5 +1,28 @@
 # Work continuation
 
+## Selected Perps live strategy delivery
+
+Version: 942
+Delta: v941 to v942. Stabilize the browser test clock on PR 523.
+
+The preexisting two-window Oracle test intermittently advanced time a minute before delivering the matching quote. Feed maintenance could see a 20-second outage and reopen the connection. Reproduced the extra socket in CI and locally. The test now advances each reader on receipt of its next simulated quote. Production feed behavior and the upgrade-count assertion are unchanged. Two independent Chrome runs passed 31/31, along with lint, type checks and 1,284 extension tests. Remaining checks are the final PR jobs, merge, sync and isolated browser acceptance. No new trading permissions or live orders.
+
+## Selected Perps live strategy verification
+
+Version: 941
+Delta: v940 to v941. Extension 0.65.0 adds separate, reviewed live sessions for a selected 10× profile.
+
+The market shortcut opens the strategy list for that coin. The header, profile and HYPE controls review a specific symbol and rule. Each grant covers 1–10 entries totaling at most 100 USDC of collateral and expires for new entries after 24 hours. The dashboard and dedicated Jupiter tab must remain open. The worker reconciles the form, wallet label, orders and positions before acting. It records an intent before each trade and requires a separate one-use grant for each press. Stops leave open exposure for manual management. A restart cannot restore authorization. Paper bots and the grid keep their existing controls.
+
+Passed 1,284 extension tests, lint, type checks, offline dry-run, public keyless endpoint checks, manual ticket and selected live auto fixtures, 31 general Chrome checks, 31 overlay checks and 27 scalp checks. A synthetic SOL breakout entered once and closed once at target even after browsing BTC. Real public quotes were checked disconnected. Connected-wallet markup, funded orders and settlement remain unverified. No wallet connected or live order sent. Remaining delivery checks cover generated references, CI, merge and reloading the merged code in an isolated browser.
+
+## Selected Perps live strategy
+
+Version: 940
+Delta: v939 to v940. Begin from 43a88fd.
+
+Add a live start button for the currently selected Perps market and strategy. Keep installation disarmed and paper accounts independent. Verify order and recovery behavior on isolated fixtures only. Remaining work includes implementation, tests and delivery.
+
 ## Sniper, Pine and Perps verification
 
 Version: 939

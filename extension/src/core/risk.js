@@ -9,6 +9,57 @@
 
 export const VERDICT = { ALLOW: 'allow', BLOCK: 'block' };
 
+// The Perps dashboard authorizes a bounded sequence of USDC collateral
+// requests, independently of the spot grid. No balance fractions or top-ups.
+export function validatePerpsSession({ collateral, entries, confirmed }) {
+  if (confirmed !== true || typeof collateral !== 'string' ||
+      !/^(?:0|[1-9]\d{0,2})(?:\.\d{1,2})?$/.test(collateral) || !(Number(collateral) > 0) ||
+      !Number.isSafeInteger(entries) || entries < 1 || entries > 10 ||
+      Math.round(Number(collateral) * 100) * entries > 10000) {
+    throw new Error('Confirm 1–10 entries totaling at most 100 USDC, in cents.');
+  }
+}
+
+export function perpsRuntimeReady(runtime, generation, limits) {
+  return limits?.killSwitch === false && runtime?.killSwitch === false && Number.isSafeInteger(generation) && generation >= 0 &&
+    runtime.stopGeneration === generation;
+}
+
+// The venue computes the market fill. Check actual public fee, funding and
+// size constraints here. Paper slippage and network estimates never enter it.
+export function perpsEntryBlock(session, account, quote, market, side, nowMs) {
+  validatePerpsSession(session);
+  if (!Number.isSafeInteger(session.used) || session.used < 0 || session.used >= session.entries ||
+      !Number.isSafeInteger(nowMs) || !Number.isSafeInteger(session.started) ||
+      nowMs < session.started || nowMs - session.started >= 86_400_000) return 'Entry budget or time limit reached.';
+  const amount = Number(session.collateral), notional = 10 * amount;
+  if (account?.ok !== true || account.position !== null || !session.wallet || session.wallet !== account.wallet ||
+      !Number.isFinite(account.balance) || account.balance < amount) return 'Check wallet, open orders, positions and available USDC.';
+  const { time, price } = quote?.mark ?? {};
+  const terms = quote?.[side], positive = x => Number.isFinite(x) && x > 0;
+  if (!['long', 'short'].includes(side) || !positive(time) || !positive(price) ||
+      time * 1000 < nowMs - 20000 || time * 1000 > nowMs + 5000 ||
+      !market || terms?.venue !== market.venue || !positive(terms.max) || terms.max < 10 ||
+      !positive(terms.baseBps) || !positive(terms.maintenanceBps) || !Number.isFinite(terms.carryBps)) {
+    return 'Waiting for a current price and verified 10× venue terms.';
+  }
+  let reserve;
+  if (market.venue === 'JLP') {
+    if (terms.feed !== market.feed || terms.mint !== market.mint || terms.carryBps < 0 ||
+        terms.impactStep !== market.impactStep || !positive(terms.maxImpactBps)) return 'Check pool terms for this market.';
+    reserve = 2 * terms.maxImpactBps;
+  } else {
+    if (market.venue !== 'GUM' || ![terms.maxQty, terms.firstTierCap, terms.maxOrder, terms.minOrder,
+      terms.stepSize, terms.liquidationBps].every(positive)) return 'Waiting for GUM market limits.';
+    const units = Math.floor(notional / price / terms.stepSize) * terms.stepSize;
+    if (!positive(units) || units > terms.maxQty || units * price < terms.minOrder ||
+        notional > terms.maxOrder || notional >= terms.firstTierCap) return 'Collateral does not fit the venue order limits.';
+    reserve = terms.liquidationBps;
+  }
+  if (terms.maintenanceBps + 2 * terms.baseBps + reserve >= 1000) return 'Insufficient margin after fees.';
+  return null;
+}
+
 export const DEFAULT_LIMITS = Object.freeze({
   killSwitch: false,
   maxTotalNotionalUsd: 500,

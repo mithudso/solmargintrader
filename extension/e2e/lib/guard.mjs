@@ -54,6 +54,8 @@ export const FORBIDDEN_MESSAGES = Object.freeze([
   'jupiterScalpWindow',
   // Only the isolated Perps ticket fixture may stage a manual Jupiter draft.
   'reviewPerpsTrade',
+  // Only the isolated Perps fixture may exercise live automation controls.
+  'perpsLiveAuto',
   // Delegated controls require the separate isolated paper-manager gate.
   'browserManagerSnapshot',
   'browserManagerPoll',

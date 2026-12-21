@@ -1,6 +1,6 @@
 {
   "name": "solmargintrader",
-  "version": "0.64.0",
+  "version": "0.65.0",
   "private": true,
   "type": "module",
   "description": "Signal Desk: live signals, backtests, paper forward tests and bot monitoring. Experimental grid installs disarmed in dry-run.",
@@ -16,6 +16,7 @@
     "e2e": "node tools/e2e.mjs",
     "e2e:zec": "node tools/zec-advisory-e2e.mjs",
     "e2e:1000x": "node tools/1000x-e2e.mjs",
+    "e2e:perps-live": "node tools/perps-live-e2e.mjs",
     "e2e:scalp": "node tools/1000x-scalp-e2e.mjs"
   },
   "engines": {

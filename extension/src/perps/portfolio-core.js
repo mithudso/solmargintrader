@@ -67,7 +67,7 @@ function risk(book) {
 
 // A crossover expires after the first minute. Stop-style triggers are sampled
 // at observed marks and can fire once per side until the next closed bar.
-function instruction(bot, event, rule, describe) {
+export function instruction(bot, event, rule, describe) {
   const { at, values, reference } = event;
   const v = values?.[rule.step];
   if (!v || v.boundary !== Math.floor(at / rule.step) * rule.step) {

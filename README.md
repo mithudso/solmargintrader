@@ -54,8 +54,11 @@ requests through the official keeper service. Trading starts disarmed.
 Ten independent comparison bots track two strategies per market. Open it from the
 extension popup or any supported Jupiter Perps panel. Each profile compares fixed
 sizing and three loss responses under the same 5% halt. See the
-[profitability review](docs/PROFIT-FACTORS.md). **Live trade** prepares a separate
-10× market ticket. Confirm it and manage any funded position on Jupiter.
+[profitability review](docs/PROFIT-FACTORS.md). **Manual live trade** prepares a
+10× ticket for you to submit and manage. **[Start live auto](docs/JUPITER-PERPS-PAPER.md#live-auto-on-a-selected-profile)**
+opens a real-money review for the selected coin and strategy. A confirmed session
+can submit orders in a dedicated Jupiter tab. Keep both tabs open. **Stop live auto**
+ends monitoring and leaves any position or pending request for you to manage.
 
 **[HYPE Auto](docs/JUPITER-PERPS-PAPER.md#hype-auto)** is a separate 10× paper
 bot. Use **HYPE Auto · 10× paper** in the popup, select a strategy, then choose
@@ -167,7 +170,7 @@ python3 -m backtester.cli --asset SOL --strategy all --split 0.7 --out results/
 
 # Extension — no install step, no dependencies
 cd extension
-npm test                                               # 1250 tests
+npm test                                               # 1284 tests
 node tools/dryrun.js --ticks 8 --osc 6 --offline 100   # end-to-end tick loop
 node tools/cli.js                                      # every available command
 ```
@@ -181,7 +184,7 @@ Load the extension: `chrome://extensions` → Developer mode → **Load unpacked
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1733 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1250 tests
+cd extension && npm test                                # 1284 tests
 ```
 
 Counts are asserted by CI, so a stale number here fails the build rather than

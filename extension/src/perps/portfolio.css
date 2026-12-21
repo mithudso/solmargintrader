@@ -167,16 +167,16 @@ footer { border-top: 1px solid var(--line); margin: 28px 0; padding: 18px 0; }
 /* Live drafts have their own confirmation surface, separate from paper controls. */
 .real { background: #ffcf79; color: #40240d; }
 #trade-profile { margin: 9px 0; color: var(--warn); border-color: var(--warn); }
-#ticket {
+#ticket, #live-dialog {
   width: min(535px, 94vw); padding: 22px; border-radius: 20px; border: 1px solid var(--line);
   color: var(--fg); background: var(--surface); max-height: 92dvh; overflow: auto;
 }
-#ticket::backdrop { background: #07191cc4; backdrop-filter: blur(4px); }
-#ticket h2, #ticket p, #ticket dl, .ticket-inputs, .accept { margin: 10px 0; }
-#ticket .kicker { color: var(--warn); }
+:is(#ticket,#live-dialog)::backdrop { background: #07191cc4; backdrop-filter: blur(4px); }
+:is(#ticket,#live-dialog) :is(h2,p,dl), .ticket-inputs, .accept { margin: 10px 0; }
+:is(#ticket,#live-dialog) .kicker { color: var(--warn); }
 #ticket-info { color: var(--fg); font-size: 15px; font-weight: 650; }
 .ticket-inputs, #ticket-estimates { display: grid; grid-template-columns: 1fr 1.2fr; gap: 9px; }
-#ticket-amount {
+.ticket-inputs input {
   min-width: 0; padding: 8px; border-radius: 9px; border: 1px solid var(--line);
   background: var(--surface); color: var(--fg); font: inherit;
 }
@@ -189,8 +189,29 @@ footer { border-top: 1px solid var(--line); margin: 28px 0; padding: 18px 0; }
 .evidence th, .evidence td { padding: 9px; }
 .evidence td:first-child, #factors td:first-child { text-align: left; }
 @media(max-width: 460px) {
-  #ticket, .evidence { padding: 12px; }
+  #ticket, #live-dialog, .evidence { padding: 12px; }
   .ticket-inputs { grid-template-columns: 1fr; }
+}
+
+/* Keep emergency Stop reachable while inspecting another profile or journal. */
+#live-state { margin-top: 12px; padding: 10px 16px; }
+#live-state [role="status"] { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+#live-state.active {
+  position: sticky; top: 6px; z-index: 2; border-color: var(--warn);
+  box-shadow: 0 5px 18px #07191c22;
+}
+#live-state.active ~ section { scroll-margin-top: 110px; }
+#live-state.active #live-phase { color: var(--warn); }
+#live-stop { background: #a12b32; color: white; }
+#live-current { margin-left: 8px; }
+#live-total { padding: 10px; background: var(--inset); border-radius: 9px; color: var(--fg); font-weight: 600; }
+#live-total.invalid { color: var(--warn); background: var(--warning-bg); }
+#live-start { width: 100%; min-height: 44px; }
+@media(max-width: 620px) {
+  #live-state { padding: 10px; }
+  #live-current { display: block; margin: 2px 0; }
+  #live-state.active ~ section { scroll-margin-top: 185px; }
+  #live-stop { padding-inline: 10px; max-width: 110px; }
 }
 
 #hype { padding: 18px 20px; border-top: 4px solid var(--accent); margin-top: 16px; }
@@ -208,7 +229,7 @@ footer { border-top: 1px solid var(--line); margin: 28px 0; padding: 18px 0; }
 #hype-list .row { margin-top: 9px; }
 #hype-list th, #hype-list td { padding: 9px; }
 #hype-trials [data-selected="true"] { background: var(--tint); }
-@media(max-width: 790px) {
+@media(max-width: 975px) {
   .hype-launch { grid-template-columns: minmax(0,1fr); }
   .hype-state { gap: 5px; }
   #hype { padding: 12px; }

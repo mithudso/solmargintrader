@@ -20,16 +20,62 @@
       <nav aria-label="On this page">
         <a href="#hype">HYPE Auto</a><a href="#profiles">Profiles</a><a href="#auto">Portfolio</a><a href="#bots">Bots</a><a href="#history">Journal</a>
       </nav>
-      <div class="row"><strong class="paper">Auto · Paper only</strong>
-        <button id="trade-top" class="real" disabled>Live trade</button></div>
+      <div class="row buttons">
+        <button id="trade-top" class="quiet" disabled>Manual live trade</button>
+        <button id="live-top" class="real" aria-haspopup="dialog" disabled>Start live auto</button>
+      </div>
     </div>
   </header>
   <main class="frame">
+    <aside id="live-state" class="panel" aria-label="Live trading session">
+      <div class="row">
+        <div role="status" aria-atomic="true">
+          <strong id="live-phase">Checking live auto…</strong>
+          <span id="live-current"></span>
+          <p id="live-message"></p>
+        </div>
+        <button id="live-stop" hidden disabled title="Stop all automation. Manage any open trade or request on Jupiter.">Stop live auto</button>
+      </div>
+      <div id="live-recovery" hidden>
+        <p class="warning">Verify the wallet, orders, open positions and pending requests on Jupiter.
+          Clearing this notice cannot cancel an order or close a position.</p>
+        <label class="accept"><input id="live-resolved" type="checkbox" autocomplete="off">
+          <span>I checked Jupiter and resolved every open position, order and pending request.</span></label>
+        <button id="live-clear" class="quiet" disabled>Clear after verification</button>
+      </div>
+    </aside>
+
+    <dialog id="live-dialog" aria-labelledby="live-title">
+      <div class="row">
+        <p class="kicker">Real funds · Automatic market orders</p>
+        <button id="live-cancel" class="quiet">Cancel</button>
+      </div>
+      <h2 id="live-title"></h2>
+      <p id="live-record"></p>
+      <p id="live-rule"></p>
+      <div class="ticket-inputs">
+        <label>USDC per entry<input id="live-collateral" inputmode="decimal"
+          autocomplete="off" placeholder="0.00" aria-describedby="live-total" autofocus></label>
+        <label>Maximum entries (1–10)<input id="live-entries" inputmode="numeric"
+          autocomplete="off" value="1" aria-describedby="live-total"></label>
+      </div>
+      <p id="live-total" role="status"></p>
+      <p>Start with no positions or open orders. The next fresh signal may open a long or short
+        at 10× on the connected Jupiter account in a new tab. Your wallet may request approval.
+        After 24 hours or the entry limit, only exit monitoring continues.</p>
+      <p class="warning">You can lose all collateral plus fees. Keep both tabs open.
+        Exits depend on the browser and fresh prices. Stopping or restarting ends automation.
+        Manage any remaining positions and requests on Jupiter yourself.</p>
+      <label class="accept"><input id="live-check" type="checkbox" autocomplete="off" disabled>
+        <span>I authorize real 10× long and short trades for this strategy and the amounts shown.</span></label>
+      <button id="live-start" class="real" disabled>Start live auto</button>
+    </dialog>
+
     <section id="hype" class="panel" aria-labelledby="hype-title">
       <div class="row">
         <div class="row">
           <h2 id="hype-title">HYPE Auto</h2>
-          <strong class="paper">10× · Paper only</strong>
+          <strong class="paper">10× paper bots</strong>
         </div>
         <span id="hype-count"></span>
       </div>
@@ -40,6 +86,7 @@
           <button id="hype-pause" hidden disabled>Pause HYPE entries</button>
           <button id="hype-resume" hidden disabled>Resume HYPE entries</button>
           <button id="hype-review" class="quiet" disabled>View profile</button>
+          <button id="hype-live" class="real" aria-haspopup="dialog" disabled>Start live auto · HYPE</button>
         </div>
       </div>
       <div class="row hype-state">
@@ -51,7 +98,7 @@
       <p id="hype-signal" hidden></p>
       <p id="hype-criteria"></p>
       <p>Separate $2,500 paper account per strategy · $250 exposure · 5% drawdown halt.
-        No HYPE rule passed the portfolio screen. These experiments never place live orders.</p>
+        No HYPE rule passed the portfolio screen. The live button opens a separate review with real funds.</p>
       <div id="hype-list" hidden>
         <div class="scroll" role="region" aria-label="Independent HYPE paper accounts" tabindex="0">
           <table>
@@ -70,7 +117,7 @@
     </section>
 
     <div class="controls row">
-      <div><p class="kicker">Shared portfolio + comparison bots</p><strong id="portfolio-status" role="status">Checking account</strong>
+      <div><p class="kicker">Paper only · Shared portfolio + comparison bots</p><strong id="portfolio-status" role="status">Checking account</strong>
         <span id="timing"></span></div>
       <div class="row buttons">
         <button id="portfolio-start" disabled>Start Auto + bots</button>
@@ -126,6 +173,7 @@
         </div>
       </div>
       <p id="dates"></p>
+      <p>Choose a profile to review its live auto settings. Your paper bot settings stay separate.</p>
       <div class="profile-layout">
         <div class="panel">
           <div class="scroll" tabindex="0" role="region" aria-label="Ranked strategies">
@@ -149,7 +197,10 @@
           <p class="kicker" id="detail-family"></p>
           <h3 id="detail-name" tabindex="-1" aria-live="polite">Loading profiles…</h3>
           <button id="hype-profile" hidden disabled>Set up HYPE Auto</button>
-          <button id="trade-profile" class="quiet" disabled>Prepare live trade</button>
+          <div class="buttons row">
+            <button id="live-profile" class="real" aria-haspopup="dialog" disabled>Start live auto</button>
+            <button id="trade-profile" class="quiet" disabled>Prepare live trade</button>
+          </div>
           <p id="criteria"></p>
           <p id="exits"></p>
           <table aria-label="Selected strategy results">
@@ -266,7 +317,8 @@
     </section>
     <footer>Paper trades use public Jupiter data. Chrome checks each active trial about every 30 seconds while awake.
       Stale or missing updates can hide price crossings. Pausing blocks entries and keeps exits active.
-      Live trade prepares a separate Jupiter form. Only a manual confirmation there can submit a funded order.</footer>
+      A manual trade prepares a Jupiter form for you to submit. Live auto can submit market orders
+      once you authorize the selected profile. Stop live auto ends monitoring without closing positions.</footer>
   </main>
 </body>
 </html>

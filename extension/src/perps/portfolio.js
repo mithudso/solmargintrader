@@ -1,4 +1,5 @@
 import { mountHype } from './hype-auto.js';
+import { mountLiveControls } from './live-controls.js';
 import { estimateTicket } from './portfolio-ticket.js';
 import { readSnapshot } from './market.js';
 import { profitFactors } from './portfolio-factors.js';
@@ -165,7 +166,7 @@ function mountTicket() {
     if (dialog.open) dialog.close();
     selection = row;
     top.disabled = profile.disabled = !row;
-    top.textContent = row ? 'Live trade · ' + row.symbol : 'Live trade';
+    top.textContent = row ? 'Manual live trade · ' + row.symbol : 'Manual live trade';
     if (row) profile.textContent = 'Prepare ' + row.symbol + ' live trade';
   };
 }
@@ -188,11 +189,13 @@ function mountProfiles(study, selectHype) {
   $('combined').replaceChildren(...outcomes(portfolio, portfolioStress));
 
   const compare = mountComparison(rows), ticket = mountTicket();
+  const live = mountLiveControls({ rows, showProfile });
   const size = 5;
   let offset = 0, filtered;
   function inspect(row) {
     compare(row);
     ticket(row);
+    live.select(row);
     const setup = $('hype-profile');
     setup.hidden = setup.disabled = row?.symbol !== 'HYPE';
     if (row?.symbol === 'HYPE') {
@@ -249,8 +252,20 @@ function mountProfiles(study, selectHype) {
   for (const control of [market, family, scope]) control.addEventListener('change', filter);
   $('previous').onclick = () => { offset -= size; render(); };
   $('next').onclick = () => { offset += size; render(); };
-  filter();
-  return (bot, { focus = true, marketOnly = false } = {}) => {
+  function openMarket() {
+    const match = /^#profiles-([A-Z]+)$/.exec(location.hash);
+    if (!match || !rows.some(row => row.symbol === match[1])) return false;
+    market.value = match[1];
+    family.value = scope.value = '';
+    filter();
+    market.focus({ preventScroll: true });
+    $('profiles').scrollIntoView({ block: 'start' });
+    $('live-profile').scrollIntoView({ block: 'nearest' });
+    return true;
+  }
+  if (!openMarket()) filter();
+  window.addEventListener('hashchange', openMarket);
+  function showProfile(bot, { focus = true, marketOnly = false } = {}) {
     const next = marketOnly ? rows.filter(r => r.symbol === bot.symbol) : rows;
     const i = next.findIndex(r => r.symbol === bot.symbol && r.rule === bot.rule);
     if (i < 0) return;
@@ -260,7 +275,8 @@ function mountProfiles(study, selectHype) {
     offset = Math.floor(i / size) * size;
     render(next[i]);
     if (focus) $('detail-name').focus();
-  };
+  }
+  return showProfile;
 }
 
 export function workerStatus(state, now) {
@@ -402,14 +418,14 @@ function download(state, study) {
 async function mount() {
   const { STUDY } = await import('./portfolio-study.js');
   const { readPortfolio, controlPortfolio, readHypeStatus, controlHypeTrial } = await import('./portfolio-store.js');
+  let showProfile;
   const hype = mountHype({ rows: STUDY.rows, read: readHypeStatus, control: controlHypeTrial,
-    showProfile: (...args) => showProfile(...args) });
-  const showProfile = mountProfiles(STUDY, hype.select);
+    showProfile: (...args) => showProfile?.(...args) });
   const ready = hype.refresh();
-  if (location.hash === '#hype') {
-    await ready;
-    hype.show();
-  }
+  // A slow saved HYPE selection must not replace a later profile review.
+  if (location.hash === '#hype') await ready;
+  showProfile = mountProfiles(STUDY, hype.select);
+  if (location.hash === '#hype') hype.show();
   const [start, pause, resume, save] = ['start', 'pause', 'resume', 'export'].map(id => $('portfolio-' + id));
   const controls = [start, pause, resume, save];
   const now = () => Math.floor(Date.now() / 1000);

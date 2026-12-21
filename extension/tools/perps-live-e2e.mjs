@@ -1,0 +1,244 @@
+#!/usr/bin/env node
+/**
+ * An isolated extension profile drives a synthetic SOL position through the
+ * real worker and content script. Every HTTP request is intercepted, even
+ * the first navigation of the new tab. No wallet, signer or venue service.
+ */
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { findChromeForTesting, launch } from '../e2e/lib/cdp.mjs';
+import { isolateTargets } from '../e2e/lib/isolation.mjs';
+
+const venue = 'https://jup.ag/perps/long/USDC-SOL';
+const api = 'https://perps-api.jup.ag/v1/';
+const feed = api + 'pyth/fixed_rate%40200ms/';
+const fixture = `<!doctype html><html><body>
+<header><button type="button">8HkS…4kPz</button></header>
+<button id="positions" role="tab" aria-selected="true">Positions (0)</button>
+<button role="tab" aria-selected="false">Open Orders (0)</button>
+<button type="button" id="all">Close All</button>
+<section id="list">No positions</section>
+<form>
+  <button type="button" role="radio" aria-label="Long" aria-checked="true">Long/Buy</button>
+  <button type="button" role="radio" aria-label="Short" aria-checked="false">Short/Sell</button>
+  <button type="button" role="tab" aria-selected="true">Market</button>
+  <button type="button" role="tab" aria-selected="false">Limit</button>
+  <button type="button">USDC</button><button type="button">255 USDC</button>
+  <input type="text" id="amount" aria-label="Collateral amount" inputmode="decimal">
+  <input type="range" id="leverage" aria-label="Leverage" min="1.1" max="250" step="0.1" value="50" aria-valuetext="50x">
+  <input type="text" id="multiple" value="50x">
+  <label><input type="checkbox">Add TP/SL</label>
+  <button type="button" id="action" disabled>Long/Buy</button>
+</form>
+<template id="position">
+  <div class="perps-position-table-row">
+    <div><button>SOL</button><span>Long 10x</span></div>
+    <div>$10.00</div>
+    <div>$100.00 / <span id="mark">$100.00</span></div>
+    <div>$90.50</div>
+    <div><span>$100.00</span><span>1 SOL</span></div>
+    <div>$10.00</div><div>-- / --</div>
+    <div><button id="quick" aria-label="Quick close SOL">Quick close</button></div>
+  </div>
+</template>
+<dialog role="dialog" id="question">
+  <h2>Close Entire Position?</h2><p>This will send an order to close your SOL position.</p>
+  <button id="yes">Confirm</button><button>Dismiss</button>
+</dialog>
+<script>
+  const byId = id => document.getElementById(id);
+  window.audit = [];
+  document.addEventListener('submit', event => event.preventDefault());
+  // Simulate the venue rendering its own 10× notional at the $100 breakout.
+  // Changing an input property without dispatching an event leaves it stale.
+  byId('leverage').oninput = () => {
+    const text = byId('leverage').value + 'x';
+    byId('leverage').setAttribute('aria-valuetext', text);
+    byId('multiple').value = text;
+  };
+  byId('amount').oninput = () => {
+    const usd = Number(byId('amount').value) * Number(byId('leverage').value);
+    byId('action').disabled = !(usd > 0);
+    byId('action').replaceChildren('Long/Buy ' + usd / 100 + ' SOL', document.createElement('br'), '≈ $' + usd.toFixed(2));
+  };
+  document.addEventListener('click', event => {
+    const id = event.target.id;
+    if (id === 'action') {
+      audit.push([id, Number(byId('amount').value), Number(byId('leverage').value)]);
+      byId('positions').textContent = 'Positions (1)';
+      byId('list').replaceChildren(byId('position').content.cloneNode(true));
+    } else {
+      audit.push(id);
+      if (id === 'quick') byId('question').showModal();
+      if (id === 'yes') {
+        byId('question').close();
+        byId('positions').textContent = 'Positions (0)';
+        byId('list').textContent = 'No positions';
+      }
+    }
+  });
+</script></body></html>`;
+
+let mark = 99, pages = 0, histories = 0, isolation;
+const errors = [];
+function response(url) {
+  if (url === api + 'pool-info?mint=So11111111111111111111111111111111111111112') {
+    return { openFeePercent: 0.06, maxPriceImpactFeePercent: 0.5, longBorrowRatePercent: 0.002, shortBorrowRatePercent: 0.004 };
+  }
+  if (url.startsWith(feed + 'prices?feedId=6&')) {
+    return { data: [{ price_feed_id: 6, feed_update_timestamp: (Date.now() - 1000) * 1000, price: mark * 100, exponent: -2 }] };
+  }
+  if (url.startsWith(feed + 'history?')) {
+    const params = new URL(url).searchParams;
+    const from = Number(params.get('from')), to = Number(params.get('to'));
+    const count = (to - from) / 60;
+    if (params.get('symbol') !== 'SOLUSD' || params.get('resolution') !== '1' ||
+        count !== 32 * 10) return null;
+    histories++;
+    const fill = n => Array(count).fill(n);
+    return { s:'ok', t:Array.from({ length:count }, (_, i) => from + i * 60), o:fill(99), h:fill(99.5), l:fill(98.5), c:fill(99) };
+  }
+  return null;
+}
+
+function intercept({ method, params, sessionId }, client) {
+  if (method === 'Runtime.exceptionThrown') errors.push(params.exceptionDetails.text);
+  if (method !== 'Fetch.requestPaused') return;
+  const { requestId, request, resourceType } = params;
+  const document = request.method === 'GET' && request.url === venue && resourceType === 'Document';
+  if (document) pages++;
+  if (request.method !== 'GET') errors.push('Unexpected HTTP method ' + request.method);
+  const data = request.method === 'GET' && !document && response(request.url);
+  const result = document || data ? client.call('Fetch.fulfillRequest', {
+    requestId, responseCode:200, body:Buffer.from(document ? fixture : JSON.stringify(data)).toString('base64'),
+    responseHeaders:[
+      { name:'Content-Type', value:document ? 'text/html; charset=utf-8' : 'application/json' },
+      { name:'Access-Control-Allow-Origin', value:'*' },
+    ],
+  }, sessionId) : client.call('Fetch.failRequest', { requestId, errorReason:'BlockedByClient' }, sessionId);
+  result.catch(error => errors.push(error.message));
+}
+
+const chrome = process.env.CHROME || findChromeForTesting();
+if (!chrome) {
+  console.error('No Chrome for Testing binary found.');
+  process.exit(2);
+}
+const browser = await launch({
+  chrome, extension:fileURLToPath(new URL('../', import.meta.url)), noSandbox:process.env.E2E_NO_SANDBOX === '1',
+  beforeLoad:async client => {
+    isolation = await isolateTargets(client, { onEvent:intercept });
+    await client.call('Fetch.enable', { patterns:[{ urlPattern:'http*' }] });
+  },
+});
+try {
+  const url = 'chrome-extension://' + browser.extensionId + '/src/perps/portfolio.html';
+  const { targetId } = await browser.call('Target.createTarget', { url });
+  const dashboard = await browser.attach(targetId);
+  const view = expr => browser.evaluate(dashboard, `(() => {
+    const byId = id => document.getElementById(id);
+    return ${expr};
+  })()`);
+  const edit = (id, value) => view(`(() => {
+    const input = byId('${id}');
+    input.value = '${value}';
+    input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input', { bubbles:true }));
+  })()`);
+  // CDP presses only extension controls. Every venue action has to come from the bot.
+  async function click(id) {
+    assert.ok(['hype-live', 'live-cancel', 'live-profile', 'live-check', 'live-start', 'live-stop'].includes(id));
+    const point = await view(`(() => {
+      const button = byId('${id}');
+      if (location.href !== '${url}' || button.disabled || !document.hasFocus()) return null;
+      button.scrollIntoView({ block:'center', behavior:'instant' });
+      const rect = button.getBoundingClientRect();
+      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+      return document.elementFromPoint(x, y) === button ? { x, y } : null;
+    })()`);
+    assert.ok(point, 'Unavailable dashboard control ' + id);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await browser.call('Input.dispatchMouseEvent', { ...point, type, button:'left', clickCount:1 }, dashboard);
+    }
+  }
+  const phase = () => view(`byId('live-phase')?.dataset.phase`);
+  const dryGrid = () => view(`chrome.storage.local.get(['config','runtime','limits'])
+    .then(({ config, runtime, limits }) => config?.mode === 'dry-run' && runtime?.armed === false &&
+      runtime.killSwitch === false && limits?.killSwitch === false)`);
+  async function waitPhase(expected) {
+    const ready = await browser.waitFor(async () => (await phase()) === expected, 30000);
+    assert.ok(ready, 'Expected ' + expected + ', got ' + await phase() + ' · ' + await view(`byId('live-message').textContent`));
+  }
+  assert.ok(await browser.waitFor(() => view(`document.readyState === 'complete' &&
+    byId('live-profile')?.disabled === false && byId('portfolio-status').textContent === 'Off' && document.hasFocus()`)),
+    'dashboard unavailable');
+  assert.ok(await browser.waitFor(dryGrid), 'install must initialize runtime, limits and the disarmed grid');
+  await edit('hype-rule', 'macd-900-flip');
+  await click('hype-live');
+  assert.equal(await view(`byId('live-title').textContent`), 'HYPE · MACD · 15m · Signal');
+  await edit('live-collateral', '51');
+  await edit('live-entries', '2');
+  assert.ok(await view(`byId('live-check').disabled && byId('live-start').disabled`));
+  await click('live-cancel');
+  assert.equal(pages, 0);
+  await edit('profile-market', 'SOL');
+  await edit('profile-family', 'Price Channel');
+  await view(`Array.from(byId('profile-rows').querySelectorAll('button'))
+    .find(control => control.textContent.includes('Price Channel · 10m · 3% / 1.5%')).click()`);
+  assert.equal(await view(`byId('detail-name').textContent`), 'SOL · Price Channel · 10m · 3% / 1.5%');
+  await click('live-profile');
+  assert.equal(await view(`byId('live-title').textContent`), await view(`byId('detail-name').textContent`));
+  assert.ok(await view(`byId('live-dialog').open && !byId('ticket').open && byId('live-start').disabled && !byId('live-check').checked`));
+  await edit('live-collateral', '9');
+  await edit('live-entries', '2');
+  await click('live-check');
+  await edit('live-collateral', '10');
+  assert.ok(await view(`!byId('live-check').checked && byId('live-start').disabled`));
+  await click('live-check');
+  await view(`byId('live-start').click()`);
+  assert.ok(await view(`byId('live-dialog').open`), 'synthetic start must not launch a session');
+  assert.equal(pages, 0);
+  await click('live-start');
+  await waitPhase('waiting');
+  assert.ok(await browser.waitFor(() => histories > 0), 'no history read');
+  const tabs = (await browser.targets()).filter(t => t.type === 'page' && t.url === venue);
+  assert.equal(tabs.length, 1);
+  const page = await browser.attach(tabs[0].targetId);
+  const audit = () => browser.evaluate(page, 'window.audit');
+  assert.deepEqual(await audit(), [], 'start must wait for a signal');
+  assert.ok(await browser.evaluate(page, '!!document.querySelector("#smt-perps-live")?.shadowRoot?.querySelector("button")'));
+
+  mark = 100; // Break the closed channel high.
+  await waitPhase('holding');
+  assert.ok(await dryGrid(), 'a live Perps session cannot arm the grid');
+  assert.ok(await view(`byId('live-current').textContent.includes('SOL · Price Channel · 10m · 3% / 1.5%') &&
+    byId('live-current').textContent.includes('1/2') && byId('live-profile').disabled`));
+  assert.deepEqual(await audit(), [['action', 10, 10]]);
+  assert.equal(await browser.evaluate(page, 'document.getElementById("action").innerText'), 'Long/Buy 1 SOL\n≈ $100.00');
+  assert.equal(await browser.evaluate(page, 'document.getElementById("leverage").getAttribute("aria-valuetext")'), '10x');
+  await edit('profile-market', 'BTC');
+  assert.ok(await view(`byId('detail-name').textContent.startsWith('BTC') &&
+    byId('live-current').textContent.startsWith('SOL') && byId('live-profile').disabled`),
+    'browsing another profile cannot retarget the session');
+  await browser.evaluate(page, 'document.getElementById("mark").textContent = "$104.00"');
+  mark = 104; // Beyond the 3% target, still a long signal.
+  assert.ok(await browser.waitFor(() => browser.evaluate(page, 'window.audit.includes("yes")'), 25000),
+    'expected the exact position close and its confirmation');
+  // Move inside the channel before the next flat read, even when this test
+  // straddles a ten-minute boundary and both directions become eligible again.
+  mark = 99;
+  await waitPhase('waiting');
+  assert.deepEqual(await audit(), [['action', 10, 10], 'quick', 'yes']);
+  await browser.call('Target.activateTarget', { targetId });
+  assert.ok(await browser.waitFor(() => view('document.hasFocus()')));
+  await click('live-stop');
+  await waitPhase('stopped');
+  assert.deepEqual(await audit(), [['action', 10, 10], 'quick', 'yes']);
+  assert.equal(pages, 1);
+  assert.ok(await view(`byId('portfolio-status').textContent === 'Off' && !byId('ticket').open`));
+  isolation.assertHealthy();
+  assert.deepEqual(errors, []);
+  console.log(browser.version, '· selected SOL 10m channel · consent reset · no entry on launch',
+    '· one 10 USDC × 10 long · one 3% target exit · stopped · isolated fixtures only');
+} finally {
+  await browser.close();
+}

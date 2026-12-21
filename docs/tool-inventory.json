@@ -72,11 +72,11 @@
     },
     {
       "path": "extension/package.json",
-      "sha256": "84391f95459d84e8f65d2d2b2eb11999ef96016f89350edc803e614d9685bb15"
+      "sha256": "8b01612420129dd34111454fd14068c4a04c9347ff207ccd92d4f48c7f1b6463"
     },
     {
       "path": "extension/src/core/commands.js",
-      "sha256": "28c89bb22dea172eb865faa4b71a2aa28c0b64d82e2d1c4b512d635d9b92318c"
+      "sha256": "04702b11b694ec68eeff4d8d64a3ca00be9456f3195b482f374aeae729e2934c"
     },
     {
       "path": "liquidity/pyproject.toml",
@@ -192,6 +192,20 @@
       "source": "extension/package.json",
       "symbol": "scripts.e2e:1000x",
       "declared_command": "node tools/1000x-e2e.mjs",
+      "help_command": null,
+      "side_effects": "script-specific; inspect declared command before invoking",
+      "signing": "not inferred from npm metadata",
+      "ambiguity": "no financial retry inferred",
+      "gate_refs": [
+        "extension/package.json"
+      ]
+    },
+    {
+      "id": "extension/package.json:e2e:perps-live",
+      "kind": "npm-script",
+      "source": "extension/package.json",
+      "symbol": "scripts.e2e:perps-live",
+      "declared_command": "node tools/perps-live-e2e.mjs",
       "help_command": null,
       "side_effects": "script-specific; inspect declared command before invoking",
       "signing": "not inferred from npm metadata",

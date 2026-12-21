@@ -1,12 +1,13 @@
 /**
- * Page bridge for the Jupiter Perps beta markets (HYPE and ZEC), the only Perps
- * markets where the page offers no take profit or stop loss of its own.
+ * Jupiter Perps page bridge for manual drafts and approved live profiles.
+ * The older scalp order path remains limited to HYPE and ZEC.
  *
  * A classic content script like page-bridge.js, and with the same contract, so
  * the 1s scalp window drives both pages one way: it can read the listed
  * positions and the order form, ask for one Long or Short press, and ask for
  * one position to be closed. A separate portfolio ticket can stage two inputs
  * for manual review on a fresh Perps page. It never presses any button.
+ * A separately armed live session uses a dedicated tab, amount and owner.
  *
  * The markup was read from the live order form and from the page's own code on
  * 2026-11-28 (docs/JUPITER-1000X-SCALP.md). No position was open then, so the
@@ -22,6 +23,8 @@
   const SIZE_FLOOR = 0.85, SIZE_CEILING = 1.0001;
   const SIZE_BUTTON = { 0.5: 'HALF', 1: 'MAX' };
   const CLOSE_TITLE = 'Close Entire Position?';
+  const reserved = new WeakSet();
+  const liveAccess = Symbol('live');
   const clicks = new Map();
   let lastOpenMs = -Infinity, opening = false, closing = false, asked = null;
   const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
@@ -77,13 +80,13 @@
   const positionsTab = doc => { const found = all(doc, '[role="tab"]').filter(node => POSITIONS_TAB.test(clean(node.textContent)) && visible(node)); return found.length === 1 ? found[0] : null; };
 
   /** Rows with their quick-close buttons. Callers outside this file only ever see the plain rows. */
-  function scan(doc) {
+  function scan(doc, detailed = false) {
     const tab = positionsTab(doc);
     if (!tab || tab.getAttribute('aria-selected') !== 'true') return { recognized: false, reason: 'positions_tab_not_shown', entries: [] };
     const rows = all(doc, '.perps-position-table-row').filter(visible);
     if (!rows.length) {
       // An empty list is trusted only when the page says it is empty or still loading.
-      const text = clean(doc.body?.textContent ?? '');
+      const text = clean((detailed ? doc.body?.innerText : undefined) ?? doc.body?.textContent ?? '');
       if (/Loading positions/.test(text)) return { recognized: true, entries: [], pending: 1, problems: [] };
       if (/No positions/.test(text)) return { recognized: true, entries: [], pending: 0, problems: [] };
       return { recognized: false, reason: 'positions_table_not_found', entries: [] };
@@ -100,6 +103,13 @@
         liquidationText: cells[3].textContent, sizeText: cells[4].textContent, collateralText: cells[5].textContent,
         close: quick.length !== 1 ? { state: 'none', label: '' } : { state: off(quick[0]) ? 'disabled' : 'ready', label: 'Quick close' },
       });
+      if (parsed.ok && detailed) {
+        // The cell can contain both "$100.00" and "1 SOL". Its combined
+        // text is useful for identity, but cannot be parsed as a USD value.
+        const usd = cell => money(cell.firstElementChild?.textContent ?? cell.textContent);
+        parsed.row.sizeUsd = usd(cells[4]);
+        parsed.row.collateralUsd = usd(cells[5]);
+      }
       if (parsed.ok) entries.push({ row: parsed.row, button: quick.length === 1 ? quick[0] : null });
       else problems.push(parsed.reason);
     }
@@ -107,8 +117,8 @@
   }
 
   /** The listed positions as plain data. */
-  function readPositions(doc) {
-    const result = scan(doc);
+  function readPositions(doc, detailed = false) {
+    const result = scan(doc, detailed);
     return result.recognized
       ? { recognized: true, positions: result.entries.map(entry => entry.row), pending: result.pending, unreadable: result.problems.length, problems: result.problems }
       : { recognized: false, reason: result.reason, positions: [] };
@@ -131,7 +141,8 @@
    * that is not a unique match, never a question about another market or one
    * this bridge did not cause. A market order follows; the wallet may still ask.
    */
-  async function closePosition(doc, expect, { now = Date.now, wait = sleep } = {}) {
+  async function closePosition(doc, expect, { now = Date.now, wait = sleep, authorizeConfirm, access } = {}) {
+    if (reserved.has(doc) && access !== liveAccess) return { clicked: false, reason: 'live_tab_reserved' };
     if (!expect || typeof expect.coin !== 'string' || !['long', 'short'].includes(expect.side)
         || typeof expect.entryText !== 'string' || !expect.entryText) return { clicked: false, reason: 'invalid_request' };
     // Another close is still being carried out: ask again shortly. Not a press.
@@ -146,6 +157,14 @@
         if (!dialogs.length) continue;
         if (dialogs.length > 1 || !dialogs[0].confirm || !dialogs[0].text.includes(expect.coin)) return { clicked: false, reason: 'close_confirm_unavailable' };
         if (off(dialogs[0].confirm)) continue;
+        if (authorizeConfirm) {
+          if (!await authorizeConfirm()) return { clicked: false, reason: 'page_changed' };
+          const current = closeDialogs(doc);
+          if (current.length !== 1 || current[0].confirm !== dialogs[0].confirm || off(current[0].confirm) || !visible(current[0].confirm)
+              || !new RegExp('\\b' + expect.coin + '\\b').test(current[0].text)) {
+            return { clicked: false, reason: 'close_confirm_unavailable' };
+          }
+        }
         dialogs[0].confirm.click();
         asked = null;
         return { clicked: true, label: 'Quick close', confirmed: true };
@@ -175,7 +194,8 @@
     const [{ row, button }] = matches;
     if (clicks.has(key) && started - clicks.get(key) < RECLICK_MS) return { clicked: false, already: true, reason: 'recently_clicked', label: row.close.label };
     if (row.close.state === 'disabled') return { clicked: false, retry: true, reason: 'close_disabled', label: row.close.label };
-    if (row.close.state !== 'ready' || !button) return { clicked: false, reason: 'close_unavailable' };
+    if (row.close.state !== 'ready' || !button || (authorizeConfirm && (!visible(button) || button.matches(':disabled'))))
+      return { clicked: false, reason: 'close_unavailable' };
     closing = true;
     clicks.set(key, started);
     asked = { key, at: started };
@@ -186,13 +206,26 @@
       if (!outcome.clicked) clicks.delete(key);
       return outcome;
     } finally {
+      // A dialog owned by an automatic session cannot transfer to Scalp.
+      if (authorizeConfirm) asked = null;
       closing = false;
     }
   }
 
   /* ------------------------------------------------------------ order form -- */
 
-  function formParts(doc) {
+  // The funded form echoes quantity and USD exposure in two rendered lines.
+  // textContent joins these with no separator and may include hidden labels.
+  function quotedValue(button, label, symbol) {
+    if (button?.type !== 'button' || button.getAttribute('role') || !symbol) return null;
+    const quote = /^(Long\/Buy|Short\/Sell) ((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?) ([A-Z]+)\n≈ (\$(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})$/
+      .exec(button.innerText?.trim() ?? '');
+    if (!quote || quote[1] !== label || quote[3] !== symbol) return null;
+    const units = money(quote[2]), notional = money(quote[4]);
+    return units && notional ? { units, notional } : null;
+  }
+
+  function formParts(doc, symbol) {
     const one = (selector, test = () => true) => { const found = all(doc, selector).filter(node => visible(node) && test(node)); return found.length === 1 ? found[0] : null; };
     const long = one('button[role="radio"]', node => node.getAttribute('aria-label') === 'Long');
     const short = one('button[role="radio"]', node => node.getAttribute('aria-label') === 'Short');
@@ -211,9 +244,14 @@
     const checked = node => (node.hasAttribute?.('data-checked') && node.getAttribute('data-checked') !== 'false') || node.getAttribute('aria-checked') === 'true';
     const side = checked(long) === checked(short) ? null : checked(long) ? 'long' : 'short';
     const leverage = Number(range.value);
+    const label = side === 'long' ? 'Long/Buy' : 'Short/Sell';
+    const candidates = side ? buttons.filter(b => !b.getAttribute('role') &&
+      (clean(b.textContent) === label || quotedValue(b, label, symbol))) : [];
+    const submit = candidates.length === 1 ? candidates[0] : null;
+    const quote = quotedValue(submit, label, symbol);
     return { root, long, short, input, range, side, half: text('HALF'), max: text('MAX'),
       // The page's own submit button carries the side in its text and has no role; the side switch above it does.
-      submit: side ? text(side === 'long' ? 'Long/Buy' : 'Short/Sell') : null,
+      submit, units: quote?.units, notional: quote?.notional,
       mode: tabs.length === 2 && selectedTab.length === 1 ? clean(selectedTab[0].textContent) : null,
       balance: balances.length === 1 ? Number(balances[0][1].replaceAll(',', '')) : null, balanceText: balances.length === 1 ? clean(balances[0][0]) : null,
       leverage: Number.isFinite(leverage) && leverage >= 1 && leverage <= 100 ? leverage : null,
@@ -237,6 +275,7 @@
    * never within five seconds of the last, never late.
    */
   async function openPosition(doc, request, { now = Date.now, wait = sleep, stillValid = () => true } = {}) {
+    if (reserved.has(doc)) return { clicked: false, reason: 'live_tab_reserved' };
     if (!request || !['long', 'short'].includes(request.side) || !Object.hasOwn(SIZE_BUTTON, request.fraction)
         || !(request.leverage === undefined || request.leverage === null || (Number.isInteger(request.leverage) && request.leverage >= 2 && request.leverage <= 100))) {
       return { clicked: false, reason: 'invalid_request' };
@@ -248,7 +287,7 @@
     opening = true;
     lastOpenMs = started;
     try {
-      let parts = formParts(doc);
+      let parts = formParts(doc, request.coin);
       if (!parts) return { clicked: false, reason: 'order_form_not_found' };
       if (parts.mode !== 'Market') return { clicked: false, reason: 'mode_not_market' };
       if (parts.balance === null) return { clicked: false, reason: 'balance_unreadable' };
@@ -262,7 +301,7 @@
       const settle = async ready => {
         for (let i = 0; i < 30; i++) {
           await wait(50);
-          parts = formParts(doc);
+          parts = formParts(doc, request.coin);
           if (!parts) return false;
           if (ready()) return true;
         }
@@ -307,19 +346,28 @@
   const ticketAmount = /^(?:0|[1-9]\d{0,2})(?:\.\d{1,2})?$/;
   const emptyAmount = /^(?:0(?:\.0+)?)?$/;
 
-  function draftBlock(doc, parts, symbol, side, amount) {
+  function draftBlock(doc, parts, symbol, side, amount, live = null) {
     if (!parts?.root) return 'order_form_not_found';
     if (parts.mode !== 'Market') return 'mode_not_market';
     if (parts.side !== side || off(parts[side])) return 'side_mismatch';
-    const positions = readPositions(doc);
+    const positions = readPositions(doc, Boolean(live));
     const count = positionsTab(doc)?.textContent.match(/\d+/)?.[0];
     if (!positions.recognized || positions.pending || positions.unreadable ||
         (count !== undefined && Number(count) !== positions.positions.length)) return 'positions_unverified';
-    if (positions.positions.some(p => p.coin === symbol)) return 'existing_position';
+    if (live) {
+      if (positions.positions.length > 1 || positions.positions.some(p => p.coin !== symbol)) return 'other_position';
+      live.position = positions.positions[0] ?? null;
+    } else if (positions.positions.some(p => p.coin === symbol)) return 'existing_position';
     const orders = all(doc, '[role="tab"]').filter(tab => visible(tab) && /^Open Orders/.test(clean(tab.textContent)));
     const total = orders.length === 1 && /^Open Orders\s*\((\d+)\)$/.exec(clean(orders[0].textContent));
-    if (!total || orders[0].getAttribute('aria-selected') !== 'false') return 'orders_unverified';
-    if (total[1] !== '0') return 'open_orders';
+    if (orders.length !== 1 || orders[0].getAttribute('aria-selected') !== 'false') return 'orders_unverified';
+    if (total) {
+      if (total[1] !== '0') return 'open_orders';
+    } else if (live && clean(orders[0].innerText) === 'Open Orders') {
+      // A bare label is never evidence of zero. The dedicated session must
+      // verify the actual list before a read can authorize a decision.
+      live.uncounted = orders[0];
+    } else return 'orders_unverified';
     const currency = all(parts.root, 'button').filter(button => visible(button) && clean(button.textContent) === 'USDC');
     if (currency.length !== 1 || !Number.isFinite(parts.balance) || parts.balance < amount ||
         [parts.input, parts.range].some(field => off(field) || field.readOnly || field.matches(':disabled'))) return 'collateral_unavailable';
@@ -340,6 +388,7 @@
 
   async function stageTicket(doc, request, { stillValid = () => false, wait = sleep } = {}) {
     const refuse = reason => ({ staged: false, reason });
+    if (reserved.has(doc)) return refuse('live_tab_reserved');
     const { symbol, side, collateral } = request ?? {};
     const amount = typeof collateral === 'string' && ticketAmount.test(collateral) ? Number(collateral) : 0;
     if (!['BTC', 'ETH', 'SOL', 'HYPE', 'ZEC'].includes(symbol) || !['long', 'short'].includes(side) ||
@@ -351,7 +400,7 @@
       let parts;
       const inspect = () => {
         if (stillValid() !== true || opening || closing) return 'page_changed';
-        parts = formParts(doc);
+        parts = formParts(doc, symbol);
         return draftBlock(doc, parts, symbol, side, amount);
       };
       // Wait for hydration and venue data. Only reads may be repeated.
@@ -397,5 +446,200 @@
     }
   }
 
-  globalThis.__smtPerpsBridge = Object.freeze({ money, leverageOf, parseRow, readPositions, closePosition, readOrderForm, openPosition, stageTicket });
+  // The worker owns the session policy and journal. Keep the DOM checks here
+  // alongside the existing form parser so failure never falls back to HALF/MAX.
+  function walletMarker(doc) {
+    const markers = new Set();
+    for (const node of all(doc, 'button, [role="button"], header')) {
+      if (!visible(node) || node.closest?.('[aria-hidden="true"]') ||
+          node.checkVisibility?.({ opacityProperty: true, checkOpacity: true }) === false) continue;
+      const text = clean(node.innerText ?? node.textContent);
+      if (/^(?:Connect|Select)(?: a)? Wallet$/i.test(text)) return null;
+      if (/^(?:[1-9A-HJ-NP-Za-km-z]{32,44}|[1-9A-HJ-NP-Za-km-z]{4,8}(?:…|\.{3})[1-9A-HJ-NP-Za-km-z]{4,8})$/.test(text)) {
+        markers.add(text);
+      }
+    }
+    return markers.size === 1 ? [...markers][0] : null;
+  }
+
+  function inspectLive(doc, symbol, confirming = false) {
+    const wallet = walletMarker(doc);
+    if (!wallet) return { reason: 'wallet_unverified' };
+    const dialogs = all(doc, '[role="dialog"], [role="alertdialog"], dialog[open]').filter(visible);
+    if (confirming ? dialogs.length !== 1 || !clean(dialogs[0].textContent).includes(CLOSE_TITLE) : dialogs.length) {
+      return { reason: 'dialog_open' };
+    }
+    const parts = formParts(doc, symbol), live = {};
+    if (!parts?.side) return { reason: 'order_form_not_found' };
+    const problem = draftBlock(doc, parts, symbol, parts.side, 0, live);
+    if (problem) return { reason: problem };
+    if (parts.leverage === null || !visible(parts.input) || !visible(parts.range)) return { reason: 'invalid_form' };
+    const { position } = live;
+    if (position && (!position.mark || !position.bust || !position.sizeUsd || !position.collateralUsd)) {
+      return { reason: 'positions_unverified' };
+    }
+    return { parts, wallet, position, uncounted: live.uncounted };
+  }
+
+  // Jupiter sometimes omits the count. Search only the active tab's smallest
+  // enclosing order list. A hidden empty panel elsewhere is not evidence.
+  function emptyOrders(doc, orders) {
+    for (let box = orders.parentElement; box && box !== doc.body; box = box.parentElement) {
+      const text = clean(box.innerText);
+      const headings = 'Type Trigger Price Order Size Filled Size';
+      if (!text.includes(headings)) continue;
+      if (!visible(box) || /\b(?:loading|connect|cancel)\b/i.test(text) ||
+          all(box, '.perps-order-table-row, [role="row"], tbody tr, [aria-busy="true"], [role="progressbar"]').some(visible)) return false;
+      const sections = text.split(headings);
+      return sections.length === 2 && /^(?:Collateral )?No (?:open )?orders\.?$/i.test(clean(sections[1]));
+    }
+    return false;
+  }
+
+  function sameAccount(a, b) {
+    return a?.parts && b?.parts && a.wallet === b.wallet && a.uncounted === b.uncounted
+      && ['side', 'input', 'range', 'balance'].every(key => a.parts[key] === b.parts[key])
+      && ['coin', 'side', 'entryText', 'size', 'collateral'].every(key => a.position?.[key] === b.position?.[key]);
+  }
+
+  async function verifiedAccount(doc, symbol, valid) {
+    const before = inspectLive(doc, symbol);
+    const orders = before.uncounted;
+    if (!orders) return before;
+    const positions = positionsTab(doc);
+    const refused = { reason: 'orders_unverified' };
+    const usable = node => node?.type === 'button' && visible(node) && !off(node) && !node.matches(':disabled');
+    const unchanged = () => valid(before.parts.side) && before.wallet === walletMarker(doc) &&
+      usable(positions) && usable(orders) && positionsTab(doc) === positions &&
+      clean(orders.innerText) === 'Open Orders' && orders.isConnected && positions.isConnected;
+    if (!unchanged()) return refused;
+    orders.click();
+    let consecutive = 0;
+    const selected = () => orders.getAttribute('aria-selected') === 'true' && positions.getAttribute('aria-selected') === 'false';
+    for (let i = 0; i < 12 && consecutive < 2; i++) {
+      await sleep(100);
+      if (!unchanged()) return refused;
+      consecutive = selected() && emptyOrders(doc, orders) ? consecutive + 1 : 0;
+    }
+    if (!selected()) return refused;
+    const checkedAt = Date.now();
+    positions.click();
+    if (consecutive < 2) return refused;
+    for (let i = 0; i < 12; i++) {
+      await sleep(100);
+      if (!unchanged()) return refused;
+      const next = inspectLive(doc, symbol);
+      if (next.reason === 'positions_unverified') continue;
+      if (!sameAccount(before, next)) return refused;
+      return { ...next, checkedAt };
+    }
+    return refused;
+  }
+
+  function verifiedStill(checked, now) {
+    if (!sameAccount(checked, now)) return false;
+    if (!now.uncounted) return true; // An explicit, current Open Orders (0).
+    // Confirmation dialogs prevent another tab switch. Only the exact list
+    // just verified before Quick close is usable during that short interval.
+    const age = Date.now() - checked.checkedAt;
+    return Number.isSafeInteger(age) && age >= 0 && age < 4000;
+  }
+
+  function liveEdit(doc, target) {
+    return Boolean(target?.closest?.('.perps-position-table-row, [aria-label="Collateral amount"], [aria-label="Leverage"]')
+      || formParts(doc)?.root?.contains(target));
+  }
+
+  // One order at most. Only the isolated receiver holds the authorization
+  // predicate and knows which prior amount it wrote on this same document.
+  async function openLive(doc, request, { valid, permit, owns, wrote, wait = sleep }) {
+    const { symbol, side, wallet, collateral, reference } = request;
+    const amount = typeof collateral === 'string' && ticketAmount.test(collateral) ? Number(collateral) : 0;
+    const refused = reason => ({ clicked: false, reason });
+    if (!['long', 'short'].includes(side) || !(amount > 0 && amount <= 100) ||
+        !Number.isFinite(reference) || reference <= 0) return refused('invalid_request');
+    if (opening || closing) return refused('page_busy');
+    opening = true;
+    try {
+      const first = await verifiedAccount(doc, symbol, valid);
+      if (first.reason) return refused(first.reason);
+      if (!valid() || first.wallet !== wallet || first.position || !owns(first.parts.input)) return refused('page_changed');
+      const { balance } = first.parts;
+      if (balance < amount) return refused('collateral_unavailable');
+      if (first.parts.side !== side) {
+        const radio = first.parts[side];
+        if ((radio.type === 'submit' && radio.form) || off(radio) || radio.matches(':disabled')) return refused('side_disabled');
+        radio.click();
+        for (let i = 0; i < 30; i++) {
+          await wait(50);
+          if (!valid()) return refused('page_changed');
+          if (formParts(doc)?.side === side && valid(side)) break;
+        }
+      }
+      const fresh = () => {
+        if (!valid(side)) return null;
+        const { parts, position, wallet: current } = inspectLive(doc, symbol);
+        return parts && !position && current === wallet && parts.side === side && parts.balance === balance ? parts : null;
+      };
+      const form = fresh();
+      if (!form || !owns(form.input)) return refused('page_changed');
+      const { input, range } = form;
+      const same = parts => parts?.input === input && parts.range === range && parts.leverage === 10;
+      if (form.leverage !== 10) {
+        setDraftField(doc, range, '10');
+        await wait(150);
+        if (!same(fresh()) || !owns(input)) return refused('page_changed');
+      }
+      setDraftField(doc, input, collateral);
+      wrote(input, amount);
+      const check = parts => same(parts) && ticketAmount.test(input.value) && Number(input.value) === amount;
+      const readyToPress = parts => range.getAttribute('aria-valuetext') === '10x' &&
+        parts.notional >= amount * 9 && parts.notional <= amount * 10 + 0.01 &&
+        Math.abs(parts.notional / parts.units / reference - 1) <= 0.02 &&
+        !off(parts.submit) && !parts.submit.matches(':disabled');
+      let ready;
+      for (let i = 0; i < 15; i++) {
+        await wait(100);
+        const parts = fresh();
+        if (!check(parts)) return refused('page_changed');
+        if (readyToPress(parts) && parts.submit === ready) {
+          const verified = await verifiedAccount(doc, symbol, valid);
+          if (!valid(side) || verified.wallet !== wallet || verified.position || !check(verified.parts)
+              || verified.parts.submit !== ready || !readyToPress(verified.parts)) return refused('page_changed');
+          if (!await permit('submit')) return refused('session_stopped');
+          const final = inspectLive(doc, symbol);
+          const last = final.parts;
+          if (!valid(side) || !verifiedStill(verified, final) || !check(last) || last.submit !== ready ||
+              !readyToPress(last)) return refused('page_changed');
+          ready.click();
+          return { clicked: true };
+        }
+        ready = readyToPress(parts) ? parts.submit : null;
+      }
+      return refused('submit_unavailable');
+    } finally {
+      opening = false;
+    }
+  }
+
+  // A dedicated page cannot have hosted another trade or an in-flight draft.
+  // Stop never restores those capabilities. A new grant needs a new tab.
+  function reserveLive(doc) {
+    if (reserved.has(doc) || opening || closing || asked || lastOpenMs !== -Infinity || clicks.size || reviewed.has(doc)) return null;
+    reserved.add(doc);
+    return Object.freeze({
+      read: (symbol, valid) => verifiedAccount(doc, symbol, valid),
+      check: (symbol, verified, confirming) => {
+        const next = inspectLive(doc, symbol, confirming);
+        return verifiedStill(verified, next) ? next : null;
+      },
+      open: (request, options) => openLive(doc, request, options),
+      close: (row, authorizeConfirm) => closePosition(doc, row, { authorizeConfirm, access: liveAccess }),
+    });
+  }
+
+  globalThis.__smtPerpsBridge = Object.freeze({
+    money, leverageOf, parseRow, readPositions, closePosition, readOrderForm, openPosition, stageTicket,
+    liveEdit, reserveLive, liveReserved: doc => reserved.has(doc),
+  });
 })();

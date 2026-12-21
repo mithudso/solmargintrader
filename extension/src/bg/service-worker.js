@@ -25,6 +25,7 @@ import { isEnvelope } from '../core/soltui.js';
 import { createNativeTransport } from './soltui-transport.js';
 import { createZecAdvisory } from './zec-advisory.js';
 import { createTicketRelay } from '../perps/portfolio-ticket.js';
+import { createPerpsAuto } from '../perps/live-auto.js';
 import { runPortfolio } from '../perps/portfolio-runner.js';
 import { runZecAuto, ZEC_AUTO_ALARM } from '../perps/zec-runner.js';
 import { DEFAULT_LIMITS } from '../core/risk.js';
@@ -104,6 +105,8 @@ const jupiterScalpWindows = chrome.storage?.session && chrome.windows?.onRemoved
     windows: chrome.windows, tabs: chrome.tabs }) : null;
 const ticketRelay = chrome.storage?.session && chrome.tabs?.create
   ? createTicketRelay({ runtime: chrome.runtime, storage: chrome.storage.session, tabs: chrome.tabs }) : null;
+const perpsLive = chrome.storage?.local && chrome.tabs?.create && chrome.runtime?.getContexts
+  ? createPerpsAuto({ runtime: chrome.runtime, storage: chrome.storage.local, tabs: chrome.tabs, configStore }) : null;
 const browserUiStore = {};
 const zecBrowser = createZecAdvisory({ configStore, runtime: chrome.runtime });
 const zecDeps = { store: {}, zecBrowser };
@@ -298,7 +301,7 @@ export async function runBuildCheck({
     deps: { soltui },
     state: configStore,
     // A dashboard holds replay/job state and unsaved forms. Reload only after it closes.
-    pending: () => enginePending(target) + (soltui.busy?.() ? 2 : 0),
+    pending: () => enginePending(target) + (soltui.busy?.() ? 2 : 0) + (perpsLive?.active() ? 1 : 0),
     withLock: (operation) => withStoreLock(target, operation),
     reload,
     ...(hold ? { hold } : {}),
@@ -536,6 +539,11 @@ export async function handleMessage(msg, { openStore, soltui, sender } = {}) {
   }
 
   const { type, passphrase, ...args } = msg;
+  // A stop takes effect even when opening the grid's store fails or waits
+  // behind a busy engine. The page checks again immediately before a press.
+  if (perpsLive?.active() && (name === 'kill' || name === 'disarm' || (name === 'reset' && args.confirm === true))) {
+    void perpsLive.stop('Emergency stop, disarm or reset.');
+  }
   // The passphrase also unlocks the session key inside the chrome deps, but a
   // command that DECLARES it (createSessionKey) needs it in its own args too:
   // runCommand rejects a missing required param. A command that does not
@@ -546,7 +554,7 @@ export async function handleMessage(msg, { openStore, soltui, sender } = {}) {
   // The PiP gesture crosses the synchronous message→Port relay. Opening the
   // order store first would discard it; UI commands never receive trading deps.
   const deps = COMMANDS[name].zec ? { ...zecDeps, setZecEnabled }
-    : COMMANDS[name].browserUi ? { store: browserUiStore, liveWindows, jupiterIndicatorWindows, jupiterScalpWindows, ticketRelay, sender }
+    : COMMANDS[name].browserUi ? { store: browserUiStore, liveWindows, jupiterIndicatorWindows, jupiterScalpWindows, ticketRelay, perpsLive, sender }
       : await chromeDeps({ passphrase, openStore, ...(soltui ? { soltui } : {}) });
 
   try {

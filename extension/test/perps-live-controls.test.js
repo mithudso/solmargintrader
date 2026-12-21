@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { validatePerpsSession } from '../src/core/risk.js';
+import { liveLimits, liveSession } from '../src/perps/live-controls.js';
+
+test('live controls start locked, separate from the manual ticket and the paper accounts', () => {
+  const page = readFileSync(new URL('../src/perps/portfolio.html', import.meta.url), 'utf8');
+  const ids = [...page.matchAll(/ id="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(ids.length, new Set(ids).size);
+  for (const id of ['live-top', 'live-profile', 'hype-live', 'live-start', 'live-stop', 'live-clear'])
+    assert.match(page, new RegExp('<button id="' + id + '"[^>]*disabled'));
+  const review = page.split('<dialog id="live-dialog"')[1].split('</dialog>')[0];
+  assert.doesNotMatch(review, /id="ticket-|\bchecked\b|id="portfolio-start/);
+  assert.match(review, /real 10× long and short/i);
+  assert.match(review, /24 hours/);
+});
+
+test('collateral and exposure review matches the worker budget in exact cents', () => {
+  for (const amount of ['0.01', '9.99', '10', '10.01', '25.25', '30.00', '100', '100.01',
+    '01.00', '0.0005', '3e1', '.5', '0', '', ' 5', '+3', 'NaN', 'Infinity', 42, undefined]) {
+    for (const count of ['0', '1', '2', '3', '4', '9', '10', '11']) {
+      const ui = liveLimits(amount, count);
+      const worker = () => validatePerpsSession({ collateral: amount, entries: Number(count), confirmed: true });
+      if (ui.error) assert.throws(worker);
+      else assert.doesNotThrow(worker);
+    }
+  }
+  for (const value of ['1e1', '1.0', '01', ' 1', '-3', '', undefined]) assert.ok(liveLimits('3.50', value).error);
+  assert.deepEqual(liveLimits('9.99', '10'), {
+    collateral: '9.99', entries: 10, total: '99.90', exposure: '99.90',
+  });
+  assert.equal(liveLimits('0.01', '1').exposure, '0.10');
+  assert.equal(liveLimits('100', '1').exposure, '1000.00');
+  assert.ok(liveLimits('10.01', '10').error);
+});
+
+function fixture() {
+  const renders = [], requests = [];
+  const send = liveSession({
+    request: args => new Promise((resolve, reject) => requests.push({ args, resolve, reject })),
+    render: (state, pending) => renders.push({ state, pending }),
+  });
+  return { renders, requests, send };
+}
+
+test('one click starts once, Stop preempts a pending start and late replies cannot unlock controls', async () => {
+  const { renders, requests, send } = fixture();
+  await send('start');
+  assert.equal(requests.length, 0);
+  const first = send('tick');
+  requests[0].resolve({ phase: 'off' });
+  await first;
+  const poll = send('tick');
+  const draft = { symbol: 'SOL', rule: 'channel-600-guard', collateral: '10', entries: 2, confirmed: true };
+  const start = send('start', draft);
+  await send('start', draft);
+  assert.equal(renders.at(-1).pending, 'start');
+  const stop = send('stop');
+  await send('stop');
+  assert.equal(renders.at(-1).pending, 'stop');
+  assert.deepEqual(requests.map(r => r.args), [
+    { action: 'tick' }, { action: 'tick' }, { action: 'start', ...draft }, { action: 'stop' },
+  ]);
+  requests[3].resolve({ phase: 'stopped' });
+  await stop;
+  requests[2].resolve({ phase: 'waiting' });
+  requests[1].resolve({ phase: 'off' });
+  await Promise.all([start, poll]);
+  assert.deepEqual(renders.at(-1), { pending: '', state: { phase: 'stopped' } });
+});
+
+test('status reads never start trades and manual recovery can clear only the current unresolved record', async () => {
+  const { renders, requests, send } = fixture();
+  const first = send('tick');
+  await send('tick');
+  assert.equal(requests.length, 1);
+  requests[0].reject(new Error('private reply'));
+  await first;
+  await send('start');
+  assert.equal(renders.at(-1).state, null);
+  assert.equal(requests.length, 1);
+  const status = send('status');
+  requests[1].resolve({ phase: 'blocked', recovery: true, id: 'current' });
+  await status;
+  await send('start');
+  await send('clear', { id: 'old', confirmed: true });
+  assert.equal(requests.length, 2);
+  const clear = send('clear', { id: 'current', confirmed: true });
+  assert.deepEqual(requests[2].args, { action: 'clear', id: 'current', confirmed: true });
+  requests[2].resolve({ phase: 'off' });
+  await clear;
+  assert.equal(renders.at(-1).state.phase, 'off');
+});
