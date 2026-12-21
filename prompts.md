@@ -1,5 +1,19 @@
 # Prompt history
 
+## Coin strategy fit skill
+
+Version: 491
+Delta: v490 to v491. Optimize the coin-strategy-fit skill.
+
+> Run all the deep optimizers on the coin-strategy-fit skill
+
+## Strategy selection by coin
+
+Version: 490
+Delta: v489 to v490. Compare entry and exit rules by coin.
+
+> Run a full backtest suite on the new coins for all the strategies to see what has historically worked best for that coin. When monitoring coins for profitable strategy opportunity always use the most profitable strategies. For each strategy identify the optimial entry conditions and exit conditions.
+
 ## Expand the paper monitor
 
 Version: 489

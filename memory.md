@@ -1,5 +1,46 @@
 # Work continuation
 
+## Per-coin paper selection and spot skill
+
+Version: 970
+Delta: v969 to v970. Daily rotation 2.0.0 and coin-strategy-fit 1.1.0.
+
+The December 21 study used Kraken USD closes through December 20, 2026.
+Input SHA-256 61a03715258b23662e2e74a6222569b4fe9bcf96b7b47c7c79789138564c6486.
+The five new coins accounted for 1,078 rows, including 100 explicit
+exclusions, and 56,760 distinct direction, entry and exit trials. Historical
+net leaders were the Volty stop on ZEC, Bollinger breakout on HYPE, money
+flow on NEAR, Hamming moving average on JUP and standard pivots on BNB.
+None cleared every entry and validation check. The same held for BTC,
+ETH and SOL. Preserve the private replay inputs, results and HTML report.
+Historical winners describe the sampled grid. They are not evidence of
+future returns or of the combined portfolio's historical profit.
+
+The monitor ranks active approved plans by training net, pins the chosen
+exits and retries missing inputs without enabling funded access. Review
+the next daily decisions and forward exits. Keep the prior ledger.
+The spot skill has corrected command, universe and audit guidance, six
+isolated executable tests and twenty trigger cases. Independent trigger
+predictions are separate from measured harness activation. Scoring and
+order permissions are unchanged.
+
+## Coin strategy fit skill
+
+Version: 969
+Delta: v968 to v969. Review and optimize the installed spot skill from its
+repository source alongside the separate daily perpetuals study. Verify
+its screening fields, CLI, examples and installed behavior.
+
+## Strategy selection by coin
+
+Version: 968
+Delta: v967 to v968. Inventory daily strategies, test entry and exit choices by
+coin, and connect the strongest validated settings to the paper monitor.
+
+Retain the one-position and paper-only constraints. Separate retrospective
+results from forward selection. Report unsupported inputs, full costs,
+timing assumptions, sample counts, validation results and exact decisions.
+
 ## Eight-coin paper monitor installed
 
 Version: 967

@@ -21,6 +21,8 @@ OVERLAP = 7
 SINCE = CUT - OVERLAP * DAY
 DECIMAL = re.compile(r"[0-9]{1,12}(?:\.[0-9]{1,18})?")
 ARCHIVE = Path.home() / ".cache/solmargintrader/opportunity-frontier/kraken-2026q3"
+# Breadth and comparison inputs only. The portfolio follows ranking.SYMBOLS.
+PEERS = ("ADA", "BCH", "DOT", "LINK", "LTC", "XRP")
 # The files have no symbol column. Bind each digest to its expected REST key.
 MARKETS = {
     "BTC": (
@@ -62,6 +64,37 @@ MARKETS = {
         "BNBUSD",
         "BNBUSD_1440.csv",
         "40d89447a7da1c0205030c4cf818a5ce4c772070362a1a472f74baa84caa542d",
+    ),
+    # Additional daily receipts from the BTC filter study.
+    "ADA": (
+        "ADAUSD",
+        "ADAUSD_1440.csv",
+        "b8487515fd0a31147bf928b1eb2febb70813fe8db2f95e0fa69d14d570857590",
+    ),
+    "BCH": (
+        "BCHUSD",
+        "BCHUSD_1440.csv",
+        "9feb40f5c8fd43e8d41a256d979a36f54829173123d9e039fabd62ecb309d1e0",
+    ),
+    "DOT": (
+        "DOTUSD",
+        "DOTUSD_1440.csv",
+        "33cb153ba06cf70811a880780368c97a74eb44e6dd2aa9c2597c22c2016aeaa2",
+    ),
+    "LINK": (
+        "LINKUSD",
+        "LINKUSD_1440.csv",
+        "eade8ae89b763e953b5a3275e82eb036d241e2501b5b1f808d85654228d01f70",
+    ),
+    "LTC": (
+        "XLTCZUSD",
+        "LTCUSD_1440.csv",
+        "64f31cd10d75a048bc95666f3e5cbc5d83fba5eca7e126c235bea32cb88afcce",
+    ),
+    "XRP": (
+        "XXRPZUSD",
+        "XRPUSD_1440.csv",
+        "479cd9e37cd8de2eb4a3ad3de8ed1a224c6d8139dc5ac6cea1a02f061ff48c26",
     ),
 }
 

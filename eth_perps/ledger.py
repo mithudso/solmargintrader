@@ -200,7 +200,9 @@ def _probe(db, state, snap):
     state.update(last_probe=probe, probes=state["probes"] + 1)
 
 
-def _advance(position, snap, pending, *, mark=market.mark):
+def _advance(
+    position, snap, pending, *, mark=market.mark, stop=STOP, target=TARGET, hold=HOLD
+):
     """Stop at the first observed breach, even if the last mark has recovered."""
     direction = 1 if position["side"] == "long" else -1
     end = snap["at"] * 1_000_000
@@ -210,11 +212,11 @@ def _advance(position, snap, pending, *, mark=market.mark):
             continue
         move = direction * (price / position["entry"] - 1)
         reason = None
-        if move <= -STOP:
+        if move <= -stop:
             reason = "stop"
-        elif move >= TARGET:
+        elif move >= target:
             reason = "target"
-        elif stamp // 1_000_000 >= position["opened"] + HOLD:
+        elif stamp // 1_000_000 >= position["opened"] + hold:
             reason = "time"
         if reason:
             # A gap through liquidation cannot be filled at the requested stop.

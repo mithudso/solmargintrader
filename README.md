@@ -19,7 +19,8 @@ for results, controls, execution limits and recovery.
 The [Jupiter paper rotation](eth_perps/README.md) ranks BTC, ETH and SOL on JLP
 alongside ZEC, HYPE, NEAR, JUP and BNB on GUM. It simulates one position at
 10× with up to $10 collateral and reviews the other markets after each exit.
-It cannot place a funded order.
+It ranks each coin's active strategies by training profit after costs and
+uses later periods to reject weak results. It cannot place a funded order.
 
 ## Trading research, execution tooling and the hosted workspace
 

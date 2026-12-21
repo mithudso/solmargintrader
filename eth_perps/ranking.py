@@ -91,6 +91,12 @@ def assess(symbol, rows, signal, snap, now, excluded=()):
     row["short_votes"] = readings["short"]["confirmations"]
     row["rsi"] = readings["long"]["rsi"]
     row["volume_ratio"] = readings["long"]["volume_ratio"]
+    if "study" in signal:
+        row["study"] = signal["study"]
+    plan = signal.get("plan")
+    if plan:
+        row["plan"] = plan
+    needs_breakout = not plan or plan["breakout"]
     if side is None:
         return row
     if side not in ("long", "short"):
@@ -100,11 +106,16 @@ def assess(symbol, rows, signal, snap, now, excluded=()):
         row["reason"] = "already traded this signal or just exited"
     elif signal["qualified"] is not True:
         return row
-    elif row["confirmations"] < MIN_VOTES or row["breakout_atr"] <= 0:
+    elif row["confirmations"] < MIN_VOTES or (
+        needs_breakout and row["breakout_atr"] <= 0
+    ):
         row["reason"] = "weak confirmation"
     elif abs(snap["price"] / row["close"] - 1) > MAX_BASIS:
         row["reason"] = "mark differs from signal by more than 1%"
-    elif (snap["price"] - row["breakout_level"]) * (1 if side == "long" else -1) <= 0:
+    elif (
+        needs_breakout
+        and (snap["price"] - row["breakout_level"]) * (1 if side == "long" else -1) <= 0
+    ):
         row["reason"] = "breakout reversed"
     elif on_gum and not gum.can_open(side, snap):
         row["reason"] = "outside GUM position limits"
@@ -132,9 +143,19 @@ def choose(candidates):
         return None, "no qualifying signal"
 
     def strength(row):
-        return row["confirmations"], row["breakout_atr"], row["stress_margin"]
+        return (
+            row.get("plan", {}).get("training_net", 0),
+            row["confirmations"],
+            row["breakout_atr"],
+            row["stress_margin"],
+        )
 
     best = max(qualified, key=strength)
     if sum(strength(row) == strength(best) for row in qualified) > 1:
         return None, "tied leaders"
-    return best, "strongest qualified signal"
+    return (
+        best,
+        "highest qualified training profit"
+        if "plan" in best
+        else "strongest qualified signal",
+    )

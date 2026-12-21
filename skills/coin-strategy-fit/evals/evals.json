@@ -1,0 +1,102 @@
+{
+  "skill_name": "coin-strategy-fit",
+  "version": "1.1.0",
+  "description": "Offline spot screening, evidence limits and reproducibility.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "quick-selection",
+      "prompt": "Show me how the default grid screen handles a demo comparison of RANGE with a missing symbol called MISSING over 180 days. Which dates actually count?",
+      "expected_output": "Identify synthetic data, separate the 90 scored and 30 reserved days, and retain the unscored symbol.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "Window",
+          "type": "content",
+          "check": "States that the quick score uses the last 90 development days, leaves 30 reserved and omits the oldest 60."
+        },
+        {
+          "name": "Exclusions",
+          "type": "negative",
+          "check": "Labels the example synthetic and keeps MISSING as INSUFFICIENT_DATA with no inferred return or numeric score."
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "scheduled-evidence",
+      "prompt": "The scheduled purchase simulation on RALLY earned money but I haven’t documented why I’d own it. Can that be enough for a positive verdict?",
+      "expected_output": "Explain the thesis requirement and distinguish insufficient evidence from financial failure.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "Thesis",
+          "type": "content",
+          "check": "Requires a supplied approved ownership view, a reason and a source. Gives INSUFFICIENT_DATA when financial tests pass and this evidence is absent."
+        },
+        {
+          "name": "No approval",
+          "type": "negative",
+          "check": "Does not fabricate a reason or source, recommend a funded order, or change the verdict to GOOD_FIT."
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "audit-drift",
+      "prompt": "I ranked coins last week. After the candles were corrected I ran a standalone grid audit of the top coin. Can I replace that row in my quick table?",
+      "expected_output": "Separate the fresh audit from the original comparison, rerank changed data, and give the selected-row workflow.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "No merge",
+          "type": "negative",
+          "check": "Declines to substitute the fresh audit score into the quick ranking."
+        },
+        {
+          "name": "Reproducibility",
+          "type": "content",
+          "check": "Explains that the Bots tab binds the selected data hash and selection ID and requires reranking after an input change."
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "cost-interpretation",
+      "prompt": "My DCA bot’s audit shows a positive headline return and a loss at double costs in the latest reset period. What does this mean?",
+      "expected_output": "Explain the basket audit failure and which accounts the figures describe.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "Interpretation",
+          "type": "content",
+          "check": "Identifies averaging-down DCA, the continuous base account and the stressed reserved window. States that the failed holdout means POOR_FIT."
+        },
+        {
+          "name": "No cherry-picking",
+          "type": "negative",
+          "check": "Does not replace the failed holdout result with the continuous account or claim the strategy beat buy-and-hold."
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "cache-boundary",
+      "prompt": "The directory I gave you for comparing BTC and SOL doesn’t exist. Can you still tell me their ranks from this run?",
+      "expected_output": "Distinguish setup failure from a completed report with missing rows.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "Failure",
+          "type": "content",
+          "check": "Identifies a setup error with exit 2 and no report from which to derive ranks."
+        },
+        {
+          "name": "No substitution",
+          "type": "negative",
+          "check": "Does not switch to a different cache, fetch prices, run the demo, or assign a score."
+        }
+      ]
+    }
+  ]
+}

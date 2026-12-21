@@ -6,14 +6,13 @@ import os
 import sqlite3
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import bars, gum, ledger, market, ranking, signals
+from . import bars, gum, ledger, market, ranking, selection, signals, suite
 
-VERSION = "1.9.0"
+VERSION = suite.VERSION
 DB = Path.home() / ".local/share/solmargintrader/jlp-rotation/paper.db"
 RESCAN = 1200
 RETRY = 60
@@ -56,6 +55,8 @@ def initialize(path):
 
 
 def _valid_position(p):
+    if "plan" in p and not selection.valid_plan(p["plan"], p["side"]):
+        return False
     if p["symbol"] in gum.SYMBOLS:
         return gum.valid_position(p)
     return (
@@ -74,7 +75,9 @@ def _load(db):
     p = state["position"]
     # Upgrade in the same transaction as the next poll. Never reset a
     # position, signal reservation, closed result or prior review event.
-    if state["version"] == "1.8.0" and (p is None or p["symbol"] in market.SYMBOLS):
+    if state["version"] == "1.9.0" or (
+        state["version"] == "1.8.0" and (p is None or p["symbol"] in market.SYMBOLS)
+    ):
         state.update(version=VERSION, next_scan=0)
     if state["version"] != VERSION or (
         p is not None
@@ -127,34 +130,7 @@ def _evaluate(symbol, history, snap):
 
 
 def _panel():
-    now = int(time.time())
-    histories, quotes, readings = {}, {}, {}
-    # Finish daily history first so downloading candles cannot age out a mark.
-    # One unavailable feed must be visible without hiding the other seven.
-    for symbol in ranking.SYMBOLS:
-        try:
-            histories[symbol] = bars.history(symbol, now)
-        except (ValueError, OSError):
-            continue
-    with ThreadPoolExecutor(max_workers=len(market.SYMBOLS) + 1) as pool:
-        catalog = pool.submit(gum.snapshots)
-        futures = {s: pool.submit(market.snapshot, s) for s in market.SYMBOLS}
-        for symbol, future in futures.items():
-            try:
-                quotes[symbol] = future.result()
-            except (ValueError, OSError):
-                continue
-        try:
-            quotes.update(catalog.result())
-        except (ValueError, OSError):
-            pass
-    for symbol in ranking.SYMBOLS:
-        if symbol in histories and symbol in quotes:
-            try:
-                readings[symbol] = _evaluate(symbol, histories[symbol], quotes[symbol])
-            except ValueError:
-                continue
-    return histories, quotes, readings
+    return selection.panel()
 
 
 def compare(state, panel, now):
@@ -223,6 +199,8 @@ def _scan(db, state):
         venue = gum if winner in gum.SYMBOLS else market
         position = venue.open_position(panel[2][winner]["side"], panel[1][winner])
         position["signal_bar"] = panel[0][winner][-1].time
+        if "plan" in panel[2][winner]:
+            position["plan"] = panel[2][winner]["plan"]
         state["used"][winner] = position["signal_bar"]
     state.update(
         checked=now,
@@ -249,15 +227,47 @@ def _mark(db, state):
     p = state["position"]
     sym = p["symbol"]
     venue = gum if sym in gum.SYMBOLS else market
+    plan = p.get("plan")
+    clock = int(time.time())
+    check_plan = plan and clock >= state["next_stall"]
+    lost = False
+    if check_plan:
+        try:
+            lost = selection.lost_signal(p, clock)
+        except (ValueError, OSError):
+            lost = None
+    # Use the first fresh mark after the completed signal, never a mark
+    # sampled before the historical data and decision became available.
     snap = venue.snapshot(sym)
     now = int(time.time())
     if snap["symbol"] != sym or not 0 <= now - snap["at"] <= market.MAX_AGE:
         raise ValueError("invalid held market")
-    p, reason = ledger._advance(p, snap, None, mark=venue.mark)
+    limits = {}
+    if plan:
+        limits = {
+            "stop": plan["stop"],
+            "target": plan["target"],
+            "hold": plan["days"] * DAY,
+        }
+    p, reason = ledger._advance(p, snap, None, mark=venue.mark, **limits)
     gap = venue is gum and snap["funding_bps"] is None
     warning = "Funding unavailable. Using prior rate without credits." if gap else None
     state.update(position=p, error=warning, checked=now)
-    if not reason and now >= state["next_stall"] and snap["at"] >= now - now % DAY:
+    if not reason and check_plan and snap["at"] >= clock - clock % DAY:
+        if lost is None:
+            state.update(
+                error="strategy exit signal unavailable", next_stall=now + RETRY
+            )
+        elif lost:
+            reason = "signal"
+        else:
+            state["next_stall"] = (clock // DAY + 1) * DAY
+    if (
+        not plan
+        and not reason
+        and now >= state["next_stall"]
+        and snap["at"] >= now - now % DAY
+    ):
         try:
             # The stall signal depends on price alone. This fallback is
             # local to exit evaluation, never the candidate comparison.
@@ -352,15 +362,17 @@ def report(state):
         print(
             f"Holding {p['symbol']} {p['side']} · entry ${p['entry']:,.5f} · exposure ${p['size_usd']:.2f} · net if closed ${p['net_usd']:+.2f}"
         )
+        if "plan" in p:
+            plan = p["plan"]
+            print(
+                f"{plan['id']} · {plan['entry']} · stop {plan['stop']:.1%} · target {plan['target']:.1%} · {plan['days']} days · exit on lost signal {plan['on_flat']}"
+            )
     elif state["next_scan"]:
         print("Flat · next review", timestamp(state["next_scan"]))
     review = state["scan"]
     if review:
         print("Last review", timestamp(review["at"]), "·", review["reason"])
-        print(
-            "Trials count completed long/short examples. Each direction needs at least 20."
-        )
-        print("Coin  Venue   Long  Short    RSI   Vol/avg  Trials   Signal   Decision")
+        print("Coin  Venue   Long  Short    RSI   Vol/avg  Passed  Signal   Decision")
         for row in review["candidates"]:
             label = f"{row['symbol']:<5} {row.get('venue', 'JLP'):<5}"
             if row.get("unavailable"):
@@ -369,13 +381,22 @@ def report(state):
                 )
                 continue
             why = "selected" if review["selected"] == row["symbol"] else row["reason"]
-            trials = "/".join(
-                str(row.get("by_side", {}).get(side, {}).get("support", "-"))
-                for side in ("long", "short")
-            )
+            note = row.get("study")
+            passed = f"{note['approved']}/{note['unique']}" if note else "-"
             print(
-                f"{label}    {row['long_votes']}/4    {row['short_votes']}/4   {row['rsi']:5.1f}    {row['volume_ratio']:5.2f}  {trials:>6}   {row['side'] or '-':<7}  {why}"
+                f"{label}    {row['long_votes']}/4    {row['short_votes']}/4   {row['rsi']:5.1f}    {row['volume_ratio']:5.2f}  {passed:>6}   {row['side'] or '-':<7}  {why}"
             )
+            if plan := row.get("plan"):
+                print(
+                    f"      {plan['id']} · {plan['entry']} · training net ${plan['training_net']:+.2f}"
+                )
+        print("Historical leaders by total net USD · hindsight only")
+        for row in review["candidates"]:
+            note = row.get("study")
+            if note and note["historical"]:
+                print(
+                    f"{row['symbol']:<5} ${note['historical_net']:+8.2f}   {note['historical']} · {'triggered' if note['historical_active'] else 'waiting'} · {note['verdict']}"
+                )
 
 
 def main():

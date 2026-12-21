@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Would a spot grid fit SOL given the hourly candles on disk?",
+    "should_trigger": true
+  },
+  {
+    "query": "Rank ETH, ZEC and BTC for my DCA bot with the same starting cash.",
+    "should_trigger": true
+  },
+  {
+    "query": "Show me how the scheduled purchase bot did buying weekly in the cached market.",
+    "should_trigger": true
+  },
+  {
+    "query": "My grid got PROVISIONAL_FIT. How do I check the selected row?",
+    "should_trigger": true
+  },
+  {
+    "query": "All my local USD coins, quick grid leaderboard please.",
+    "should_trigger": true
+  },
+  {
+    "query": "Did fees wipe out my basket bot’s recovery trades in the fit report?",
+    "should_trigger": true
+  },
+  {
+    "query": "I have one-minute CSVs. Can the spot suitability screen use them?",
+    "should_trigger": true
+  },
+  {
+    "query": "Why did the coin rankings tab label my scheduled bot insufficient?",
+    "should_trigger": true
+  },
+  {
+    "query": "Give me the equity drawdown and hold benchmark from my SolTUI coin audit.",
+    "should_trigger": true
+  },
+  {
+    "query": "The cache changed since the quick comparison. Can I reproduce the grid audit?",
+    "should_trigger": true
+  },
+  {
+    "query": "Scan Jupiter perpetuals at 10x and enter whichever coin looks strongest.",
+    "should_trigger": false
+  },
+  {
+    "query": "Optimize rung spacing for my SOL grid and apply the new settings.",
+    "should_trigger": false
+  },
+  {
+    "query": "Place a $20 recurring BTC buy on Kraken.",
+    "should_trigger": false
+  },
+  {
+    "query": "How does dollar-cost averaging work?",
+    "should_trigger": false
+  },
+  {
+    "query": "Download hourly crypto candles for my data folder.",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix a traceback in the Bots tab renderer.",
+    "should_trigger": false
+  },
+  {
+    "query": "Rewrite the ranking SQL for my DCA database.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare grid bot pricing plans from two exchanges.",
+    "should_trigger": false
+  },
+  {
+    "query": "Should I short HYPE using a daily MACD signal?",
+    "should_trigger": false
+  },
+  {
+    "query": "Turn my weekly accumulation spreadsheet into a chart.",
+    "should_trigger": false
+  }
+]

@@ -1,53 +1,101 @@
 # Daily Jupiter paper rotation
 
-Version 1.9.0 adds ZEC, HYPE, NEAR, JUP and BNB on Jupiter GUM alongside
-BTC, ETH and SOL on Jupiter JLP. The portfolio holds at most one long or short
-at 10× with up to $10 simulated collateral and $100 exposure. GUM quantities
-round down to the market's lot size. Results never increase the next stake.
-Both funded checks remain closed. No mode can sign or send a transaction.
+Version 2.0.0 selects a strategy for each coin. The portfolio monitors BTC,
+ETH and SOL on JLP plus ZEC, HYPE, NEAR, JUP and BNB on GUM. It holds one
+simulated long or short at a time at 10× with at most $10 collateral and
+$100 exposure. GUM quantities round down to the market's lot size. Profits
+never increase the next stake. Both funded checks remain closed. There is
+no wallet, signing or order submission path.
 
-## How the portfolio chooses a coin
+## What the study compares
 
-1. While flat, compare all eight markets every 20 minutes and at the next
-   UTC day boundary. Use completed Kraken daily USD candles from January
-   2022 or the later listing date and allow at least 100 days of warmup.
-   Missing inputs leave the portfolio flat and trigger a retry in one minute.
-   A mark older than 12 seconds cannot open a position.
-2. Require a fresh 20-day breakout and the same-side profitability screen
-   described below. A short also needs the negative oscillator signal.
-   Evaluate past trades using current JLP hourly borrowing rates or GUM
-   signed funding and taker fees as scenarios. Historical rates, fills
-   and oracle marks are unavailable.
-3. Count confirmations from the 9 versus 21 EMA, the 8/17/6 MACD histogram,
-   RSI above 50 for longs or below 50 for shorts, and volume above its prior
-   20-day mean. Volume supports either direction. Require at least three of
-   four and a mark still beyond the breakout and within 1% of the signal
-   close. Check JLP liquidity or GUM order limits, leverage, margin tier
-   and remaining open interest capacity before ranking a setup.
-4. Rank eligible setups by confirmations, then by breakout distance in units
-   of prior 14-day average true range, then by stressed mean less 1.96 standard
-   errors. Stay flat on an exact tie or when none qualifies. The indicators
-   are correlated and the vote count is a heuristic, not a probability.
-5. While holding, check public marks about every five seconds. JLP includes
-   intervening ticks. GUM snapshots can miss moves between polls.
-   Watch the 3% stop, 25.3% target, 24-day limit,
-   estimated liquidation and daily stall signal. No competing entry can
-   replace an open position. A sleeping computer or missing ticks can miss
-   a stop. A loss can consume all simulated collateral.
-6. Commit each exit before a new comparison. Immediately check the other
-   markets using quotes no earlier than the exit. Exclude the market just
-   closed for the rest of that UTC day. Never reuse the same breakout.
-   A failed scan leaves the portfolio flat until a successful fresh review.
+The daily study tests each of the 34 backtester registry entries, 127
+TradingView studies, 27 Sniper entries including v2 and its BTC control,
+eight Jupiter board families, five common workbench presets and the
+original rotation breakout. ZEC has 68 additional workbench presets.
+Unsupported Sniper rows remain visible with their missing inputs or cadence.
+TradingView includes indicator proxies. The workbench and board use daily
+adaptations of their rules. This comparison does not reproduce native
+intraday, tick, multi-leg or spot inventory strategies. It uses the
+direction of a target, standardizes sizing, and treats cash as flat.
+The original breakout contributes its raw direction after warmup, including
+its short oscillator test. Its old exit rules cannot suppress new trials.
 
-## Monitoring and evidence
+The report displays equivalent daily paths once for the trial count and
+retains their names for lookup. Five entry choices test a new direction
+alone, a new direction with three votes, the first alignment with three or
+four votes and a confirmed 20-day breakout. Votes come from EMA 9 versus 21,
+the MACD 8/17/6 histogram, RSI 14 versus 50 and volume above its prior
+20-day mean. Direction alone is a diagnostic. Eligible entries need at
+least three votes. Each entry tests these stop, target and time combinations
+with and without closing at the first loss of the underlying signal.
+
+| Stop | Target | Maximum days |
+| ---: | ---: | ---: |
+| 1.5% | 3% | 3 |
+| 2% | 6% | 6 |
+| 3% | 9% | 12 |
+| 3% | 25.3% | 24 |
+| 4% | 12% | 12 |
+| 5% | 20% | 24 |
+
+Signals use completed Kraken daily USD candles. Entries use the next
+opening price, skipping a move of more than 1% or a reversed breakout
+when required. Opening gaps fill first. A stop wins a same-day dual
+touch. An intraday exit incurs the full day's adverse carry. Each window
+starts flat and counts only completed, nonoverlapping trades. Results
+include estimated liquidation, fees, slippage, network costs, and adverse
+carry from the captured venue terms. Actual historical Jupiter funding,
+fills, margin schedules and liquidity are unknown. Current market rules
+are scenarios. Stress uses 100 bp per fill plus 5 bp slippage and doubles
+adverse carry. The replay ignores favorable funding in both scenarios.
+
+## How the monitor decides
+
+1. Rank settings within each strategy by total net profit on the earliest
+   60% of the coin's daily bars. Break ties by stressed net, then lower
+   closed-trade drawdown. Require 20 same-side exits, a positive net mean,
+   a target above costs, positive stressed halves and a positive stressed
+   result after dropping the two best trades. Require a positive lower
+   normal bound on the stressed mean with a one-sided 5% budget divided
+   by all nominal settings for the coin. This is a conservative heuristic.
+   Correlated trades, earlier studies and repeated reviews limit inference.
+2. Lock the strongest passing settings. Each of the next and final 20%
+   windows can veto them with fewer than three exits or a nonpositive
+   ordinary or stressed result. No substitution after a failed veto.
+   Later windows are historical checks and may have appeared in earlier
+   work. A full-period maximum is descriptive and cannot authorize entry.
+3. Compare all eight while flat every 20 minutes and at the UTC day
+   boundary. Recompute after a change to daily inputs or fee schedules.
+   Check active approved rules in descending training net order. Recheck
+   quotes within 12 seconds, available capacity, basis and any breakout.
+   Missing markets block entries and trigger a retry in one minute.
+   Across coins prefer training net, then votes, breakout strength and
+   stressed margin. Exact ties stay flat. History lengths vary by coin.
+4. Save the chosen exit rules on entry. Check prices about every five
+   seconds, using intervening JLP ticks where available. GUM can miss
+   between-poll moves. A loss can consume all collateral. A signal exit
+   can use only the held rule. After downtime compare every newly closed
+   bar since entry and close on a fresh mark after a missed signal loss.
+5. Commit the exit before comparing fresh marks. Skip that coin for
+   the rest of the UTC day and never reuse a signal. An intraday review
+   can enter at a different price than the replay's next open. Individual
+   strategy totals cannot be combined into a portfolio return.
+
+## Monitoring and reproduction
+
+Use Python with NumPy and pandas and Node.js 22 or later. Run
+`python3 -B -m eth_perps.suite OUTPUT` with a new private output
+directory to capture public inputs and generate the JSON results and
+interactive HTML table. Add `--replay INPUTS` with the previously captured
+input document for a network-free rerun. This creates no orders or positions.
 
 Run `python3 -B -m eth_perps.rotation report` for the last decision, open
 position, net results and drawdown. Use `status` for JSON, `history` for the
 append-only review and trade log, or `check` for a fresh read-only preview.
-Long and short votes describe the last completed candle. Trials shows the
-number of completed historical examples for longs and shorts. Each side
-needs at least 20 examples and must pass all profitability checks. A coin
-can appear in the report while it builds that history.
+Passed counts distinct approved paths out of distinct historical paths.
+The historical leaders section shows full-period results and the status of
+each rule's separate training choice.
 
 GUM entries require funding data no older than five minutes. The forward
 model estimates funding at UTC hour boundaries, applies the published
@@ -57,14 +105,15 @@ funding credits. Stress uses 100 bp per fill plus slippage, doubles funding
 costs and gives no credit for favorable funding.
 
 The rotation runs independently of the ETH-only TradingView chart. It needs
-eight pinned Kraken 2026 Q3 daily histories in the local research cache.
+eight pinned Kraken 2026 Q3 daily histories and six peer series in the local
+research cache. ADA, BCH, DOT, LINK, LTC and XRP are comparison inputs only.
 Each update verifies the archive digest, seven days of overlapping public
 prices and volume, and all later completed bars. Refresh the verified
 archive before September 13, 2028 when the API window loses overlap.
 For first installation, verify the previous observer is flat and stopped.
 Use `python3 -B -m eth_perps.rotation init` once and then
 `python3 -B -m eth_perps.rotation monitor`. Keep the ledger across restarts.
-Do not run both observers together. When upgrading from 1.8.0, stop the old
+Do not run both observers together. When upgrading from 1.8.0 or 1.9.0, stop the old
 process and start the new monitor against the same ledger without running
 `init`. It keeps the open position, used signals, results and review history.
 
