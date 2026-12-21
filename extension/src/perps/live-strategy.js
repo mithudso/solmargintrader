@@ -1,23 +1,36 @@
 /** One execution profile. Only closed inputs can cause an entry. An exit
  * always measures from the confirmed venue entry, never a simulated fill. */
-import { closedIndicators } from './portfolio-signals.js';
-import { instruction } from './portfolio-core.js';
+import { breakoutDirection, instruction } from './portfolio-core.js';
 
-export function liveSignal(cursor, rule, mark, minutes, nowMs) {
+export function liveSignal(cursor, rule, mark, frame, nowMs) {
   const { time, price } = mark;
-  const frame = closedIndicators(minutes, time, rule.step);
   const recovering = !cursor.time || cursor.missing || time - cursor.time > 75;
   if (!(time > cursor.time)) return { direction: 0, message: 'Waiting for a new quote.' };
   cursor.time = time;
+  // The protective press has priority over downloading the next frame.
+  // Spend any trigger at the actual stop/target mark once its frame is
+  // available, even if the price moved back during venue confirmation.
+  const exit = cursor.protectiveMark;
+  if (exit && frame?.boundary === Math.floor(time / rule.step) * rule.step) {
+    if (exit.time >= frame.boundary) {
+      instruction(cursor, {
+        at: exit.time, values: { [rule.step]: frame }, reference: exit.price,
+      }, rule, false);
+    }
+    cursor.protectiveMark = null;
+  }
   const direction = instruction(cursor, {
     at: time, values: { [rule.step]: frame }, reference: price,
   }, rule, true);
-  if (!frame) return { direction: 0, message: 'Waiting for 32 complete bars.' };
+  if (cursor.missing) return { direction: 0, message: 'Waiting for 32 complete bars.' };
   const cross = typeof frame[rule.kind] === 'number';
   const until = (frame.boundary + (cross ? 60 : rule.step)) * 1000;
   const eligible = !recovering && nowMs >= frame.boundary * 1000 && nowMs < until;
   // A delayed observation can reduce risk. Never reopen after its deadline.
-  return { direction, until, eligible, message: recovering ? 'Synchronized. Waiting for a new signal.' : cursor.signal };
+  // Recheck the underlying trigger on the post-close mark even though its
+  // original signal has already been spent by the opposite-side exit.
+  const currentSide = cross ? frame[rule.kind] : breakoutDirection(frame[rule.kind], price);
+  return { direction, currentSide, until, eligible, message: recovering ? 'Synchronized. Waiting for a new signal.' : cursor.signal };
 }
 
 export function exitReason(position, rule, price, direction) {

@@ -1,6 +1,6 @@
 /** Live authorization is separate from paper accounts and the manual draft.
  * Nothing in this page stores consent or resumes a previous session. */
-import { call } from '../ui/ui-kit.js';
+import { call, usd } from '../ui/ui-kit.js';
 import { RULE_BY_ID } from './portfolio-signals.js';
 
 const phases = {
@@ -9,6 +9,24 @@ const phases = {
 };
 const canStart = state => !state?.recovery && ['off', 'stopped'].includes(state?.phase);
 const describe = row => row.symbol + ' · ' + (RULE_BY_ID.get(row.rule)?.name ?? 'Unknown strategy');
+
+// Only the worker decides whether an entry is allowed. Missing clocks and
+// blocked or ended sessions must never imply that monitoring is still active.
+export function entryWindow(state, now) {
+  if (!['starting', 'waiting', 'opening', 'holding', 'closing'].includes(state?.phase)) return '';
+  const { entryDeadline, entries, used } = state;
+  if (Number.isInteger(entries) && entries > 0 && Number.isInteger(used) && used >= entries)
+    return 'Entry limit reached · No further entries';
+  if (!Number.isSafeInteger(entryDeadline) || entryDeadline <= 0 || entryDeadline > 8.64e15) return '';
+  if (now >= entryDeadline) return '24 hours elapsed · No further entries';
+  return 'Entry cutoff ' + new Date(entryDeadline).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+}
+
+export function reviewTerms(row, plan) {
+  if (!row || plan.error) return '';
+  return describe(row) + ' · ' + plan.entries + (plan.entries === 1 ? ' entry' : ' entries') +
+    ' × ' + plan.collateral + ' USDC · ' + plan.total + ' USDC maximum collateral';
+}
 
 export function liveLimits(collateral, entries) {
   if (typeof collateral !== 'string' || !/^(?:0|[1-9]\d{0,2})(?:\.\d{1,2})?$/.test(collateral) ||
@@ -62,6 +80,10 @@ export function mountLiveControls({ rows, showProfile }) {
   const check = field('check'), start = field('start'), stop = field('stop');
   const resolved = field('resolved'), clear = field('clear');
   let selection, review, consent, available = false, recoveryId;
+  function update(id, text) {
+    const target = field(id);
+    if (target.textContent !== text) target.textContent = text;
+  }
   function buttons() {
     top.disabled = profile.disabled = !available || !selection;
     hype.disabled = !available;
@@ -78,15 +100,16 @@ export function mountLiveControls({ rows, showProfile }) {
     field('state').classList.toggle('active', active);
     const phase = pending === 'start' ? 'starting' : pending === 'stop' ? 'stopping' : state?.phase ?? 'unknown';
     field('phase').dataset.phase = phase;
-    field('phase').textContent = 'Live auto · ' + (busy ? pending === 'start' ? 'Starting…' : 'Stopping…'
-      : phases[phase] ?? 'Status unknown');
+    update('phase', 'Live auto · ' + (busy ? pending === 'start' ? 'Starting…' : 'Stopping…'
+      : phases[phase] ?? 'Status unknown'));
     const running = state?.symbol && state.rule ? describe(state) : '';
     const budget = state?.collateral && state.entries ? ' · ' + state.collateral + ' USDC each · ' +
       (state.used ?? '—') + '/' + state.entries + ' entries used' : '';
-    field('current').textContent = pending === 'start' ? '' : running + budget;
-    field('message').textContent = busy ? '' : !state
+    update('current', pending === 'start' ? '' : running + budget);
+    update('window', busy ? '' : entryWindow(state, Date.now()));
+    update('message', busy ? '' : !state
       ? 'Cannot confirm live status. Check Jupiter before taking further action.'
-      : state.message || (idle ? 'Select a strategy profile to review a live session.' : '');
+      : state.message || (idle ? 'Select a strategy profile to review a live session.' : ''));
     stop.hidden = !active;
     stop.disabled = !active || pending === 'stop';
     const nextId = recovery && !pending ? state.id : null;
@@ -104,6 +127,7 @@ export function mountLiveControls({ rows, showProfile }) {
     field('total').textContent = plan.error || plan.total + ' USDC total collateral limit · ' +
       plan.exposure + ' USDC target exposure per entry at 10×';
     field('total').classList.toggle('invalid', Boolean(plan.error && amount.value));
+    field('terms').textContent = reviewTerms(review, plan);
     consent = null;
     check.checked = false;
     check.disabled = Boolean(plan.error);
@@ -117,6 +141,11 @@ export function mountLiveControls({ rows, showProfile }) {
       ? ' passed historical validation. Future results can differ.'
       : ' failed historical validation. This profile did not qualify for the paper Auto portfolio.');
     field('record').className = review.eligible ? '' : 'warning';
+    // Keep each sign with its value as the review wraps on small screens.
+    const money = n => usd(n, { sign: true }).replace(/^([+−])/, '$1\u2060');
+    field('results').textContent = 'Later replay at $250 exposure · ' + review.test.trades +
+      ' closes · Net ' + money(review.test.net) + ' · Stress net ' + money(review.stress.net) +
+      ' · Max drawdown ' + usd(review.test.dd) + '.';
     field('rule').textContent = RULE_BY_ID.get(review.rule).description;
     start.textContent = 'Start live auto · ' + review.symbol;
     amount.value = '';

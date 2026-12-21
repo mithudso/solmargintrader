@@ -47,7 +47,7 @@ export function renderV2(root, scan, asset, step, now) {
   body.replaceChildren();
   root.dataset.state = ok ? scan.v2.status : 'unavailable';
   if (!ok) {
-    body.append(cell('p', scan ? 'Waiting for complete daily BTC, ETH, SOL, LTC and LINK data and a current interval.' :
+    body.append(cell('p', scan ? 'Waiting for current BTC, ETH, SOL, LTC and LINK data. Rechecking within a minute.' :
       'No current market reading. New entries are blocked.'));
     return;
   }

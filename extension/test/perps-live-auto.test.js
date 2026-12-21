@@ -4,7 +4,7 @@ import { runCommand } from '../src/core/commands.js';
 import { perpsEntryBlock } from '../src/core/risk.js';
 import { createPerpsAuto } from '../src/perps/live-auto.js';
 import { liveSignal, exitReason } from '../src/perps/live-strategy.js';
-import { RULES, SYMBOLS } from '../src/perps/portfolio-signals.js';
+import { closedIndicators, RULES, SYMBOLS } from '../src/perps/portfolio-signals.js';
 import { MARKETS } from '../src/perps/model.js';
 
 const url = 'chrome-extension://example/src/perps/portfolio.html';
@@ -47,8 +47,8 @@ function setup() {
         assert.equal(msg.type, 'perpsLiveSession');
         actions.push(msg.action);
         if (msg.action === 'bind') return { ok: true, bound: true };
-        if (msg.action === 'read') return structuredClone(f.account);
-        if (msg.action === 'stop') return { ok: true, stopped: true };
+        if (msg.action === 'read') return f.read ?? structuredClone(f.account);
+        if (msg.action === 'stop') return f.revoke ?? { ok: true, stopped: true };
         const grant = (stage, args = {}, source = venue) => f.send({
           action: 'permit', stage, id: msg.permit, ...args,
         }, source).then(r => r.permitted);
@@ -62,10 +62,17 @@ function setup() {
         return { ok: true, clicked: true };
       },
     },
-    minutes: async (symbol, from, end) => f.gap ? [] : candles(from, end),
+    minutes: async (symbol, from, end) => {
+      f.historyReads = (f.historyReads ?? 0) + 1;
+      if (f.gap) return [];
+      return candles(from, end).map(bar => ({
+        ...bar,
+        get high() { f.highReads = (f.highReads ?? 0) + 1; return bar.high; },
+      }));
+    },
     snapshot: async () => {
       await f.hold;
-      return { mark: { time: f.time / 1000 - (f.stale ? 30 : 0), price: f.price }, long: terms, short: terms };
+      return { mark: { time: f.markTime ?? f.time / 1000 - (f.stale ? 30 : 0), price: f.price }, long: terms, short: terms };
     },
   };
   f.restart = () => { f.manager = createPerpsAuto(deps); };
@@ -174,6 +181,118 @@ test('guarded short uses symmetric price exits, unguarded short waits for the op
   assert.equal(exitReason(short, guard, 101.51, 0), 'stop loss');
   assert.equal(exitReason(short, { tp: 0, sl: 0 }, 150, 0), null);
   assert.equal(exitReason(short, guard, 100, 1), 'opposite signal');
+});
+
+test('a protective exit cannot turn the same channel break into another trade after confirmation', async () => {
+  const f = setup();
+  await f.holdLong({ entries: 2 });
+  assert.equal((await f.tick(97)).phase, 'closing');
+  assert.equal(f.presses[1].checkpoint.intent.reason, 'stop loss');
+  f.account.position = null;
+  await f.tick(97);
+  await f.tick(97);
+  await f.tick(97);
+  assert.deepEqual(f.presses.map(p => p.msg.action), ['open', 'close']);
+});
+
+test('reuse one completed frame per interval while still checking the newest price', async () => {
+  const f = setup();
+  await f.prime();
+  const reads = f.highReads;
+  assert.ok(reads > 0);
+  for (let i = 0; i < 118; i++) await f.tick(99);
+  assert.equal(f.historyReads, 1);
+  assert.equal(f.highReads, reads);
+  assert.equal((await f.tick(100)).phase, 'opening');
+  assert.equal(f.historyReads, 2);
+  assert.equal(f.highReads, 2 * reads);
+});
+
+test('Stop records an unresolved position immediately even if the venue does not acknowledge', async t => {
+  const f = setup();
+  await f.holdLong();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  f.revoke = new Promise(() => {});
+  const stop = f.send({ action: 'stop' });
+  await new Promise(done => setImmediate(done));
+  assert.equal((await Promise.race([stop, Promise.resolve(null)]))?.phase, 'blocked');
+  assert.equal(f.data.perpsLiveCheckpoint.phase, 'blocked');
+  assert.equal(f.manager.active(), false);
+  t.mock.timers.tick(12001);
+});
+
+test('a channel reversal that has already retraced by the second flat read cannot reopen', async () => {
+  const f = setup();
+  await f.holdLong({ entries: 2, rule: 'channel-600-flip' });
+  await f.tick(97);
+  f.account.position = null;
+  await f.tick(97);
+  await f.tick(99);
+  await f.tick(99);
+  assert.equal(f.presses.length, 2);
+});
+
+test('stops spend the triggering side even if it retraces during settlement or the frame is unavailable', async () => {
+  for (const nextBar of [false, true]) {
+    const f = setup();
+    await f.holdLong({ entries: 2 });
+    if (nextBar) {
+      while (f.time < (t + 595) * 1000) await f.tick(99);
+      f.gap = true;
+    }
+    const reads = f.historyReads;
+    assert.equal((await f.tick(97)).phase, 'closing');
+    assert.equal(f.historyReads, reads, 'price protection cannot wait for candles');
+    f.account.position = null;
+    await f.tick(99);
+    await f.tick(99);
+    f.gap = false;
+    await f.tick(99);
+    assert.equal((await f.tick(97)).phase, 'waiting');
+    assert.equal(f.presses.length, 2);
+  }
+});
+
+test('a recent but out-of-order or conflicting price cannot cause a stop or target exit', async () => {
+  for (const delay of [0, 5]) {
+    const f = setup();
+    await f.holdLong();
+    f.markTime = f.time / 1000 - delay;
+    assert.equal((await f.tick(104)).phase, 'holding');
+    assert.equal(f.presses.length, 1);
+    f.markTime = null;
+    assert.equal((await f.tick(104)).phase, 'closing');
+  }
+});
+
+test('the reviewed deadline and full saved order must still match at the last permission check', async () => {
+  for (const field of ['symbol', 'collateral', 'rule', 'entries', 'used', 'entryDeadline', 'price', 'expires']) {
+    const f = setup();
+    await f.prime();
+    assert.equal((await f.send({ action: 'status' })).entryDeadline, (t + 86400) * 1000);
+    f.hook = () => {
+      const record = f.data.perpsLiveCheckpoint;
+      if (field in record.intent) record.intent[field] += 1;
+      else delete record[field];
+    };
+    assert.equal((await f.tick(100)).phase, 'blocked', field);
+    assert.equal(f.presses.length, 0);
+  }
+});
+
+test('a nonresponding venue cannot keep a tick or Stop pending indefinitely', async t => {
+  const f = setup();
+  await f.holdLong();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  f.read = f.revoke = new Promise(() => {});
+  const tick = f.tick(97);
+  await new Promise(done => setImmediate(done));
+  t.mock.timers.tick(12001);
+  await new Promise(done => setImmediate(done));
+  const result = await Promise.race([tick, Promise.resolve(null)]);
+  assert.equal(result?.phase, 'blocked');
+  assert.equal(f.presses.length, 1);
+  assert.equal(f.manager.active(), false);
 });
 
 test('final permit must match this order, stage, tab, generation and a still-running worker', async () => {
@@ -333,7 +452,8 @@ test('first interval and expired crossings cannot authorize a trade', () => {
   const history = candles(t - 32 * 600, t);
   history[history.length - 1] = { ...history.at(-1), close: 100 };
   for (const [time, now, eligible] of [[0,t,false], [t-5,t+10,true], [t-5,t+60,false]]) {
-    const signal = liveSignal({ time, boundary: 0, spent: 0 }, kind, { time:t+1, price:100 }, history, now*1000);
+    const frame = closedIndicators(history, t + 1, kind.step);
+    const signal = liveSignal({ time, boundary: 0, spent: 0 }, kind, { time:t+1, price:100 }, frame, now*1000);
     assert.equal(signal.direction, 1);
     assert.equal(signal.eligible, eligible);
   }

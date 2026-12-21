@@ -1,13 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { matchingProfiles, portfolioSession, workerStatus } from '../src/perps/portfolio.js';
+import { matchingBots, matchingProfiles, portfolioSession, workerStatus } from '../src/perps/portfolio.js';
 import { RULES } from '../src/perps/portfolio-signals.js';
 import { hypeStatus } from '../src/perps/hype-auto.js';
 
 const now = 1_800_000_000;
 const running = { running: true, epoch: 4, started: now - 400, lastTick: now - 15, bots: [] };
 const paused = { ...running, running: false, epoch: 5 };
+
+test('paper positions and outcomes share one filter, even for a bot mirroring Auto', () => {
+  const auto = { symbol: 'ZEC', rule: 'pullback-900-guard', auto: true, position: {} };
+  const copy = { ...auto, auto: false };
+  const flat = { symbol: 'ETH', rule: 'channel-600-flip', auto: false, position: null };
+  const bots = [auto, copy, flat];
+  assert.deepEqual(matchingBots(bots, 'auto'), [auto]);
+  assert.deepEqual(matchingBots(bots, 'bot'), [copy, flat]);
+  assert.deepEqual(matchingBots(bots, 'held'), [auto, copy]);
+  assert.deepEqual(matchingBots(bots, ''), [auto, copy, flat]);
+});
 
 test('profiles precede forward accounts and all controls begin locked', () => {
   const page = readFileSync(new URL('../src/perps/portfolio.html', import.meta.url), 'utf8');

@@ -4,6 +4,7 @@ import base64
 import hashlib
 import hmac
 import io
+import json
 import sqlite3
 import unittest
 from datetime import datetime
@@ -106,6 +107,7 @@ class RunnerTest(unittest.TestCase):
         with journal(self.root, SCOPE) as (state, record):
             state["binding"] = SCOPE.binding(Paper.account)
             state["bar"] = BAR
+            state["day"] = BAR // engine.DAY
             state["pending"] = {
                 "bar": BAR,
                 "id": "before-admission-marker",
@@ -136,6 +138,140 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(duplicate["action"], "already-processed")
         self.assertEqual(duplicate["units"], recovered["units"])
         self.ticker.assert_called_once()
+
+    def test_corrupt_checkpoint_cannot_restart_as_an_idle_ledger(self):
+        for index, (event, changes) in enumerate(
+            (
+                ("intent", {"pending": {}}),
+                ("intent", {"pending": None}),
+                ("received", {"pending": False}),
+                ("hold", {"loss": "-1"}),
+                ("hold", {"qty": "1", "basis": "0"}),
+                ("hold", {"bar": 123}),
+                ("hold", {"pnl": "NaN"}),
+                ("hold", {"binding": None}),
+                ("unknown", {}),
+            )
+        ):
+            with self.subTest(event=event, changes=changes):
+                root = self.root / str(index)
+                with journal(root, SCOPE) as (state, record):
+                    state["binding"] = SCOPE.binding(Paper.account)
+                    state.update(changes)
+                    record(event)
+                read = Mock(side_effect=AssertionError)
+                with self.assertRaises(Blocked):
+                    tick(root, SCOPE, Paper(), read=read, clock=self.clock)
+                read.assert_not_called()
+                self.ticker.assert_not_called()
+
+    def test_day_older_than_the_last_decision_cannot_reset_live_loss_stop(self):
+        scope = Scope("kraken", "SOL", 300, "live")
+        adapter = Mock(account="synthetic")
+        with journal(self.root, scope) as (state, record):
+            state.update(
+                binding=scope.binding(adapter.account),
+                bar=BAR,
+                day=BAR // engine.DAY - 1,
+                loss="10",
+            )
+            record("hold")
+        self.clock.return_value += 300
+        with self.assertRaisesRegex(Blocked, "Invalid ledger checkpoint"):
+            self.run_once(scope, adapter, read=None)
+        adapter.reconcile.assert_not_called()
+        adapter.send.assert_not_called()
+
+    def test_reconciliation_uses_one_utc_day_for_the_bar_and_loss_reset(self):
+        midnight = (BAR // engine.DAY + 1) * engine.DAY
+        with journal(self.root, SCOPE) as (state, record):
+            state.update(
+                binding=SCOPE.binding(Paper.account),
+                bar=BAR,
+                day=BAR // engine.DAY,
+                loss="10",
+            )
+            record("hold")
+        self.clock.side_effect = [midnight, midnight - 1]
+        with self.assertRaisesRegex(Blocked, "Clock moved backwards"):
+            self.run_once(read=None)
+        with journal(self.root, SCOPE) as (after, _):
+            self.assertEqual(after, state)
+        self.clock.side_effect = [midnight - 1, midnight, midnight + 1]
+        self.run_once(read=lambda *a: {**cash(*a), "as_of": midnight})
+        with journal(self.root, SCOPE) as (after, _):
+            self.assertEqual(after["bar"], midnight)
+            self.assertEqual(after["day"], midnight // engine.DAY)
+            self.assertEqual(after["loss"], "0")
+        self.ticker.assert_not_called()
+
+    def test_changed_recoverable_paper_fill_or_missing_price_blocks_settlement(self):
+        with (
+            patch.object(engine, "settle", side_effect=InterruptedError),
+            self.assertRaises(InterruptedError),
+        ):
+            self.run_once()
+        with journal(self.root, SCOPE) as (saved, _):
+            original = saved["pending"]["plan"]
+            self.assertEqual(original["price"], "100")
+        for field, reason in (
+            ("units", "Inconsistent simulated fill"),
+            ("fee", "Inconsistent simulated fill"),
+            ("price", "Inconsistent simulated fill"),
+            ("legacy", "Missing paper execution price"),
+        ):
+            with self.subTest(field=field):
+                with journal(self.root, SCOPE) as (state, record):
+                    plan = {**original, "fill": original["fill"].copy()}
+                    if field == "units":
+                        plan["fill"][0] = "1000000"
+                    elif field == "fee":
+                        plan["fill"][2] = "0.0001"
+                    elif field == "price":
+                        plan["price"] = "50"
+                    else:
+                        del plan["price"]
+                    state["pending"]["plan"] = plan
+                    record("intent")
+                with (
+                    patch.object(engine, "settle", side_effect=AssertionError),
+                    self.assertRaisesRegex(Blocked, reason),
+                ):
+                    self.run_once(read=None)
+                with journal(self.root, SCOPE) as (after, _):
+                    self.assertEqual(after, state)
+                self.ticker.assert_called_once()
+
+    def test_paper_sale_recovery_uses_the_original_bid_even_when_fee_matches(self):
+        self.run_once()
+        with (
+            patch.object(engine, "settle", side_effect=InterruptedError),
+            self.assertRaises(InterruptedError),
+        ):
+            self.run_once(exit_only=True)
+        with journal(self.root, SCOPE) as (state, record):
+            plan = state["pending"]["plan"]
+            self.assertEqual(plan["price"], "99.9")
+            original = plan["fill"].copy()
+            plan["fill"][1:] = ["50", "0.41"]
+            record("intent")
+        with self.assertRaisesRegex(Blocked, "Inconsistent simulated fill"):
+            self.run_once(read=None)
+        with journal(self.root, SCOPE) as (after, record):
+            self.assertEqual(after, state)
+            after["pending"]["plan"]["fill"] = original
+            record("intent")
+        self.ticker.side_effect = AssertionError
+        self.clock.return_value += engine.DAY
+        recovered = self.run_once(read=None)
+        self.assertEqual(recovered["action"], "reconciled-filled")
+        self.assertEqual(recovered["settlement"]["cash"], original[1])
+        self.assertEqual(recovered["paper_evidence"]["closed_round_trips"], 1)
+        self.assertEqual(self.ticker.call_count, 2)
+        with journal(self.root, SCOPE) as (settled, _):
+            self.assertEqual(settled["bar"], BAR)
+            self.assertEqual(settled["day"], BAR // engine.DAY + 1)
+            self.assertGreater(D(settled["loss"]), 0)
 
     def test_bar_expiring_during_cash_read_never_writes_a_hold(self):
         def late(*args):
@@ -287,6 +423,27 @@ class RunnerTest(unittest.TestCase):
         result = self.run_once(read=None)
         self.assertEqual(result["action"], "already-processed")
         self.assertEqual(result["paper_evidence"], {"status": "unavailable"})
+
+    def test_altered_sale_cannot_manufacture_paper_profit(self):
+        self.run_once()
+        self.run_once(exit_only=True)
+        with sqlite3.connect(self.root / (SCOPE.name + ".sqlite")) as db:
+            rowid, raw = db.execute(
+                "SELECT rowid, state FROM events ORDER BY rowid DESC LIMIT 1"
+            ).fetchone()
+            for change in ({"cash": "50"}, {"cash": "50", "fee": "0.41"}):
+                state = json.loads(raw)
+                state["last"].update(change)
+                db.execute(
+                    "UPDATE events SET state = ? WHERE rowid = ?",
+                    (json.dumps(state), rowid),
+                )
+                db.commit()
+                self.assertEqual(
+                    self.run_once(read=None)["paper_evidence"],
+                    {"status": "unavailable"},
+                )
+        db.close()
 
     def test_repeated_pair_and_invalid_open_quantity_are_unavailable(self):
         self.run_once()
@@ -505,8 +662,10 @@ class RunnerTest(unittest.TestCase):
 
     def test_entry_loss_stop_and_interruption_after_approval(self):
         with journal(self.root, SCOPE) as (state, record):
-            state.update(loss="10", day=BAR // 86400)
-            record("fixture")
+            state.update(
+                loss="10", day=BAR // 86400, binding=SCOPE.binding(Paper.account)
+            )
+            record("hold")
         with self.assertRaisesRegex(Blocked, "Entries stopped"):
             self.run_once()
         self.ticker.assert_not_called()

@@ -32,6 +32,7 @@
         <div role="status" aria-atomic="true">
           <strong id="live-phase">Checking live auto…</strong>
           <span id="live-current"></span>
+          <span id="live-window"></span>
           <p id="live-message"></p>
         </div>
         <button id="live-stop" hidden disabled title="Stop all automation. Manage any open trade or request on Jupiter.">Stop live auto</button>
@@ -52,6 +53,7 @@
       </div>
       <h2 id="live-title"></h2>
       <p id="live-record"></p>
+      <p id="live-results"></p>
       <p id="live-rule"></p>
       <div class="ticket-inputs">
         <label>USDC per entry<input id="live-collateral" inputmode="decimal"
@@ -67,7 +69,7 @@
         Exits depend on the browser and fresh prices. Stopping or restarting ends automation.
         Manage any remaining positions and requests on Jupiter yourself.</p>
       <label class="accept"><input id="live-check" type="checkbox" autocomplete="off" disabled>
-        <span>I authorize real 10× long and short trades for this strategy and the amounts shown.</span></label>
+        <span>I authorize real 10× long and short trades.<strong id="live-terms"></strong></span></label>
       <button id="live-start" class="real" disabled>Start live auto</button>
     </dialog>
 
@@ -101,7 +103,7 @@
         No HYPE rule passed the portfolio screen. The live button opens a separate review with real funds.</p>
       <div id="hype-list" hidden>
         <div class="scroll" role="region" aria-label="Independent HYPE paper accounts" tabindex="0">
-          <table>
+          <table class="ledger">
             <thead><tr><th scope="col">Select a bot</th><th scope="col">Status</th>
               <th scope="col">Position</th><th scope="col">Mark</th><th scope="col">Open P&amp;L</th>
               <th scope="col">Realized</th><th scope="col">Wins / closed</th>
@@ -276,26 +278,26 @@
 
     <section id="bots" aria-labelledby="bots-title">
       <div class="row heading">
-        <div><p class="kicker">Forward monitoring</p><h2 id="bots-title">Signals &amp; paper bots</h2></div>
+        <div><p class="kicker">Forward monitoring</p><h2 id="bots-title">Signals &amp; paper bots</h2>
+          <span id="bot-count" role="status"></span></div>
         <div class="row filters">
           <label>Show<select id="bot-filter"><option value="">All strategies</option><option value="auto">Auto</option>
             <option value="bot">Comparison bots</option><option value="held">Open positions</option></select></label>
         </div>
       </div>
-      <p>Each comparison bot has its own $2,500 virtual balance and uses the same $250 target exposure.
-        Choose a strategy to review its historical profile.</p>
+      <p>Each comparison bot starts with $2,500 and targets $250 per trade.
+        Net includes realized and open P&amp;L after costs. Choose a strategy for its historical results.</p>
       <div id="positions" class="positions"></div>
       <div class="panel scroll" tabindex="0" role="region" aria-label="Paper bot results">
-        <table>
+        <table class="ledger">
           <thead><tr>
-            <th scope="col">Market &amp; strategy</th><th scope="col">Last mark</th>
+            <th scope="col">Market &amp; strategy</th><th scope="col">Net P&amp;L</th><th scope="col">Last mark</th>
             <th scope="col">Signal &amp; state</th><th scope="col">Open P&amp;L</th><th scope="col">Realized</th>
             <th scope="col">Wins / closed</th><th scope="col">Max drawdown</th><th scope="col">Fees / carry</th>
           </tr></thead>
           <tbody id="bot-rows"></tbody>
         </table>
       </div>
-      <p class="hint">Scroll sideways to see more columns.</p>
     </section>
 
     <section id="history" aria-labelledby="history-title">
@@ -304,7 +306,7 @@
         <span id="trade-count"></span>
       </div>
       <div class="panel scroll journal" tabindex="0" role="region" aria-label="Trade journal, newest first">
-        <table>
+        <table class="ledger">
           <thead><tr>
             <th scope="col">Close · UTC</th><th scope="col">Market &amp; strategy</th><th scope="col">Side</th>
             <th scope="col">Entry</th><th scope="col">Exit</th><th scope="col">Reason</th><th scope="col">Fees</th>
@@ -313,7 +315,6 @@
           <tbody id="trade-rows"></tbody>
         </table>
       </div>
-      <p class="hint">Scroll sideways to see more columns.</p>
     </section>
     <footer>Paper trades use public Jupiter data. Chrome checks each active trial about every 30 seconds while awake.
       Stale or missing updates can hide price crossings. Pausing blocks entries and keeps exits active.

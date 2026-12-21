@@ -96,6 +96,28 @@ class MarketTest(unittest.TestCase):
                     NOW,
                 )
 
+    def test_flat_btc_pulse_or_nonpanel_daily_asset_cannot_admit_a_trade(self):
+        daily = panel()
+        daily["ZEC"] = daily["SOL"].copy()
+        for step in (300, 3600):
+            market = panel(step=step)
+            with self.subTest(step=step):
+                self.assertEqual(
+                    v2.snapshot("SOL", step, market, daily, NOW)["status"], "long"
+                )
+                btc = market["BTC"]
+                btc.iloc[-20:] = btc.iloc[-1].to_numpy()
+                with self.assertRaisesRegex(ValueError, "flat signal"):
+                    v2.snapshot("SOL", step, market, daily, NOW)
+
+        market = panel(step=300)
+        market["ZEC"] = market["SOL"].copy()
+        zec = daily["ZEC"]
+        zec.iloc[-20:] = zec.iloc[-1].to_numpy()
+        self.assertGreater(zec.close.pct_change().tail(20).std(), 0)
+        with self.assertRaisesRegex(ValueError, "unavailable daily"):
+            v2.snapshot("ZEC", 300, market, daily, NOW)
+
     def test_native_allows_exact_payload_and_original_rows_on_peer_loss(self):
         native = runpy.run_path(
             str(Path(__file__).resolve().parents[2] / "soltui/scalp_sides.py")

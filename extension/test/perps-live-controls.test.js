@@ -2,7 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validatePerpsSession } from '../src/core/risk.js';
-import { liveLimits, liveSession } from '../src/perps/live-controls.js';
+import { entryWindow, liveLimits, liveSession, reviewTerms } from '../src/perps/live-controls.js';
+
+test('live timing distinguishes a cutoff, exhausted entries and inactive or unknown states', () => {
+  const entryDeadline = Date.UTC(2026, 11, 21, 17, 20);
+  const session = { phase: 'holding', entryDeadline, used: 1, entries: 2 };
+  assert.equal(entryWindow(session, entryDeadline - 1), 'Entry cutoff 2026-12-21 17:20:00 UTC');
+  assert.match(entryWindow(session, entryDeadline), /24 hours elapsed/);
+  assert.match(entryWindow({ ...session, used: 2 }, entryDeadline - 500), /limit reached/);
+  for (const phase of ['off', 'blocked', 'stopped', 'unknown'])
+    assert.equal(entryWindow({ ...session, phase }, entryDeadline), '');
+  for (const value of [undefined, NaN, -1, '123', Number.MAX_SAFE_INTEGER])
+    assert.equal(entryWindow({ ...session, entryDeadline: value }, entryDeadline), '');
+});
+
+test('consent restates the exact strategy and full collateral limit and clears on invalid edits', () => {
+  const profile = { symbol: 'SOL', rule: 'channel-600-guard' };
+  assert.equal(reviewTerms(profile, liveLimits('10.01', '3')),
+    'SOL · Price Channel · 10m · 3% / 1.5% · 3 entries × 10.01 USDC · 30.03 USDC maximum collateral');
+  assert.match(reviewTerms(profile, liveLimits('1', '1')), /1 entry × 1 USDC/);
+  assert.equal(reviewTerms(profile, liveLimits('51', '2')), '');
+});
 
 test('live controls start locked, separate from the manual ticket and the paper accounts', () => {
   const page = readFileSync(new URL('../src/perps/portfolio.html', import.meta.url), 'utf8');

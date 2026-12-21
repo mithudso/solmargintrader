@@ -1,6 +1,6 @@
 # Sniper v2 • What to test next
 
-21 December 2026 · Version 1.2 · Chrome extension 0.64.0 · Jupiter executor 0.2.2
+21 December 2026 · Version 1.3 · Chrome extension 0.65.1 · Jupiter executor 0.2.2
 
 This revision adds a matched exposure comparison, faster standalone decisions and stricter paper recovery.
 
@@ -75,6 +75,12 @@ I reviewed the strategy, experiment and runtime inventories against revision `01
 
 The signal uses Coinbase Exchange USD spot. Each daily panel requires at least 220 aligned consecutive days for BTC, ETH, SOL, LTC, LINK and the traded coin. Incomplete, flat, inconsistent or expired inputs block new entries. An unavailable reading is distinct from an explicit cash signal. Every indicator uses completed UTC bars.
 
+The current 20 closes must contain movement on both BTC and the traded
+coin at the selected interval. A complete original scan can still lack v2
+because a peer is unavailable. While that interval is visible or its v2 or
+BTC 200 paper bot is running, the extension retries after one minute or on
+expiry, whichever comes first. A failed refresh clears the prior result.
+
 1. **Broad market.** BTC must close above its 200-day simple moving average for seven consecutive days. The average must be above its value 20 days earlier. At least three of the five panel coins must be above their own 50-day averages. Panic, strong downtrend and distribution on the selected coin block entry.
 2. **Local opportunity.** Accept a daily trend or a regime-switch entry. Trend requires price above the rising 20-day mean and 20-day return volatility below the prior 60 observations’ 90th percentile. The switch uses the existing regime-dependent momentum, dip, sideways reversion and breakout rules. Its breadth input is the fraction of five coins above their 50-day averages. Original Sniper row 1 uses six-component participation. The two can disagree even on identical price bars. On hourly bars a qualifying compression breakout with positive BTC momentum and more than twice normal volume can substitute. The original breakout stop and timeout still apply to that signal.
 3. **Timing and size.** At five minutes or one hour, require price above its 20-bar mean. Target at entry is the smaller of 100% and 30% divided by annualized 20-day return volatility. The spot runner holds those units until a cash decision, with no topping up. A warning or missing reading alone cannot liquidate. A separately requested exit can reduce owned inventory without a signal.
@@ -123,6 +129,14 @@ cd /Users/mitch/dev/solmargintrader
 Use `--step 300`, `--step 3600` or the default `--step 86400`. Single-rule controls `trend`, `switch` and `btc200` are daily paper only. The `switch` control uses v2 breadth, matching this scorecard. A repeated decision on the same bar reports `already-processed`. The paper and replay paths need Python 3.13 with the project’s NumPy and pandas dependencies.
 
 ## Spot execution and recovery
+
+The runner checks the saved event, position, basis, intent and UTC day before
+acting. A stored loss date before the decision day or a clock rollback stops
+the run. An interrupted paper entry needs its original ask. A paper exit
+needs its original bid. The runner recomputes units, cash and fees at that
+price. An old pending intent without a recorded price stays unresolved.
+Keep the ledger intact for review. Completed history remains available.
+Inconsistent fees, cost basis or realized totals make paper evidence unavailable.
 
 There is no order command in the native scan or the Sniper tab. The separate command-line runner supports **Jupiter SOL/USDC** and **Kraken USD spot for SOL, BTC, ETH, LTC, LINK and ZEC**. It never places a short or uses leverage. The default order budget and hard ceiling are $10 per entry per venue. The same budget applies to every entry, with volatility reducing the allocation. There is one live ledger per venue. A different coin, interval or account cannot silently inherit it. Do not share the account with another strategy or run another copy on a second host.
 

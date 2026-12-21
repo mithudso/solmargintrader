@@ -4,19 +4,37 @@
 import { perpsEntryBlock, perpsRuntimeReady, validatePerpsSession } from '../core/risk.js';
 import { readSnapshot, readMinutes } from './market.js';
 import { MARKETS } from './model.js';
-import { RULE_BY_ID, SYMBOLS } from './portfolio-signals.js';
+import { closedIndicators, RULE_BY_ID, SYMBOLS } from './portfolio-signals.js';
 import { liveSignal, exitReason, matchesEntry, samePosition } from './live-strategy.js';
 
 const KEY = 'perpsLiveCheckpoint';
 const DASHBOARD = 'src/perps/portfolio.html';
 const DAY = 86_400_000;
+const PAGE_TIMEOUT = 12000;
 const CHECK = 'Inspect Jupiter positions, orders and wallet requests before continuing.';
 const OFF = { phase: 'off', message: '' };
 const safeTime = n => Number.isSafeInteger(n) && n > 0;
 const state = (s, phase, message) => Object.assign(s, { phase, message });
 function summary(s) {
-  const { id, phase, symbol, rule, entries, used, collateral, message } = s;
-  return { id, phase, symbol, rule, entries, used, collateral, message, recovery: phase === 'blocked' };
+  const { id, phase, symbol, rule, entries, used, collateral, entryDeadline, message } = s;
+  return { id, phase, symbol, rule, entries, used, collateral, entryDeadline, message, recovery: phase === 'blocked' };
+}
+
+function checkpoint(s) {
+  // Never persist page capabilities, wallet labels, DOM contents or balances.
+  const record = summary(s);
+  if (s.intent) record.intent = { ...s.intent };
+  if (s.position) record.holding = { side: s.position.side, entry: s.position.entry };
+  return record;
+}
+
+function matchesCheckpoint(s, saved) {
+  const expected = checkpoint(s);
+  return ['id', 'symbol', 'rule', 'phase', 'entries', 'used', 'collateral', 'entryDeadline']
+    .every(key => saved?.[key] === expected[key]) &&
+    Object.entries(expected.intent).every(([key, value]) => saved.intent?.[key] === value) &&
+    (expected.holding ? saved.holding?.side === expected.holding.side && saved.holding?.entry === expected.holding.entry
+      : !Object.hasOwn(saved, 'holding'));
 }
 
 const hints = {
@@ -50,18 +68,29 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
       message: saved.phase === 'blocked' ? saved.message : 'Interrupted live session. ' + CHECK });
   }
 
-  function page(s, action, extra = {}, expires = now() + 12000) {
-    return tabs.sendMessage(s.tab, { type: 'perpsLiveSession', action, token: s.token,
-      symbol: s.symbol, expires, ...extra }, { frameId: 0 });
+  async function page(s, action, extra = {}, expires = now() + PAGE_TIMEOUT) {
+    // A frozen renderer may never answer. The content script and each
+    // worker permit also enforce the deadline if a late request arrives.
+    const remaining = expires - now();
+    if (!(remaining > 0 && remaining <= PAGE_TIMEOUT)) throw new Error('Expired Jupiter request.');
+    let timer;
+    try {
+      const result = await Promise.race([
+        tabs.sendMessage(s.tab, { type: 'perpsLiveSession', action, token: s.token,
+          symbol: s.symbol, expires, ...extra }, { frameId: 0 }),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Jupiter tab did not reply.')), remaining);
+        }),
+      ]);
+      if (now() >= expires) throw new Error('Late Jupiter response.');
+      return result;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
-  async function save(s) {
-    // A pending press remains unresolved across crashes. Never store the
-    // page capability, wallet label, DOM contents or account balance.
-    const record = summary(s);
-    if (s.intent) record.intent = { ...s.intent };
-    if (s.position) record.holding = { side: s.position.side, entry: s.position.entry };
-    await storage.set({ [KEY]: record });
+  function save(s) {
+    return storage.set({ [KEY]: checkpoint(s) });
   }
 
   function finish(s, message, uncertain = Boolean(s.intent || s.position)) {
@@ -69,10 +98,9 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     s.cancelled = true;
     state(s, uncertain ? 'blocked' : 'stopped', message + (uncertain ? ' ' + CHECK : ''));
     // Revoke in the venue document immediately, including during UI hydration.
-    const revoke = Number.isInteger(s.tab) ? page(s, 'stop').catch(() => {}) : null;
+    if (Number.isInteger(s.tab)) void page(s, 'stop').catch(() => {});
     stopping = (async () => {
       try {
-        await revoke;
         if (uncertain) await save(s);
         else await storage.remove(KEY);
         last = summary(s);
@@ -117,7 +145,7 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     const started = now();
     if (!safeTime(started)) throw new Error('Invalid clock.');
     const s = current = {
-      id: uuid(), token: uuid(), symbol, rule, entries, collateral, confirmed, used: 0, started,
+      id: uuid(), token: uuid(), symbol, rule, entries, collateral, confirmed, used: 0, started, entryDeadline: started + DAY,
       source: sender.tab.id, document: sender.documentId, generation: settings.stopGeneration,
       phase: 'starting', message: 'Opening the dedicated Jupiter tab. Keep both tabs open.',
       cursor: { time: 0, boundary: 0, spent: 0 }, lastTick: started,
@@ -132,7 +160,7 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
 
   async function press(s, action, reason, price, side, until) {
     if (!active(s)) return;
-    const expires = Math.min(now() + 12000, until);
+    const expires = Math.min(now() + PAGE_TIMEOUT, until);
     if (expires - now() < 1000) return;
     s.intent = { action, price, side, reason, at: now(), expires };
     if (action === 'open') s.used++;
@@ -167,8 +195,7 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
       now() >= intent.at && now() < intent.expires;
     if (!matches() || !await authorized(s)) return { permitted: false };
     const saved = (await storage.get(KEY))[KEY];
-    if (!matches() || saved?.id !== s.id || saved.intent?.at !== intent.at ||
-        saved.intent.action !== intent.action || saved.intent.side !== intent.side) return { permitted: false };
+    if (!matches() || !matchesCheckpoint(s, saved)) return { permitted: false };
     s.pageDocument = sender.documentId;
     g.stage = stage === 'quick' ? 'confirm' : null;
     return { permitted: true };
@@ -202,7 +229,7 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
         s.flatAt = null;
         s.intent = null;
         s.position = null;
-        if (s.used >= s.entries || now() - s.started >= DAY) {
+        if (s.used >= s.entries || now() >= s.entryDeadline) {
           await finish(s, 'Position closed. Session complete.');
           return false;
         }
@@ -248,7 +275,7 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     s.wallet = account.wallet;
     s.lastAccount = at;
     if (!await reconcile(s, account) || !active(s)) return;
-    if (!s.position && at - s.started >= DAY) return finish(s, 'The 24-hour session ended.');
+    if (!s.position && at >= s.entryDeadline) return finish(s, 'The 24-hour session ended.');
     if (s.phase === 'starting') state(s, 'waiting', 'Checking closed candles.');
 
     const abort = AbortSignal.timeout(12000);
@@ -263,17 +290,32 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
       s.message = s.position ? 'No fresh price. Check the position on Jupiter now.' : 'Waiting for a current market price.';
       return;
     }
+    // Even within the freshness window an old tick can arrive after a
+    // newer tick. Never let it trigger a stop or target on a held position.
+    if (mark.time <= s.cursor.time) {
+      s.message = s.position ? 'Waiting for a newer price. Check the position on Jupiter.' : 'Waiting for a newer price.';
+      return;
+    }
     // An exit from an observed price does not depend on indicator history.
     const close = reason => press(s, 'close', reason, mark.price, s.position.side, Math.floor(mark.time * 1000) + 20000);
     const protection = s.position && exitReason(s.position, rule, mark.price, 0);
-    if (protection) return close(protection);
+    if (protection) {
+      // Do not convert a protective close into a reversal on the same
+      // breakout when the venue eventually reports the position flat.
+      s.reverse = null;
+      s.cursor.time = mark.time;
+      s.cursor.protectiveMark = { time: mark.time, price: mark.price };
+      s.cursor.missing = true;
+      return close(protection);
+    }
     const end = Math.floor(mark.time / rule.step) * rule.step;
-    if (s.historyEnd !== end) {
+    if (s.frame?.boundary !== end) {
       const from = end - rule.step * 32;
       const bars = await minutes(s.symbol, from, end, abort).catch(() => null);
       if (!active(s)) return;
-      s.history = bars;
-      s.historyEnd = end;
+      // All studies use closed bars. Only the breakout comparison varies
+      // between ticks in the same interval. Retry incomplete frames.
+      s.frame = closedIndicators(bars, mark.time, rule.step);
     }
     if (!fresh()) {
       s.cursor.missing = true;
@@ -281,11 +323,8 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
       s.message = 'Stale quote after loading candles. Waiting for a new price.';
       return;
     }
-    const signal = liveSignal(s.cursor, rule, mark, s.history, now());
-    if (s.cursor.missing) {
-      s.historyEnd = null;
-      s.reverse = null;
-    }
+    const signal = liveSignal(s.cursor, rule, mark, s.frame, now());
+    if (s.cursor.missing) s.reverse = null;
     if (s.position) {
       const reason = exitReason(s.position, rule, mark.price, signal.direction);
       if (reason) {
@@ -296,7 +335,7 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
       return;
     }
     const candidate = s.reverse && signal.eligible && now() < s.reverse.until &&
-      (!signal.direction || signal.direction === s.reverse.direction) ? s.reverse : signal;
+      signal.currentSide === s.reverse.direction ? s.reverse : signal;
     s.reverse = null;
     s.message = signal.message;
     if (!candidate.eligible || !candidate.direction) return;
@@ -306,7 +345,7 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
       s.message = reason;
       return;
     }
-    const until = Math.min(candidate.until, s.started + DAY, Math.floor(mark.time * 1000) + 20000);
+    const until = Math.min(candidate.until, s.entryDeadline, Math.floor(mark.time * 1000) + 20000);
     return press(s, 'open', 'New ' + side + ' signal', mark.price, side, until);
   }
 
