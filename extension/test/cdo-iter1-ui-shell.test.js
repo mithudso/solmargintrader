@@ -4,7 +4,7 @@ import { importSource } from './helpers/import-source.js';
 async function shell() {
   return importSource('src/ui/dashboard.js', { replace: [
     ['observeSortableTables(document);', ''], ['mountLiveWorkspace();', ''], ['mountControlRoom();', ''],
-    ["document.getElementById('version').textContent = `v${chrome.runtime.getManifest().version}`;", ''],
+    ["document.getElementById('version').textContent = versionLabel();", ''],
   ], tail: '/* ------------------------------------------------------------------ boot -- */', append: 'export { show, mountSettings, state, VIEWS };' });
 }
 function fixture() {

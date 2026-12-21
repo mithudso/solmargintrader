@@ -21,7 +21,7 @@ import { runCommand, COMMANDS, CommandError } from '../core/commands.js';
 import { withStoreLock, enginePending } from '../core/engine.js';
 import { checkForUpdate } from '../core/autoreload.js';
 import { freshLiveWatches, UPDATE_WAITING_KEY } from '../core/live-watch.js';
-import { isEnvelope } from '../core/soltui.js';
+import { isEnvelope, SoltuiTransportError, SOLTUI_ERROR } from '../core/soltui.js';
 import { createNativeTransport } from './soltui-transport.js';
 import { createZecAdvisory } from './zec-advisory.js';
 import { createTicketRelay } from '../perps/portfolio-ticket.js';
@@ -133,6 +133,8 @@ reconnectZec().catch(() => {});
  */
 export async function chromeDeps({ passphrase, openStore = () => Store.open(), soltui = nativeTransport } = {}) {
   const store = await openStore();
+  // Never construct command dependencies from a worker retired during the await.
+  if (workerRetired()) throw new Error('Extension context invalidated.');
   return {
     store,
     configStore,
@@ -332,9 +334,60 @@ function checkPortfolio() {
   return runPortfolio().catch(error => reportBackgroundFailure('perps-portfolio', error));
 }
 
-function checkZecPaper() {
-  return runZecAuto().catch(error => reportBackgroundFailure('zec-paper', error));
+const workerId = chrome.runtime.id;
+function workerRetired() {
+  try { return !globalThis.chrome?.runtime || chrome.runtime.id !== workerId; }
+  catch { return true; } // Chrome can invalidate bindings during a reload.
 }
+
+// Only known transport failures are deferrals. Never copy host messages, URLs
+// or response bodies into the events log, or reinterpret arbitrary TypeErrors.
+function pollIssue(operation, error) {
+  if (operation === 'manager-poll' && error instanceof SoltuiTransportError) {
+    if (error.code === SOLTUI_ERROR.TIMEOUT) return 'SolTUI native host timed out. Check the manager status.';
+    if (error.code === SOLTUI_ERROR.FAILED) return 'SolTUI native host unavailable. Check the host installation and browser permissions.';
+  }
+  if (operation !== 'zec-paper') return null;
+  switch (error?.code) {
+    case 'market_context_lost': return 'Chrome could not verify GUM access. Check the extension status.';
+    case 'market_permission_required': return 'Allow site access to api.gum.ag in Chrome extension settings.';
+    case 'market_network_unavailable': return 'GUM market data unreachable. Check the network connection.';
+    case 'market_http_error': return 'The GUM market request returned an HTTP error.';
+    case 'market_response_invalid': return 'GUM returned unreadable market data.';
+  }
+  if (error?.message === 'GUM mark, funding or maintenance fields are unavailable.') return 'GUM terms are missing or stale. Waiting for a fresh snapshot.';
+  return null;
+}
+
+// Startup and an alarm may arrive together. Share only scheduled work, never
+// retry a control, and report each outage once until success or a new cause.
+function scheduledPoll(operation, poll) {
+  let pending, lastIssue;
+  async function run() {
+    if (workerRetired()) return;
+    try {
+      const result = await poll();
+      lastIssue = null;
+      return result;
+    } catch (error) {
+      if (workerRetired() || error?.message === 'Extension context invalidated.') return;
+      const reason = pollIssue(operation, error);
+      if (!reason) {
+        lastIssue = null;
+        return reportBackgroundFailure(operation, error);
+      }
+      if (reason === lastIssue) return;
+      console.info('[smt] background operation deferred', operation, reason);
+      try {
+        await (await Store.open()).logEvent({ type: 'background-deferred', operation, reason });
+        lastIssue = reason;
+      } catch { /* Report again next time if persistence failed. */ }
+    }
+  }
+  return () => pending ??= run().finally(() => { pending = null; });
+}
+const checkZecPaper = scheduledPoll('zec-paper', runZecAuto);
+const checkManager = scheduledPoll('manager-poll', runManagerPoll);
 
 async function scheduleControlRoomAlarm() {
   if (!(await chrome.alarms.get?.(CONTROL_ROOM_ALARM))) {
@@ -446,7 +499,6 @@ export async function handleInstalled(details = {}, { store } = {}) {
 
   const runtime = await configStore.getRuntime();
   const config = await configStore.getConfig();
-  runManagerPoll().catch(() => {});
   if (fresh) await setBadge('—', '#6b7280');
   else await paintBadge({ errors: [] });
 
@@ -465,12 +517,12 @@ export async function handleInstalled(details = {}, { store } = {}) {
   }
 }
 
-chrome.runtime.onInstalled.addListener((details) => handleInstalled(details).catch(() => reportBackgroundFailure('alarm-restore')));
+chrome.runtime.onInstalled.addListener((details) => handleInstalled(details).then(checkManager, () => reportBackgroundFailure('alarm-restore')));
 
 chrome.runtime.onStartup.addListener(() => {
   reconnectZec().catch(() => {});
   restoreAlarms().catch(() => reportBackgroundFailure('alarm-restore'));
-  runManagerPoll().catch(error => reportBackgroundFailure('manager-poll', error));
+  checkManager();
 });
 
 // A notification opens the dashboard on the Alerts tab.
@@ -488,7 +540,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === PORTFOLIO_ALARM) return checkPortfolio();
   if (alarm.name === ZEC_AUTO_ALARM) return checkZecPaper();
   if (alarm.name === CONTROL_ROOM_ALARM) return runControlRoomMonitor().catch(() => reportBackgroundFailure('control-room-monitor'));
-  if (alarm.name === MANAGER_ALARM) return runManagerPoll().catch(error => reportBackgroundFailure('manager-poll', error));
+  if (alarm.name === MANAGER_ALARM) return checkManager();
   if (alarm.name === BUILD_ALARM) {
     reconnectZec().catch(() => {});
     runBuildCheck().catch((err) => console.error('[smt] build check threw', String(err?.message ?? err)));

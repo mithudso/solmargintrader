@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { versionLabel } from '../src/core/page-runtime.js';
 
 const read = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
 
@@ -21,6 +22,11 @@ test('popup and dashboard show the manifest version', () => {
     const html = readFileSync(new URL(`../${page}`, import.meta.url), 'utf8');
     assert.match(html, /id="version"/, page);
   }
-  const popup = readFileSync(new URL('../src/ui/popup.js', import.meta.url), 'utf8');
-  assert.match(popup, /getManifest\(\)\.version/);
+  for (const path of ['src/ui/popup.js', 'src/ui/dashboard.js']) {
+    const source = readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+    assert.match(source, /'version'\)\.textContent = versionLabel\(\)/);
+  }
+  globalThis.chrome = { runtime: { getManifest: () => read('manifest.json') } };
+  try { assert.equal(versionLabel(), 'v' + read('manifest.json').version); }
+  finally { delete globalThis.chrome; }
 });

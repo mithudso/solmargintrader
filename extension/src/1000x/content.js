@@ -4,7 +4,15 @@
   globalThis.__smt1000xHost = true;
   let host, frame, body, heading, key = '', collapsed = false;
   let fitMovedPanel, onWindowClosed, hasWindowMarket = false;
-  const version = chrome.runtime.getManifest().version;
+  // A page can outlive the extension instance that injected this host.
+  const connected = () => {
+    try { return Boolean(globalThis.chrome?.runtime?.id); }
+    catch { return false; }
+  };
+  if (!connected()) return;
+  let version;
+  try { version = chrome.runtime.getManifest().version; }
+  catch { return; }
 
   async function controlWindow(action) {
     const response = await chrome.runtime.sendMessage({ type: 'jupiterIndicatorWindow', action });
@@ -186,6 +194,7 @@
     });
     body = document.createElement('main');
     const setCollapsed = (value) => {
+      if (!connected()) return suspend();
       collapsed = value;
       host.toggleAttribute('data-collapsed', value);
       toggle.textContent = value ? '+' : '−';
@@ -198,7 +207,8 @@
         const path = perps ? 'src/perps/panel.html' : 'src/1000x/panel.html';
         const fragment = new URLSearchParams({ market: symbol });
         if (perps) fragment.set('side', side);
-        frame.src = chrome.runtime.getURL(path) + '#' + fragment;
+        try { frame.src = chrome.runtime.getURL(path) + '#' + fragment; }
+        catch { return suspend(); }
         body.append(frame);
       }
     };
@@ -231,6 +241,7 @@
   }
 
   function route() {
+    if (!connected()) return suspend();
     const url = new URL(location.href);
     let target;
     if (/^\/1000x\/?$/.test(url.pathname)) {
@@ -256,9 +267,9 @@
   }
   let timer;
   const resume = () => {
-    if (timer) return;
-    route();
+    if (timer || !connected()) return;
     timer = setInterval(route, 1000);
+    route();
   };
   const suspend = () => {
     clearInterval(timer); timer = null;

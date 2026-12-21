@@ -1,5 +1,6 @@
 /** Independent Classic paper comparators. No page controls, account or Auto reference. */
 import { ReversalClock } from './reversal-clock.js';
+import { readLocal } from '../core/page-runtime.js';
 import { ASSETS, LIMIT, RULES, ReversalStudy, readBundle, historyKey, mergeHistory, summarize } from './reversal-study.js';
 
 const $ = id => document.getElementById(id);
@@ -190,7 +191,7 @@ export function mountReversals(asset, saveSettings) {
   pairs.addEventListener('change', refresh);
   scope.addEventListener('change', refresh);
   refresh();
-  void chrome.storage.local.get(key).then(saved => {
+  void readLocal(key).then(saved => {
     history = mergeHistory(saved[key], history);
     refresh();
   }).catch(() => { warning = 'History unavailable. Tracking this window.'; });

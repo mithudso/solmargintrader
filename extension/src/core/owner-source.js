@@ -74,6 +74,7 @@ export const OWNER_SOURCE_FILES = [
   "src/core/engine.js",
   "src/core/grid.js",
   "src/core/live-watch.js",
+  "src/core/page-runtime.js",
   "src/core/pnl.js",
   "src/core/risk.js",
   "src/core/soltui.js",

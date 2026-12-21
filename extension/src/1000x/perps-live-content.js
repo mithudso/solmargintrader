@@ -10,18 +10,37 @@
   const permitId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   let host, status, button, written, pending, owned, closing = false;
   let timer, ticking = false, verified = false;
+  let startupBlock = '';
   const same = (a, b) => Boolean(a && b && ['coin', 'side', 'entryText', 'entry', 'size', 'collateral']
     .every(key => a[key] === b[key]));
   const owns = input => /^(?:0(?:\.0+)?)?$/.test(input.value) || (written?.input === input
     && /^(?:0|[1-9]\d{0,2})(?:\.\d{1,2})?$/.test(input.value) && Number(input.value) === written.amount);
 
-  function stop(notify) {
+  // Never print a raw worker error, checkpoint or wallet label on the venue page.
+  const stopReasons = {
+    disconnected: 'Lost contact with the extension.',
+    dashboard_closed: 'The Perps dashboard closed or reloaded.',
+    tab_closed: 'A live session tab closed.',
+    account_unavailable: 'Could not verify the Jupiter account.',
+    venue_stopped: 'The dedicated Jupiter tab stopped monitoring.',
+    disabled: 'Trading permission was revoked.',
+    edited: 'The wallet or order form was touched.',
+    wallet_changed: 'The connected wallet changed.',
+    interrupted: 'Monitoring was interrupted.',
+    user: 'Stop was pressed.',
+    request_unverified: 'Could not verify the trade request. No automatic retry.',
+    complete: 'The session ended.',
+  };
+
+  function stop(notify, code) {
     if (stopped) return;
     stopped = true;
     clearInterval(timer);
     if (button) {
       button.disabled = true;
-      status.textContent = 'Live auto stopped. Check Jupiter for positions and orders.';
+      const why = Object.hasOwn(stopReasons, code) ? stopReasons[code]
+        : Object.hasOwn(accountHints, code) ? accountHints[code] : 'See the Perps dashboard for details.';
+      status.textContent = startupBlock || symbol + ' live auto stopped. ' + why + ' Check Jupiter for positions and orders.';
     }
     if (notify && token) {
       // Revocation is synchronous even if the worker or network is unavailable.
@@ -38,10 +57,10 @@
     try {
       const reply = await chrome.runtime.sendMessage({ type: 'perpsLiveAuto', action: 'tick' });
       const session = reply?.result;
-      if (reply?.ok !== true || session?.symbol !== symbol ||
-          !['starting', 'waiting', 'opening', 'holding', 'closing'].includes(session.phase)) stop(false);
+      if (reply?.ok !== true || session?.symbol !== symbol) stop(false, 'disconnected');
+      else if (!['starting', 'waiting', 'opening', 'holding', 'closing'].includes(session.phase)) stop(false, session.stopCode);
     } catch {
-      stop(false);
+      stop(false, 'disconnected');
     } finally {
       ticking = false;
     }
@@ -62,7 +81,7 @@
     button.type = 'button';
     button.textContent = 'Stop live auto';
     button.style.cssText = 'flex:none;padding:10px;border:0;border-radius:6px;background:#fff3d4;color:#641818;font:inherit;cursor:pointer';
-    button.addEventListener('click', () => stop(true));
+    button.addEventListener('click', () => stop(true, 'user'));
     box.append(status, button);
     root.append(box);
     document.body.append(host);
@@ -79,33 +98,54 @@
   // in a separate window never pass through this document.
   for (const name of ['input', 'change', 'pointerdown', 'keydown', 'click']) {
     window.addEventListener(name, event => {
-      if (token && !stopped && event.isTrusted && event.target !== host && bridge.liveEdit(document, event.target)) stop(true);
+      if (token && !stopped && event.isTrusted && event.target !== host && bridge.liveEdit(document, event.target)) stop(true, 'edited');
     }, true);
   }
   window.addEventListener('pagehide', () => { if (token) stop(true); });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !token || stopped) return;
-    if (changes.limits && changes.limits.newValue?.killSwitch !== false) stop(true);
+    if (changes.limits && changes.limits.newValue?.killSwitch !== false) stop(true, 'disabled');
     if (!changes.runtime) return;
     const { oldValue, newValue } = changes.runtime;
-    if (blocked(newValue) || generation(oldValue) !== generation(newValue)) stop(true);
+    if (blocked(newValue) || generation(oldValue) !== generation(newValue)) stop(true, 'disabled');
   });
 
-  function accountIssue(reason) {
-    const message = {
-      wallet_disconnected: 'Use Connect Wallet at the top of this Jupiter tab.',
-      wallet_changed: 'The verified wallet control changed.',
-      wallet_unverified: 'Cannot read the wallet button at the top of this Jupiter tab.',
-      wallet_ambiguous: 'Multiple wallet controls are visible. Check the account in this tab.',
-      existing_positions_and_orders: 'This account has positions and open orders.',
-      existing_positions: 'This account has open positions.',
-      positions_unverified: 'Keep the Positions table visible. Widen the Jupiter tab if it shows cards.',
-      other_position: 'Another position is open.',
-      open_orders: 'Open orders exist.',
-      orders_unverified: 'Waiting for the open order count.',
-      collateral_unavailable: 'Check available USDC.',
-      amount_not_empty: 'The amount changed outside live auto.',
-    }[reason] ?? 'Cannot verify the order form.';
+  const accountHints = {
+    wallet_disconnected: 'Use Connect Wallet at the top of this Jupiter tab.',
+    wallet_changed: 'The verified wallet control changed.',
+    wallet_unverified: 'Cannot read the wallet button at the top of this Jupiter tab.',
+    wallet_ambiguous: 'Multiple wallet controls are visible. Check the account in this tab.',
+    existing_positions_and_orders: 'This account has positions and open orders.',
+    existing_positions: 'This account has open positions.',
+    positions_unverified: 'Keep the Positions table visible. Widen the Jupiter tab if it shows cards.',
+    other_position: 'Another position is open.',
+    open_orders: 'Open orders exist.',
+    orders_unverified: 'Waiting for the open order count.',
+    collateral_unavailable: 'Check available USDC.',
+    amount_not_empty: 'The amount changed outside live auto.',
+    dialog_open: 'A Jupiter dialog is open.',
+    mode_not_market: 'The order form is not in Market mode.',
+    side_mismatch: 'The order side does not match the tab.',
+    extra_options: 'Extra order options are selected.',
+    invalid_form: 'The amount or leverage controls are unavailable.',
+    order_form_not_found: 'The order form is unavailable.',
+    page_changed: 'The dedicated Jupiter page changed.',
+  };
+
+  function accountIssue(reason, view) {
+    // Keep this veto through the worker stop and any simultaneous heartbeat.
+    // The counts are local to this document. Only the reason code leaves it.
+    if (!wallet && view && ['existing_positions_and_orders', 'existing_positions', 'open_orders'].includes(reason)) {
+      const count = (n, noun) => n ? n + ' ' + noun + (n === 1 ? '' : 's') : noun + 's';
+      const items = [];
+      if (reason !== 'open_orders') items.push(count(view.positions, 'position'));
+      if (reason !== 'existing_positions') items.push(count(view.orders, 'open order'));
+      startupBlock = symbol + ' live auto did not start. Jupiter showed ' + items.join(' and ') +
+        '. Start requires zero positions and zero open orders across this account. No order was submitted.';
+      status.textContent = startupBlock;
+      return refuse(reason);
+    }
+    const message = Object.hasOwn(accountHints, reason) ? accountHints[reason] : 'Cannot verify the order form.';
     status.textContent = symbol + ' live auto · ' + message + ' Trading paused. Check open positions.';
     return refuse(reason);
   }
@@ -114,9 +154,9 @@
     verified = false;
     const view = await reservation.read(symbol, valid, !wallet);
     if (!valid()) return refuse('page_changed');
-    if (view.reason) return accountIssue(view.reason);
+    if (view.reason) return accountIssue(view.reason, view);
     if (wallet && view.wallet !== wallet) {
-      stop(true);
+      stop(true, 'wallet_changed');
       return refuse('wallet_changed');
     }
     const { parts, position } = view;
@@ -143,11 +183,11 @@
   async function receive(message) {
     const { action, expires } = message;
     if (action === 'stop' && token && message.token === token && message.symbol === symbol) {
-      stop(false);
+      stop(false, message.stopCode);
       return { ok: true, stopped: true };
     }
     const fresh = () => Number.isSafeInteger(expires) && Date.now() < expires && expires <= Date.now() + 15000;
-    if (!bridge || stopped || !fresh()) return refuse('session_unavailable');
+    if (!bridge || stopped || startupBlock || !fresh()) return refuse('session_unavailable');
     if (action === 'bind') {
       if (token || typeof message.token !== 'string' || !/^[A-Za-z0-9_-]{16,160}$/.test(message.token)
           || !route() || message.symbol !== route()[2] || document.visibilityState !== 'visible'
@@ -180,7 +220,7 @@
 
     const runtimeReady = async () => {
       const stored = await chrome.storage.local.get(['runtime', 'limits']);
-      if (blocked(stored?.runtime) || generation(stored.runtime) !== message.generation || stored.limits?.killSwitch !== false) stop(true);
+      if (blocked(stored?.runtime) || generation(stored.runtime) !== message.generation || stored.limits?.killSwitch !== false) stop(true, 'disabled');
       return valid();
     };
     // A fresh worker decision is required at each actual press. A reply
@@ -213,7 +253,7 @@
         if (!check(false)) return refuse('page_changed');
         closing = true;
         if (!await permit('quick') || !check(false)) {
-          stop(false);
+          stop(false, 'request_unverified');
           return refuse('session_stopped');
         }
         result = await reservation.close(owned, async () => check(true) && await permit('confirm') && check(true));
@@ -222,7 +262,7 @@
         verified = false;
         return { ok: true, clicked: true };
       }
-      stop(false);
+      stop(false, 'request_unverified');
       return refuse(result.reason || 'press_unverified');
     } finally {
       busy = false;
@@ -232,7 +272,7 @@
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (message?.type !== 'perpsLiveSession' || sender?.id !== chrome.runtime.id || sender.tab) return undefined;
     receive(message).then(respond, () => {
-      stop(false);
+      stop(false, 'interrupted');
       respond(refuse('page_unverified'));
     });
     return true;

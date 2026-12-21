@@ -49,6 +49,14 @@ const hints = {
   orders_unverified: 'Waiting for the Jupiter open order count.',
   collateral_unavailable: 'Check available USDC on Jupiter.',
   page_changed: 'The Jupiter page changed.',
+  order_form_not_found: 'The Jupiter order form is unavailable.',
+  invalid_form: 'Cannot verify the amount or leverage controls.',
+  extra_options: 'Extra order options are selected.',
+  amount_not_empty: 'The Jupiter amount changed outside live auto.',
+  dialog_open: 'A Jupiter dialog is open.',
+  mode_not_market: 'The Jupiter form must be in Market mode.',
+  side_mismatch: 'The order side does not match the dedicated tab.',
+  other_position: 'Another position is open on the account.',
 };
 
 export function createPerpsAuto({ runtime, tabs, storage, configStore,
@@ -98,17 +106,18 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     return storage.set({ [KEY]: checkpoint(s) });
   }
 
-  function finish(s, message, uncertain = Boolean(s.intent || s.position)) {
+  function finish(s, message, { uncertain = Boolean(s.intent || s.position), stopCode = 'interrupted' } = {}) {
     if (!active(s)) return stopping;
     s.cancelled = true;
     state(s, uncertain ? 'blocked' : 'stopped', message + (uncertain ? ' ' + CHECK : ''));
     // Revoke in the venue document immediately, including during UI hydration.
-    if (Number.isInteger(s.tab)) void page(s, 'stop').catch(() => {});
+    // Only a fixed reason code goes to the site. Checkpoint text stays in the extension.
+    if (Number.isInteger(s.tab)) void page(s, 'stop', { stopCode }).catch(() => {});
     stopping = (async () => {
       try {
         if (uncertain) await save(s);
         else await storage.remove(KEY);
-        last = summary(s);
+        last = { ...summary(s), stopCode };
       } catch {
         last = { phase: 'blocked', recovery: true, message: 'Could not save stop status. ' + CHECK };
       } finally {
@@ -126,7 +135,8 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     if (!active(s)) return false;
     const valid = contexts.some(c => c.documentId === s.document && c.tabId === s.source && c.frameId === 0);
     if (valid && perpsRuntimeReady(settings, s.generation, limits)) return true;
-    await finish(s, 'Dashboard closed or trading disabled.');
+    if (!valid) await finish(s, 'Perps dashboard closed or reloaded.', { stopCode: 'dashboard_closed' });
+    else await finish(s, 'Trading permission was revoked.', { stopCode: 'disabled' });
     return false;
   }
 
@@ -235,14 +245,14 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
         s.intent = null;
         s.position = null;
         if (s.used >= s.entries || now() >= s.entryDeadline) {
-          await finish(s, 'Position closed. Session complete.');
+          await finish(s, 'Position closed. Session complete.', { stopCode: 'complete' });
           return false;
         }
         state(s, 'waiting', 'Position closed. Waiting for a fresh signal.');
       }
       await save(s);
     } else if (s.position ? !samePosition(row, s.position) : row !== null) {
-      await finish(s, 'Unexpected position or external change. No trade attempted.', true);
+      await finish(s, 'Unexpected position or external change. No trade attempted.', { uncertain: true });
       return false;
     }
     return active(s);
@@ -270,20 +280,21 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
       s.cursor.missing = true;
       s.reverse = null;
       s.flatAt = null;
-      const why = Object.hasOwn(hints, account?.reason) ? hints[account.reason] : 'Jupiter account unavailable.';
+      const stopCode = Object.hasOwn(hints, account?.reason) ? account.reason : 'account_unavailable';
+      const why = hints[stopCode] ?? 'Jupiter account unavailable.';
       if (s.phase === 'starting' && ['existing_positions_and_orders', 'existing_positions', 'open_orders'].includes(account?.reason)) {
-        return finish(s, why + ' Start requires zero positions and zero open orders across this account. Nothing was changed.');
+        return finish(s, why + ' Start requires zero positions and zero open orders across this account. Nothing was changed.', { stopCode });
       }
       if (s.wallet && ['wallet_unverified', 'wallet_disconnected', 'wallet_ambiguous', 'wallet_changed', 'page_changed'].includes(account?.reason) ||
-          at - (s.lastAccount ?? s.started) > 60000) return finish(s, why);
+          at - (s.lastAccount ?? s.started) > 60000) return finish(s, why, { stopCode });
       s.message = why + (s.position ? ' Exit monitoring is interrupted.' : ' No new entries.');
       return;
     }
-    if (s.wallet && account.wallet !== s.wallet) return finish(s, 'The connected wallet changed.');
+    if (s.wallet && account.wallet !== s.wallet) return finish(s, 'The connected wallet changed.', { stopCode: 'wallet_changed' });
     s.wallet = account.wallet;
     s.lastAccount = at;
     if (!await reconcile(s, account) || !active(s)) return;
-    if (!s.position && at >= s.entryDeadline) return finish(s, 'The 24-hour session ended.');
+    if (!s.position && at >= s.entryDeadline) return finish(s, 'The 24-hour session ended.', { stopCode: 'complete' });
     if (s.phase === 'starting') state(s, 'waiting', 'Checking closed candles.');
 
     const abort = AbortSignal.timeout(12000);
@@ -359,9 +370,9 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
 
   // This is intentionally not a queue. Discard concurrent heartbeat requests
   // and let a stop invalidate a pending read or press without waiting for it.
-  function stop(message = 'Live auto stopped. No position was closed by Stop.') {
+  function stop(message = 'Live auto stopped. No position was closed by Stop.', stopCode = 'disabled') {
     if (pending) pending.cancelled = true;
-    return current ? finish(current, message) : status();
+    return current ? finish(current, message, { stopCode }) : status();
   }
 
   async function command(sender, args) {
@@ -371,7 +382,7 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     if (action === 'permit') return venue && current.bound ? permit(current, sender, args) : { permitted: false };
     const pulse = venue && current.bound && action === 'tick';
     if (!(pulse || (venue && action === 'stop')) && !dashboard(sender)) throw new Error('Open the Perps dashboard in its own tab.');
-    if (action === 'stop') return stop();
+    if (action === 'stop') return stop(undefined, venue ? 'venue_stopped' : 'user');
     if (action === 'status' || pending || current?.cancelled) return status();
     if (action === 'tick' && (!current || (!pulse && !owner(current, sender)))) return status();
     if (!['start', 'tick', 'clear'].includes(action)) throw new Error('Unknown Perps live action.');
@@ -399,7 +410,7 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
   }
 
   function removed(id) {
-    if (current && (current.tab === id || current.source === id)) void stop('A live session tab closed.');
+    if (current && (current.tab === id || current.source === id)) void stop('A live session tab closed.', 'tab_closed');
   }
   tabs.onRemoved?.addListener(removed);
   return { command, stop, active: () => Boolean(current || pending) };

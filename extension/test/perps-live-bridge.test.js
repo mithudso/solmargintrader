@@ -249,7 +249,36 @@ test('positive account counts veto startup even when compact cards hide the posi
     v.orders.innerText = v.orders.textContent = 'Open Orders (' + orders + ')';
     v.doc.body.innerText = 'Loading positions';
     await v.send('bind');
-    assert.equal((await v.send('read')).reason, reason);
+    assert.deepEqual(await v.send('read'), { ok: false, reason });
+    const [notice, button] = v.banners[0].children[0].children;
+    if (positions || orders) {
+      const expected = positions && orders ? '2 positions and 2 open orders' : positions ? '1 position.' : '1 open order.';
+      assert.ok(notice.textContent.includes(expected));
+      assert.match(notice.textContent, /did not start.*zero positions and zero open orders.*No order was submitted/);
+      const before = notice.textContent;
+      assert.equal((await v.send('stop', { stopCode: reason })).stopped, true);
+      assert.equal(button.disabled, true);
+      assert.equal(v.timer, undefined);
+      assert.equal(notice.textContent, before);
+      assert.equal((await v.open()).ok, false);
+    }
+    assert.deepEqual(v.actions, []);
+  }
+});
+
+test('the final banner uses only known reasons, never worker text or a stale wallet warning', async () => {
+  for (const [stopCode, expected] of [
+    ['dashboard_closed', /dashboard closed or reloaded/], ['disabled', /permission was revoked/],
+    ['wallet_unverified', /wallet button/], [token, /See the Perps dashboard/],
+  ]) {
+    const v = venue();
+    await v.send('bind');
+    v.account.hidden = true;
+    assert.equal((await v.send('read')).reason, 'wallet_unverified');
+    await v.send('stop', { stopCode, message: token });
+    const notice = v.banners[0].children[0].children[0].textContent;
+    assert.match(notice, expected);
+    assert.equal(notice.includes(token), false);
     assert.deepEqual(v.actions, []);
   }
 });

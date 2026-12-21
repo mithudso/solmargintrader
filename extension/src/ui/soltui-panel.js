@@ -1,4 +1,5 @@
 import { renderTradingView } from './tradingview.js';
+import { readLocal, writeLocal } from '../core/page-runtime.js';
 import { mountVoteCharts } from './vote-tools.js';
 import { predictionRecovery, renderPredictionRecovery } from './prediction-recovery.js';
 /** Dashboard workspace over the installed TUI registry. Results are always text nodes. */
@@ -448,7 +449,12 @@ export function mountSoltuiPanel(root = document, transport = send) {
       if (!env?.ok) poll.checked = false;
       if (env?.ok && c.name === 'batch.run_all') {
         batchId = env.result.run_id;
-        chrome.storage.local.set({ 'signalDesk.batch': batchId });
+        // The host has already started this batch even if the ID cannot be saved.
+        try { await writeLocal({ 'signalDesk.batch': batchId }); }
+        catch {
+          if (!disposed) $('#soltuiRunStatus').textContent = 'Batch started. Its ID could not be saved for the next session.';
+        }
+        if (disposed) return;
         $('#deskBatchStatus').textContent = env.result?.message ?? 'Batch running';
         updateBatch();
       }
@@ -773,7 +779,11 @@ export function mountSoltuiPanel(root = document, transport = send) {
     } catch (e) { $('#deskBatchStatus').textContent = e.message; }
     finally { batchChecking = false; }
   }
-  chrome.storage.local.get('signalDesk.batch').then((v) => { batchId = v?.['signalDesk.batch']; updateBatch(); }).catch(() => {});
+  void readLocal('signalDesk.batch').then(v => {
+    if (disposed) return;
+    batchId = v?.['signalDesk.batch'];
+    return updateBatch();
+  }).catch(() => {});
   $('#soltuiManualCheck').addEventListener('click', async () => {
     if (manualBusy) return;
     const button = $('#soltuiManualCheck'), target = $('#manualSignalResult');
