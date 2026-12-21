@@ -1,5 +1,12 @@
 # Prompt history
 
+## HYPE Auto controls
+
+Version: 471
+Delta: v470 to v471. Record the HYPE startup question.
+
+> I don't see where I could start an auto-trading bot for hype coin
+
 ## Profit drivers, loss sizing and live trade review
 
 Version: 470

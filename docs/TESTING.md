@@ -68,7 +68,7 @@ repository root, run its offline tests and Ruff gate with:
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1733 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1218 tests
+cd extension && npm test                                # 1231 tests
 python3 scripts/check_docs.py                           # these counts, and the retrieval indexes
 ```
 
@@ -78,14 +78,14 @@ locally with the command above, or manually dispatch CI with the boolean
 enabled. The full local suite was run during the 2026-11-12 audit. Its source
 binding and skipped tests are recorded in the audit report.
 
-4457 tests total in the four counted suites: backtester, soltui, mongo and extension. Additional component gates are listed below. `liquidity/` additionally has its own pytest suite in its own virtualenv; see `liquidity/README.md`.
+4470 tests total in the four counted suites: backtester, soltui, mongo and extension. Additional component gates are listed below. `liquidity/` additionally has its own pytest suite in its own virtualenv; see `liquidity/README.md`.
 
 Every count on this page is checked by `scripts/check_docs.py`, which counts the suites by
 discovery and fails on a stale figure. That exists because these numbers were wrong for
 several commits — the docs claimed 250 backtester tests while the suite had grown to 454, and
 nothing caught it.
 
-## Extension — what the 1218 tests cover
+## Extension — what the 1231 tests cover
 
 The five-market Perps 10× tests verify candle continuity, cross timing, conservative
 gap handling, leverage, position caps, isolated accounting, recovery, alarm dispatch,
@@ -93,6 +93,17 @@ cache validity, stale controls and concurrent ledger commits. The Chrome fixture
 filters the ranked profiles, starts the portfolio, reloads a paused account and
 resumes it. Separately confirm that the installed worker advances every market
 with the desk closed. See the [portfolio replay](JUPITER-PERPS-PAPER.md#portfolio-reproduction).
+
+HYPE Auto tests verify one isolated paper account per rule, a shared HYPE
+market read, cold starts and exits with the portfolio paused, preservation of
+incompatible checkpoints, stale control rejection, and the drawdown halt.
+The Chrome fixture opens the HYPE panel, follows its launch control, changes
+rules, starts, pauses, reloads and resumes a HYPE account. It checks that the
+shared portfolio is still absent. Run it with
+
+```sh
+cd /Users/mitch/dev/solmargintrader/extension && node tools/e2e.mjs
+```
 
 The [profitability review](PROFIT-FACTORS.md) includes the matched sizing replay.
 For the manual draft, run the isolated Chrome test below. It intercepts venue

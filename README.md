@@ -57,6 +57,11 @@ sizing and three loss responses under the same 5% halt. See the
 [profitability review](docs/PROFIT-FACTORS.md). **Live trade** prepares a separate
 10× market ticket. Confirm it and manage any funded position on Jupiter.
 
+**[HYPE Auto](docs/JUPITER-PERPS-PAPER.md#hype-auto)** is a separate 10× paper
+bot. Use **HYPE Auto · 10× paper** in the popup, select a strategy, then choose
+**Start HYPE paper bot**. Its orders, balance and controls are independent of
+the 11 portfolio accounts. It cannot place real orders.
+
 The [Jupiter Perps paper panel](docs/JUPITER-PERPS-PAPER.md) covers SOL, ETH, BTC,
 ZEC and HYPE with editable margin, leverage and exit levels. The replay compares
 fixed collateral and fixed position size under their separate JLP and GUM fees.
@@ -162,7 +167,7 @@ python3 -m backtester.cli --asset SOL --strategy all --split 0.7 --out results/
 
 # Extension — no install step, no dependencies
 cd extension
-npm test                                               # 1218 tests
+npm test                                               # 1231 tests
 node tools/dryrun.js --ticks 8 --osc 6 --offline 100   # end-to-end tick loop
 node tools/cli.js                                      # every available command
 ```
@@ -176,7 +181,7 @@ Load the extension: `chrome://extensions` → Developer mode → **Load unpacked
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1733 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1218 tests
+cd extension && npm test                                # 1231 tests
 ```
 
 Counts are asserted by CI, so a stale number here fails the build rather than

@@ -18,20 +18,64 @@
         <div><p>Jupiter Perps</p><h1>Perps 10×</h1></div>
       </div>
       <nav aria-label="On this page">
-        <a href="#profiles">Profiles</a><a href="#auto">Auto</a><a href="#bots">Bots</a><a href="#history">Journal</a>
+        <a href="#hype">HYPE Auto</a><a href="#profiles">Profiles</a><a href="#auto">Portfolio</a><a href="#bots">Bots</a><a href="#history">Journal</a>
       </nav>
       <div class="row"><strong class="paper">Auto · Paper only</strong>
         <button id="trade-top" class="real" disabled>Live trade</button></div>
     </div>
   </header>
   <main class="frame">
+    <section id="hype" class="panel" aria-labelledby="hype-title">
+      <div class="row">
+        <div class="row">
+          <h2 id="hype-title">HYPE Auto</h2>
+          <strong class="paper">10× · Paper only</strong>
+        </div>
+        <span id="hype-count"></span>
+      </div>
+      <div class="hype-launch">
+        <label>HYPE strategy<select id="hype-rule" disabled></select></label>
+        <div class="row buttons">
+          <button id="hype-start" disabled>Start HYPE paper bot</button>
+          <button id="hype-pause" hidden disabled>Pause HYPE entries</button>
+          <button id="hype-resume" hidden disabled>Resume HYPE entries</button>
+          <button id="hype-review" class="quiet" disabled>View profile</button>
+        </div>
+      </div>
+      <div class="row hype-state">
+        <div><strong id="hype-status" role="status">Checking…</strong>
+          <span id="hype-timing"></span></div>
+        <span id="hype-evidence"></span>
+      </div>
+      <p id="hype-error" class="warning" role="alert" hidden></p>
+      <p id="hype-signal" hidden></p>
+      <p id="hype-criteria"></p>
+      <p>Separate $2,500 paper account per strategy · $250 exposure · 5% drawdown halt.
+        No HYPE rule passed the portfolio screen. These experiments never place live orders.</p>
+      <div id="hype-list" hidden>
+        <div class="scroll" role="region" aria-label="Independent HYPE paper accounts" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Select a bot</th><th scope="col">Status</th>
+              <th scope="col">Position</th><th scope="col">Mark</th><th scope="col">Open P&amp;L</th>
+              <th scope="col">Realized</th><th scope="col">Wins / closed</th>
+              <th scope="col">Max drawdown</th><th scope="col">Fees / carry</th></tr></thead>
+            <tbody id="hype-trials"></tbody>
+          </table>
+        </div>
+        <div class="row">
+          <p>Select a saved bot to manage it. Pausing entries keeps exits active.</p>
+          <button id="hype-export" class="quiet" disabled>Export HYPE runs</button>
+        </div>
+      </div>
+    </section>
+
     <div class="controls row">
-      <div><strong id="portfolio-status" role="status">Checking account</strong>
+      <div><p class="kicker">Shared portfolio + comparison bots</p><strong id="portfolio-status" role="status">Checking account</strong>
         <span id="timing"></span></div>
       <div class="row buttons">
         <button id="portfolio-start" disabled>Start Auto + bots</button>
-        <button id="portfolio-pause" hidden disabled>Pause entries</button>
-        <button id="portfolio-resume" hidden disabled>Resume entries</button>
+        <button id="portfolio-pause" hidden disabled>Pause portfolio entries</button>
+        <button id="portfolio-resume" hidden disabled>Resume portfolio entries</button>
         <button id="portfolio-export" class="quiet" disabled>Export JSON</button>
       </div>
     </div>
@@ -104,6 +148,7 @@
         <article id="profile-detail" class="panel" aria-labelledby="detail-name">
           <p class="kicker" id="detail-family"></p>
           <h3 id="detail-name" tabindex="-1" aria-live="polite">Loading profiles…</h3>
+          <button id="hype-profile" hidden disabled>Set up HYPE Auto</button>
           <button id="trade-profile" class="quiet" disabled>Prepare live trade</button>
           <p id="criteria"></p>
           <p id="exits"></p>
@@ -219,7 +264,7 @@
       </div>
       <p class="hint">Scroll sideways to see more columns.</p>
     </section>
-    <footer>Paper trades use public Jupiter data. Chrome checks about every 30 seconds while awake.
+    <footer>Paper trades use public Jupiter data. Chrome checks each active trial about every 30 seconds while awake.
       Stale or missing updates can hide price crossings. Pausing blocks entries and keeps exits active.
       Live trade prepares a separate Jupiter form. Only a manual confirmation there can submit a funded order.</footer>
   </main>

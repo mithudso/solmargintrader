@@ -1,5 +1,21 @@
 # Work continuation
 
+## Independent HYPE paper accounts
+
+Version: 935
+Delta: v934 to v935. Added extension 0.62.0, HYPE entry points and isolated rule controls.
+
+The popup and HYPE Perps panel open the HYPE Auto section. All 32 profiles have separate opt-in paper books on the existing alarm. Pause retains exits. The 5% halt blocks reentry. The primary ledger stays separate. A new selector shows the experimental 15-minute EMA 9/21 pullback with a 3% target and 1.5% stop. It failed validation, as did the other HYPE rules. No live order path or existing trial was activated.
+
+Passed 1,231 extension tests, 13 offline portfolio tests, lint, two 31-check browser runs and manual ticket isolation. A disposable Chrome profile using only public HYPE market reads saved a fresh mark and complete candles 61 seconds into a run with the dashboard closed. On reopen the independent account was paused. The main ledger remained absent there. After merging, verify the installed version, HYPE start button and pre-existing account continuity without authorizing any owner action.
+
+## HYPE Auto startup
+
+Version: 934
+Delta: v933 to v934. Capture the independent HYPE bot request.
+
+The portfolio is hard to find from HYPE and shows two fixed comparison accounts. Add a visible, independently controlled 10× paper trial using the ranked HYPE strategies. Preserve existing account IDs and history. Keep live tickets manual. Verify the start path in a disposable browser and check the installed entry points without starting an account for the owner.
+
 ## Profitability evidence and manual Jupiter order drafts
 
 Version: 933

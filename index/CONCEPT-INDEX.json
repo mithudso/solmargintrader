@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T00:32:33+00:00",
+  "generatedAt": "2026-12-21T01:58:08+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4660,
+      "matchingFiles": 4663,
       "shown": 30,
       "files": [
         {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4592,
+      "matchingFiles": 4591,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1829,
+      "matchingFiles": 1830,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1778,
+      "matchingFiles": 1780,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 784
+          "hits": 785
         },
         {
           "path": "llms-filemap.txt",
@@ -1066,16 +1066,16 @@
           "hits": 163
         },
         {
+          "path": "extension/README.md",
+          "hits": 142
+        },
+        {
           "path": "docs/archive/memory-2026-11-10.md",
           "hits": 141
         },
         {
           "path": "soltui/tui.py",
           "hits": 141
-        },
-        {
-          "path": "extension/README.md",
-          "hits": 140
         },
         {
           "path": ".cdo/reviews-2026-11-13/cdo-forecast-app-delta.json",

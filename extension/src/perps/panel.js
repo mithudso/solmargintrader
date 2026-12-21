@@ -477,8 +477,13 @@ function loadPaperSettings(row, notional) {
 }
 
 if (market) {
+  if (asset === 'HYPE') {
+    $('portfolio-open').textContent = 'HYPE Auto · 10× paper ↗';
+    $('portfolio-open').title = 'Choose a HYPE strategy and start a separate background paper bot';
+  }
   $('portfolio-open').addEventListener('click', () => {
-    chrome.tabs.create({ url: chrome.runtime.getURL('src/perps/portfolio.html') }).catch(() => {
+    const path = 'src/perps/portfolio.html' + (asset === 'HYPE' ? '#hype' : '');
+    chrome.tabs.create({ url: chrome.runtime.getURL(path) }).catch(() => {
       actionIssue = 'Unable to open the paper portfolio. Use the extension popup.';
       render();
     });

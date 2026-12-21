@@ -1,3 +1,4 @@
+import { mountHype } from './hype-auto.js';
 import { estimateTicket } from './portfolio-ticket.js';
 import { readSnapshot } from './market.js';
 import { profitFactors } from './portfolio-factors.js';
@@ -168,7 +169,7 @@ function mountTicket() {
   };
 }
 
-function mountProfiles(study) {
+function mountProfiles(study, selectHype) {
   const { rows, start, split, end, portfolio, portfolioStress } = study;
   const market = $('profile-market'), family = $('profile-family'), scope = $('profile-role');
   for (const id of new Set(rows.map(row => row.symbol))) market.add(new Option(id, id));
@@ -191,6 +192,17 @@ function mountProfiles(study) {
   function inspect(row) {
     compare(row);
     ticket(row);
+    const setup = $('hype-profile');
+    setup.hidden = setup.disabled = row?.symbol !== 'HYPE';
+    if (row?.symbol === 'HYPE') {
+      selectHype(row.rule);
+      setup.onclick = () => {
+        selectHype(row.rule);
+        location.hash = 'hype';
+        $('hype-rule').focus({ preventScroll: true });
+        $('hype').scrollIntoView({ block: 'start' });
+      };
+    }
     if (!row) return;
     const rule = RULE_BY_ID.get(row.rule);
     $('detail-name').textContent = row.symbol + ' · ' + name(row);
@@ -237,14 +249,16 @@ function mountProfiles(study) {
   $('previous').onclick = () => { offset -= size; render(); };
   $('next').onclick = () => { offset += size; render(); };
   filter();
-  return bot => {
-    const i = rows.findIndex(r => r.symbol === bot.symbol && r.rule === bot.rule);
+  return (bot, { focus = true, marketOnly = false } = {}) => {
+    const next = marketOnly ? rows.filter(r => r.symbol === bot.symbol) : rows;
+    const i = next.findIndex(r => r.symbol === bot.symbol && r.rule === bot.rule);
     if (i < 0) return;
-    market.value = family.value = scope.value = '';
-    filtered = rows;
+    market.value = marketOnly ? bot.symbol : '';
+    family.value = scope.value = '';
+    filtered = next;
     offset = Math.floor(i / size) * size;
-    render(rows[i]);
-    $('detail-name').focus();
+    render(next[i]);
+    if (focus) $('detail-name').focus();
   };
 }
 
@@ -261,7 +275,7 @@ export function workerStatus(state, now) {
   if (state.bots.some(bot => bot.fundingEstimated === true))
     messages.push('A gap crossed multiple GUM funding periods. Carry and P&L use an estimated rate.');
   if (delayed) messages.push('Background check delayed. Prices and open P&L may be stale.');
-  if (!running) messages.push('Entries paused for every bot. Open positions remain under exit management.');
+  if (!running) messages.push('Portfolio entries paused. Open positions remain under exit management. Independent HYPE bots have separate controls.');
   if (halted) messages.push('The drawdown limit halted Auto entries.' + (running ? ' Comparison bots continue.' : ''));
   return { label, timing, notice: messages.join(' ') };
 }
@@ -380,8 +394,15 @@ function download(state, study) {
 
 async function mount() {
   const { STUDY } = await import('./portfolio-study.js');
-  const showProfile = mountProfiles(STUDY);
-  const { readPortfolio, controlPortfolio } = await import('./portfolio-store.js');
+  const { readPortfolio, controlPortfolio, readHypeStatus, controlHypeTrial } = await import('./portfolio-store.js');
+  const hype = mountHype({ rows: STUDY.rows, read: readHypeStatus, control: controlHypeTrial,
+    showProfile: (...args) => showProfile(...args) });
+  const showProfile = mountProfiles(STUDY, hype.select);
+  const ready = hype.refresh();
+  if (location.hash === '#hype') {
+    await ready;
+    hype.show();
+  }
   const [start, pause, resume, save] = ['start', 'pause', 'resume', 'export'].map(id => $('portfolio-' + id));
   const controls = [start, pause, resume, save];
   const now = () => Math.floor(Date.now() / 1000);
@@ -410,7 +431,12 @@ async function mount() {
   }
   save.onclick = () => { if (!save.disabled) download(state, STUDY); };
   $('bot-filter').onchange = () => renderBots(state, showProfile, now());
-  const visible = () => { if (!document.hidden) void session.refresh(); };
+  const visible = () => {
+    if (!document.hidden) {
+      void session.refresh();
+      void hype.refresh();
+    }
+  };
   setInterval(visible, 5000);
   document.addEventListener('visibilitychange', visible);
   await session.refresh();

@@ -24,13 +24,17 @@ extension. Use **Market**, **Indicator** and **Selected for** to compare candida
 Click a row for the exact entry logic, protection, costs, liquidations and test
 results. The profile stays at its original rank when filters change.
 
+The separate [HYPE Auto](#hype-auto) section above the profiles can run a
+HYPE strategy on its own, even if the shared portfolio is off.
+
 **Start Auto + bots** starts one shared $2,500 paper portfolio and ten independent
 $2,500 comparison books. Each position targets $250 of exposure, roughly $25 of
 isolated collateral at 10×. GUM rounds quantities down to its lot size. Auto can
 hold at most one position per eligible coin and two positions total. If more
 setups compete, validation rank decides. A 5% drawdown from peak marked equity
 halts new Auto entries for this run. The comparison bots keep observing.
-**Pause entries** stops all new entries and preserves exit checks. **Resume entries**
+**Pause portfolio entries** stops new entries for the shared portfolio and
+the ten comparisons and preserves their exit checks. **Resume portfolio entries**
 keeps the same balances, risk halt and trade counts. **Export JSON** saves the
 profiles, run statistics, positions and up to 250 recent closed trades.
 
@@ -44,6 +48,40 @@ indicator history blocks entries. A valid price can still trigger protective
 exits. The dashboard flags estimates if a holding skips multiple GUM funding
 boundaries. The portfolio has a separate ledger from ZEC Auto, Volty and the
 manual workbench. It has no order submission capability.
+
+### HYPE Auto
+
+Open **HYPE Auto · 10× paper** in the extension popup or the floating Perps
+panel on either HYPE market page. The dashboard opens at **HYPE Auto** and
+selects HYPE in the ranking. A HYPE profile also has **Set up HYPE Auto**.
+
+1. Choose one of the 32 HYPE strategy profiles. The selector shows its original
+   global rank and its indicator, interval and exit rule. Check the validation,
+   later and stressed net results. No HYPE rule qualified for shared Auto.
+2. Select **Start HYPE paper bot** for that rule. **Running** appears on a
+   successful save. The first fresh check establishes the current signal state.
+   Only a new qualifying signal can enter. A start never forces an immediate trade.
+3. Keep Chrome awake. The background worker checks roughly every 30 seconds
+   even after the dashboard closes. Each rule has its own $2,500 paper balance,
+   one $250 exposure at 10×, approximately $25 of isolated collateral and a
+   5% drawdown halt. The account uses HYPE GUM fees, lot rounding, carry and
+   liquidation rules. Timing gaps can delay exits or miss triggers.
+4. Choose an existing bot in the table to see its latest signal, position and
+   results. **Pause HYPE entries** preserves exit management for an open
+   position. **Resume HYPE entries** keeps the same history and waits for new
+   signals. A drawdown halt survives pause and restart. **Export HYPE runs**
+   saves the independent accounts and their recent paper trade journals.
+
+A new HYPE dashboard shows the 15-minute EMA 9/21 pullback with a 3% target
+and 1.5% stop as a starting example. Its earlier validation result was negative.
+On return the page prioritizes a saved active or exit-only run. Selecting another
+rule never starts or stops a bot. Each rule has a single saved account. Starting
+a comparison rule here creates a separate trial and preserves its original
+comparison history. Portfolio pause and start controls have no effect on these
+independent runs.
+
+**Live trade** still opens a manual ticket. HYPE Auto never signs, submits or
+manages funded trades.
 
 ### Review a live trade
 

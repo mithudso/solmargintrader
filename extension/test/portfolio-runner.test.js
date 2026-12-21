@@ -236,3 +236,109 @@ test('malformed or partial cached minutes trigger repair without waiting for the
   await h.worker()();
   assert.deepEqual(h.windows.slice(5).map(w => w.symbol).sort(), [...SYMBOLS].sort());
 });
+
+const ema = 'pullback-900-guard';
+const atr = 'volty-900-flip';
+const trialFor = async (ledger, rule) => (await ledger.readHypeStatus()).trials.find(s => s.bots[0].rule === rule);
+
+test('independent HYPE trials run without a main account, share one feed and keep their own epochs', async () => {
+  const h = harness();
+  const { ledger, reads, windows, worker } = h;
+  assert.deepEqual(await ledger.readHypeStatus(), { trials: [], unavailable: [] });
+  for (const bad of [null, undefined, 'paper', 'unranked', {}, 17]) {
+    await assert.rejects(ledger.controlHypeTrial(bad,true,null), /Unknown HYPE/);
+  }
+  await assert.rejects(ledger.controlHypeTrial(ema,false,null), /changed/);
+  const [one, two] = await Promise.all([
+    ledger.controlHypeTrial(ema,true,null), ledger.controlHypeTrial(atr,true,null),
+  ]);
+  await assert.rejects(ledger.controlHypeTrial(ema,true,null), /changed/);
+  assert.equal(await ledger.read(),null);
+  h.now += 30;
+  const run = worker();
+  await Promise.all([run(), run()]);
+  assert.deepEqual(reads.map(r => r.symbol), ['HYPE']);
+  assert.deepEqual(windows.map(r => r.symbol), ['HYPE']);
+  const saved = await trialFor(ledger,ema);
+  assert.equal(saved.lastTick,h.now);
+  assert.equal(saved.bots[0].mark,100);
+  assert.equal((await trialFor(ledger,atr)).lastTick,h.now);
+  const paused = await ledger.controlHypeTrial(ema,false,one.epoch);
+  await assert.rejects(ledger.controlHypeTrial(ema,true,one.epoch), /changed/);
+  h.now += 30;
+  await worker()();
+  assert.equal(windows.length,1, 'a restarted worker reused complete candles');
+  assert.deepEqual(await trialFor(ledger,ema),paused);
+  assert.equal((await trialFor(ledger,atr)).lastTick,h.now);
+  await ledger.controlHypeTrial(atr,false,two.epoch);
+  h.now += 30;
+  assert.equal(await run(),null);
+  assert.equal(reads.length,2);
+  const resumed = await ledger.controlHypeTrial(ema,true,paused.epoch);
+  assert.equal(resumed.started,one.started);
+  assert.equal(resumed.bots[0].recover,true);
+  assert.equal(await ledger.commit(saved,{},[],ema),null);
+  assert.deepEqual(await trialFor(ledger,ema),resumed);
+  assert.equal(await ledger.read(),null);
+});
+
+test('main controls and updates cannot implicitly start, stop, or duplicate HYPE trials', async () => {
+  const h = harness();
+  const main = await h.ledger.control(true,null);
+  assert.equal((await h.ledger.readHypeStatus()).trials.length,0);
+  const one = await h.ledger.controlHypeTrial(ema,true,null);
+  assert.equal(await h.ledger.commit(one,{},[]),null, 'trial cannot write to primary with coincident start and epoch');
+  assert.equal(await h.ledger.commit(main,{},[],ema),null);
+  await h.worker()();
+  assert.deepEqual(h.reads.map(r => r.symbol), SYMBOLS);
+  const paused = await h.ledger.control(false,main.epoch);
+  h.now += 30;
+  await h.worker()();
+  assert.deepEqual(h.reads.map(r => r.symbol), [...SYMBOLS,'HYPE']);
+  assert.equal(h.windows.length,SYMBOLS.length);
+  assert.deepEqual(await h.ledger.read(), paused);
+  const active = await trialFor(h.ledger,ema);
+  assert.equal(active.lastTick,h.now);
+  const sleeping = await h.ledger.controlHypeTrial(ema,false,active.epoch);
+  await h.ledger.control(true,paused.epoch);
+  h.now += 30;
+  await h.worker()();
+  assert.deepEqual(await trialFor(h.ledger,ema),sleeping);
+  assert.equal((await h.ledger.read()).lastTick,h.now);
+});
+
+test('a swapped or damaged HYPE checkpoint stays untouched while healthy ledgers advance', async () => {
+  const h = harness();
+  await h.ledger.control(true,null);
+  const original = await h.ledger.controlHypeTrial(ema,true,null);
+  const other = await h.ledger.controlHypeTrial(atr,true,null);
+  const table = h.db.tables.get('ledger');
+  for (const invalid of [
+    other, null, { ...original, id: 'changed' }, { ...original, lastTick: Number.MAX_VALUE },
+    { ...original, recent: [{ symbol: 'ZEC', rule: ema, auto: true }] },
+  ]) {
+    table.set('hype/' + ema, invalid);
+    const { trials, unavailable } = await h.ledger.readHypeStatus();
+    assert.deepEqual(unavailable,[ema]);
+    assert.equal(trials.length,1);
+    await assert.rejects(h.ledger.controlHypeTrial(ema,true,null), /Incompatible/);
+    h.now += 30;
+    await h.worker()();
+    assert.deepEqual(table.get('hype/' + ema),invalid);
+    assert.equal((await h.ledger.read()).lastTick,h.now);
+    assert.equal((await trialFor(h.ledger,atr)).lastTick,h.now);
+  }
+});
+
+test('a failure committing one HYPE book does not roll back another', async () => {
+  const h = harness();
+  await h.ledger.controlHypeTrial(ema,true,null);
+  await h.ledger.controlHypeTrial(atr,true,null);
+  h.now += 30;
+  h.db.fail = true;
+  await assert.rejects(h.worker()(), /transaction failed/);
+  const ticks = (await h.ledger.readHypeStatus()).trials.map(s => s.lastTick);
+  assert.deepEqual(ticks.sort((a,b) => a-b), [0,h.now]);
+  await h.worker()();
+  assert.ok((await h.ledger.readHypeStatus()).trials.every(s => s.lastTick === h.now));
+});
