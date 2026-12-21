@@ -1,5 +1,19 @@
 # Prompt history
 
+## Kraken spot limits
+
+Version: 481
+Delta: v480 to v481. Restrict funded execution to one spot entry.
+
+> Funded spot only, $10 maximum for one entry, then exits only. All six historical signals were shorts, so none would have opened.
+
+## Kraken strategy execution
+
+Version: 480
+Delta: v479 to v480. Connect the daily strategy to Kraken.
+
+> Make the script trigger trades on kraken
+
 ## TradingView fee settings
 
 Version: 479

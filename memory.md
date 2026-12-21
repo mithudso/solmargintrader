@@ -1,5 +1,35 @@
 # Work continuation
 
+## Daily spot watcher installed
+
+Version: 956
+Delta: v955 to v956. Verified sign-in, validation and the installed monitor.
+
+The account holder confirmed sign-in. The adapter verified the account and trading constraints against Kraken. A validation-only request returned an estimate without placing an order. The local background job read the dedicated chart, then started the one-entry spot watcher using the tested code. At startup it was waiting, with the entry unused and no acquired ETH. The private layout must remain open on the Alert Log. Keep any later execution or reconciliation in the local ledger. A genuine future long and subsequent close remain unobserved. Neither signal should be forced.
+
+## Daily spot strategy delivery
+
+Version: 955
+Delta: v954 to v955. Added the isolated spot receiver and verified its private TradingView alert.
+
+The daily strategy still shows six historical shorts. The spot copy suppresses shorts and covers. Its active long-only alert has no webhook. A separate, non-trading price test reached the selected log and was removed. The runner reads only the matching alert from that private layout. It records attempts before submitting, checks account and fill ownership and never sends chart sizing. Simulated transitions, CLI receipts, concurrent handling and the live read-only browser check passed.
+
+At handoff to account setup the Kraken CLI had no active spot sign-in. The account holder must complete the terminal login. Verify funding and the same saved strategy, arm only once, then verify the running watcher. Keep the live account, chart identifiers and Pine source private. No funded test or order is part of repository verification.
+
+## Kraken spot limits
+
+Version: 954
+Delta: v953 to v954. Limit the daily ETH/USD route to one funded spot entry up to $10, then exits only.
+
+Skip shorts and their covering buys. Verify the exchange minimum, fees, remaining cash, account identity and entry ownership before orders. The initial CLI status had no active spot login. No orders placed.
+
+## Kraken strategy execution
+
+Version: 953
+Delta: v952 to v953. Trace TradingView fills to Kraken.
+
+The daily study disables order notifications, and the existing receiver selects another venue. Keep its inbox and alerts separate. Distinguish entries from exits, verify the strategy with no funded order and confirm funding scope before arming any execution. Keep credentials and chart identifiers out of the repository.
+
 ## TradingView cost verification
 
 Version: 952
