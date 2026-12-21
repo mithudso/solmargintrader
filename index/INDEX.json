@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-21T16:52:43+00:00",
+  "generatedAt": "2026-12-21T20:21:24+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "566bb6f",
+  "commit": "3865726",
   "counts": {
     "files": 8989,
-    "bytes": 443956818,
+    "bytes": 443958304,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1716,
@@ -85153,11 +85153,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 950 Delta: v949 to v950. Include the stop diagnosis in extension 0.65.3. The active dashboard confirmed an account-wide startup veto. The dedicated tab used to overwrite that explanation with a generic stop. It now keeps unambiguous positive counts local to the tab and displays them with the reason.",
+      "summary": "Version: 952 Delta: v951 to v952. Completed the private daily strategy setup and checked the saved chart. The daily strategy compiled on its intended market and timeframe in a separate private layout. The editor contents matched the local source. After a reload the report still showed trading volume and fees. Each closed trade's charge matched the configured percentage of both fills to rounding.",
       "summarySource": "opening-prose",
-      "bytes": 1200106,
-      "lines": 7097,
-      "sha1": "a4b52b00132eb80a83a2d5ab8e4b7d67038ad340",
+      "bytes": 1201394,
+      "lines": 7113,
+      "sha1": "61012fe7597f4744269efcac8a3e894c8af74177",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -93395,11 +93395,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 478 Delta: v477 to v478. Investigate the additional startup message. Version: 477",
+      "summary": "Version: 479 Delta: v478 to v479. Load and verify the fee-aware strategy. Version: 478",
       "summarySource": "opening-prose",
-      "bytes": 379969,
-      "lines": 6427,
-      "sha1": "d94145c90fa236c7e4d2552deb721b5b25a45053",
+      "bytes": 380167,
+      "lines": 6434,
+      "sha1": "634221f5d90824bb82eada153475c6bd12f5c1d2",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -273212,5 +273212,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "cda5924b6e79036aee4fed67862ce59239440575bfaac9f99f59cd6da07bfd22"
+  "textSha256": "041a7ca18752045df4f04a77b357208411c7ff30e893f348ef079e634ea7b7e6"
 }

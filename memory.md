@@ -1,5 +1,21 @@
 # Work continuation
 
+## TradingView cost verification
+
+Version: 952
+Delta: v951 to v952. Completed the private daily strategy setup and checked the saved chart.
+
+The daily strategy compiled on its intended market and timeframe in a separate private layout. The editor contents matched the local source. After a reload the report still showed trading volume and fees. Each closed trade's charge matched the configured percentage of both fills to rounding. TradingView uses a different minimum quantity from the historical study. Use the native fills for this chart. The strategy table estimates financing separately. The public starting tier and execution allowance are assumptions, not a personal quote.
+
+No alerts, webhooks or live orders were created. No chart work remains. Keep the private source and layout out of the public repository. Remaining repository work is validation and delivery of these records.
+
+## TradingView fee settings
+
+Version: 951
+Delta: v950 to v951. Check the private daily Pine strategy and venue costs before chart setup.
+
+Use the current strategy on its required market and timeframe. Preserve the existing studies and alerts. Verify the commission model and the actual Strategy Tester output. Keep account details, chart identifiers and private source outside this repository.
+
 ## Live Auto startup explanation
 
 Version: 950
