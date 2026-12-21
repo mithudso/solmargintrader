@@ -1,31 +1,36 @@
-# Daily Jupiter JLP paper rotation
+# Daily Jupiter paper rotation
 
-Version 1.8.0 runs the same daily breakout study on BTC, ETH and SOL. One
-long or short may be open at a time. Each trial uses $10 simulated collateral
-at 10× ($100 exposure). Results accumulate without increasing the next stake.
+Version 1.9.0 adds ZEC, HYPE, NEAR, JUP and BNB on Jupiter GUM alongside
+BTC, ETH and SOL on Jupiter JLP. The portfolio holds at most one long or short
+at 10× with up to $10 simulated collateral and $100 exposure. GUM quantities
+round down to the market's lot size. Results never increase the next stake.
 Both funded checks remain closed. No mode can sign or send a transaction.
 
 ## How the portfolio chooses a coin
 
-1. While flat, compare all three markets every 20 minutes and at the next
-   UTC day boundary. Use only closed Kraken daily USD candles from January
-   2022 and fresh Jupiter JLP marks. Incomplete comparisons cause a retry in
-   one minute. A quote older than 12 seconds cannot open a position.
+1. While flat, compare all eight markets every 20 minutes and at the next
+   UTC day boundary. Use completed Kraken daily USD candles from January
+   2022 or the later listing date and allow at least 100 days of warmup.
+   Missing inputs leave the portfolio flat and trigger a retry in one minute.
+   A mark older than 12 seconds cannot open a position.
 2. Require a fresh 20-day breakout and the same-side profitability screen
    described below. A short also needs the negative oscillator signal.
-   Evaluate past trades using the current market's hourly borrowing rates as
-   a scenario. Historical rates, fills and oracle marks are unavailable.
+   Evaluate past trades using current JLP hourly borrowing rates or GUM
+   signed funding and taker fees as scenarios. Historical rates, fills
+   and oracle marks are unavailable.
 3. Count confirmations from the 9 versus 21 EMA, the 8/17/6 MACD histogram,
    RSI above 50 for longs or below 50 for shorts, and volume above its prior
    20-day mean. Volume supports either direction. Require at least three of
-   four, enough JLP liquidity and a mark still beyond the breakout and within
-   1% of the signal close.
+   four and a mark still beyond the breakout and within 1% of the signal
+   close. Check JLP liquidity or GUM order limits, leverage, margin tier
+   and remaining open interest capacity before ranking a setup.
 4. Rank eligible setups by confirmations, then by breakout distance in units
    of prior 14-day average true range, then by stressed mean less 1.96 standard
    errors. Stay flat on an exact tie or when none qualifies. The indicators
    are correlated and the vote count is a heuristic, not a probability.
-5. While holding, check public marks about every five seconds, including
-   intervening ticks. Watch the 3% stop, 25.3% target, 24-day limit,
+5. While holding, check public marks about every five seconds. JLP includes
+   intervening ticks. GUM snapshots can miss moves between polls.
+   Watch the 3% stop, 25.3% target, 24-day limit,
    estimated liquidation and daily stall signal. No competing entry can
    replace an open position. A sleeping computer or missing ticks can miss
    a stop. A loss can consume all simulated collateral.
@@ -39,20 +44,32 @@ Both funded checks remain closed. No mode can sign or send a transaction.
 Run `python3 -B -m eth_perps.rotation report` for the last decision, open
 position, net results and drawdown. Use `status` for JSON, `history` for the
 append-only review and trade log, or `check` for a fresh read-only preview.
-Long and short votes describe the last completed candle. A vote alone
-cannot trigger a trade. A preview never changes the portfolio.
+Long and short votes describe the last completed candle. Trials shows the
+number of completed historical examples for longs and shorts. Each side
+needs at least 20 examples and must pass all profitability checks. A coin
+can appear in the report while it builds that history.
+
+GUM entries require funding data no older than five minutes. The forward
+model estimates funding at UTC hour boundaries, applies the published
+taker fee plus 5 bp slippage per fill and estimates liquidation from the
+first maintenance tier. A funding gap keeps price exits active and suppresses
+funding credits. Stress uses 100 bp per fill plus slippage, doubles funding
+costs and gives no credit for favorable funding.
 
 The rotation runs independently of the ETH-only TradingView chart. It needs
-the three pinned Kraken 2026 Q3 daily archives in the local research cache.
+eight pinned Kraken 2026 Q3 daily histories in the local research cache.
 Each update verifies the archive digest, seven days of overlapping public
 prices and volume, and all later completed bars. Refresh the verified
 archive before September 13, 2028 when the API window loses overlap.
 For first installation, verify the previous observer is flat and stopped.
 Use `python3 -B -m eth_perps.rotation init` once and then
 `python3 -B -m eth_perps.rotation monitor`. Keep the ledger across restarts.
-Do not run both observers together.
+Do not run both observers together. When upgrading from 1.8.0, stop the old
+process and start the new monitor against the same ledger without running
+`init`. It keeps the open position, used signals, results and review history.
 
-In the April 29, 2025 through December 20, 2026 comparison, the control
+The original JLP study covered only BTC, ETH and SOL. In the April 29,
+2025 through December 20, 2026 comparison, the control
 strategy produced 23 BTC, 23 ETH and 29 SOL candidates. Applying the screen
 using hourly borrow scenarios of 0.14, 0.12 and 0.14 bp respectively for
 longs and 0.05 bp for shorts left one qualifying ETH short. It also cleared

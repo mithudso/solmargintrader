@@ -251,7 +251,7 @@ jobs:
       - name: Kraken daily spot orders with simulated receipts
         run: python3 -B -m unittest discover -s kraken_daily -t . -v
 
-      - name: Jupiter JLP paper rotation and ETH one-entry ledger
+      - name: Jupiter eight-market paper rotation and ETH one-entry ledger
         run: python3 -B -W error::ResourceWarning -m unittest discover -s eth_perps -t . -v
 
       - name: Strategy lab protocol (ledger, sealed holdout, forward repaint guard)

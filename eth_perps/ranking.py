@@ -3,8 +3,9 @@
 import math
 from statistics import fmean
 
-from . import market
+from . import gum, market
 
+SYMBOLS = market.SYMBOLS + gum.SYMBOLS
 DAY = 86400
 MIN_VOTES = 3
 MAX_BASIS = 0.01
@@ -53,7 +54,8 @@ def _strength(rows, side):
 def assess(symbol, rows, signal, snap, now, excluded=()):
     """Return the full decision, including why an ineligible coin was skipped."""
     if (
-        len(rows) < 32
+        symbol not in SYMBOLS
+        or len(rows) < 32
         or rows[-1].time != (now // DAY - 1) * DAY
         or signal.get("symbol") != symbol
         or signal.get("time") != rows[-1].time
@@ -63,8 +65,11 @@ def assess(symbol, rows, signal, snap, now, excluded=()):
     ):
         raise ValueError("stale or mismatched comparison")
     side = signal["side"]
+    on_gum = symbol in gum.SYMBOLS
     row = {
         "symbol": symbol,
+        "venue": "GUM" if on_gum else "JLP",
+        "history_days": len(rows),
         "bar": rows[-1].time,
         "side": side,
         "eligible": False,
@@ -75,9 +80,12 @@ def assess(symbol, rows, signal, snap, now, excluded=()):
         "stress_mean": signal["stress_mean"],
         "stress_se": signal["stress_se"],
         "by_side": signal.get("by_side", {}),
-        "borrow_bps": {s: snap[s + "_borrow_bps"] for s in ("long", "short")},
         "quote_at": snap["at"],
     }
+    if on_gum:
+        row.update(funding_bps=snap["funding_bps"], taker_bps=snap["taker_bps"])
+    else:
+        row["borrow_bps"] = {s: snap[s + "_borrow_bps"] for s in ("long", "short")}
     readings = {s: _strength(rows, s) for s in ("long", "short")}
     row["long_votes"] = readings["long"]["confirmations"]
     row["short_votes"] = readings["short"]["confirmations"]
@@ -98,7 +106,9 @@ def assess(symbol, rows, signal, snap, now, excluded=()):
         row["reason"] = "mark differs from signal by more than 1%"
     elif (snap["price"] - row["breakout_level"]) * (1 if side == "long" else -1) <= 0:
         row["reason"] = "breakout reversed"
-    elif snap[side + "_liquidity_usd"] < market.SIZE:
+    elif on_gum and not gum.can_open(side, snap):
+        row["reason"] = "outside GUM position limits"
+    elif not on_gum and snap[side + "_liquidity_usd"] < market.SIZE:
         row["reason"] = "insufficient JLP liquidity"
     else:
         margin = row["stress_mean"] - 1.96 * row["stress_se"]
@@ -112,8 +122,8 @@ def assess(symbol, rows, signal, snap, now, excluded=()):
 def choose(candidates):
     """Compare only complete panels. Never break a tie by input order."""
     if (
-        len(candidates) != len(market.SYMBOLS)
-        or {r["symbol"] for r in candidates} != set(market.SYMBOLS)
+        len(candidates) != len(SYMBOLS)
+        or {r["symbol"] for r in candidates} != set(SYMBOLS)
         or len({r["bar"] for r in candidates}) != 1
     ):
         raise ValueError("incomplete comparison")

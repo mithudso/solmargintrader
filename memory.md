@@ -1,5 +1,31 @@
 # Work continuation
 
+## Eight-coin paper monitor installed
+
+Version: 967
+Delta: v966 to v967. Installed v1.9.0 on the existing paper ledger.
+
+The first complete review on December 21, 2026 at 23:00 UTC included BTC, ETH
+and SOL on JLP plus ZEC, HYPE, NEAR, JUP and BNB on GUM. All eight lacked a
+fresh breakout. HYPE had 9 long and 3 short historical examples, BNB 14 and 5.
+Keep the 20-example minimum per direction. Track subsequent reviews and exits.
+These readings and synthetic rotation tests do not establish profitability.
+
+The running monitor still allows one paper position at 10× with up to $10
+collateral. Both funded checks remain closed. GUM uses signed hourly funding,
+published fees, lot sizes and first-tier margin limits. A missing market prevents
+new entries. A funding gap on a held coin keeps price exits active without
+crediting uncertain funding. Keep the existing ledger on all upgrades.
+
+## Eight-coin paper monitor
+
+Version: 966
+Delta: v965 to v966. Verify and integrate the five requested Jupiter GUM markets.
+
+Preserve the running portfolio, one paper position at 10× with at most $10 collateral,
+and both funded gates. Verify venue-specific costs, price freshness, history coverage,
+and post-exit selection before switching the installed observer.
+
 ## Jupiter JLP paper rotation
 
 Version: 965

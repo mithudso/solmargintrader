@@ -4,7 +4,7 @@ import unittest
 from datetime import UTC, datetime
 
 from eth_perps import signals
-from eth_perps.bars import DAY, START, Bar
+from eth_perps.bars import DAY, START, Bar, start_for
 
 CUT = (int(datetime(2025, 4, 29, tzinfo=UTC).timestamp()) - START) // DAY
 
@@ -130,6 +130,38 @@ class DailySignals(unittest.TestCase):
         self.assertIn("half", reject([0] * 10 + [1] * 11))
         self.assertIn("margin", reject([0.1] * 19 + [99]))
         self.assertIn("costs", reject([1] * 20, 10))
+
+    def test_late_listing_warms_up_and_retains_minimum_support(self):
+        for symbol in ("HYPE", "BNB"):
+            start = start_for(symbol)
+            rows = [candle(i)._replace(time=start + i * DAY) for i in range(100)]
+            cost = {"taker_bps": 3.5, "funding_bps": 0.125}
+            self.assertEqual(
+                signals.evaluate(symbol, rows, **cost)["reason"], "Training history"
+            )
+            rows.append(candle(100, 110)._replace(time=start + 100 * DAY))
+            result = signals.evaluate(symbol, rows, **cost)
+            self.assertEqual(result["side"], "long")
+            self.assertFalse(result["qualified"])
+            self.assertIn("20", result["reason"])
+            with self.assertRaises(ValueError):
+                signals.evaluate(symbol, rows[1:], **cost)
+
+    def test_gum_funding_sign_and_no_jlp_conversion(self):
+        # 3.5 bp taker + 5 bp slippage each way, two $0.01 network fees.
+        self.assertAlmostEqual(
+            signals._net(1, 100, 100, 24, 1, False, 3.5), -0.19 - 0.24
+        )
+        self.assertAlmostEqual(
+            signals._net(-1, 100, 100, 24, -1, False, 3.5), -0.19 + 0.24
+        )
+        self.assertAlmostEqual(signals._net(-1, 100, 100, 24, -1, True, 3.5), -2.12)
+        self.assertAlmostEqual(
+            signals._net(1, 100, 100, 24, 1, True, 3.5), -2.12 - 0.48
+        )
+        for symbol in ("HYPE", "ZEC", "NEAR", "JUP", "BNB"):
+            with self.assertRaises(ValueError):
+                run(self.rows, symbol=symbol)
 
     def test_invalid_input_cannot_qualify(self):
         for rows in ([], self.rows[1:], [*self.rows, candle(CUT, float("nan"))]):

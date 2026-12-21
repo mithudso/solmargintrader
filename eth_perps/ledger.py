@@ -200,7 +200,7 @@ def _probe(db, state, snap):
     state.update(last_probe=probe, probes=state["probes"] + 1)
 
 
-def _advance(position, snap, pending):
+def _advance(position, snap, pending, *, mark=market.mark):
     """Stop at the first observed breach, even if the last mark has recovered."""
     direction = 1 if position["side"] == "long" else -1
     end = snap["at"] * 1_000_000
@@ -221,9 +221,9 @@ def _advance(position, snap, pending):
             partial = dict(
                 snap, at=stamp // 1_000_000, price=price, samples=samples[: index + 1]
             )
-            marked = market.mark(position, partial)
+            marked = mark(position, partial)
             return marked, "liquidation" if marked["liquidated"] else reason
-    marked = market.mark(position, snap)
+    marked = mark(position, snap)
     if marked["liquidated"]:
         return marked, "liquidation"
     return marked, "signal" if pending and marked["at"] >= pending else None

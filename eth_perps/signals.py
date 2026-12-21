@@ -9,9 +9,20 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from math import fsum, isfinite, sqrt
 
-from .bars import DAY, START
+from . import gum
+from .bars import DAY, start_for
 
-_TICKS = {"BTC": 10, "ETH": 100, "SOL": 100}  # Kraken USD price ticks per dollar
+# Kraken USD price ticks per dollar. GUM execution uses separate venue sizes.
+_TICKS = {
+    "BTC": 10,
+    "ETH": 100,
+    "SOL": 100,
+    "ZEC": 100,
+    "HYPE": 100,
+    "NEAR": 10000,
+    "JUP": 100000,
+    "BNB": 100,
+}
 _TRAIN = int(datetime(2022, 4, 29, tzinfo=UTC).timestamp())
 _EVALUATE = int(datetime(2025, 4, 29, tzinfo=UTC).timestamp())
 _NAMES = {1: "long", -1: "short", 0: None}
@@ -31,17 +42,19 @@ def _short_allowed(prefix, smooth, close):
     return (prefix[-1] - prefix[-8]) * 2550 < 7 * reference
 
 
-def _fee(side, stressed):
-    # Basis points per leg. Stress replaces the 6 + 1 bp fee and impact
-    # with 100 bp total. Long collateral conversions add another 10 bp.
+def _fee(side, stressed, taker_bps=None):
+    # GUM has no JLP long collateral swap or linear price impact charge.
+    if taker_bps is not None:
+        return (gum.STRESS_BPS if stressed else taker_bps) + 5
     return (100 if stressed else 7) + 5 + (10 if side == 1 else 0)
 
 
-def _net(side, entry, exit_price, hours, rate, stressed):
+def _net(side, entry, exit_price, hours, rate, stressed, taker_bps=None):
     ratio = exit_price / entry
-    friction = _fee(side, stressed) * (1 + ratio) / 100
-    borrow = rate * hours * (2 if stressed else 1) / 100
-    return 100 * side * (ratio - 1) - friction - borrow - _NETWORK
+    friction = _fee(side, stressed, taker_bps) * (1 + ratio) / 100
+    # Use a fixed notional cost scenario. Stress gives no funding credits.
+    carry = (2 * max(rate, 0) if stressed else rate) * hours / 100
+    return 100 * side * (ratio - 1) - friction - carry - _NETWORK
 
 
 def _summary(results):
@@ -64,13 +77,13 @@ def _summary(results):
     }
 
 
-def _reject(stats, side, rate, target_pct):
+def _reject(stats, side, rate, target_pct, taker_bps=None):
     if stats["support"] < 20:
         return "Fewer than 20 prior same-side closes"
     if stats["net_mean"] <= 0:
         return "Nonpositive net mean"
-    cost = _fee(side, True) / 100
-    carry = rate * _HOLD * 24 * 2 / 100
+    cost = _fee(side, True, taker_bps) / 100
+    carry = max(rate, 0) * _HOLD * 24 * 2 / 100
     floor = (2 * cost + carry + _NETWORK) / (1 - side * cost / 100)
     if target_pct <= floor:
         return "Target below stressed costs"
@@ -92,7 +105,7 @@ class _Control:
     price: int = 0
     closing: bool = False
 
-    def step(self, i, opening, high, low, stall, rate):
+    def step(self, i, opening, high, low, stall, rate, taker_bps=None):
         """Return settled base and stressed outcomes, or None while open."""
         if i == self.first:
             self.price = opening
@@ -114,24 +127,54 @@ class _Control:
                 self.closing = stall == self.side or i - self.first + 1 >= _HOLD
                 return None
         return tuple(
-            _net(self.side, self.price, fill, hours, rate, stress)
+            _net(self.side, self.price, fill, hours, rate, stress, taker_bps)
             for stress in (False, True)
         )
 
 
-def evaluate(symbol, rows, *, long_bps, short_bps, timeline=None):
-    """Evaluate one market with scenario borrow rates in basis points per hour.
+def evaluate(
+    symbol,
+    rows,
+    *,
+    long_bps=None,
+    short_bps=None,
+    funding_bps=None,
+    taker_bps=None,
+    timeline=None,
+):
+    """Evaluate one market with scenario carry rates in basis points per hour.
 
-    Pass contiguous closed daily bars starting January 1, 2022. The optional
+    Pass contiguous closed daily bars from the pinned market start. The optional
     list receives each candidate or stall once, timestamped by candle open.
     Decisions are available one day later, at that candle's close. The first
     evaluation date discards unfinished training trades but keeps settled ones.
     """
-    rates = {1: long_bps, -1: short_bps}
     if symbol not in _TICKS or not rows:
         raise ValueError("Unknown market or missing history")
-    if any(type(x) not in (float, int) or not 0 <= x < 10_000 for x in rates.values()):
-        raise ValueError("Invalid hourly borrow rate")
+    if symbol in gum.SYMBOLS:
+        if (
+            long_bps is not None
+            or short_bps is not None
+            or type(funding_bps) not in (float, int)
+            or not -10000 < funding_bps < 10000
+            or type(taker_bps) not in (float, int)
+            or not 0 < taker_bps <= gum.STRESS_BPS
+        ):
+            raise ValueError("Invalid GUM fee or hourly funding")
+        rates = {1: funding_bps, -1: -funding_bps}
+    else:
+        rates = {1: long_bps, -1: short_bps}
+        if (
+            funding_bps is not None
+            or taker_bps is not None
+            or any(
+                type(x) not in (float, int) or not 0 <= x < 10000
+                for x in rates.values()
+            )
+        ):
+            raise ValueError("Invalid JLP hourly borrow rate")
+    start = start_for(symbol)
+    train = max(_TRAIN, start + 100 * DAY)
     scale = _TICKS[symbol]
     books = {1: [], -1: []}
     empty = _summary([])
@@ -140,8 +183,8 @@ def evaluate(symbol, rows, *, long_bps, short_bps, timeline=None):
     active = None
     phase = onset = anchor = best = 0
     for i, bar in enumerate(rows):
-        if bar.time != START + i * DAY:
-            raise ValueError("Expected contiguous UTC days from 2022-01-01")
+        if bar.time != start + i * DAY:
+            raise ValueError("Expected contiguous UTC days from the market start")
         prices = (bar.open, bar.high, bar.low, bar.close)
         if not all(isfinite(x) and x > 0 for x in prices):
             raise ValueError("Invalid candle price")
@@ -153,7 +196,7 @@ def evaluate(symbol, rows, *, long_bps, short_bps, timeline=None):
         highs.append(high)
         lows.append(low)
         signal = stall = 0
-        if bar.time >= _TRAIN:
+        if bar.time >= train:
             raw = 0
             if close > max(highs[-21:-1]):
                 raw = 1
@@ -174,7 +217,9 @@ def evaluate(symbol, rows, *, long_bps, short_bps, timeline=None):
                 active = None
             if active:
                 side = active.side
-                result = active.step(i, opening, high, low, stall, rates[side])
+                result = active.step(
+                    i, opening, high, low, stall, rates[side], taker_bps
+                )
                 if result is not None:
                     books[side].append(result)
                     stats[side] = _summary(books[side])
@@ -192,8 +237,10 @@ def evaluate(symbol, rows, *, long_bps, short_bps, timeline=None):
             evidence = stats.get(signal, empty)
             reason = "No fresh breakout"
             if signal:
-                reason = _reject(evidence, signal, rates[signal], 100 * reward / close)
-            elif bar.time < _EVALUATE:
+                reason = _reject(
+                    evidence, signal, rates[signal], 100 * reward / close, taker_bps
+                )
+            elif bar.time < max(train, _EVALUATE):
                 reason = "Training history"
             decision = {
                 "symbol": symbol,
