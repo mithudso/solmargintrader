@@ -9,6 +9,7 @@
  */
 
 import { attributionLine, attributionDetail } from '../jupiter/attribution.js';
+import { versionLabel } from '../core/page-runtime.js';
 import { mountSoltuiPanel } from './soltui-panel.js';
 import { mountWalletPubkeyButton } from './wallet-pubkey.js';
 import { mountLiveWorkspace } from './live-workspace.js';
@@ -65,7 +66,7 @@ zecToggle.addEventListener('click', () => void refreshZec(true));
 
 
 // The version is the only visible sign that a reload picked up new code.
-document.getElementById('version').textContent = `v${chrome.runtime.getManifest().version}`;
+document.getElementById('version').textContent = versionLabel();
 
 const state = { overview: null, holdings: null, loaded: new Set() };
 const loading = new Map();

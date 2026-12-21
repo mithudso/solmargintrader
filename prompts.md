@@ -1,5 +1,21 @@
 # Prompt history
 
+## Live Auto stop notice
+
+Version: 478
+Delta: v477 to v478. Investigate the additional startup message.
+
+> Getting this when trying to start the trades Live auto stopped. Check Jupiter for positions and orders.
+
+## Extension reload and background errors
+
+Version: 477
+Delta: v476 to v477. Investigate repeated errors after an extension update.
+
+> I'm getting these errors from the extension: Uncaught Error: Extension context invalidated.
+
+The private record preserves the full stack, code excerpt and browser identifiers. The report includes missing storage and manifest APIs, blocked GUM market, candle and funding reads for HYPE and ZEC, and manager and ZEC paper polling failures.
+
 ## Jupiter wallet recognition
 
 Version: 476

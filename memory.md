@@ -1,5 +1,37 @@
 # Work continuation
 
+## Live Auto startup explanation
+
+Version: 950
+Delta: v949 to v950. Include the stop diagnosis in extension 0.65.3.
+
+The active dashboard confirmed an account-wide startup veto. The dedicated tab used to overwrite that explanation with a generic stop. It now keeps unambiguous positive counts local to the tab and displays them with the reason. The worker sends fixed stop codes, and a new session still requires explicit authorization. No account data was changed.
+
+Verified the final notice after worker revocation in isolated Chrome, including a disabled Stop button, no venue actions during the veto, a normal synthetic entry and exit on a separate test account state, and 1,314 passing extension tests. Remaining delivery checks are generated references, remote checks, merge and the loaded build.
+
+## Live Auto stop notice
+
+Version: 949
+Delta: v948 to v949. Trace the additional startup message before delivery of the reload repair.
+
+Inspect the dedicated Jupiter tab's stop path, preserve the real reason, verify startup and stop behavior in an isolated browser and deliver both fixes. Keep all position checks and manual authorization intact.
+
+## Extension reload and polling repair
+
+Version: 948
+Delta: v947 to v948. Extension 0.65.3.
+
+Reproduced synchronous storage failure in Scalp teardown and GUM access loss in a surviving Chrome frame. Scalp now stops monitoring and releases resources before attempting storage. Old panels stop polling. Market reads check the existing host grant and drop late responses. Overlapping scheduled manager and ZEC checks share work. Known outages leave a redacted reason. The original generic manager error cannot establish a specific past cause.
+
+Verified 1,312 extension tests, lint and type checks, the offline round trip, public keyless routes, 28 Scalp checks, 31 overlay checks and two disarmed manager profiles with worker restarts. Isolated HYPE checks covered both loss of the extension and missing site access. No permission expansion, wallet interaction or live execution. Delivery steps are generated references, remote checks, merge and confirmation of the loaded version after guarded reload.
+
+## Extension error investigation
+
+Version: 947
+Delta: v946 to v947. Start from 566bb6f, extension 0.65.2.
+
+Trace the scalp teardown and stale extension APIs, GUM access and worker polling errors. Preserve paper state, reload protection and live authorization. Remaining work includes reproduction, fixes, isolated checks, delivery and verification of the installed version.
+
 ## Jupiter wallet startup repair
 
 Version: 946

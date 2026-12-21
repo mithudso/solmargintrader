@@ -9,6 +9,7 @@
  */
 
 import { aggregatePredictions, agreementUnavailableReason, scoreText } from './live-score.js';
+import { versionLabel } from '../core/page-runtime.js';
 import { attributionLine } from '../jupiter/attribution.js';
 import { predictionRecovery, renderPredictionRecovery } from './prediction-recovery.js';
 import { mountControlRoom } from './control-room.js';
@@ -156,7 +157,7 @@ $('openGrid').addEventListener('click', () => openView('grid'));
 $('openSoltui').addEventListener('click', () =>
   chrome.tabs.create({ url: chrome.runtime.getURL('src/ui/dashboard.html#soltui/signal') }));
 // The version is the only visible sign that a reload picked up new code.
-$('version').textContent = `v${chrome.runtime.getManifest().version}`;
+$('version').textContent = versionLabel();
 
 /* ------------------------------------------------------- holdings + alerts -- */
 

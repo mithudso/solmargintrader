@@ -141,6 +141,8 @@ during a session stops automation. Keep the dedicated tab open.
 **Starting** means the account checks are still running. **Waiting** means
 the session is looking for a fresh signal. Positive Positions or Open Orders
 counts anywhere on that Perps account stop startup, including other markets.
+The dedicated tab keeps the reason visible after the stop, including unambiguous
+counts at startup. The counts describe that attempt and do not update afterward.
 The extension leaves those trades alone. A fresh start requires a new review
 and confirmation. An empty count alone cannot authorize an order. Keep the
 Positions table visible for monitoring. If Jupiter shows cards, widen the tab

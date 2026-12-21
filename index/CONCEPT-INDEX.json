@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T16:11:33+00:00",
+  "generatedAt": "2026-12-21T16:52:43+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4600,
+      "matchingFiles": 4601,
       "shown": 30,
       "files": [
         {
@@ -170,7 +170,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 609
+          "hits": 610
         },
         {
           "path": "llms-executable.txt",
@@ -201,12 +201,12 @@
           "hits": 276
         },
         {
-          "path": "research/papers/coin-intelligence/zec-zcash.md",
-          "hits": 196
+          "path": "prompts.md",
+          "hits": 197
         },
         {
-          "path": "prompts.md",
-          "hits": 195
+          "path": "research/papers/coin-intelligence/zec-zcash.md",
+          "hits": 196
         },
         {
           "path": "research/json/target-1pct-day/results.json",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1791,
+      "matchingFiles": 1793,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 809
+          "hits": 808
         },
         {
           "path": "llms-filemap.txt",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 353
+          "hits": 354
         },
         {
           "path": "website/src/journal-data.json",
@@ -1051,7 +1051,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 245
+          "hits": 246
         },
         {
           "path": "llms-infra.txt",
@@ -1067,7 +1067,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 146
+          "hits": 149
         },
         {
           "path": "docs/archive/memory-2026-11-10.md",

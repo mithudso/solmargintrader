@@ -1538,6 +1538,32 @@ try {
     return { panel: panel.page, sent, armed, counted };
   });
 
+  if (OUT) {
+    fs.mkdirSync(OUT, { recursive: true });
+    const shot = await browser.call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, scalp.sessionId);
+    fs.writeFileSync(path.join(OUT, 'scalp.png'), Buffer.from(shot.data, 'base64'));
+  }
+
+  await check('pagehide stops the scalp once even if Chrome invalidates storage', async () => {
+    const seen = await state(`(() => {
+      const steps = [];
+      const clear = window.clearInterval, close = WebSocket.prototype.close;
+      window.clearInterval = id => { steps.push('timer'); clear(id); };
+      WebSocket.prototype.close = function (...args) { steps.push('socket'); return close.apply(this, args); };
+      chrome.storage.session.remove = () => { steps.push('remove'); throw new Error('Extension context invalidated.'); };
+      chrome.storage.local.set = () => { steps.push('save'); return Promise.reject(new Error('Extension context invalidated.')); };
+      window.dispatchEvent(new Event('pagehide'));
+      window.dispatchEvent(new Event('pagehide'));
+      return { steps, canvases: document.querySelectorAll('#chart canvas').length };
+    })()`);
+    const { steps } = seen;
+    assert(steps.includes('timer') && steps.includes('socket') && !seen.canvases, 'incomplete cleanup: ' + JSON.stringify(seen));
+    assert(steps.indexOf('socket') < steps.indexOf('remove') && steps.filter(s => s === 'remove').length === 1 &&
+      steps.filter(s => s === 'save').length === 1, 'unload order: ' + steps);
+    await sleep(300); // Allow unhandled rejections to reach the error collector.
+    return seen;
+  });
+
   await check('only public GET reads left the browser and no page error occurred', async () => {
     const sent = requests.filter(request => request.action !== 'blocked');
     assert(requests.every(request => request.method === 'GET'), 'a non-GET request was attempted');
@@ -1549,9 +1575,6 @@ try {
   });
 
   if (OUT) {
-    fs.mkdirSync(OUT, { recursive: true });
-    const shot = await browser.call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, scalp.sessionId);
-    fs.writeFileSync(path.join(OUT, 'scalp.png'), Buffer.from(shot.data, 'base64'));
     fs.writeFileSync(path.join(OUT, 'receipt.json'), JSON.stringify({ runner: '1000x-scalp-browser-gate', observed_at: new Date().toISOString(),
       browser: browser.version, version: manifest.version, full: FULL, checks }, null, 2));
   }

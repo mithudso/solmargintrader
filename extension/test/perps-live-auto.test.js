@@ -48,7 +48,10 @@ function setup() {
         actions.push(msg.action);
         if (msg.action === 'bind') return { ok: true, bound: true };
         if (msg.action === 'read') return f.read ?? structuredClone(f.account);
-        if (msg.action === 'stop') return f.revoke ?? { ok: true, stopped: true };
+        if (msg.action === 'stop') {
+          f.stopCode = msg.stopCode;
+          return f.revoke ?? { ok: true, stopped: true };
+        }
         const grant = (stage, args = {}, source = venue) => f.send({
           action: 'permit', stage, id: msg.permit, ...args,
         }, source).then(r => r.permitted);
@@ -152,8 +155,23 @@ test('account conflicts stop startup immediately and cannot auto-resume after po
     const first = await f.tick(100);
     assert.equal(first.phase, 'stopped');
     assert.match(first.message, /zero positions and zero open orders across this account/);
+    assert.equal(f.stopCode, reason);
+    assert.equal(first.stopCode, reason);
+    assert.equal(f.data.perpsLiveCheckpoint, undefined);
     f.read = null;
     assert.equal((await f.tick(100)).phase, 'stopped');
+    assert.deepEqual(f.presses, []);
+  }
+});
+
+test('retiring the dashboard and revoking permission produce distinct reasons without an entry', async () => {
+  for (const code of ['dashboard_closed', 'disabled']) {
+    const f = setup();
+    await f.prime();
+    if (code === 'dashboard_closed') f.document = 'replacement';
+    else f.halt = true;
+    assert.equal((await f.tick(100)).phase, 'stopped');
+    assert.equal(f.stopCode, code);
     assert.deepEqual(f.presses, []);
   }
 });

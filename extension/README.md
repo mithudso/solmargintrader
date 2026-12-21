@@ -451,10 +451,20 @@ Chrome 137+ is recommended: full-auto signing uses WebCrypto Ed25519, which land
 Everything else works from Chrome 120.
 
 **Did a reload pick up the new code?** The popup header and the dashboard title show the
-manifest version (`v0.12.0`). Every change to `src/` or `manifest.json` bumps it, in
+loaded manifest version. Every change to `src/` or `manifest.json` bumps it, in
 `manifest.json` and `package.json` together; CI fails a pull request that changes either
 without a bump, and `test/version.test.js` keeps the two fields equal. The SolTUI console
 is the primary dashboard workspace (popup → **Full workspace**).
+
+If a Jupiter panel disconnects after an update, check any open positions directly on
+Jupiter. The old Scalp window has stopped monitoring. Once it is safe to refresh,
+reload the affected Jupiter tab and reopen Scalp. Saved paper bot choices survive
+an update. Live Auto and local trade guards require fresh authorization.
+
+If GUM reads remain blocked in a fresh panel, check the extension's Chrome site
+access for `api.gum.ag`. The extension checks access before requesting market data.
+When a scheduled check cannot reach GUM or the SolTUI host, the extension logs a
+`background-deferred` event with the reason. The next scheduled check can recover.
 
 ---
 

@@ -1,5 +1,6 @@
 import { MARKETS } from './model.js';
 import { decodeHistory, JUPITER_ENDPOINTS } from '../1000x/feed.js';
+import { extensionConnected } from '../core/page-runtime.js';
 
 const PERPS = 'https://perps-api.jup.ag/v1/';
 const GUM = 'https://api.gum.ag/app/perps/';
@@ -13,14 +14,71 @@ function marketFor(asset) {
   return MARKETS[asset];
 }
 
+const failure = (code, message) => Object.assign(new Error(message), { code });
+const inExtension = () => globalThis.location?.protocol === 'chrome-extension:';
+
+// A panel iframe can survive its extension. The old frame loses Chrome's
+// host access, even though fetch and the rest of its JavaScript still run.
+export function marketContextActive() {
+  return !inExtension() || extensionConnected(); // Offline research scripts also use this module.
+}
+
+function requireContext() {
+  if (!marketContextActive()) throw failure('market_context_lost', 'Extension reloaded. Refresh the Jupiter tab.');
+}
+
+async function requireGumAccess(signal) {
+  // Do not start an unprivileged request. GUM does not send a CORS grant.
+  // The old extension may disappear before a pending permission check settles.
+  let cancel;
+  const aborted = new Promise((_, reject) => {
+    cancel = () => reject(signal.reason);
+    signal.addEventListener('abort', cancel, { once: true });
+  });
+  let granted;
+  try {
+    granted = await Promise.race([chrome.permissions.contains({ origins: [GUM + '*'] }), aborted]);
+  } catch {
+    signal.throwIfAborted();
+    throw failure('market_context_lost', 'Cannot verify extension access. Refresh the Jupiter tab.');
+  } finally {
+    signal.removeEventListener('abort', cancel);
+  }
+  requireContext();
+  if (granted !== true) {
+    throw failure('market_permission_required', 'GUM data blocked. Check Chrome site access for api.gum.ag.');
+  }
+}
+
 export async function readJson(url, signal) {
   const timeout = AbortSignal.timeout(10000);
-  const response = await fetch(url, {
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    credentials: 'omit', redirect: 'error', cache: 'no-store',
-  });
-  if (!response.ok) throw new Error(`Public market request returned HTTP ${response.status}.`);
-  return response.json();
+  const lifetime = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  try {
+    lifetime.throwIfAborted();
+    requireContext();
+    if (inExtension() && String(url).startsWith(GUM)) {
+      await requireGumAccess(lifetime);
+      lifetime.throwIfAborted();
+      requireContext();
+    }
+    const response = await fetch(url, {
+      signal: lifetime, credentials: 'omit', redirect: 'error', cache: 'no-store',
+    });
+    requireContext();
+    if (!response.ok) throw failure('market_http_error', `Public market request returned HTTP ${response.status}.`);
+    const payload = await response.json();
+    lifetime.throwIfAborted();
+    requireContext();
+    return payload;
+  } catch (error) {
+    requireContext();
+    signal?.throwIfAborted();
+    if (error?.name === 'SyntaxError') throw failure('market_response_invalid', 'Public market data is invalid.');
+    if (error?.name === 'TypeError' || timeout.aborted) {
+      throw failure('market_network_unavailable', 'Public market data is temporarily unavailable.');
+    }
+    throw error;
+  }
 }
 
 export function jlpTerms(asset, payload, direction) {

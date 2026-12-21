@@ -1,7 +1,7 @@
 import { createChart, CandlestickSeries, LineSeries } from '../../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs';
 import { computeIndicators } from '../1000x/indicators.js';
 import { formingChartCandle } from './chart-candles.js';
-import { readMinutes, readSnapshot } from './market.js';
+import { marketContextActive, readMinutes, readSnapshot } from './market.js';
 import { liquidationPrice, MARKETS, planPosition, settle } from './model.js';
 import { PAPER_CAPITAL } from './replay.js';
 import { aggregateMinutes, INTERVALS, isDirectional, RISK_PRESETS, TV_PRESETS, workbenchPresets } from './strategies.js';
@@ -57,6 +57,25 @@ let candleLearning = null;
 let learningIssue = '';
 let savedForm = '';
 const lifetime = new AbortController();
+function dispose() {
+  if (disposed) return;
+  disposed = true;
+  clearTimeout(pollTimer);
+  lifetime.abort();
+  voltyView?.close();
+  store?.close();
+  chart.remove();
+}
+
+function panelActive() {
+  if (disposed) return false;
+  if (marketContextActive()) return true;
+  $('status').textContent = 'Extension reloaded. Refresh this Jupiter tab to reconnect.';
+  for (const control of document.querySelectorAll('button, input, select')) control.disabled = true;
+  dispose();
+  return false;
+}
+
 const chart = createChart($('chart'), {
   autoSize: true, layout: { background: { color: '#101723' }, textColor: '#bac7db', attributionLogo: true },
   grid: { vertLines: { color: '#1b263b' }, horzLines: { color: '#1b263b' } },
@@ -318,6 +337,7 @@ async function refreshLearning() {
       result: await store.predict(key, { strategy: scope.strategy, step: scope.step, direction, features }),
     }))) : [];
     learned = await store.metrics(key);
+    if (!panelActive()) return;
     forecast = { key: scope.key, estimates };
     candleLearning = await store.advanceCandleModel(key, feed.history, quote, Date.now());
     learningIssue = '';
@@ -364,35 +384,40 @@ async function refreshFeed(symbol, account) {
   const history = due ? refreshHistory(symbol, feed, step)
     .catch(() => { feed.historyIssue = 'Candle history unavailable'; }) : Promise.resolve();
   await Promise.all([quote, history]);
-  if (!disposed && store && (account?.running || account?.broker.position)) {
+  if (panelActive() && store && (account?.running || account?.broker.position)) {
     const result = await store.update(marketKey(symbol), current => observePaper(current, feed, now(), makeId));
     if (result.account) accounts.set(marketKey(symbol), result.account);
   }
 }
 
 async function poll() {
-  if (disposed || !market || polling) return;
+  if (!panelActive() || !market || polling) return;
   clearTimeout(pollTimer);
   polling = true;
   try {
-    if (!store) store = await openWorkbenchStore(indexedDB);
+    if (!store) {
+      const opened = await openWorkbenchStore(indexedDB);
+      if (!panelActive()) { opened.close(); return; }
+      store = opened;
+    }
     for (const { key, account } of await store.getAccounts()) accounts.set(key, account);
     accountsLoaded = true;
     const active = [...accounts.values()].filter(account => account.running || account.broker.position).map(account => account.asset);
     await Promise.all([...new Set([asset, ...active])].map(symbol => refreshFeed(symbol, accounts.get(marketKey(symbol)))));
+    if (!panelActive()) return;
     await refreshLearning();
     storageIssue = '';
   } catch (error) {
     storageIssue = `Paper storage unavailable. ${error.message}`;
   } finally {
     polling = false;
-    if (!disposed) pollTimer = setTimeout(poll, 5000);
+    if (panelActive()) pollTimer = setTimeout(poll, 5000);
   }
   if (!disposed) render();
 }
 
 async function editAccount(key, reduce, inEditor = false) {
-  if (!store || busy || storageIssue) return;
+  if (!panelActive() || !store || busy || storageIssue) return;
   busy = true;
   autoView?.lock();
   studyView?.setLock(studyLock());
@@ -481,26 +506,29 @@ if (market) {
     $('portfolio-open').textContent = 'HYPE Auto · 10× paper ↗';
     $('portfolio-open').title = 'Choose a HYPE strategy and start a separate background paper bot';
   }
-  $('portfolio-open').addEventListener('click', () => {
+  $('portfolio-open').addEventListener('click', async () => {
+    if (!panelActive()) return;
     const path = 'src/perps/portfolio.html' + (asset === 'HYPE' ? '#hype' : '');
-    chrome.tabs.create({ url: chrome.runtime.getURL(path) }).catch(() => {
+    try {
+      await chrome.tabs.create({ url: chrome.runtime.getURL(path) });
+    } catch {
       actionIssue = 'Unable to open the paper portfolio. Use the extension popup.';
-      render();
-    });
+      if (panelActive()) render();
+    }
   });
   // Only the symbol transfers. Workbench presets and live profiles differ.
   const profiles = $('live-profiles-open');
   profiles.hidden = false;
   profiles.textContent = asset + ' live auto profiles ↗';
   profiles.addEventListener('click', async () => {
-    if (disposed || profiles.disabled || new URLSearchParams(location.hash.slice(1)).get('market') !== asset) return;
+    if (!panelActive() || profiles.disabled || new URLSearchParams(location.hash.slice(1)).get('market') !== asset) return;
     profiles.disabled = true;
     try {
       await chrome.tabs.create({ url: chrome.runtime.getURL('src/perps/portfolio.html#profiles-' + asset) });
     } catch {
       actionIssue = 'Could not open live profiles. Open Perps 10× from the extension popup.';
       if (!disposed) render();
-    } finally { profiles.disabled = false; }
+    } finally { if (panelActive()) profiles.disabled = false; }
   });
   if (asset === 'ZEC') {
     const key = marketKey(asset);
@@ -604,9 +632,5 @@ if (market) {
 
 window.addEventListener('pagehide', event => {
   if (event.persisted) return;
-  disposed = true;
-  clearTimeout(pollTimer);
-  voltyView?.close();
-  lifetime.abort();
-  chart.remove();
+  dispose();
 }, { signal: lifetime.signal });

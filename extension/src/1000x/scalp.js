@@ -37,6 +37,7 @@ import { veryStrong, VeryStrongScore, shapeWindowFor, turnRead } from './very-st
 import { POWERED_BY } from '../jupiter/attribution.js';
 import { MARKETS as PERPS_MARKETS } from '../perps/model.js';
 import { LIVE_WATCH_PREFIX, LIVE_WATCH_BEAT_MS, UPDATE_WAITING_KEY, currentUpdateWaiting } from '../core/live-watch.js';
+import { extensionConnected, versionLabel, readLocal, writeLocal, removeWatch } from '../core/page-runtime.js';
 import { createChart, CandlestickSeries, LineSeries, LineStyle } from '../../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs';
 
 const $ = id => document.getElementById(id);
@@ -713,6 +714,7 @@ async function loadExperiments() {
 /* ------------------------------------------------------------------ guard -- */
 
 const send = async (action, extra = {}) => {
+  if (disposed || !extensionConnected()) return { ok: false, reason: 'extension_unreachable' };
   try {
     const response = await chrome.runtime.sendMessage({ type: 'jupiterScalpWindow', action, ...extra });
     // The worker spreads a command's result over its envelope, so a relayed
@@ -756,11 +758,14 @@ function priceLikeIn(fields) {
   });
 }
 const note = (event, detail = {}) => {
-  events.push({ at: Date.now(), event, ...detail });
+  if (disposed) return;
+  const entry = { at: Date.now(), event, ...detail };
+  events.push(entry);
   if (events.length > 60) events.shift();
-  void chrome.storage.local.get(LOG_STORAGE).then(stored => {
+  void readLocal(LOG_STORAGE).then(stored => {
+    if (disposed) return;
     const log = Array.isArray(stored[LOG_STORAGE]) ? stored[LOG_STORAGE] : [];
-    return chrome.storage.local.set({ [LOG_STORAGE]: [...log, { ...events.at(-1), symbol: SYMBOL }].slice(-200) });
+    return writeLocal({ [LOG_STORAGE]: [...log, { ...entry, symbol: SYMBOL }].slice(-200) });
   }).catch(() => {});
 };
 
@@ -778,8 +783,8 @@ async function record(snapshot) {
 }
 function alertOwner(title, message) {
   try {
-    chrome.notifications?.create(`smt-scalp-${Date.now()}`, { type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
-      title, message, priority: 2, requireInteraction: true, silent: settings.muted === true });
+    void chrome.notifications?.create(`smt-scalp-${Date.now()}`, { type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
+      title, message, priority: 2, requireInteraction: true, silent: settings.muted === true })?.catch(() => {});
   } catch { /* the status line and the sound still report it */ }
   // Muted: the notification and the on-screen status still report it, without sound.
   if (settings.muted) return;
@@ -836,6 +841,7 @@ async function pollPositions() {
   polling = true; lastPollMs = Date.now();
   try {
     pageState = await send('positions');
+    if (disposed) return;
     const readable = pageState?.ok && pageState.recognized;
     const listed = readable ? pageState.positions : null;
     positions = readable ? listed.filter(position => position.coin === SYMBOL) : positions;
@@ -941,11 +947,15 @@ function reportLive(live) {
   if (live === reportedLive) return;
   reportedLive = live;
   if (attached) void send('guardState', { live });
-  if (live && !releaseLock) void navigator.locks?.request('smt-1000x-scalp-guard', () => new Promise(resolve => { releaseLock = resolve; }));
+  if (live && !releaseLock) void navigator.locks?.request('smt-1000x-scalp-guard', () => {
+    if (disposed || !reportedLive) return;
+    return new Promise(resolve => { releaseLock = resolve; });
+  }).catch(() => { /* window closing or Web Locks unavailable */ });
   if (!live && releaseLock) { releaseLock(); releaseLock = null; }
 }
 
 function drawGuard() {
+  if (disposed) return;
   const snap = guard.snapshot(), now = Date.now(), position = selectedPosition();
   const live = currentPrice() !== null, readable = pageState?.ok && pageState.recognized;
   const busy = LIVE_STATES.includes(snap.state);
@@ -1430,6 +1440,7 @@ async function reconcile(record, owner) {
     .then(saved => { if (saved) trades = saved; tradesKey = ''; drawTrades(); });
   while (Date.now() < until && !disposed) {
     await new Promise(resolve => setTimeout(resolve, 4000));
+    if (disposed) return;
     try {
       const response = await fetch(HISTORY_URL(owner), { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000) });
       if (!response.ok) continue;
@@ -1744,6 +1755,7 @@ async function pollCrowd(now) {
     const response = await fetch(CROWD_ENDPOINT, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(3000) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const payload = await response.json();
+    if (disposed) return;
     // The same read gives the open positions this window's own trades are matched to (live-results.js).
     openNow = openPositions(payload, SYMBOL);
     if (liveTrades.size) matchTrades();
@@ -1838,11 +1850,13 @@ let sessionBotTrades = [], displayedRecords;
 // Save only explicit stops and filter identities. Never restore a market
 // reading, pending entry, open position, Auto mode or page permission.
 function saveBots(customChanged = false) {
+  if (disposed) return;
   const snipers = bots.list().filter(bot => bot.sniper).map(({ sniper, name }) => ({ id: sniper.id, step: sniper.step, name }));
   const state = { version: 1, off: [...pausedBots], snipers, ...(reversals ? { reversalOff: !reversals.running } : {}) };
   const changes = { [paperBotKey]: state };
   if (customChanged) changes[STORAGE] = settings;
-  void chrome.storage.local.set(changes).catch(() => {
+  void writeLocal(changes).catch(() => {
+    if (disposed) return;
     botsNote = 'Could not save paper bots. Changes may be lost on reload.';
     $('sniper-note').textContent = botsNote;
     drawBots();
@@ -2291,6 +2305,7 @@ function onClosed(count) {
 }
 
 function onUpdate(snapshot) {
+  if (!windowActive()) return;
   latest = snapshot;
   const quote = snapshot.quote;
   if (snapshot.streamStatus !== 'live') reversals?.reset();
@@ -2329,6 +2344,7 @@ function onUpdate(snapshot) {
 
 /** (Re)start the public feed. A terminal feed is replaced, never left dead under an armed guard. */
 async function startFeed() {
+  if (!windowActive()) return;
   swings?.reset();
   profit?.reset();
   reversals?.reset();
@@ -2340,7 +2356,7 @@ async function startFeed() {
 
 /** Guard timeouts, the positions poll, the feed watchdog and the repeated unprotected alarm. */
 function tick() {
-  if (disposed) return;
+  if (!windowActive()) return;
   const now = Date.now(), snap = guard.snapshot(), autoSnap = autoGuard.snapshot();
   try { beatLiveWatch(now); } catch { /* the heartbeat must never cost a guard step */ }
   for (const g of guards()) {
@@ -2423,6 +2439,7 @@ function queueDraw() {
  * The version badge says when an update is waiting for that.
  */
 const LIVE_WATCH_KEY = `${LIVE_WATCH_PREFIX}${crypto.randomUUID()}`;
+const version = versionLabel();
 let liveBeat = { atMs: 0, what: '' }, updateWaiting = null;
 const liveWatchWhat = () => [anyLive() && 'a take profit or stop loss', (entry.pending || opening) && 'an entry', auto.mode === 'live' && 'live Auto'].filter(Boolean).join(', ');
 function beatLiveWatch(now) {
@@ -2435,10 +2452,14 @@ function beatLiveWatch(now) {
   liveBeat = { atMs: now, what };
   if (what) void session.set({ [LIVE_WATCH_KEY]: { atMs: now, symbol: SYMBOL, what } }).catch(() => {});
   else if (was) void session.remove(LIVE_WATCH_KEY).catch(() => {});
-  void session.get(UPDATE_WAITING_KEY).then(got => { updateWaiting = currentUpdateWaiting(got?.[UPDATE_WAITING_KEY], Date.now()); drawVersion(); }).catch(() => {});
+  void session.get(UPDATE_WAITING_KEY).then(got => {
+    if (disposed || liveBeat.atMs !== now) return;
+    updateWaiting = currentUpdateWaiting(got?.[UPDATE_WAITING_KEY], Date.now());
+    drawVersion();
+  }).catch(() => {});
 }
 function drawVersion() {
-  const badge = $('version'), version = `v${chrome.runtime.getManifest().version}`;
+  const badge = $('version');
   const text = updateWaiting ? `${version} · update waiting` : version;
   if (badge.textContent !== text) badge.textContent = text;
   badge.dataset.state = updateWaiting ? 'waiting' : '';
@@ -2447,6 +2468,34 @@ function drawVersion() {
     : 'Version of the loaded extension.';
 }
 drawVersion();
+
+// Register before startup awaits. Stopping the feed emits a final update,
+// so retire the window before releasing any resource or touching storage.
+let timer, experimentsLoaded = false;
+function disposeWindow() {
+  if (disposed) return;
+  disposed = true;
+  attached = linked = false;
+  clearInterval(timer);
+  sniper?.dispose();
+  releaseLock?.();
+  feed?.stop();
+  profit?.dispose();
+  chart.remove();
+  void removeWatch(LIVE_WATCH_KEY).catch(() => { /* an abandoned heartbeat expires */ });
+  if (experimentsLoaded) void saveExperiments();
+}
+
+function windowActive() {
+  if (disposed) return false;
+  if (extensionConnected()) return true;
+  disposeWindow();
+  document.body.inert = true;
+  $('feed').dataset.state = 'error';
+  $('feed').textContent = 'Extension disconnected. Monitoring stopped. Check Jupiter directly and reopen this window.';
+  return false;
+}
+window.addEventListener('pagehide', disposeWindow, { once: true });
 
 /** The coin dropdown: the public catalog's markets, with the watched one selected. */
 async function loadCoins() {
@@ -2481,6 +2530,7 @@ $('coin').addEventListener('change', () => void changeCoin());
 void loadCoins();
 $('api-attribution').textContent = `${POWERED_BY} — 1000x public catalog; Pyth oracle stream.`;
 await loadExperiments();
+experimentsLoaded = true;
 // The read-outs are built inside a guard of their own: a fault here must not stop the order panel being wired below.
 try { buildTiles(); buildSlopes(); buildExperiments(); }
 catch (error) { readoutError = `The read-outs could not be built (${String(error?.message ?? error).slice(0, 80)}). The guard is unaffected.`; }
@@ -2657,11 +2707,9 @@ window.addEventListener('beforeunload', event => {
   if (anyLive() || entry.pending || opening || auto.mode === 'live') { event.preventDefault(); event.returnValue = ''; }
 });
 window.addEventListener('resize', drawRibbon);
-window.addEventListener('pagehide', () => { void chrome.storage?.session?.remove(LIVE_WATCH_KEY).catch(() => {}); void saveExperiments(); disposed = true; sniper?.dispose(); clearInterval(timer); releaseLock?.(); feed?.stop(); chart.remove(); profit?.dispose(); }, { once: true });
-
-const timer = setInterval(() => { tick(); queueDraw(); }, 250);
-
-linked = (await send('status'))?.attached === true;
+if (windowActive()) timer = setInterval(() => { tick(); queueDraw(); }, 250);
+const startup = await send('status');
+linked = windowActive() && startup?.attached === true;
 // The guard and the entry buttons need a page bridge: 1000x and the Perps beta markets have one, other Perps markets do not.
 attached = linked && !VIEW_ONLY;
 if (VIEW_ONLY) {
@@ -2698,7 +2746,7 @@ if (PERPS_BETA) {
   for (const button of document.querySelectorAll('.chips button[data-sl]')) button.textContent = button.textContent.replace('bust', 'liq.');
   for (const side of ['long', 'short']) $(`entry-${side}`).title = $(`entry-${side}`).title.replace('at the leverage the page shows', 'at the leverage chosen above');
 }
-loadBots(savedPaperBots);
+if (!disposed) loadBots(savedPaperBots);
 if (paperReadFailed) botsNote = 'Could not read saved paper bots. Using defaults for this window.';
 {
   // Paper Blitz starts on the settings last used.
@@ -2706,9 +2754,9 @@ if (paperReadFailed) botsNote = 'Could not read saved paper bots. Using defaults
   $('blitz-timer').value = String(b.timerS); $('blitz-leverage').value = String(b.leverage);
   for (const [name, value] of [['blitz-what', b.what], ['blitz-entry', b.entryNeed], ['blitz-busy', b.busyPct]]) document.querySelector(`input[name="${name}"][value="${value}"]`).checked = true;
 }
-drawPositions(); draw(); drawTrades(); drawBots(); drawBlitz();
+if (!disposed) { drawPositions(); draw(); drawTrades(); drawBots(); drawBlitz(); }
 // Keep model loading independent of live controls, even if the model fails.
-if (sniper && supportsProfit(SYMBOL)) {
+if (!disposed && sniper && supportsProfit(SYMBOL)) {
   const panel = $('sniper-profit');
   void import('./profit-engine.js').then(({ ProfitEngine }) => {
     if (!disposed) profit = mountProfit(panel, SYMBOL, new ProfitEngine(SYMBOL));

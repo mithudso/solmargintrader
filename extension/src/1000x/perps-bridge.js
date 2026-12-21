@@ -497,19 +497,22 @@
   // veto startup. A zero or absent count never proves the account is flat.
   function startupConflict(doc) {
     const tabs = all(doc, '[role="tab"]').filter(visible).map(tab => clean(tab.innerText ?? tab.textContent));
-    const positions = tabs.some(text => /^Positions\s*\([1-9]\d*\)$/.test(text));
-    const orders = tabs.some(text => /^Open Orders\s*\([1-9]\d*\)$/.test(text));
-    if (positions && orders) return 'existing_positions_and_orders';
-    if (positions) return 'existing_positions';
-    if (orders) return 'open_orders';
-    return null;
+    const positions = tabs.map(text => /^Positions\s*\((\d+)\)$/.exec(text)?.[1]).filter(Boolean);
+    const orders = tabs.map(text => /^Open Orders\s*\((\d+)\)$/.exec(text)?.[1]).filter(Boolean);
+    const positive = values => values.some(value => /[1-9]/.test(value));
+    const hasPositions = positive(positions), hasOrders = positive(orders);
+    if (!hasPositions && !hasOrders) return null;
+    // Any positive count vetoes. Only a single, well-formed count is fit to display.
+    const count = values => values.length === 1 && /^[1-9]\d{0,5}$/.test(values[0]) ? Number(values[0]) : null;
+    const reason = hasPositions && hasOrders ? 'existing_positions_and_orders' : hasPositions ? 'existing_positions' : 'open_orders';
+    return { reason, positions: count(positions), orders: count(orders) };
   }
 
   function inspectLive(doc, symbol, confirming = false, starting = false) {
     const { wallet, reason } = walletState(doc);
     if (reason) return { reason };
     const conflict = starting && startupConflict(doc);
-    if (conflict) return { reason: conflict };
+    if (conflict) return conflict;
     const dialogs = all(doc, '[role="dialog"], [role="alertdialog"], dialog[open]').filter(visible);
     if (confirming ? dialogs.length !== 1 || !clean(dialogs[0].textContent).includes(CLOSE_TITLE) : dialogs.length) {
       return { reason: 'dialog_open' };

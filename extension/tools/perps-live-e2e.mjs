@@ -10,6 +10,7 @@ import { findChromeForTesting, launch } from '../e2e/lib/cdp.mjs';
 import { isolateTargets } from '../e2e/lib/isolation.mjs';
 
 const venue = 'https://jup.ag/perps/long/USDC-SOL';
+const occupiedVenue = 'https://jup.ag/perps/long/USDC-HYPE';
 const api = 'https://perps-api.jup.ag/v1/';
 const feed = api + 'pyth/fixed_rate%40200ms/';
 const fixture = `<!doctype html><html><body>
@@ -108,12 +109,15 @@ function intercept({ method, params, sessionId }, client) {
   if (method === 'Runtime.exceptionThrown') errors.push(params.exceptionDetails.text);
   if (method !== 'Fetch.requestPaused') return;
   const { requestId, request, resourceType } = params;
-  const document = request.method === 'GET' && request.url === venue && resourceType === 'Document';
+  const document = request.method === 'GET' && [venue, occupiedVenue].includes(request.url) && resourceType === 'Document';
+  const html = request.url === occupiedVenue
+    ? fixture.replace('Positions (0)', 'Positions (3)').replace('Open Orders (0)', 'Open Orders (1)').replace('No positions', 'Loading positions')
+    : fixture;
   if (document) pages++;
   if (request.method !== 'GET') errors.push('Unexpected HTTP method ' + request.method);
   const data = request.method === 'GET' && !document && response(request.url);
   const result = document || data ? client.call('Fetch.fulfillRequest', {
-    requestId, responseCode:200, body:Buffer.from(document ? fixture : JSON.stringify(data)).toString('base64'),
+    requestId, responseCode:200, body:Buffer.from(document ? html : JSON.stringify(data)).toString('base64'),
     responseHeaders:[
       { name:'Content-Type', value:document ? 'text/html; charset=utf-8' : 'application/json' },
       { name:'Access-Control-Allow-Origin', value:'*' },
@@ -238,10 +242,28 @@ try {
   assert.deepEqual(await audit(), [['action', 10, 10], 'quick', 'yes']);
   assert.equal(pages, 1);
   assert.ok(await view(`byId('portfolio-status').textContent === 'Off' && !byId('ticket').open`));
+  // A different account state in a new dedicated tab. Inspect the banner
+  // after the worker's final stop, not just the provisional account read.
+  await click('hype-live');
+  await edit('live-collateral', '10');
+  await click('live-check');
+  await click('live-start');
+  const occupied = await browser.waitFor(async () => (await browser.targets()).find(t => t.type === 'page' && t.url === occupiedVenue));
+  assert.ok(occupied, 'missing second dedicated tab');
+  const blocked = await browser.attach(occupied.targetId);
+  await waitPhase('stopped');
+  assert.ok(await browser.waitFor(() => browser.evaluate(blocked,
+    'document.querySelector("#smt-perps-live")?.shadowRoot?.querySelector("button")?.disabled === true')));
+  const warning = await browser.evaluate(blocked, 'document.querySelector("#smt-perps-live").shadowRoot.querySelector("[role=status]").textContent');
+  assert.match(warning, /HYPE live auto did not start.*3 positions and 1 open order\..*across this account.*No order was submitted/);
+  assert.match(await view(`byId('live-message').textContent`), /zero positions and zero open orders across this account/);
+  assert.deepEqual(await browser.evaluate(blocked, 'window.audit'), []);
+  assert.equal(pages, 2);
+  assert.ok(await dryGrid());
   isolation.assertHealthy();
   assert.deepEqual(errors, []);
   console.log(browser.version, '· selected SOL 10m channel · consent reset · no entry on launch',
-    '· one 10 USDC × 10 long · one 3% target exit · stopped · isolated fixtures only');
+    '· one 10 USDC × 10 long · one 3% target exit · stopped · HYPE account veto retained · isolated fixtures only');
 } finally {
   await browser.close();
 }
