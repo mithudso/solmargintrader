@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T20:21:24+00:00",
+  "generatedAt": "2026-12-21T20:53:21+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4676,
+      "matchingFiles": 4681,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 202
+          "hits": 203
         },
         {
           "path": "research/results/btc_filter.json",
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2184,
+      "matchingFiles": 2185,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 1017,
+      "matchingFiles": 1021,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 844,
+      "matchingFiles": 848,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 703,
+      "matchingFiles": 704,
       "shown": 30,
       "files": [
         {
