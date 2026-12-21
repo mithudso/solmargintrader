@@ -25,12 +25,12 @@ READER = """(()=>{
 })()"""
 
 
-def read(layout, *, name=NAME):
+def read(layout, *, name=NAME, title=TITLE):
     require(re.fullmatch("[A-Za-z0-9]{8,32}", layout), "bad layout")
     url = f"https://www.tradingview.com/chart/{layout}/"
     javascript = (
         READER.replace("TARGET", json.dumps(url))
-        .replace("TITLE", json.dumps(TITLE))
+        .replace("TITLE", json.dumps(title))
         .replace("NAME", json.dumps(name))
     ).replace("\n", " ")
     # Recheck location in the page as well as in AppleScript to cover navigation.

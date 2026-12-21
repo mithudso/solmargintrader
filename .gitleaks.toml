@@ -80,6 +80,17 @@ paths = [
 # Rule-scoped allowlists (a [[rules]] entry with only an id extends the default
 # rule; global `targetRules` did not apply in 8.28.0 when tested on 2026-11-26).
 
+# The pinned public Wormhole Ether (Portal) SPL mint in the identity test.
+# Require both the exact assertion and its source path, including in history.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "Portal ETH public mint assertion"
+condition = "AND"
+paths = ['''^executor/tests/test_portal_eth\.py$''']
+regexTarget = "line"
+regexes = ['''^\s*assert token\.mint == "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs" == ETH_MINT\s*$''']
+
 # Bare 40-hex values are git commit SHAs here ("engine `ad6f…`", "source_head").
 # Scoped to the one rule that fires on them, so prefixed sgp_ tokens and every
 # other 40-hex rule stay strict.

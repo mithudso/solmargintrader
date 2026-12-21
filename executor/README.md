@@ -16,6 +16,34 @@ uv sync --extra dev -p 3.13
 .venv/bin/pytest -q -m network       # live read-only: quote, build, simulate (never signs)
 ```
 
+## Daily ETH spot alerts
+
+Version 0.2.3 adds a dedicated Jupiter receiver for the TradingView daily ETH/USD trend strategy.
+The chart still uses Kraken candles. The only execution pair is USDC and Wormhole Ether (Portal)
+on Solana, mint `7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs` with eight decimals.
+The default wallet allowlist remains SOL and USDC. Portal ETH carries bridge and liquidity risk.
+
+Run from the repository root with the installed executor environment. Use
+`python -m jupiter_daily status` for local checks and `python -m jupiter_daily check --layout LAYOUT_ID`
+to verify the dedicated Chrome Beta chart and its selected Alert Log. Keep the tab open at the top
+of the log. The `observe` command accepts the same layout argument and only reports signal changes.
+An unavailable chart or a sleeping Mac can miss a fill, including an exit.
+
+The receiver accepts only the named v1.6.2 strategy's long entry and matching close within 120 seconds.
+It ignores shorts and alerts from the previous venue. Keep the previous watcher stopped. The
+`simulate` command tests a 9 USDC buy with no signature. The `watch` command defaults to simulations.
+The scheduler can invoke `soak-tick` every 20 minutes in a dedicated dry-run configuration with
+only USDC and ETH allowed. It simulates once per invocation until the configured soak passes.
+It refuses a live configuration or an existing buy reservation.
+Funded operation requires explicit live selection, an enrolled wallet, approval for the exact mint,
+the research pass and the dry-run soak for `tv-eth-daily`. There is no automatic switch to live.
+
+The executor checks the $10 entry ceiling with measured SOL fees and retained token account rent,
+and rejects a reference price more than 1% away from the alert. A durable reservation precedes the
+entry attempt. The wallet journal blocks a second buy even after the position closes. Only the
+confirmed acquisition may be sold, with the original wallet holdings preserved. A failed or uncertain
+submission stops the receiver for reconciliation. Never clear the reservations to retry a trade.
+
 ## Use
 
 ```bash

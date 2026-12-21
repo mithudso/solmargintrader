@@ -14,12 +14,12 @@ STATE = HOME / ".local/share/solmargintrader/kraken-daily/spot.sqlite3"
 MONITOR_ERRORS = (*ledger.BOUNDARY_ERRORS, subprocess.SubprocessError)
 
 
-def candidate(messages, now):
+def candidate(messages, now, *, strategy=ledger.STRATEGY):
     """Never catch up on a buy if the strategy already closed it."""
     events = {}
     for raw in messages:
         try:
-            sent, side, price = ledger.parse(raw)
+            sent, side, price = ledger.parse(raw, strategy=strategy)
         except (ValueError, OverflowError, OSError, RecursionError):
             continue
         if now - ledger.MAX_AGE <= sent <= now:

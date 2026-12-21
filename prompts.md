@@ -1,5 +1,26 @@
 # Prompt history
 
+## Shared wallet enrollment
+
+Version: 484
+Delta: v483 to v484. Confirm the shared wallet limit for dry-run verification.
+
+> Yes, set the shared cap at $25 and run the unsigned simulations.
+
+## Jupiter spot token approval
+
+Version: 483
+Delta: v482 to v483. Approve Portal ETH only for the daily spot strategy.
+
+> Yes, allow Portal ETH for this spot strategy. Keep the research and simulation checks.
+
+## Switch spot venue
+
+Version: 482
+Delta: v481 to v482. Switch the daily spot strategy to Jupiter.
+
+> Ok make it use jupiter instead
+
 ## Kraken spot limits
 
 Version: 481

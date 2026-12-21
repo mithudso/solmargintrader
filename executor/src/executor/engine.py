@@ -29,7 +29,7 @@ from typing import Any
 
 from solders.transaction import VersionedTransaction
 
-from . import gates, lifi, rails, txverify
+from . import daily_spot, gates, lifi, rails, txverify
 from .config import Config, home
 from .errors import Ambiguous, BadParams, ExecutorError, Refused, RpcError, SendRejected
 from .http import Http, HttpxHttp
@@ -122,6 +122,9 @@ class Engine:
             raise BadParams("a live swap needs a reason: it is written to the journal before sending")
         if strategy is not None and not strategy.strip():
             raise BadParams("strategy may not be blank")
+        daily = daily_spot.scope(strategy, token_in.mint, token_out.mint, live, exit_only, caller_context)
+        if daily is not None and live:
+            admission = daily.bind_admission(admission, self.clock)
         with self._swap_lock():
             if not live:
                 with self.authority.lock():
@@ -133,7 +136,7 @@ class Engine:
                     self.journal = self.authority.journal
                     try:
                         return self._swap_locked(
-                            token_in, token_out, in_raw, strategy, live, exit_only, (reason or "").strip(), slip
+                            token_in, token_out, in_raw, strategy, live, exit_only, (reason or "").strip(), slip, daily
                         )
                     finally:
                         self.cfg = original_cfg
@@ -176,7 +179,7 @@ class Engine:
                         admission()
                         self.cfg = self.authority.effective_config()
                     result = self._swap_locked(
-                        token_in, token_out, in_raw, strategy, live, exit_only, (reason or "").strip(), slip
+                        token_in, token_out, in_raw, strategy, live, exit_only, (reason or "").strip(), slip, daily
                     )
                     result["request_id"] = request_id
                     self.authority.update(request_id, "terminal", result=result)
@@ -254,10 +257,21 @@ class Engine:
         return _Lock()
 
     def _swap_locked(
-        self, token_in: Token, token_out: Token, in_raw: int, strategy, live, exit_only, reason, slip
+        self,
+        token_in: Token,
+        token_out: Token,
+        in_raw: int,
+        strategy,
+        live,
+        exit_only,
+        reason,
+        slip,
+        daily: daily_spot.DailySpot | None,
     ) -> dict:
         cfg = self.cfg
         now = self.clock()
+        if live and daily is not None and not exit_only:
+            daily.check_entry(cfg, self.journal)
         report = fetch_report(cfg, self.jup, token_in, token_out, in_raw, slip, now)
         if report.sol_price_usd is None:
             raise Refused("no SOL price reference to value network fees; refusing rather than guessing")
@@ -288,6 +302,8 @@ class Engine:
         }
         if econ:
             raise Refused([f"verifier: {p}" for p in econ])
+        if daily is not None:
+            daily.verify(report, evidence, self.clock())
         if not live:
             # Dry-run evaluates the same aggregate financial ceilings without
             # binding an intent, reserving capital or persisting a policy edit.
@@ -328,7 +344,7 @@ class Engine:
             report, native, facts.fee_lamports, request_id=self._caller_request, exit_only=exit_only
         )
         return self._send_live(
-            tx, facts, exp, info, report, decision, strategy, reason, built, base_evidence, exit_only
+            tx, facts, exp, info, report, decision, strategy, reason, built, base_evidence, exit_only, daily
         )
 
     def _facts(self, tx: VersionedTransaction) -> txverify.TxFacts:
@@ -352,7 +368,19 @@ class Engine:
     # -- live path -----------------------------------------------------------------------------------------
 
     def _send_live(
-        self, tx, facts, exp, info, report: QuoteReport, decision, strategy, reason, built, base_evidence, exit_only
+        self,
+        tx,
+        facts,
+        exp,
+        info,
+        report: QuoteReport,
+        decision,
+        strategy,
+        reason,
+        built,
+        base_evidence,
+        exit_only,
+        daily: daily_spot.DailySpot | None,
     ):
         import base64
 
@@ -370,6 +398,8 @@ class Engine:
         problems, evidence2 = self._simulate_and_check(signed, facts, exp, info, signed_b64, sig_verify=True)
         if problems:
             raise Refused([f"verifier (signed tx): {p}" for p in problems])
+        if daily is not None:
+            daily.verify(report, evidence2, self.clock())
         age = self.clock() - report.fetched_at
         if not 0 <= age <= cfg.rails.max_quote_age_s:
             raise Refused(f"quote is {age:.1f} s old, over max_quote_age_s {cfg.rails.max_quote_age_s:g}")
@@ -419,6 +449,8 @@ class Engine:
         if not refusal:
             try:
                 self._check_entry_admission()
+                if daily is not None:
+                    daily.before_send(cfg, self.root, report, self.clock, self._kill_present)
             except Refused:
                 refusal = "scoped admission changed before send; nothing was sent"
         if refusal:

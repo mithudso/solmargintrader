@@ -60,7 +60,7 @@
     },
     {
       "path": "executor/pyproject.toml",
-      "sha256": "81c660d9f03039ad56c3573be3ffc328415dbb0a1f781dd5d74a5d3162e78f8e"
+      "sha256": "e7b051d9799e1b780d96077b876c9e6cbebd451f3d7559327c07fe3a0b7c11af"
     },
     {
       "path": "executor/src/executor/cli.py",

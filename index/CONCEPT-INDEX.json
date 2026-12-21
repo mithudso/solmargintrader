@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T20:53:21+00:00",
+  "generatedAt": "2026-12-21T21:35:11+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4681,
+      "matchingFiles": 4686,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 4027,
+      "matchingFiles": 4028,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2185,
+      "matchingFiles": 2187,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1860,
+      "matchingFiles": 1862,
       "shown": 30,
       "files": [
         {
@@ -916,7 +916,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 64
+          "hits": 65
         },
         {
           "path": "website/public/styles.css",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1793,
+      "matchingFiles": 1797,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 808
+          "hits": 813
         },
         {
           "path": "llms-filemap.txt",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 354
+          "hits": 357
         },
         {
           "path": "website/src/journal-data.json",
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 1034,
+      "matchingFiles": 1035,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 1021,
+      "matchingFiles": 1022,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 848,
+      "matchingFiles": 849,
       "shown": 30,
       "files": [
         {

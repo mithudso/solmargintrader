@@ -53,7 +53,7 @@ def _unique(pairs):
     return result
 
 
-def parse(raw):
+def parse(raw, *, strategy=STRATEGY):
     require(isinstance(raw, str) and len(raw) <= 1024, "bad alert")
     msg = json.loads(raw, object_pairs_hook=_unique)
     require(
@@ -63,7 +63,7 @@ def parse(raw):
         "bad fields",
     )
     require(
-        msg["strategy"] == STRATEGY
+        msg["strategy"] == strategy
         and msg["symbol"] == SYMBOL
         and msg["interval"] in ("1D", "D")
         and TRANSITIONS.get(msg["event"]) == (msg["from"], msg["to"], msg["side"]),

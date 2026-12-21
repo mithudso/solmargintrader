@@ -16,7 +16,7 @@ from typing import Any
 from .config import Config
 from .errors import Refused
 from .jupiter import Jupiter, Quote
-from .tokens import WSOL_MINT, Token, raw_to_ui
+from .tokens import ETH_MINT, WSOL_MINT, Token, raw_to_ui
 
 
 @dataclass(frozen=True)
@@ -37,6 +37,7 @@ class QuoteReport:
     problems: tuple[str, ...]
     fetched_at: float
     sol_price_usd: Decimal | None = None
+    eth_price_usd: Decimal | None = None
 
     @property
     def ok(self) -> bool:
@@ -127,6 +128,7 @@ def evaluate(
         problems=tuple(problems),
         fetched_at=time.time() if now is None else now,
         sol_price_usd=prices.get(WSOL_MINT),
+        eth_price_usd=prices.get(ETH_MINT),
     )
 
 
@@ -146,5 +148,7 @@ def fetch_report(
     if bad:
         raise Refused(f"{', '.join(bad)} not in rails.allowed_mints")
     quote = jup.quote(token_in.mint, token_out.mint, in_raw, slippage_bps)
-    prices = jup.prices(sorted({token_in.mint, token_out.mint, WSOL_MINT}))
+    # A second client may hold ETH even when this client's allowlist is SOL/USDC.
+    # Read both marks in one request. The allowlist above still governs the swap.
+    prices = jup.prices(sorted({token_in.mint, token_out.mint, WSOL_MINT, ETH_MINT}))
     return evaluate(cfg, quote, token_in, token_out, prices, now)
