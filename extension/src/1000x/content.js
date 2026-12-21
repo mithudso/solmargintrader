@@ -281,7 +281,7 @@
       document.hasFocus() && !touched && Number.isSafeInteger(expires) &&
       Date.now() < expires && expires <= Date.now() + 30000;
     const bridge = globalThis.__smtPerpsBridge;
-    if (!bridge || !stillValid()) {
+    if (!bridge || bridge.liveReserved(document) || !stillValid()) {
       respond({ staged: false });
       return false;
     }
@@ -339,6 +339,12 @@
   // may use it (a tab, even one of ours, is refused), and only on the 1000x route.
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (sender.id !== chrome.runtime.id || sender.tab || message?.type !== 'jupiter1000xPage') return undefined;
+    // The dedicated live document cannot be repurposed by a Scalp window,
+    // including after an in-page navigation or a live stop.
+    if (globalThis.__smtPerpsBridge?.liveReserved(document) && ['openPosition', 'closePosition'].includes(message.action)) {
+      respond({ ok: false, reason: 'live_tab_reserved' });
+      return false;
+    }
     // The Perps beta markets have their own bridge with the same contract; every other Perps market is read-outs only.
     const beta = /^\/perps\/(?:long|short)\/(?:JupUSD|USDC)-(ZEC|HYPE)\/?$/.exec(location.pathname);
     // A window opened on one venue never drives the other's page, even if its tab has navigated there.

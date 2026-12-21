@@ -194,6 +194,25 @@ async function soltuiRead(deps, command, params, notes) {
 /* ---------------------------------------------------------------- registry -- */
 
 export const COMMANDS = {
+  perpsLiveAuto: {
+    describe: 'Manage one reviewed live Jupiter Perps strategy in its owning browser window.',
+    params: [
+      { name: 'action', type: TYPE.STRING, required: true },
+      { name: 'symbol', type: TYPE.STRING },
+      { name: 'rule', type: TYPE.STRING },
+      { name: 'collateral', type: TYPE.STRING },
+      { name: 'entries', type: TYPE.NUMBER },
+      { name: 'confirmed', type: TYPE.BOOL },
+      { name: 'id', type: TYPE.STRING },
+      { name: 'stage', type: TYPE.STRING },
+    ],
+    browserUi: true,
+    unlocked: true,
+    handler({ deps, args }) {
+      if (!deps.perpsLive) throw new CommandError('Use the Perps 10× dashboard in Chrome.', 501);
+      return deps.perpsLive.command(deps.sender, args);
+    },
+  },
   reviewPerpsTrade: {
     describe: 'Prepare a single USDC 10× draft for manual review on Jupiter. Cannot submit.',
     params: [

@@ -184,6 +184,9 @@ jobs:
       - name: 1000x scalp window and exit guard (fixture page, no wallet)
         run: E2E_NO_SANDBOX=1 npm run e2e:scalp -- --evidence "$RUNNER_TEMP/1000x-scalp"
 
+      - name: Perps selected strategy (isolated venue fixture, no wallet)
+        run: E2E_NO_SANDBOX=1 npm run e2e:perps-live
+
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.13'

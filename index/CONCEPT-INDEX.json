@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T07:52:46+00:00",
+  "generatedAt": "2026-12-21T09:09:55+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4665,
+      "matchingFiles": 4673,
       "shown": 30,
       "files": [
         {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4595,
+      "matchingFiles": 4597,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2182,
+      "matchingFiles": 2183,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1858,
+      "matchingFiles": 1860,
       "shown": 30,
       "files": [
         {
@@ -786,7 +786,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 117
+          "hits": 118
         },
         {
           "path": "backtester/core/gridsim.py",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1833,
+      "matchingFiles": 1835,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1781,
+      "matchingFiles": 1790,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 793
+          "hits": 795
         },
         {
           "path": "llms-filemap.txt",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 347
+          "hits": 349
         },
         {
           "path": "website/src/journal-data.json",
@@ -1067,7 +1067,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 142
+          "hits": 144
         },
         {
           "path": "docs/archive/memory-2026-11-10.md",
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 702,
+      "matchingFiles": 703,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 685,
+      "matchingFiles": 686,
       "shown": 30,
       "files": [
         {

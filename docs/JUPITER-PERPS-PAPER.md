@@ -1,6 +1,6 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.64.0 · Adds per-market quote warnings and stricter checks on resumed paper accounts and manual tickets.
+Extension 0.65.0 · Adds an optional live session for one selected 10× profile.
 
 Open the [SOL JupUSD route](https://jup.ag/perps/long/JupUSD-SOL) with the unpacked SolMarginTrader extension. The floating **Perps paper** panel follows the market and side in the URL. It opens on the ETH, BTC, ZEC and HYPE routes too. The window can be dragged, resized or collapsed. Each market starts with $1,000 of virtual equity. Chrome restores the paper accounts from local IndexedDB.
 
@@ -97,12 +97,55 @@ a comparison rule here creates a separate trial and preserves its original
 comparison history. Portfolio pause and start controls have no effect on these
 independent runs.
 
-**Live trade** still opens a manual ticket. HYPE Auto never signs, submits or
-manages funded trades.
+HYPE Auto runs on paper. **Start live auto · HYPE** opens a separate real-money
+review for the selected HYPE rule. Starting or pausing the paper bot has no
+effect on a live session.
+
+### Live auto on a selected profile
+
+1. Open **Perps 10×** or use **live auto profiles ↗** in the floating Perps panel.
+   The shortcut filters by the current coin. Select a strategy in the dashboard.
+   The paper workbench has different presets and keeps its own settings.
+2. Choose **Start live auto** in the header or on the profile. Check the coin,
+   indicator, interval, exit rule and historical validation warning. Browsing
+   other profiles later cannot redirect a running session.
+3. Enter USDC per entry and choose 1–10 entries. The default is one entry.
+   The total requested collateral is limited to 100 USDC across all entries.
+   A 10 USDC entry targets 100 USDC of exposure. Venue minimums, rounding and
+   fees apply. You can lose the full collateral plus fees.
+4. Check the authorization and confirm **Start live auto**. Keep the dashboard
+   and the new Jupiter tab open and Chrome awake. Check the connected account.
+   Start with no open positions or orders. Leave the market form and Positions
+   view available to the session. Watch for wallet approval prompts.
+
+One session can trade a single profile on SOL, ETH, BTC, HYPE or ZEC. Each
+market offers 32 rules on 10- or 15-minute bars. The worker needs 32 complete
+bars and a fresh mark. It skips existing signals on startup and after data gaps.
+A new signal can submit a real long or short market order. The session checks
+the wallet label, open orders, positions, USDC balance, market terms, leverage
+and displayed order quote. An abbreviated wallet label helps detect changes
+but cannot prove account ownership. Keep other traders off this account.
+
+An opposite signal closes the observed position. Profiles marked **3% / 1.5%**
+also monitor a 3% favorable or 1.5% adverse price move from the listed entry.
+**Signal** profiles have no fixed price stop. The browser monitors exits and
+can miss a move or fill at a worse price. No protective orders rest at the
+venue. A reversal requires two observations of a flat account, a still-valid
+signal and another authorized entry. After 24 hours or the last entry, the
+session can only finish managing the remaining position.
+
+**Stop live auto** in either tab ends entries and exit monitoring. It leaves
+positions, orders and wallet requests intact. A manual form edit, tab closure,
+restart, emergency stop or loss of monitoring can also end automation. Inspect
+Jupiter immediately and manage any remaining exposure yourself. An uncertain
+submission is never retried. After an interruption, reconcile positions,
+orders and wallet requests before choosing **Clear after verification**.
+Starting again requires fresh consent. Paper bots and the spot grid keep
+their own settings.
 
 ### Review a live trade
 
-Select a profile and choose **Live trade** in the header or **Prepare live trade**
+Select a profile and choose **Manual live trade** in the header or **Prepare live trade**
 on the profile. Choose long or short and enter your USDC collateral. The entry
 direction, size and acknowledgment start empty. A rank or a historical sizing
 comparison never authorizes a trade. The ticket uses 10× leverage and accepts
@@ -130,7 +173,7 @@ may execute immediately. Check the live size, fees and liquidation price
 before pressing it. Confirm the fill on Jupiter. If status is uncertain,
 reconcile the wallet, orders and positions there before any new attempt.
 Manage exits separately. The paper targets, 5% halt, alarms and stops have
-no control over real funds. The extension sends no click to a venue control
+no control over real funds. The manual ticket sends no click to a venue control
 and stores only the time of the consumed review in Chrome session storage.
 
 ### Selection and results
@@ -321,4 +364,8 @@ node research/scripts/perps/perps-sweep.mjs --offline --output "$run_dir/capture
 
 ## Funded execution requirements
 
-Funded position inventory and execution require an authenticated venue account source and a verified execution owner with order, position and settlement reconciliation. The Perps panel receives public market data and reports the live position inventory as unavailable. Existing 1000x controls, paper owners and account state keep their separate product bindings.
+The floating paper panel receives public data. Its paper ledger cannot establish
+funded positions or settlements. A [live session](#live-auto-on-a-selected-profile)
+reads the dedicated Jupiter tab and stops on an unresolved outcome. Verify
+actual fills and settlement on Jupiter and in your wallet. Existing 1000x
+controls and paper accounts keep their separate product bindings.
