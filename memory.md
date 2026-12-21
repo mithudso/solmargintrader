@@ -1,5 +1,39 @@
 # Work continuation
 
+## Jupiter simulation checks running
+
+Version: 960
+Delta: v959 to v960. Enroll the two executor homes at the approved shared cap and verify the scheduled runner.
+
+The wallet authority read back a $25 shared ceiling with the original SOL history and exposure intact. Both clients are in dry-run mode. The dedicated receiver matched the reviewed modules and saw no new alert. The first 9 USDC simulation produced the required ETH increase with fee and account rent evidence. The separate scheduled check completed successfully and runs every 20 minutes. Two dry runs were journaled with no pending order or reserved entry. The observer cannot access trading operations and the scheduled check cannot sign.
+
+Continue with the dedicated status check and verify the actual accumulated hours. Twenty-four hours of successful checks are required, and each gap counts for at most 30 minutes. The strategy has no research pass. Keep live mode off pending independent long-side evidence and a completed soak. Do not switch automatically, repeat a submission, restore the old watcher or infer a research pass from technical checks.
+
+## Isolate the approved spot pair
+
+Version: 959
+Delta: v958 to v959. Scope the owner-approved mint and prepare scheduled unsigned checks.
+
+The dedicated executor configuration permits only USDC and Portal ETH. The original wallet config is unchanged. The installed receiver now includes a scheduled dry-run check that refuses live mode, altered scope or a buy reservation, and skips a completed soak. The installed observer recovered when the chart returned to the Alert Log. Both quote directions passed the executor price and route checks. Verification passed for 697 offline executor tests and 21 receiver tests. No live request was made.
+
+Enrollment must preserve prior SOL activity in the shared wallet journal and bind the approved wallet-wide cap. The existing per-strategy limit is a separate setting. Run scheduled unsigned checks only after enrollment. The research requirement and 24-hour simulation requirement remain independent. Look up current progress with the dedicated receiver status before any further action.
+
+## Jupiter daily spot receiver
+
+Version: 958
+Delta: v957 to v958. Install and verify the read-only alert observer and the guarded executor route.
+
+The dedicated TradingView daily chart now uses the private v1.6.2 Jupiter strategy and an active order-fill alert. The prior Kraken alert and background job are stopped. Kraken ETH/USD remains the candle reference only. The installed observer reads the selected Alert Log without opening the executor. It recovered after a Chrome Apple event timeout and a restart with an explicit working directory. The installed code matched all six receiver modules and 23 executor modules. The check saw no fresh fill. Offline tests passed for 696 executor cases and 21 shared receiver cases. Five network tests passed for the existing read-only paths. Two-way Portal quotes are available. No swap was sent.
+
+Use only USDC and verified Portal ETH. The strategy reserves 9 USDC for the buy, enforces a $10 ceiling including network fees and retained rent, then sells only its own confirmed quantity. Live execution remains disabled. Check owner permission for this mint, the complete wallet writer inventory, the strategy-specific research pass and the required 24-hour simulation history before any live operation. Six historical shorts provide no evidence for a spot long. Keep the previous venue stopped and never replay old signals.
+
+## Switch spot venue
+
+Version: 957
+Delta: v956 to v957. Stop Kraken and check the Jupiter equivalent.
+
+The Kraken job was stopped and disabled before any reservation, order or fill. Its local stop marker is set. Leave that route disabled. Preserve the daily ETH reference, one $10 spot entry, then exits only. Jupiter uses USDC and Portal ETH. The wallet executor starts disarmed, and its existing strategy checks and allowlist still apply.
+
 ## Daily spot watcher installed
 
 Version: 956

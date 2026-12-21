@@ -5,7 +5,7 @@ Verified 2026-11-07 against https://dev.jup.ag/docs/swap/get-quote: base URL `ht
 now marks the v1 ("Metis") Swap API as no longer actively maintained and superseded by Swap V2. The owner chose v1
 on 2026-11-07; moving to V2 is a recorded gap, not a silent change.
 
-`parse_quote` rejects malformed and mismatched responses. The SOL/USDC builder can tighten the instruction
+`parse_quote` rejects malformed and mismatched responses. The SOL/USDC and Portal ETH/USDC builder can tighten the instruction
 to honor a rounded-up minimum. Quote limits and independent verification stay in `quote.py`, `rails.py` and `txverify.py`.
 """
 
@@ -21,15 +21,15 @@ from typing import Any
 from .errors import HttpError, Refused
 from .http import Http
 from .jupiter_route import BPS_DENOMINATOR
-from .tokens import USDC_MINT, WSOL_MINT
+from .tokens import ETH_MINT, USDC_MINT, WSOL_MINT
 
 # Jupiter V1 DEX labels observed with supported direct swap layouts (26, 17, 38).
 # The request filter cannot prove the route. Every returned instruction still goes through txverify.
-_SOL_USDC_DEXES = "Raydium CLMM,Whirlpool,Meteora DLMM"
+_DIRECT_DEXES = "Raydium CLMM,Whirlpool,Meteora DLMM"
 
 
-def _sol_usdc(input_mint: str, output_mint: str) -> bool:
-    return {input_mint, output_mint} == {WSOL_MINT, USDC_MINT}
+def _direct_usdc(input_mint: str, output_mint: str) -> bool:
+    return {input_mint, output_mint} in ({WSOL_MINT, USDC_MINT}, {ETH_MINT, USDC_MINT})
 
 
 @dataclass(frozen=True)
@@ -128,7 +128,7 @@ def parse_quote(raw: Any, input_mint: str, output_mint: str, in_raw: int, slippa
 def _build_quote_response(quote: Quote) -> dict[str, Any]:
     """Keep the original approval intact while requesting a provable V1 minimum."""
     response = deepcopy(quote.raw)
-    if not _sol_usdc(quote.input_mint, quote.output_mint):
+    if not _direct_usdc(quote.input_mint, quote.output_mint):
         return response
 
     # Jupiter can report ceil(out * (1 - slippage)). The verifier requires the floor
@@ -187,8 +187,8 @@ class Jupiter:
             "swapMode": "ExactIn",
             "restrictIntermediateTokens": "true",
         }
-        if _sol_usdc(input_mint, output_mint):
-            params.update(instructionVersion="V1", onlyDirectRoutes="true", dexes=_SOL_USDC_DEXES)
+        if _direct_usdc(input_mint, output_mint):
+            params.update(instructionVersion="V1", onlyDirectRoutes="true", dexes=_DIRECT_DEXES)
         raw = self._paced(self.http.get_json, f"{self.base}/swap/v1/quote", params, self.headers)
         return parse_quote(raw, input_mint, output_mint, in_raw, slippage_bps)
 

@@ -13,6 +13,9 @@ from decimal import Decimal, InvalidOperation
 from .errors import BadParams, Refused
 
 WSOL_MINT = "So11111111111111111111111111111111111111112"
+# Ether (Portal) on Solana, verified against Jupiter Tokens and the Solana token list.
+# Its SPL mint uses eight decimals, independent of native Ethereum's 18.
+ETH_MINT = "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs"
 USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 USDT_MINT = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
 
@@ -29,6 +32,7 @@ TOKENS: dict[str, Token] = {
     t.symbol: t
     for t in (
         Token("SOL", WSOL_MINT, 9),
+        Token("ETH", ETH_MINT, 8),
         Token("USDC", USDC_MINT, 6, stable=True),
         Token("USDT", USDT_MINT, 6, stable=True),
     )

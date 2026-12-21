@@ -28,11 +28,13 @@ from .config import Config, load_config, public_view
 from .errors import Refused
 from .gates import _atomic_write, _sync_directory
 from .journal import Journal
-from .tokens import WSOL_MINT, raw_to_ui
+from .tokens import BY_MINT, ETH_MINT, WSOL_MINT, raw_to_ui
 
 RISK_LIMITS = ("max_position_usd", "max_trade_usd", "daily_loss_stop_usd")
 
-STRATEGIES = frozenset(("grid", "dca", "trend", "momentum", "path-validation", "sniper-v2"))
+TV_ETH_STRATEGY = "tv-eth-daily"
+MANAGER_STRATEGIES = frozenset(("grid", "dca", "trend", "momentum"))
+STRATEGIES = MANAGER_STRATEGIES | {"path-validation", "sniper-v2", TV_ETH_STRATEGY}
 
 
 def encoded(value):
@@ -420,12 +422,14 @@ class WalletAuthority:
                 raise Refused("legacy strategy risk family is unclassified; reconcile before canonical entries")
             for mint, pos in positions.items():
                 if pos.qty_raw:
-                    # All position marks must be available; this venue supports
-                    # SOL/USDC initially, never substitute a zero for a mark.
-                    if mint != WSOL_MINT:
+                    # Price every client's inventory, even on unrelated swaps.
+                    if mint == WSOL_MINT:
+                        mark = positive(report.sol_price_usd, "SOL position mark")
+                    elif mint == ETH_MINT:
+                        mark = positive(report.eth_price_usd, "ETH position mark")
+                    else:
                         raise Refused("missing independent mark for shared wallet position")
-                    positive(report.sol_price_usd, "SOL position mark")
-                    cost += max(pos.cost_usd, raw_to_ui(pos.qty_raw, 9) * report.sol_price_usd)
+                    cost += max(pos.cost_usd, raw_to_ui(pos.qty_raw, BY_MINT[mint].decimals) * mark)
         with self._database() as db:
             pending = db.execute(
                 "SELECT reserved_usd FROM requests WHERE request_id<>? AND state IN ('reserved','executing','unknown')",
