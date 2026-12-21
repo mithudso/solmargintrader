@@ -2,6 +2,7 @@
  * the validated public reference quotes below. No bridge or account state. */
 import { LIVE_ORACLE } from './oracle-live-model.js';
 import { oracleIdentity } from './oracle-model.js';
+import { calendarRisk } from './sniper-calendar.js';
 
 const REFERENCES = ['BTC', 'ETH'];
 const channelName = 'sniper-public-marks-v1';
@@ -120,10 +121,34 @@ export function mountProfit(root, symbol, engine, {
     write(id + '-stress', 'Stressed net ' + percent(estimate.stress), tone(estimate.stress));
   }
 
+  function calendar(now, book) {
+    const risk = calendarRisk(symbol, now);
+    const box = field('calendar');
+    box.hidden = !risk;
+    if (!risk) return;
+    const { stake, time, move, reference, notes } = risk;
+    box.dataset.session = !stake ? 'quiet' : move ? 'morning' : 'standard';
+    write('clock', time);
+    write('stake', !stake ? 'Quiet Saturday · skip new comparison entries'
+      : (move ? 'Active morning' : 'Standard hours') + ' · next stake ' + probability(stake) + ' of Follow 1000×');
+    write('movement', move
+      ? symbol + ' average hourly move ' + move.toFixed(2) + '% vs ' + reference.toFixed(2) + '% reference'
+      : 'Weekday moves peak at 10–11 am ET. Saturday is usually quietest.');
+    const result = book?.paired
+      ? 'Mean net · Calendar ' + percent(book.net) + ' vs Follow 1000× ' + percent(book.baseline)
+        + ' · ' + book.paired + ' matched · ' + book.scaled + ' reduced · ' + book.skipped + ' skipped'
+      : 'Waiting for the first closed Follow 1000× comparison.';
+    write('calendar-result', result + (book?.pending == null ? ''
+      : book.pending ? ' · Open at ' + probability(book.pending) + ' stake' : ' · Current entry skipped'));
+    write('research', notes.length ? 'Historical only · ' + notes.join(' · ') : '');
+    field('research').hidden = !notes.length;
+  }
+
   function draw(now) {
     if (toggle.checked !== link.enabled) toggle.checked = link.enabled;
     write('peers', link.status(now));
     const { state, reason, forecast: f, stats } = engine.read(now);
+    calendar(now, stats.calendar);
     write('book', 'Session · ' + stats.signals + (stats.signals === 1 ? ' signal' : ' signals')
       + ' · ' + stats.trades + ' closed · ' + percent(stats.net) + ' mean net'
       + (stats.open ? ' · 1 open' : '') + (stats.invalid ? ' · ' + stats.invalid + ' incomplete' : ''));
@@ -159,6 +184,7 @@ export function mountProfit(root, symbol, engine, {
     try { operation(); }
     catch {
       failed = true;
+      field('calendar').hidden = true;
       wait('Forecast unavailable. Waiting for a fresh observation.');
     }
   }

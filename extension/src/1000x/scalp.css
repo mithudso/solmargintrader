@@ -290,6 +290,12 @@ header #very-strong,header #turn{display:block;margin:0;padding:0 6px;height:16p
 #sniper-profit [data-tone=up]{color:var(--up)}
 #sniper-profit [data-tone=down]{color:var(--down)}
 #profit-reason{margin:6px 0}
+#profit-calendar{margin-block:10px;padding:9px 11px;border:1px solid #42617b;border-radius:8px;background:#102033}
+#profit-calendar h3{font-size:13px}
+#profit-clock,#profit-research,#profit-movement{color:#c1d1e7}
+#profit-stake{display:block;color:#90e3e5;margin-top:4px;font-size:14px}
+#profit-calendar p{margin:4px 0}
+#profit-calendar[data-session="quiet"] #profit-stake{color:#ffda95}
 .profit-strip,.profit-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .profit-strip{border-block:1px solid #354d63;padding-block:7px}
 .profit-strip dd{font-size:14px;font-weight:650}

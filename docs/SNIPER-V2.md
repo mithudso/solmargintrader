@@ -1,6 +1,48 @@
 # Sniper v2 • What to test next
 
-18 December 2026 · Version 1.0 · Chrome extension 0.53.0 · Jupiter executor 0.2.2
+21 December 2026 · Version 1.1 · Chrome extension 0.63.0 · Jupiter executor 0.2.2
+
+## Calendar paper control
+
+The intraday experiment asks whether smaller stakes during volatile hours and fewer entries on quiet Saturdays help after costs. The time rules never choose long or short. They leave the original v2 decision and all exits intact.
+
+The hourly sample covers Coinbase USD spot from 1 January 2023 through 18 December 2026. Each asset has 1,436 complete New York days including 1,033 weekdays. Exclude days with a missing or repeated hour. For each weekday hour measure the mean absolute open-to-close return. The reference pools all weekday hours outside 10–11 am. Divide it by the hour's move, capped at one, to obtain the paper fraction.
+
+| Coin | Reference | 9–10 am ET | 10–11 am ET | 11 am–noon ET |
+| --- | ---: | ---: | ---: | ---: |
+| SOL | 0.6261% | 0.8475% → 73.9% | 1.0022% → 62.5% | 0.8354% → 74.9% |
+| BTC | 0.3391% | 0.5518% → 61.5% | 0.6594% → 51.4% | 0.4873% → 69.6% |
+| ETH | 0.4319% | 0.6494% → 66.5% | 0.7798% → 55.4% | 0.6054% → 71.3% |
+
+Saturday was consistently the quietest day. The comparison pauses new entries for that New York day. Outside the three weekday hours and Saturday, the fraction is one. An open position retains its size until an ordinary exit. The Saturday pause is a hypothesis about costs relative to opportunity. A quiet session can still produce a winner.
+
+**Direction remains exploratory.** Among 225 tests no directional pattern survived both corrected block checks. The notes flag stronger Wednesdays and 13ths, weaker Thursdays and a weaker SOL weekday 11 am hour in New York. Calendar months use longer UTC histories through November 2026. The notes flag weaker June for SOL and ETH, stronger July and September for SOL, and stronger February and October for BTC. Small samples, different venues and changing volatility limit transfer to other periods and leveraged products.
+
+**How much came from timing?** As a retrospective check, fit the three fractions using only 2023–24 and apply them to 1,533 weekday morning hours per coin in 2025–26. Compare the mean absolute hourly move on the original budget at full stake, at a constant stake with equal average exposure, and with hour-specific fractions.
+
+| Coin | Full stake | Constant smaller stake | Hour-specific stake |
+| --- | ---: | ---: | ---: |
+| SOL | 0.8500% | 0.6357% | 0.6314% |
+| BTC | 0.5736% | 0.3625% | 0.3571% |
+| ETH | 0.7684% | 0.5225% | 0.5167% |
+
+Most of the reduction came from carrying less exposure. This check measures movement only. It includes no strategy decisions, fees or Saturday trades and establishes no profit advantage. The current profiles use the full sample, so only future observations can test them prospectively.
+
+### Running the comparison
+
+In **Scalp → Sniper**, Calendar automatically compares a resized Follow 1000× simulation against its original stake on the same closed opportunities. The frozen Adaptive estimates for the three covered coins have negative stressed returns throughout, so Adaptive would supply no trades. A fresh intraday v2 scan also previews the spot allocation at the bar close. The preview leaves the existing Scalp bots alone.
+
+For a separate standalone v2 paper ledger, use a 300 or 3600 second interval. The Jupiter label supports SOL. The Kraken label supports SOL, BTC and ETH. The control rejects preview and funded modes. Omit `--control calendar` to run the baseline separately at the same interval.
+
+```sh
+cd /Users/mitch/dev/solmargintrader
+/Users/mitch/.venvs/solmargintrader-docs/bin/python -B -m sniper_bot --venue kraken --asset ETH --step 3600 --control calendar
+/Users/mitch/.venvs/solmargintrader-docs/bin/python -B -m sniper_bot --venue jupiter --asset SOL --step 300 --control calendar
+```
+
+The reading keeps the original weight and adds the time, research notes, stake fraction and proposed new entry weight under `calendar`. A 50% SOL allocation at 10 am ET on a weekday becomes about 31.2% of budget for a new position. The ordinary exit and risk checks still apply. The ledger can enter at a later eligible bar if the long condition persists. This differs from the matched window comparison, where a skipped opportunity stays at zero until its paired close.
+
+## Original strategy review
 
 **Keep this on paper. Compare SOL volatility-adjusted trend with v2, BTC 200 and cash.** In 2026 through December 17, standalone trend made 8.30% on SOL and 18.73% on ZEC. It lost on the other eight coins. One extra day of delay cut the SOL gain to 0.77%. Combining the rules reduced SOL drawdown but lost 5.31%. No funded deployment or research approval follows from these results.
 

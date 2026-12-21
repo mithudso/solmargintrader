@@ -1,6 +1,29 @@
 # Jupiter 1000x: 1s scalp window and exit guard
 
-Version 2.41.0 · Extension 0.58.0 adds Sniper paper forecasts and comparison books.
+Version 2.42.0 · Extension 0.63.0 adds the Sniper calendar comparison.
+
+## Calendar comparison
+
+Open **Sniper → Calendar · paper comparison** on SOL, BTC or ETH.
+The panel shows New York time and the fraction of a normal Follow 1000×
+paper stake for the next opportunity. It starts collecting automatically
+when the window receives live marks. On weekdays it reduces the simulated
+stake from 9 am to noon. Saturday entries count as zero and Sunday keeps
+the full stake. These are experimental sizing rules. The clock adjusts
+for daylight saving time. Historical direction notes have no vote.
+
+Calendar takes the same side, leverage, fill and exit as **Follow 1000×**.
+The fraction is fixed when the signal arrives. For example, a 60% stake
+turns a simulated 10% net loss into a 6% loss on the original budget. A
+skipped winner costs the entire opportunity. Both averages use the same
+count of completed Follow trades, including skips. Interrupted trades
+contribute to neither average. Results reset with the window.
+
+Follow keeps collecting even when Adaptive and the primary model stay
+in cash. All three original books, the saved paper bots and Auto retain
+their settings. The spot preview in **Sniper v2** uses the last valid
+closed bar. The calibration and transfer limits are in
+[/Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md](/Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md#calendar-paper-control).
 
 ## Paper forecasts
 

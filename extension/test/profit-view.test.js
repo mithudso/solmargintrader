@@ -76,6 +76,25 @@ test('both forecasts, risk and large winners remain legible for cash and active 
   assert(node('forecast').hidden);
 });
 
+test('calendar shows paper comparisons independently of forecast readiness and hides unsupported coins', () => {
+  const { view, model, node, text } = scenario();
+  model.view = { state: 'waiting', reason: 'Waiting', stats: { ...stats, calendar: {
+    paired: 3, scaled: 1, skipped: 1, net: 0.7, baseline: 1.3, pending: 0.5 } } };
+  view.draw(Date.parse('2026-05-13T14:00Z'));
+  assert.equal(node('calendar').dataset.session, 'morning');
+  assert.equal(text('clock'), 'Wed 10:00 ET');
+  assert.match(text('stake'), /62\.5% of Follow 1000×/);
+  assert.match(text('calendar-result'), /0\.7% vs Follow 1000× 1\.3%.*3 matched.*1 reduced.*1 skipped.*50\.0%/);
+  assert.match(text('research'), /Historical only.*Wednesday.*13th/);
+  model.view.stats.calendar.pending = 0;
+  view.draw(Date.parse('2026-05-16T14:00Z'));
+  assert.equal(node('calendar').dataset.session, 'quiet');
+  assert.match(text('calendar-result'), /entry skipped/);
+  assert.equal(node('research').hidden, true);
+  assert.equal(text('research'), '');
+  assert.equal(scenario('ZEC').node('calendar').hidden, true);
+});
+
 test('reference windows share only valid fresh quote fields and suppress repeats', () => {
   const { channel, view, node } = scenario('BTC');
   const mark = tick('BTC');

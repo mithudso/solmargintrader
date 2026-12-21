@@ -149,6 +149,22 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
             <strong id="profit-action" role="status">Waiting</strong>
           </div>
           <p id="profit-reason">Waiting for fresh Pyth prices.</p>
+          <div id="profit-calendar" hidden>
+            <div class="profit-head">
+              <h3>Calendar · paper comparison</h3>
+              <span id="profit-clock"></span>
+            </div>
+            <strong id="profit-stake"></strong>
+            <span id="profit-movement"></span>
+            <p id="profit-calendar-result"></p>
+            <p id="profit-research"></p>
+            <details>
+              <summary>How the calendar works</summary>
+              <p>Weekdays from 9 am to noon Eastern, the comparison reduces the stake as average hourly moves grow. They peak at 10–11 am. Saturday skips new entries. Other hours keep the full paper stake. Open trades keep their original stake and exits.</p>
+              <p>Both results use the same closed Follow 1000× opportunities and modeled costs. Skips count as zero. This changes only the comparison. It cannot change leverage, direction, Auto or live orders.</p>
+              <p>Hourly moves use Coinbase USD spot, 2023–2026. The reference is the average absolute weekday hourly return outside 10–11 am. Historical direction varies by sample. Weekdays and dates use New York time, months use UTC. These patterns have no vote in the forecast.</p>
+            </details>
+          </div>
           <div id="profit-forecast" hidden>
             <dl class="profit-strip">
               <div><dt>Current leg</dt><dd id="profit-leg"></dd></div>
@@ -187,7 +203,7 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
             <p>Classic paper estimates from a model trained on 16–17 December 2026 UTC. Estimates need 30 s of continuous Pyth prices and a 3 bp turn. They update about every 5 s between turns, independently of the chart threshold above.</p>
             <p>Follow continues the move. Fade takes the opposite side. The model tests 500× to 1000× in steps of 100×. It requires positive net in both scenarios and at most 12% modeled bust risk. Exhaustion or both peers moving against the leg block Follow unless its modeled chance of doubling the stake reaches 5%.</p>
             <p>Entry takes 2 s. The model waits 15 s before requesting a close, then allows 5 s to fill. Stress assumes a 10 s close and 0.5 bp worse on each fill. Net is a percentage of one stake after modeled costs. Cash earns zero.</p>
-            <p>Two paper comparisons run alongside the model. Follow always trades with the move at 1000×. Adaptive selects the best positive net across both scenarios without a bust limit or veto. Each runs its own independent position clock.</p>
+            <p>Two independent paper comparisons run alongside the model. Follow always trades with the move at 1000×. Adaptive selects the best positive net across both scenarios without a bust limit or veto. Each runs its own independent position clock.</p>
             <p>The session simulates one position at a time. While one is open, new forecasts update without opening a second position. Large winners are opportunities where Follow at 1000× gained at least 100% of stake. The model keeps one if its simulated Follow trade also gained at least 100% on that signal. Results reset with this window. No orders are sent and Auto is unaffected.</p>
             <p>Only public Pyth marks are shared between open 1000x Scalp windows. SOL and ZEC can use BTC and ETH as references. Marks older than 2 s are excluded.</p>
           </details>

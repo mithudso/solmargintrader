@@ -2,10 +2,13 @@
  * commands or access to Auto. Use only the observations the page already has. */
 import { ProfitSignals, leg, predict } from './profit-policy.js';
 import { PROFIT_DATA } from './profit-data.js';
+import { calendarRisk } from './sniper-calendar.js';
 
 export class ProfitEngine {
   #stream;
   #model;
+  #symbol;
+  #calendar = { pending: null, paired: 0, scaled: 0, skipped: 0, total: 0, baseline: 0 };
   #forecast;
   #open;
   #closedAt = -1;
@@ -17,6 +20,7 @@ export class ProfitEngine {
 
   constructor(symbol, model = PROFIT_DATA) {
     this.#stream = new ProfitSignals(symbol);
+    this.#symbol = symbol;
     this.#model = model;
   }
 
@@ -25,6 +29,7 @@ export class ProfitEngine {
     if (this.#open) this.#stats.invalid++;
     this.#open = null;
     this.#watch.length = 0;
+    this.#calendar.pending = null;
     for (const c of this.#controls) {
       if (c.advance) c.invalid++;
       c.advance = null;
@@ -50,6 +55,17 @@ export class ProfitEngine {
         c.closedAt = mark.received;
         c.trades++;
         c.total += result.net;
+        // Match Follow 1000×'s exact clock and after-cost result. A skipped
+        // opportunity contributes zero on the same one-stake denominator.
+        if (c.name === 'follow1000' && this.#calendar.pending != null) {
+          const book = this.#calendar;
+          book.paired++;
+          if (!book.pending) book.skipped++;
+          else if (book.pending < 1) book.scaled++;
+          book.total += book.pending * result.net;
+          book.baseline += result.net;
+          book.pending = null;
+        }
         c.advance = null;
       }
     }
@@ -86,7 +102,10 @@ export class ProfitEngine {
     const { forecast: f, decisions } = predict(row.signal, this.#model, true);
     for (const c of this.#controls) {
       const key = decisions[c.name] ?? c.name;
-      if (!c.advance && f.at > c.closedAt && key !== 'cash') c.advance = leg(f.at, f.direction, key);
+      if (!c.advance && f.at > c.closedAt && key !== 'cash') {
+        c.advance = leg(f.at, f.direction, key);
+        if (c.name === 'follow1000') this.#calendar.pending = calendarRisk(this.#symbol, f.at)?.stake;
+      }
     }
     this.#forecast = f;
     this.#stats.signals++;
@@ -109,9 +128,13 @@ export class ProfitEngine {
     const stats = this.#stats;
     const forecast = fresh && this.#forecast && now >= this.#forecast.at && now - this.#forecast.at <= 7000
       ? this.#forecast : null;
+    const book = this.#calendar;
     return { state: forecast ? 'ready' : 'waiting', forecast,
       reason: fresh ? 'Collecting 30 seconds and a confirmed 3 bp swing' : 'Waiting for live prices',
       stats: { ...stats, open: !!this.#open, net: stats.trades ? this.#total / stats.trades : null,
+        calendar: { paired: book.paired, scaled: book.scaled, skipped: book.skipped, pending: book.pending,
+          net: book.paired ? book.total / book.paired : null,
+          baseline: book.paired ? book.baseline / book.paired : null },
         comparisons: this.#controls.map(c => ({ name: c.name, trades: c.trades, open: !!c.advance,
           invalid: c.invalid, net: c.trades ? c.total / c.trades : null })),
         retained: stats.winners ? (stats.winners - stats.missed) / stats.winners : null } };

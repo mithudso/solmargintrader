@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ProfitEngine } from '../src/1000x/profit-engine.js';
+import { calendarRisk } from '../src/1000x/sniper-calendar.js';
 import { ProfitSignals, predict, leg, KEYS, LEVELS, cells } from '../src/1000x/profit-policy.js';
 import { PROFIT_DATA } from '../src/1000x/profit-data.js';
 
@@ -25,6 +26,79 @@ function feed(stream, from, until, price = n => n < 145 ? 100 : 100.08) {
   }
   return row;
 }
+
+test('calendar caps use New York wall time across both clock changes and never boost size', () => {
+  const risk = (date, symbol = 'SOL') => calendarRisk(symbol, Date.parse(date));
+  for (const date of ['2026-03-06T15:00Z', '2026-03-09T14:00Z', '2026-10-30T14:00Z', '2026-11-02T15:00Z']) {
+    assert.equal(risk(date).stake, 0.6261 / 1.0022);
+    assert.equal(risk(date, 'BTC').stake, 0.3391 / 0.6594);
+    assert.equal(risk(date, 'ETH').stake, 0.4319 / 0.7798);
+  }
+  for (const [time, stake] of [['12:59', 1], ['13:00', 0.6261 / 0.8475],
+    ['15:59', 0.6261 / 0.8354], ['16:00', 1]])
+    assert.equal(risk('2026-03-09T' + time + 'Z').stake, stake);
+  assert.equal(risk('2026-12-19T04:59Z').stake, 1);
+  assert.equal(risk('2026-12-19T05:00Z').stake, 0);
+  assert.equal(risk('2026-12-20T04:59Z').stake, 0);
+  assert.equal(risk('2026-12-20T05:00Z').stake, 1);
+  assert.equal(risk('2026-12-20T15:00Z').stake, 1);
+});
+
+test('directional notes follow local dates and UTC months without changing risk', () => {
+  const wed = calendarRisk('SOL', Date.parse('2026-05-13T15:00Z'));
+  assert.deepEqual(wed.notes, ['Wednesday stronger', 'SOL 11 am weaker', '13th stronger']);
+  const thu = calendarRisk('SOL', Date.parse('2026-05-14T15:00Z'));
+  assert.deepEqual(thu.notes, ['Thursday weaker', 'SOL 11 am weaker']);
+  assert.equal(wed.stake, thu.stake);
+  const btc = calendarRisk('BTC', Date.parse('2026-02-01T00:00Z'));
+  assert.equal(btc.time, 'Sat 19:00 ET');
+  assert.deepEqual(btc.notes, ['February stronger (UTC)']);
+  assert.equal(btc.stake, 0);
+  for (const asset of ['ZEC', 'toString', 'sol', null]) assert.equal(calendarRisk(asset, base), null);
+  for (const at of [NaN, null, -1, '0', 0, Infinity, Number.MAX_SAFE_INTEGER])
+    assert.equal(calendarRisk('SOL', at), null);
+});
+
+function calendarTrade(engine, iso, until = 260) {
+  const start = Date.parse(iso);
+  let pending;
+  for (let n = 0; n <= until; n++) {
+    const at = start + (n - 150) * 200;
+    engine.observe(tick(at, n < 145 ? 100 : 100.08), at);
+    if (n === 150) pending = engine.read(at).stats.calendar.pending;
+  }
+  return { pending, ...engine.read(start + (until - 150) * 200).stats };
+}
+
+test('calendar freezes stake at decision time and matches net outcomes including skipped trades', () => {
+  const e = new ProfitEngine('SOL', model('follow500'));
+  const sat = calendarTrade(e, '2026-12-19T15:00:00Z');
+  assert.equal(sat.pending, 0);
+  assert.equal(sat.net, -5);
+  assert.deepEqual(sat.calendar, { paired: 1, skipped: 1, scaled: 0, pending: null, net: 0, baseline: -10 });
+  const sun = calendarTrade(e, '2026-12-20T15:00:00Z');
+  assert.equal(sun.pending, 1);
+  assert.equal(sun.calendar.net, -5);
+  const mon = calendarTrade(e, '2026-12-21T15:59:50Z');
+  const fraction = 0.6261 / 1.0022;
+  assert.equal(mon.pending, fraction);
+  assert.deepEqual(mon.calendar, { paired: 3, skipped: 1, scaled: 1, pending: null,
+    net: (-10 - 10 * fraction) / 3, baseline: -10 });
+  assert.equal(mon.calendar.baseline, mon.comparisons.find(c => c.name === 'follow1000').net);
+});
+
+test('calendar discards interruptions and still collects real-model comparisons during cash calls', () => {
+  const e = new ProfitEngine('SOL', model('follow500'));
+  const date = '2026-12-21T15:59:50Z';
+  assert.ok(calendarTrade(e, date, 150).pending > 0);
+  const empty = { paired: 0, skipped: 0, scaled: 0, pending: null, net: null, baseline: null };
+  assert.deepEqual(e.read(Date.parse(date) + 3000).stats.calendar, empty);
+  const actual = calendarTrade(new ProfitEngine('SOL'), date);
+  assert.equal(actual.trades, 0);
+  assert.equal(actual.comparisons.find(c => c.name === 'adaptive').trades, 0);
+  assert.equal(actual.calendar.paired, 1);
+  assert.equal(actual.calendar.net, -10 * actual.pending);
+});
 
 test('direction and leverage are selected together, including all twelve combinations', () => {
   for (const side of ['follow', 'fade']) for (const leverage of LEVELS) {
