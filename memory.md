@@ -1,5 +1,21 @@
 # Work continuation
 
+## Sniper calendar verification
+
+Version: 937
+Delta: v936 to v937. Extension 0.63.0, standalone paper comparison and private Pine checks.
+
+Calendar pairs closed Follow 1000× trades on SOL, BTC and ETH. Every supported Adaptive cohort had negative stressed estimates. Follow allows data collection while the forecast and Adaptive stay in cash. New York weekday mornings reduce simulated exposure and Saturday skips count as zero. Directional notes have no vote. The separate intraday spot control is paper only. Trade exits, leverage, existing bots and disarmed defaults are unchanged.
+
+Checked 1,236 extension tests, nine replay tests, 42 Sniper tests, 31 general browser checks, lint and type checking. Chrome verified both paired outcomes across time boundaries at desktop and narrow widths. Spot and extension agreed on 26,280 hourly cases. In private offline checks, intraday Pine agreed on 2,568 decisions. Daily Pine preserved all default trades over 33 scenarios. Its optional Saturday filter reduced the six-trade ETH replay to four and lowered modeled net. Keep that filter off by default. TradingView compilation and future paper performance remain unverified. Verify the merged version before relying on a loaded extension.
+
+## Sniper and Pine calendar comparisons
+
+Version: 936
+Delta: v935 to v936. Add calendar context and a separate comparison on paper for the measured markets. Keep the original forecasts, learning, exits, Auto and funded settings intact.
+
+Use New York local time for the intraday, weekday and day-of-month observations and UTC for monthly returns. Keep direction exploratory. Preserve the pinned private daily Pine evidence and implement its successor privately. Verify timestamps, comparison results, rendering, scope and costs before delivery.
+
 ## Independent HYPE paper accounts
 
 Version: 935

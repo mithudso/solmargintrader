@@ -40,6 +40,7 @@ export const OWNER_SOURCE_FILES = [
   "src/1000x/scalp-model-data.js",
   "src/1000x/scalp-model.js",
   "src/1000x/sniper-forecast.js",
+  "src/1000x/sniper-calendar.js",
   "src/1000x/scalp.js",
   "src/1000x/sniper.js",
   "src/1000x/sniper-v2.js",

@@ -1,5 +1,14 @@
 # Prompt history
 
+## Calendar effects in Sniper and Pine
+
+Version: 472
+Delta: v471 to v472. Apply the preceding crypto calendar findings.
+
+> Are there any time of day or day of the week or month pricing trends?
+
+> Incorporate those findings into the sniper and the pine script
+
 ## HYPE Auto controls
 
 Version: 471

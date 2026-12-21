@@ -17,6 +17,7 @@ from decimal import ROUND_DOWN, Decimal
 from http.client import HTTPSConnection
 
 from . import STRATEGY
+from .calendar_risk import MOVES, calendar_risk
 
 D = Decimal
 DAY = 86400
@@ -109,15 +110,20 @@ class Scope:
             "jupiter": ("SOL",),
             "kraken": ("SOL", "ETH", "BTC", "LTC", "LINK", "ZEC"),
         }
-        require(
-            self.control is None
-            or (
+        if self.control == "calendar":
+            require(
+                self.mode == "paper"
+                and self.step in (300, 3600)
+                and self.asset in MOVES,
+                "Calendar requires BTC, ETH or SOL paper at 300 or 3600 seconds",
+            )
+        elif self.control is not None:
+            require(
                 self.control in ("btc200", "trend", "switch")
                 and self.mode == "paper"
-                and self.step == DAY
-            ),
-            "Controls are daily paper only",
-        )
+                and self.step == DAY,
+                "Single-rule controls are daily paper only",
+            )
         require(
             self.mode in ("paper", "preview", "live")
             and self.asset in assets.get(self.venue, ())
@@ -404,6 +410,7 @@ def tick(root, scope, adapter, *, exit_only=False, read=read_signal, clock=time.
             return result("already-processed", state.get("reading"))
         signal = None if exit_only else read(scope.asset, scope.step)
         weight = D(0)
+        stake = D(1)
         if not exit_only:
             require(
                 signal
@@ -419,7 +426,17 @@ def tick(root, scope, adapter, *, exit_only=False, read=read_signal, clock=time.
                 weight <= 1 and (weight > 0) == (signal["status"] == "long"),
                 "Invalid weight",
             )
-            if scope.control == "btc200":
+            if scope.control == "calendar":
+                stake, context = calendar_risk(scope.asset, bar)
+                signal = {
+                    **signal,
+                    "calendar": {
+                        **context,
+                        "stake": float(stake),
+                        "new_entry_weight": float(weight * stake),
+                    },
+                }
+            elif scope.control == "btc200":
                 gap = D(str(signal["metrics"]["gap"]))
                 require(gap.is_finite(), "Invalid BTC gap")
                 weight = D(int(gap > 0))
@@ -443,15 +460,19 @@ def tick(root, scope, adapter, *, exit_only=False, read=read_signal, clock=time.
                     "reason": f"Daily {scope.control} control",
                 }
         state["reading"] = signal
+        # Only the original rule or an explicit exit can sell. A zero calendar
+        # stake pauses fresh entries, even if the base signal is still long.
         side = "sell" if exit_only or not weight else "buy"
-        if (side == "sell" and not qty) or (side == "buy" and qty):
+        if (side == "sell" and not qty) or (side == "buy" and (qty or not stake)):
             state["bar"] = bar
             record("hold")
             return result("hold" if qty else "flat", signal)
         size = (
             qty
             if side == "sell"
-            else (scope.usd * weight).quantize(D("0.000001"), rounding=ROUND_DOWN)
+            else (scope.usd * weight * stake).quantize(
+                D("0.000001"), rounding=ROUND_DOWN
+            )
         )
         require(size > 0, "Below precision")
 

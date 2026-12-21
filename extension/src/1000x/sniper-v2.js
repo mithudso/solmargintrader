@@ -1,4 +1,6 @@
 /** Closed-bar market context only. No bridge to order entry or Auto. */
+import { calendarRisk } from './sniper-calendar.js';
+
 const panel = new Set(['BTC', 'ETH', 'SOL', 'LTC', 'LINK']);
 const riskOff = ['Panic', 'Strong downtrend', 'Distribution'];
 const regimes = [...riskOff, 'Strong uptrend', 'Weak uptrend', 'Compression', 'Expansion', 'Sideways', 'Uncertain'];
@@ -51,6 +53,12 @@ export function renderV2(root, scan, asset, step, now) {
   const v = scan.v2, m = v.metrics;
   const state = v.status === 'long' ? 'Long · ' + (100 * v.weight).toFixed(0) + '% spot allocation' : 'Cash';
   body.append(cell('strong', state), cell('p', v.reason), cell('p', 'BTC 200 control · ' + (m.gap > 0 ? 'Long' : 'Cash')));
+  const calendar = step < 86400 && calendarRisk(asset, v.as_of * 1000);
+  if (calendar) {
+    const entry = !v.weight ? 'Cash' : !calendar.stake ? 'New entries paused'
+      : (100 * v.weight * calendar.stake).toFixed(1) + '% of budget for a new entry';
+    body.append(cell('p', 'Calendar paper preview · ' + calendar.time + ' · ' + entry));
+  }
   const list = cell('dl', '');
   for (const [key, value] of [
     ['BTC trend', ['Bear', 'Mixed', 'Bull'][v.btc + 1]],

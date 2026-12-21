@@ -36,8 +36,11 @@ def main():
     )
     parser.add_argument(
         "--control",
-        choices=("btc200", "trend", "switch"),
-        help="Compare a single daily rule in a separate paper ledger",
+        choices=("btc200", "trend", "switch", "calendar"),
+        help=(
+            "Separate paper ledger. Calendar scales new v2 entries for BTC, "
+            "ETH or SOL at --step 300 or 3600. Other controls require daily bars."
+        ),
     )
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument(

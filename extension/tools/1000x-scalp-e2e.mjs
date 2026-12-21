@@ -703,6 +703,8 @@ try {
       assert(await state(`document.querySelectorAll('#sniper-rows [data-add-rule]:enabled').length === 1`), 'missing inputs enabled a bot');
       assert(await state(`document.querySelectorAll('#sniper-v2 tbody tr').length === 5 &&
         document.querySelector('#sniper-v2 tbody th').textContent === 'ETH'`), 'wrong leading coin');
+      assert(await state(`document.querySelector('#sniper-v2 .market-body').textContent.includes('Calendar paper preview')`),
+        'missing calendar preview for the current hourly scan');
       for (const [rule, selector, name] of [
         [1, '#sniper-rows [data-add-rule="1"]', 'Sniper 1'],
         ['v2', '#sniper-v2 button:not([data-btc])', 'v2'],
@@ -748,6 +750,7 @@ try {
       await until(() => state(`window.__sniper.request.expired && !document.getElementById('sniper-refresh').disabled
         && document.getElementById('sniper-status').textContent !== ${JSON.stringify(status)}
         && !document.querySelector('#sniper-v2 button:enabled')
+        && !document.querySelector('#sniper-v2 .market-body').textContent.includes('Calendar paper preview')
         && !document.querySelector('#sniper-rows [data-add-rule]:enabled')`), 'expired scan removed all actions');
       assert(await autoSettings() === original && await guardState(scalp) === 'idle', 'Sniper changed Auto or the guard');
       assert(JSON.stringify(await clicks()) === before, 'Sniper pressed a Jupiter button');
@@ -781,6 +784,10 @@ try {
       assert(await state("document.getElementById('swing-threshold').value === '3'"), 'unexpected Sniper swing threshold');
       await swing('tracking');
       assert(await state(`document.querySelector('#panel-sniper #sniper-profit[data-state]')?.getClientRects().length
+        && document.getElementById('profit-calendar').getClientRects().length
+        && document.getElementById('profit-clock').textContent.endsWith(' ET')
+        && /Follow 1000×|Quiet Saturday/.test(document.getElementById('profit-stake').textContent)
+        && document.getElementById('profit-calendar-result').textContent.includes('Follow 1000×')
         && document.getElementById('profit-share').checked
         && !document.querySelector('#sniper-profit button, #sniper-profit form')`), 'paper forecast missing or interactive order controls found');
       const warmup = await paper();

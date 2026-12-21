@@ -5,13 +5,16 @@ import hashlib
 import hmac
 import sqlite3
 import unittest
+from datetime import datetime
 from decimal import Decimal as D
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
+from zoneinfo import ZoneInfoNotFoundError
 
 from sniper_bot import engine
 from sniper_bot.__main__ import adapter_for
+from sniper_bot.calendar_risk import calendar_risk
 from sniper_bot.engine import Blocked, Paper, Scope, journal, tick
 from sniper_bot.kraken import Kraken, sign
 
@@ -33,6 +36,10 @@ def long(asset, step):
 
 def cash(asset, step):
     return {**long(asset, step), "weight": 0, "status": "cash"}
+
+
+def epoch(utc):
+    return int(datetime.fromisoformat(utc).timestamp())
 
 
 class RunnerTest(unittest.TestCase):
@@ -186,6 +193,132 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(trend["signal"]["weight"], 0.5)
         self.assertEqual(switch["signal"]["weight"], 1)
         self.assertAlmostEqual(D(switch["units"]), 2 * D(trend["units"]))
+
+    def test_calendar_scope_is_intraday_paper_only(self):
+        for args in [
+            ("kraken", "SOL", 300, "live"),
+            ("jupiter", "SOL", 3600, "preview"),
+            ("kraken", "SOL", 86400),
+            ("kraken", "ZEC", 3600),
+            ("jupiter", "BTC", 300),
+        ]:
+            with self.subTest(args=args), self.assertRaises(Blocked):
+                Scope(*args, control="calendar")
+        scope = Scope("kraken", "ETH", 300, control="calendar")
+        self.assertIsInstance(adapter_for(self.root, scope), Paper)
+        with self.assertRaisesRegex(Blocked, "Adapter mode"):
+            self.run_once(scope, adapter=Mock())
+
+    def test_calendar_morning_hours_follow_new_york_dst(self):
+        for key, values in [
+            ("SOL", (6261, 8475, 10022, 8354)),
+            ("ETH", (4319, 6494, 7798, 6054)),
+            ("BTC", (3391, 5518, 6594, 4873)),
+        ]:
+            # 10 AM on the weekdays before and after both DST changes.
+            for at in (
+                "2026-03-06T15:00Z",
+                "2026-03-09T14:00Z",
+                "2026-10-30T14:00Z",
+                "2026-11-02T15:00Z",
+            ):
+                ten = epoch(at)
+                with self.subTest(asset=key, at=at):
+                    self.assertEqual(calendar_risk(key, ten - 3601)[0], 1)
+                    self.assertEqual(calendar_risk(key, ten + 7200)[0], 1)
+                    for i, amount in enumerate(values[1:]):
+                        start = ten + (i - 1) * 3600
+                        for stamp in (start, start + 3599):
+                            self.assertEqual(
+                                calendar_risk(key, stamp)[0], D(values[0]) / amount
+                            )
+
+    def decide_at(self, scope, utc, read=long):
+        bar = epoch(utc)
+        self.clock.return_value = bar + 3
+        return self.run_once(scope, read=lambda *args: {**read(*args), "as_of": bar})
+
+    def test_calendar_sizes_one_entry_after_base_filter_and_keeps_fees(self):
+        scope = Scope("kraken", "SOL", 300, control="calendar")
+        stamp = "2026-05-13T15:00Z"  # Wednesday at 11 AM ET
+        base = self.decide_at(SCOPE, stamp)
+        scaled = self.decide_at(scope, stamp)
+        self.assertNotIn("calendar", base["signal"])
+        self.assertEqual(scaled["strategy"], "calendar")
+        self.assertEqual(scaled["signal"]["weight"], 0.5)
+        context = scaled["signal"]["calendar"]
+        self.assertAlmostEqual(context["stake"], 6261 / 8354)
+        self.assertAlmostEqual(context["new_entry_weight"], 0.5 * 6261 / 8354)
+        self.assertEqual(
+            context["research_only"],
+            [
+                "Wednesday stronger",
+                "SOL weekday 11 AM weaker",
+                "13th stronger",
+            ],
+        )
+        fill = scaled["settlement"]
+        self.assertEqual(D(fill["fee"]), D(fill["cash"]) * D(".0082"))
+        self.assertAlmostEqual(D(fill["cash"]) + D(fill["fee"]), D("3.747306"))
+        self.assertEqual(self.run_once(scope, read=None)["signal"], scaled["signal"])
+        held = self.decide_at(scope, "2026-05-13T16:00Z")
+        self.assertEqual((held["action"], held["units"]), ("hold", scaled["units"]))
+        self.assertEqual(self.ticker.call_count, 2)
+
+    def test_calendar_keeps_emergency_exit_and_kill_switch(self):
+        scope = Scope("kraken", "SOL", 300, control="calendar")
+        self.decide_at(scope, "2026-12-19T04:55Z")
+        (self.root / "KILL").touch()
+        self.clock.return_value = epoch("2026-12-19T05:00Z")
+        exited = self.run_once(scope, read=None, exit_only=True)
+        self.assertEqual(exited["settlement"]["side"], "sell")
+        with self.assertRaisesRegex(Blocked, "Entries stopped"):
+            self.decide_at(scope, "2026-12-21T15:00Z")
+        self.assertEqual(self.ticker.call_count, 2)
+
+    def test_calendar_saturday_pauses_only_fresh_entries(self):
+        scope = Scope("jupiter", "SOL", 300, control="calendar")
+        opened = self.decide_at(scope, "2026-12-19T04:55Z")  # Friday 23:55
+        held = self.decide_at(scope, "2026-12-19T05:00Z")
+        self.assertEqual(held["signal"]["calendar"]["stake"], 0)
+        self.assertEqual((held["action"], held["units"]), ("hold", opened["units"]))
+        closed = self.decide_at(scope, "2026-12-19T05:05Z", cash)
+        self.assertEqual(closed["settlement"]["side"], "sell")
+        self.assertEqual(closed["paper_evidence"]["closed_round_trips"], 1)
+        blocked = self.decide_at(scope, "2026-12-20T04:55Z")
+        self.assertEqual(blocked["action"], "flat")
+        self.assertEqual(blocked["signal"]["status"], "long")
+        self.assertEqual(blocked["signal"]["calendar"]["new_entry_weight"], 0)
+        self.assertEqual(self.ticker.call_count, 2)
+        self.assertEqual(self.decide_at(scope, "2026-12-20T05:00Z")["action"], "filled")
+
+    def test_calendar_uses_utc_month_and_never_promotes_a_cash_signal(self):
+        scope = Scope("kraken", "BTC", 3600, control="calendar")
+        result = self.decide_at(scope, "2026-10-01T00:00Z", cash)
+        context = result["signal"]["calendar"]
+        self.assertEqual(context["at_et"], "2026-09-30T20:00:00-04:00")
+        self.assertEqual(context["month_utc"], 10)
+        self.assertEqual(
+            context["research_only"], ["Wednesday stronger", "October strong (UTC)"]
+        )
+        self.assertEqual(result["action"], "flat")
+        self.ticker.assert_not_called()
+        self.clock.return_value += 3600
+        with self.assertRaisesRegex(Blocked, "stale"):
+            self.run_once(scope, read=lambda *args: result["signal"])
+        self.ticker.assert_not_called()
+
+    def test_calendar_missing_zone_does_not_allow_entry_or_obstruct_exit(self):
+        scope = Scope("kraken", "ETH", 3600, control="calendar")
+        self.decide_at(scope, "2026-06-01T00:00Z")
+        with patch(
+            "sniper_bot.calendar_risk.ZoneInfo", side_effect=ZoneInfoNotFoundError
+        ):
+            closed = self.decide_at(scope, "2026-06-01T01:00Z", cash)
+            self.assertEqual(closed["settlement"]["side"], "sell")
+            self.assertEqual(
+                self.decide_at(scope, "2026-06-01T02:00Z")["action"], "flat"
+            )
 
     def test_mode_budget_scope_and_missing_prices(self):
         for args in [
