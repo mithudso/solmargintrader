@@ -28,12 +28,22 @@ from research.tv_single_ma import SingleMovingAverage
 from research.tv_two_ma import TwoMovingAverages
 from research.tv_volty_close_intents import volty_close_intents
 
-from .kraken_grid_plan import TERMS
-
 DAY = 86400
+# Original study membership stays fixed when scoring other symbols.
+PEER_MARKETS = ("ADA", "BCH", "BTC", "DOT", "ETH", "LINK", "LTC", "SOL", "XRP", "ZEC")
 CATALOG = (
     Path(__file__).resolve().parents[1] / "json" / "tradingview-card-coverage.json"
 )
+
+
+def __getattr__(name):
+    # Preserve the original public study terms without loading the Kraken
+    # maker-study pipeline into callers that supply their own price tick.
+    if name == "TERMS":
+        from .kraken_grid_plan import TERMS
+
+        return TERMS
+    raise AttributeError(name)
 
 
 @cache
@@ -833,7 +843,7 @@ def _bands(b):
 
 def _relative(coin, b, peers):
     """Daily panel provided by the caller on the same UTC grid."""
-    if set(peers) != set(TERMS):
+    if set(peers) != set(PEER_MARKETS):
         raise ValueError("expected complete Kraken daily panel")
     for values in peers.values():
         if (
@@ -842,7 +852,7 @@ def _relative(coin, b, peers):
             or np.any(values[:, 3] <= 0)
         ):
             raise ValueError("invalid peer series")
-    if not np.array_equal(peers[coin][:, 3], b.close):
+    if coin in peers and not np.array_equal(peers[coin][:, 3], b.close):
         raise ValueError("mismatched daily panel")
     c = b.close
     panel = np.column_stack([v[:, 3] for v in peers.values()])
@@ -854,6 +864,10 @@ def _relative(coin, b, peers):
         sma(np.r_[np.nan, net], 10) > 0,
     )
     peer = peers["ETH" if coin == "BTC" else "BTC"][:, 3]
+    yield from _benchmark(c, peer)
+
+
+def _benchmark(c, peer):
     ref = "using BTC as the benchmark and ETH for BTC"
     prices = pd.Series(c)
     comparison = pd.Series(peer)
@@ -1086,18 +1100,24 @@ def signals(
     start: int,
     *,
     peers: dict[str, np.ndarray] | None = None,
+    tick_usd: float | None = None,
 ):
     """Yield a complete set of daily close decisions, long=1 and flat=0."""
     if not len(bars) or bars.ndim != 2 or bars.shape[1] != 5 or start % DAY:
         raise ValueError("expected daily OHLCV starting at midnight UTC")
     b = sc.Bars(start + DAY * np.arange(len(bars)), *bars.T)
-    tick = float(TERMS[coin].tick_usd)
+    if tick_usd is None:
+        from .kraken_grid_plan import TERMS
+
+        tick_usd = float(TERMS[coin].tick_usd)
+    if not np.isfinite(tick_usd) or tick_usd <= 0:
+        raise ValueError("expected positive Kraken price tick")
     candles = [
         Bar(int(t), o, h, lo, c)
         for t, o, h, lo, c in zip(b.ts, b.open, b.high, b.low, b.close, strict=True)
     ]
     sar = sar_intents(candles, step_seconds=DAY)
-    for row in _orders(candles, tick, sar):
+    for row in _orders(candles, tick_usd, sar):
         yield _record(*row, basis="order_port")
     for row in _articles(b):
         yield _record(*row, basis="article_proxy")

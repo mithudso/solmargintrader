@@ -74,6 +74,19 @@ class RotationTests(unittest.TestCase):
         self.panel.return_value = panel(seconds)
         return rotation.poll(self.path)
 
+    def test_locked_strategy_bracket_survives_restart_before_rescan(self):
+        from eth_perps import selection
+        from eth_perps.test_study import example, result
+
+        _, quotes, readings = self.panel.return_value
+        readings["ETH"].update(selection.signal(result(example()), quotes["ETH"]))
+        state = self.entry()
+        self.assertEqual(state["position"]["plan"]["id"], "core.example")
+        self.assertEqual(rotation.status(self.path)["position"]["plan"]["stop"], 0.015)
+        state = self.mark("ETH", 5, 0.98)
+        self.assertEqual(state["last_exit"]["reason"], "stop")
+        self.assertEqual(state["position"]["symbol"], "BTC")
+
     def test_holds_one_position_then_reranks_others_and_never_reuses_signal(self):
         self.entry()
         self.assertEqual(self.mark("ETH", 5, 1)["trades"], 0)

@@ -77,13 +77,13 @@ def _summary(results):
     }
 
 
-def _reject(stats, side, rate, target_pct, taker_bps=None):
+def _reject(stats, side, rate, target_pct, taker_bps=None, *, days=_HOLD):
     if stats["support"] < 20:
         return "Fewer than 20 prior same-side closes"
     if stats["net_mean"] <= 0:
         return "Nonpositive net mean"
     cost = _fee(side, True, taker_bps) / 100
-    carry = max(rate, 0) * _HOLD * 24 * 2 / 100
+    carry = max(rate, 0) * days * 24 * 2 / 100
     floor = (2 * cost + carry + _NETWORK) / (1 - side * cost / 100)
     if target_pct <= floor:
         return "Target below stressed costs"
@@ -141,6 +141,7 @@ def evaluate(
     funding_bps=None,
     taker_bps=None,
     timeline=None,
+    directions=None,
 ):
     """Evaluate one market with scenario carry rates in basis points per hour.
 
@@ -196,12 +197,18 @@ def evaluate(
         highs.append(high)
         lows.append(low)
         signal = stall = 0
+        raw = 0
         if bar.time >= train:
-            raw = 0
             if close > max(highs[-21:-1]):
                 raw = 1
             elif close < min(lows[-21:-1]):
                 raw = -1
+            if directions is not None:
+                # Evaluate alternative exits independently of the legacy
+                # control's holding period and its later study start.
+                directions.append(
+                    raw if raw != -1 or _short_allowed(prefix, smooth, close) else 0
+                )
             # Raw episodes span trades and ignore the oscillator. The 5%
             # reversal ends an episode before testing for a day-two stall.
             if not phase and raw:
@@ -232,6 +239,8 @@ def evaluate(
                 if bar.time >= _EVALUATE:
                     signal = raw
 
+        elif directions is not None:
+            directions.append(0)
         event = bar.time >= _EVALUATE and (signal or stall)
         if i == len(rows) - 1 or (timeline is not None and event):
             evidence = stats.get(signal, empty)

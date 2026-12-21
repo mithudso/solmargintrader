@@ -6,7 +6,7 @@ import unittest
 from datetime import UTC, datetime
 from unittest.mock import MagicMock, mock_open, patch
 
-from eth_perps import bars
+from eth_perps import bars, ranking
 
 TODAY = bars.CUT + 2 * bars.DAY
 PAIR = "XXBTZUSD"
@@ -44,6 +44,12 @@ class DailyHistoryTests(unittest.TestCase):
             "JUP": ("JUPUSD", "2024-01-31"),
             "BNB": ("BNBUSD", "2025-04-22"),
         }
+        self.assertEqual(pinned.keys(), set(ranking.SYMBOLS))
+        self.assertEqual(bars.PEERS, ("ADA", "BCH", "DOT", "LINK", "LTC", "XRP"))
+        self.assertTrue(pinned.keys().isdisjoint(bars.PEERS))
+        for symbol in bars.PEERS:
+            pair = {"LTC": "XLTCZUSD", "XRP": "XXRPZUSD"}.get(symbol, symbol + "USD")
+            pinned[symbol] = (pair, "2022-01-01")
         self.assertEqual(pinned.keys(), bars.MARKETS.keys())
         for symbol, (pair, first) in pinned.items():
             with self.subTest(symbol=symbol):
