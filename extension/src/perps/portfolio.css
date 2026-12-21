@@ -163,3 +163,32 @@ footer { border-top: 1px solid var(--line); margin: 28px 0; padding: 18px 0; }
   #profile-detail :is(th,td), details :is(th,td) { padding: 6px 2px; }
   .buttons button { padding-inline: 10px; }
 }
+
+/* Live drafts have their own confirmation surface, separate from paper controls. */
+.real { background: #ffcf79; color: #40240d; }
+#trade-profile { margin: 9px 0; color: var(--warn); border-color: var(--warn); }
+#ticket {
+  width: min(535px, 94vw); padding: 22px; border-radius: 20px; border: 1px solid var(--line);
+  color: var(--fg); background: var(--surface); max-height: 92dvh; overflow: auto;
+}
+#ticket::backdrop { background: #07191cc4; backdrop-filter: blur(4px); }
+#ticket h2, #ticket p, #ticket dl, .ticket-inputs, .accept { margin: 10px 0; }
+#ticket .kicker { color: var(--warn); }
+#ticket-info { color: var(--fg); font-size: 15px; font-weight: 650; }
+.ticket-inputs, #ticket-estimates { display: grid; grid-template-columns: 1fr 1.2fr; gap: 9px; }
+#ticket-amount {
+  min-width: 0; padding: 8px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg); font: inherit;
+}
+#ticket-estimates { padding: 13px; background: var(--inset); border-radius: 12px; }
+#ticket-estimates dd { font-size: 16px; font-weight: 650; }
+.accept { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 42px; }
+.accept input { height: 19px; width: 19px; flex-shrink: 0; }
+.evidence { margin: 14px 0; padding: 18px; }
+.evidence p { margin: 8px 0; }
+.evidence th, .evidence td { padding: 9px; }
+.evidence td:first-child, #factors td:first-child { text-align: left; }
+@media(max-width: 460px) {
+  #ticket, .evidence { padding: 12px; }
+  .ticket-inputs { grid-template-columns: 1fr; }
+}

@@ -1,5 +1,21 @@
 # Work continuation
 
+## Profitability evidence and manual Jupiter order drafts
+
+Version: 933
+Delta: v932 to v933. Extension 0.61.0 adds the matched sizing view and a separate manual trade ticket.
+
+[Profit factors](docs/PROFIT-FACTORS.md) inventories 9,033 paths at 7765c07 and recounts prior experiments. All 108 deposit comparisons and 640 stored fixed results reproduced. A single double improved later 10× ZEC EMA net by $11.33 against the same mean target, but 52/138 size rotations did as well or better. Repeated doubling hit the 5% halt at −$41.71. The 160 profiles retain their original ranks. No change to the forward sizing, funding authority or existing trial state.
+
+The manual ticket reads public terms, expires, and can populate a fresh, empty USDC Market form once. It cannot commit a trade itself. The user confirms and manages real orders on Jupiter. The normal harness refuses this command. A separate isolated Chrome test covers the modal, expiry, edit invalidation, exact 10× short draft, and absence of venue button presses. Extension tests passed 1,218, offline research tests 80, deposit tests five, and both browser runs passed 30/30. No funded test. After delivery verify installed version, ticket preview and continued paper updates. Keep the captures and full report private.
+
+## Profit drivers, loss sizing and live trade review
+
+Version: 932
+Delta: v931 to v932. Record the portfolio follow-up.
+
+Audit tracked experiments and test loss doubling against fixed and comparable exposure. Review existing order authority for a manual live trade option on the portfolio dashboard. Preserve all paper bots, disarmed defaults, funded settings and venue safeguards. Do not send a funded test order.
+
 ## Perps 10× profiles and independent paper portfolio
 
 Version: 931

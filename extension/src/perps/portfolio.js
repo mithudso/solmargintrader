@@ -1,4 +1,8 @@
-import { el, signClass, usd } from '../ui/ui-kit.js';
+import { estimateTicket } from './portfolio-ticket.js';
+import { readSnapshot } from './market.js';
+import { profitFactors } from './portfolio-factors.js';
+import { SIZING } from './portfolio-sizing.js';
+import { call, el, signClass, usd } from '../ui/ui-kit.js';
 import { CAPITAL, MAX_OPEN } from './portfolio-core.js';
 import { RULES, RULE_BY_ID } from './portfolio-signals.js';
 
@@ -42,6 +46,128 @@ function outcomes(left, right, stressLeft, stressRight) {
   ];
 }
 
+function mountComparison(rows) {
+  const stats = profitFactors(rows);
+  const ratio = s => s.higher + '/' + s.n + ' · ' + money(s.median);
+  const pair = (name, s) => el('tr', {}, cell(name), cell(ratio(s.validation)), cell(ratio(s.test)),
+    cell(ratio(s.stress)), cell(s.test.lowerDrawdown + '/' + s.test.n));
+  $('factors').replaceChildren(pair('15 min vs 10 min', stats.slower), pair('Add 3% target / 1.5% stop', stats.guard));
+  $('factor-note').textContent = stats.positive + ' profiles earned money in the later test. ' +
+    stats.friction.profitable + ' were profitable under higher costs and delay. Only ' + stats.resilient +
+    ' stayed positive in both after removing each run’s two best trades. Comparisons share the same history.';
+  const labels = { fixed: 'Fixed', double2: 'Double once', step15: '×1.5 to 7.59×', double8: '×2 to 8×' };
+  const halted = (net, hit) => cell(money(net) + (hit ? ' · halted' : ''), signClass(net));
+  return row => {
+    $('sizing-panel').hidden = !row;
+    if (!row) return;
+    $('sizing-profile').textContent = row.symbol + ' · ' + name(row);
+    const data = SIZING[row.symbol + '/' + row.rule];
+    $('sizing-rows').replaceChildren(...Object.entries(labels).map(([id, label]) => {
+      const s = data[id];
+      return el('tr', {}, cell(label), cell(usd(s.mean)), value(s.net), value(s.matched), value(s.trim),
+        cell(usd(s.dd)), halted(s.auto, s.halted), value(s.stress), value(s.stressMatched), halted(s.stressAuto, s.stressHalted));
+    }));
+  };
+}
+
+function mountTicket() {
+  const dialog = $('ticket'), side = $('ticket-side'), amount = $('ticket-amount');
+  const preview = $('ticket-preview'), submit = $('ticket-open'), check = $('ticket-check');
+  const top = $('trade-top'), profile = $('trade-profile'), status = $('ticket-info');
+  let selection, estimate, interval, revision = 0, busy = false;
+  const fields = () => ({ symbol: selection.symbol, rule: selection.rule, side: side.value, collateral: amount.value });
+  function clear(message = '') {
+    revision++;
+    clearInterval(interval);
+    estimate = null;
+    status.textContent = message;
+    check.checked = false;
+    submit.disabled = true;
+    $('ticket-review').hidden = true;
+    preview.disabled = busy || !side.value || !amount.value;
+  }
+  function tick() {
+    if (!estimate) return;
+    const left = Math.ceil((estimate.expires - Date.now()) / 1000);
+    if (left <= 0) return clear('The estimate expired. Review a fresh quote.');
+    $('ticket-clock').textContent = left + 's left';
+    submit.disabled = busy || !check.checked;
+  }
+  function edit() {
+    side.value = amount.value = '';
+    clear();
+    if (!selection) return;
+    $('ticket-title').textContent = selection.symbol + ' · 10× · USDC';
+    $('ticket-context').textContent = '#' + selection.rank + ' · ' + name(selection) +
+      (selection.eligible ? ' · Passed historical selection criteria.' : ' · Failed historical selection criteria.');
+    dialog.showModal();
+  }
+  dialog.onclose = () => { side.value = amount.value = ''; clear(); };
+  $('cancel-ticket').onclick = () => dialog.close();
+  side.onchange = amount.oninput = () => clear();
+  check.onchange = tick;
+  preview.onclick = async () => {
+    if (busy || preview.disabled) return;
+    clear('Checking Jupiter market terms…');
+    const current = revision;
+    const draft = fields();
+    preview.disabled = true;
+    try {
+      const snapshot = await readSnapshot(draft.symbol);
+      if (current !== revision || !dialog.open) return;
+      estimate = estimateTicket(draft, snapshot, Date.now());
+      const { position: p, price, carry } = estimate;
+      const action = draft.side === 'long' ? 'Long/Buy' : 'Short/Sell';
+      status.textContent = action + ' · ' + draft.symbol + ' · ' + draft.collateral + ' USDC at 10×';
+      $('ticket-action').textContent = action;
+      $('ticket-estimates').replaceChildren(
+        metric('Mark', usd(price)), metric('Est. exposure', usd(p.size)),
+        metric('Est. entry cost', usd(p.openCost)), metric('Est. hourly cost', '$' + carry.toFixed(4)),
+        metric('Est. liquidation', usd(p.liquidation)), metric('Entry fee rate', p.feeBps.toFixed(2) + ' bps'),
+        metric('Paper target only', p.take ? usd(p.take) : 'Signal'),
+        metric('Paper stop only', p.stop ? usd(p.stop) : 'Signal'));
+      $('ticket-review').hidden = false;
+      submit.textContent = 'Continue to Jupiter · ' + action;
+      interval = setInterval(tick, 500);
+      tick();
+      preview.disabled = false;
+    } catch (error) {
+      if (current === revision) clear(error.message || 'Public estimate unavailable.');
+    }
+  };
+  submit.onclick = async event => {
+    if (!event.isTrusted || busy || !dialog.open || !check.checked || submit.disabled || !estimate) return;
+    const { request, expires } = estimate;
+    if (Date.now() >= expires || request.collateral !== amount.value || request.side !== side.value ||
+        request.symbol !== selection?.symbol) return clear('Trade changed. Review it again.');
+    busy = true;
+    clear('Opening a new Jupiter tab for manual confirmation…');
+    side.disabled = amount.disabled = true;
+    const current = revision;
+    let message = 'Draft unverified. Check any partial edits and open orders on Jupiter. Nothing was submitted here.';
+    try {
+      const result = await call({ type: 'reviewPerpsTrade', ...request });
+      if (result?.staged) message = 'Draft prepared. Review and commit on Jupiter. Confirm any fill there before opening another trade.';
+    } catch { /* Never retry a failed or uncertain handoff. */ }
+    finally {
+      busy = false;
+      side.disabled = amount.disabled = false;
+      if (current === revision) {
+        side.value = amount.value = '';
+        clear(message);
+      } else clear();
+    }
+  };
+  top.onclick = profile.onclick = edit;
+  return row => {
+    if (dialog.open) dialog.close();
+    selection = row;
+    top.disabled = profile.disabled = !row;
+    top.textContent = row ? 'Live trade · ' + row.symbol : 'Live trade';
+    if (row) profile.textContent = 'Prepare ' + row.symbol + ' live trade';
+  };
+}
+
 function mountProfiles(study) {
   const { rows, start, split, end, portfolio, portfolioStress } = study;
   const market = $('profile-market'), family = $('profile-family'), scope = $('profile-role');
@@ -59,9 +185,13 @@ function mountProfiles(study) {
     ' net · ' + money(portfolioStress.net) + ' under stress · ' + usd(portfolio.dd) + ' max drawdown';
   $('combined').replaceChildren(...outcomes(portfolio, portfolioStress));
 
+  const compare = mountComparison(rows), ticket = mountTicket();
   const size = 5;
   let offset = 0, filtered;
   function inspect(row) {
+    compare(row);
+    ticket(row);
+    if (!row) return;
     const rule = RULE_BY_ID.get(row.rule);
     $('detail-name').textContent = row.symbol + ' · ' + name(row);
     $('detail-family').textContent = '#' + row.rank + ' · ' + role(row) + ' · ' + study.terms[row.symbol].venue +
@@ -84,6 +214,7 @@ function mountProfiles(study) {
     $('range').textContent = !page.length ? 'No matches' : (offset + 1) + '–' + (offset + page.length) + ' of ' + filtered.length;
     $('profile-detail').hidden = !page.length;
     if (!page.length) {
+      inspect(null);
       $('profile-rows').replaceChildren(empty('No matching profiles. Try a different market or indicator.', 5));
       return;
     }
@@ -238,7 +369,7 @@ export function portfolioSession({ read, control, render }) {
 function download(state, study) {
   const data = {
     exported: new Date().toISOString(), mode: 'paper', recentLimit: 250,
-    rules: RULES, study, account: state,
+    rules: RULES, study, historicalSizing: SIZING, pairedSettings: profitFactors(study.rows), account: state,
   };
   const file = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(file);

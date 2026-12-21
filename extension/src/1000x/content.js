@@ -267,6 +267,49 @@
   chrome.runtime.onMessage.addListener(({ type } = {}, sender) => {
     if (sender.id === chrome.runtime.id && type === 'jupiter1000xWindowClosed') onWindowClosed?.();
   });
+  // A manual ticket belongs to a freshly opened, untouched page. Never reuse a
+  // scalp session, call its trading actions or press any Jupiter control.
+  let touched = false;
+  const touch = event => { if (event.isTrusted) touched = true; };
+  for (const event of ['pointerdown', 'keydown', 'input', 'pagehide']) window.addEventListener(event, touch, true);
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (message?.type !== 'perpsManualDraft' || sender.id !== chrome.runtime.id || sender.tab ||
+        window !== window.top) return undefined;
+    const { symbol, side, collateral, expires } = message;
+    const url = 'https://jup.ag/perps/' + side + '/USDC-' + symbol;
+    const stillValid = () => location.href === url && document.visibilityState === 'visible' &&
+      document.hasFocus() && !touched && Number.isSafeInteger(expires) &&
+      Date.now() < expires && expires <= Date.now() + 30000;
+    const bridge = globalThis.__smtPerpsBridge;
+    if (!bridge || !stillValid()) {
+      respond({ staged: false });
+      return false;
+    }
+    const finish = ({ staged, reason }) => {
+      respond({ staged: staged === true });
+      if (location.href !== url) return;
+      const note = document.createElement('aside');
+      note.setAttribute('role', 'status');
+      note.style.cssText = 'position:fixed;bottom:18px;left:18px;z-index:2147483646;max-width:min(370px,80vw);' +
+        'font:600 14px/1.5 system-ui;color:white;padding:14px;border-radius:14px;pointer-events:none;' +
+        'background:' + (staged ? '#075145' : '#743612');
+      const block = {
+        open_orders: 'Open orders exist.', existing_position: 'A position already exists in this market.',
+        positions_unverified: 'Positions could not be verified.', orders_unverified: 'Orders could not be verified.',
+        collateral_unavailable: 'Check wallet and available USDC.', page_changed: 'Page changed or ticket expired.',
+      }[reason];
+      note.textContent = staged
+        ? '10× draft only. Check the live size, fees and liquidation price. Only you can commit with ' +
+          (side === 'long' ? 'Long/Buy' : 'Short/Sell') + '. Manage exits here.'
+        : 'Draft stopped. ' + (block ?? 'Form could not be verified.') +
+          ' Check any partial edits and existing orders. Nothing submitted.';
+      document.body.append(note);
+      setTimeout(() => note.remove(), 15000);
+    };
+    bridge.stageTicket(document, { symbol, side, collateral }, { stillValid })
+      .then(finish, () => finish({ staged: false }));
+    return true;
+  });
   /** The same three requests on a Perps beta market, answered by perps-bridge.js. */
   function perpsRelay(message, respond, symbol) {
     const bridge = globalThis.__smtPerpsBridge;

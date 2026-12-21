@@ -14,7 +14,7 @@ const END = Date.parse('2026-12-20T00:00:00Z') / 1000;
 const round = n => Number(n.toFixed(6));
 const hash = s => createHash('sha256').update(s).digest('hex');
 
-function metrics(trades, dd, net) {
+export function metrics(trades, dd, net) {
   const sum = key => round(trades.reduce((n, t) => n + t[key], 0));
   const wins = trades.map(t => t.pnl).filter(n => n > 0).sort((a,b) => b-a);
   return { net: round(net), dd: round(dd), trim: round(net - (wins[0] ?? 0) - (wins[1] ?? 0)),
@@ -22,7 +22,7 @@ function metrics(trades, dd, net) {
     fees: sum('fees'), carry: sum('carry') };
 }
 
-function prepare(capture) {
+export function prepare(capture) {
   const bySymbol = {};
   for (const symbol of SYMBOLS) {
     const { minutes, long, short, funding } = capture.markets[symbol];
