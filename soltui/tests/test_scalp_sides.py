@@ -129,6 +129,7 @@ class SniperTest(unittest.TestCase):
     def test_failed_process_keeps_diagnostics_private(self):
         for patch, code in [
             ({"return_value": done(stderr="private", code=1)}, "failed"),
+            ({"return_value": done(stderr="private", code=3)}, "insufficient_history"),
             ({"side_effect": subprocess.TimeoutExpired("private", 1)}, "timeout"),
             ({"side_effect": OSError("private")}, "failed"),
         ]:

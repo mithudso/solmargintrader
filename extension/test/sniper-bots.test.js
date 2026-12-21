@@ -47,6 +47,13 @@ test('Sniper v2 requires a matching, complete market and an independent strong c
   }
 });
 
+test('BTC 200 refuses contradictory trend inputs even when the displayed gap is positive', () => {
+  const bots = running({ ...composite, sniper: { ...composite.sniper, id: 'btc200' } });
+  const scan = { ...market, v2: { ...market.v2, btc: -1, status: 'cash', weight: 0 } };
+  bots.onCall({ call: up, nowMs: at(1), price: 100, scans: new Map([[300, scan]]) });
+  assert.doesNotMatch(bots.list(at(1))[0].status, /pressed/);
+});
+
 test('A v2 position still receives exit calls after its market data expires', () => {
   const bots = running(composite);
   bots.onCall({ call: up, price: 100, nowMs: at(299), scans: new Map([[300, market]]) });
@@ -79,6 +86,20 @@ test('Sniper bots reject missing, invalid and hedged rules and keep their own bi
   assert.deepEqual(bots.list()[0].sniper, filter);
   assert.equal(bots.list()[0].options.swing, false);
   assert.equal(options.swing, true);
+});
+
+test('numeric rules retain their window asset and refuse a different market or source', () => {
+  const rule = { ...bot, sniper: { ...filter, asset: 'SOL' } };
+  const accepts = patch => {
+    const bots = running(rule);
+    assert.equal(bots.list()[0].sniper.asset, 'SOL');
+    bots.onCall({ call: up, nowMs: at(1), price: 100, scans: new Map([[300, { ...market, ...patch }]]) });
+    return bots.list(at(1))[0].status.includes('pressed');
+  };
+  assert.ok(accepts({}));
+  for (const patch of [{ asset: 'BTC' }, { asset: null }, { version: 2 }, { source: 'unknown' }])
+    assert.ok(!accepts(patch));
+  assert.equal(new PaperBots().add({ ...bot, sniper: { ...filter, asset: '' } }).ok, false);
 });
 
 test('Sniper requires matching fresh, nonzero long exposure and a strong up call at the press', () => {

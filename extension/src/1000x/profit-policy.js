@@ -14,7 +14,8 @@ const targets = ['SOL', 'ZEC'];
 
 function readMark(snapshot, symbol, now) {
   const q = snapshot?.quote;
-  if (snapshot?.symbol !== symbol || snapshot.streamStatus !== 'live' ||
+  if (!Number.isSafeInteger(now) || now < 0 || now > 8.64e15 ||
+      snapshot?.symbol !== symbol || snapshot.streamStatus !== 'live' ||
       !Number.isSafeInteger(now) || !Number.isFinite(q?.exchangeMs) || q.exchangeMs < 0 ||
       !Number.isSafeInteger(q.receivedMs) || q.receivedMs < q.exchangeMs || q.receivedMs > now ||
       now - q.exchangeMs > GAP || !Number.isFinite(q.price) || q.price <= 0) return null;

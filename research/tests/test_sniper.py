@@ -1,5 +1,6 @@
 """Closed-bar Scalp scan parity, independence and missing-input behavior."""
 
+import io
 import json
 import unittest
 from unittest.mock import patch
@@ -94,3 +95,23 @@ class SniperTest(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "expired"),
         ):
             sniper.main()
+
+    def test_command_has_distinct_exit_for_incomplete_selected_market(self):
+        from research.opportunities import sniper_market
+
+        def gap(asset, step):
+            end = int(pd.Timestamp("2026-12-19 18:00", tz="UTC").timestamp())
+            return sniper_market._history(asset, {}, step, end)
+
+        with (
+            patch("sys.argv", ["sniper", "--asset", "ETH", "--step", "3600"]),
+            patch.object(sniper, "load_market", side_effect=gap),
+            patch("sys.stdout", new_callable=io.StringIO) as output,
+            patch("sys.stderr", new_callable=io.StringIO) as error,
+            self.assertRaises(SystemExit) as exit_,
+        ):
+            sniper.main()
+        self.assertEqual(exit_.exception.code, 3)
+        self.assertEqual(output.getvalue(), "")
+        self.assertIn("ETH-USD", error.getvalue())
+        self.assertIn("2026-12-19 17:00 UTC", error.getvalue())

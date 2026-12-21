@@ -676,6 +676,8 @@ try {
     chrome.runtime.sendMessage = function (request, ...args) {
       if (request?.type !== 'soltuiCall' || request.command !== 'scalp.sniper') return send.call(this, request, ...args);
       const { asset, step } = request.params;
+      if (window.__sniper.gap) return Promise.resolve({ result: { ok: false,
+        error: { code: 'insufficient_history', message: 'provider diagnostic' } } });
       const close = Math.floor(Date.now() / (step * 1000)) * step - (window.__sniper.expired ? step : 0);
       const rows = Array.from({ length: 25 }, (_, i) => i === 0
         ? { id: 1, name: 'Market regime switching', status: 'long', weight: 1, reason: '', net_pct: 1, trades: 1 }
@@ -752,6 +754,16 @@ try {
         && !document.querySelector('#sniper-v2 button:enabled')
         && !document.querySelector('#sniper-v2 .market-body').textContent.includes('Calendar paper preview')
         && !document.querySelector('#sniper-rows [data-add-rule]:enabled')`), 'expired scan removed all actions');
+      await state('window.__sniper.gap = true');
+      await trustedClick(scalp, `document.getElementById('sniper-refresh')`);
+      await until(() => state(`document.getElementById('sniper-status').textContent.includes('100 consecutive closed 1h bars')
+        && !document.getElementById('sniper-status').textContent.includes('provider diagnostic')
+        && !document.querySelector('#sniper-v2 button:enabled, #sniper-rows [data-add-rule]')`),
+      'gap blocks entries and has a private-safe explanation');
+      await state('window.__sniper.gap = false; window.__sniper.expired = false');
+      await trustedClick(scalp, `document.getElementById('sniper-refresh')`);
+      await until(() => state(`document.querySelector('#sniper-v2 button:enabled') !== null
+        && !document.getElementById('sniper-status').textContent.includes('100 consecutive')`), 'recovered Sniper after gap');
       assert(await autoSettings() === original && await guardState(scalp) === 'idle', 'Sniper changed Auto or the guard');
       assert(JSON.stringify(await clicks()) === before, 'Sniper pressed a Jupiter button');
       return scan;

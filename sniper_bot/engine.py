@@ -29,6 +29,10 @@ class Blocked(Exception):
     """Reasons are fixed strings. Never surface a server reply or configuration value."""
 
 
+class WaitingForBars(Blocked):
+    """No decision made. A paper watcher can await the next closed interval."""
+
+
 def require(condition, message):
     if not condition:
         raise Blocked(message)
@@ -191,6 +195,13 @@ def journal(root, scope):
             db.execute(
                 "CREATE TABLE IF NOT EXISTS events(at REAL, event TEXT, state TEXT)"
             )
+            if scope.mode == "paper":
+                # Keep the trailing fill query independent of the number of
+                # hold rows. Only settlements occupy the partial index.
+                db.execute(
+                    "CREATE INDEX IF NOT EXISTS paper_fills ON events(event) "
+                    "WHERE event='filled'"
+                )
             row = db.execute(
                 "SELECT state FROM events ORDER BY rowid DESC LIMIT 1"
             ).fetchone()
@@ -226,6 +237,12 @@ class Paper:
 
     def reconcile(self, qty, pending):
         if pending:
+            # A legacy paper intent could be written before the final risk
+            # check. Its quoted fill alone cannot establish acceptance.
+            require(
+                pending.get("paper_admitted") is True,
+                "Unconfirmed paper intent. Ledger preserved without booking a fill",
+            )
             return pending["plan"]["fill"]
 
     def plan(self, scope, side, size, clock):
@@ -238,6 +255,7 @@ class Paper:
     def send(self, pending, live, admit):
         require(not live, "Paper adapter is isolated")
         admit()
+        pending["paper_admitted"] = True
 
 
 def settle(state, fill, record):
@@ -275,8 +293,12 @@ def settle(state, fill, record):
 
 def read_signal(asset, step):
     from research.opportunities.sniper import current_scan
+    from research.opportunities.sniper_market import CandleGap
 
-    return current_scan(asset, step)["v2"]
+    try:
+        return current_scan(asset, step, signal_only=True)["v2"]
+    except CandleGap as exc:
+        raise WaitingForBars(str(exc)) from None
 
 
 def _paper_evidence(root, scope, quantity):
@@ -412,6 +434,7 @@ def tick(root, scope, adapter, *, exit_only=False, read=read_signal, clock=time.
         weight = D(0)
         stake = D(1)
         if not exit_only:
+            require(bar <= clock() < bar + scope.step, "Expired decision")
             require(
                 signal
                 and signal["version"] == 2
@@ -509,16 +532,20 @@ def tick(root, scope, adapter, *, exit_only=False, read=read_signal, clock=time.
             "plan": plan,
             "bar": bar,
         }
-        if scope.mode == "preview":
+        if not live:
             adapter.send(pending, False, admit)
-            record("validated")
-            return result("validated", signal)
+            if scope.mode == "preview":
+                record("validated")
+                return result("validated", signal)
+        # A paper intent already contains a recoverable simulated fill. Persist
+        # it only after final admission. Real sends must always journal first.
         state.update(pending=pending, bar=bar)
         record("intent")
-        admit()
-        receipt = adapter.send(pending, live, admit)
-        if receipt:
-            pending["receipt"] = receipt
-            record("received")
+        if live:
+            admit()
+            receipt = adapter.send(pending, live, admit)
+            if receipt:
+                pending["receipt"] = receipt
+                record("received")
         action = settle(state, adapter.reconcile(qty, pending), record)
         return {**result(action, signal), "settlement": state["last"]}

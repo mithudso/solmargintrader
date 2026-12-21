@@ -5,6 +5,7 @@ import { profitFactors } from './portfolio-factors.js';
 import { SIZING } from './portfolio-sizing.js';
 import { call, el, signClass, usd } from '../ui/ui-kit.js';
 import { CAPITAL, MAX_OPEN } from './portfolio-core.js';
+import { staleMark } from './portfolio-engine.js';
 import { RULES, RULE_BY_ID } from './portfolio-signals.js';
 
 const $ = id => document.getElementById(id);
@@ -275,17 +276,23 @@ export function workerStatus(state, now) {
   if (state.bots.some(bot => bot.fundingEstimated === true))
     messages.push('A gap crossed multiple GUM funding periods. Carry and P&L use an estimated rate.');
   if (delayed) messages.push('Background check delayed. Prices and open P&L may be stale.');
+  const stalled = state.bots.filter(b => b.position && staleMark(b, lastTick, now));
+  if (stalled.length) {
+    const symbols = [...new Set(stalled.map(b => b.symbol))];
+    messages.push('Stale marks for ' + symbols.join(', ') + '. Open P&L uses the last quote. Exits need a fresh mark.');
+  }
   if (!running) messages.push('Portfolio entries paused. Open positions remain under exit management. Independent HYPE bots have separate controls.');
   if (halted) messages.push('The drawdown limit halted Auto entries.' + (running ? ' Comparison bots continue.' : ''));
   return { label, timing, notice: messages.join(' ') };
 }
 
-function renderPositions(bots) {
+function renderPositions(bots, lastTick, now) {
   $('positions').replaceChildren(...bots.filter(b => b.position).map(bot => {
     const p = bot.position;
     return el('article', { class: 'panel' },
       el('h3', { text: bot.symbol + ' · ' + side(p.direction) + ' · ' + (bot.auto ? 'Auto' : 'Bot') }),
       el('p', { text: name(bot) + ' · Opened ' + utc(p.openedAt, true) + ' UTC' }),
+      staleMark(bot, lastTick, now) ? el('p', { class: 'warn', text: 'Stale mark · exits waiting for a fresh quote' }) : null,
       el('dl', {},
         metric('Entry', usd(p.entry)), metric('Last mark', usd(bot.mark)),
         metric('Open P&L', money(bot.unrealized), signClass(bot.unrealized)),
@@ -305,7 +312,7 @@ function renderBots(state, showProfile, now) {
     const link = el('button', { class: 'link bot', dataset: { key }, onclick: () => showProfile(bot) },
       bot.symbol + (bot.auto ? ' · Auto' : ' · Bot'), el('small', { text: name(bot) }));
     const age = Math.floor(now - bot.lastPoint);
-    const stale = bot.lastPoint && (age > 75 || age < -5);
+    const stale = staleMark(bot, state.lastTick, now);
     return el('tr', {}, el('td', {}, link),
       el('td', { class: stale ? 'warn' : '' }, usd(bot.mark), el('small', {
         text: !bot.lastPoint ? 'No mark' : stale ? 'Stale' : Math.max(age, 0) + 's ago',
@@ -339,7 +346,7 @@ function renderForward(state, now, showProfile) {
     metric('Open positions', state ? count + ' / ' + MAX_OPEN : '—'),
     metric('Wins / closed', a ? a.wins + ' / ' + a.trades : '—'),
     metric('Max drawdown', usd(a?.dd)), metric('Fees / carry', a ? usd(a.fees) + ' / ' + usd(a.carry) : '—'));
-  renderPositions(state?.bots ?? []);
+  renderPositions(state?.bots ?? [], state?.lastTick, now);
   renderBots(state, showProfile, now);
   renderJournal(state?.recent ?? []);
 }

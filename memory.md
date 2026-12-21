@@ -1,5 +1,23 @@
 # Work continuation
 
+## Sniper, Pine and Perps verification
+
+Version: 939
+Delta: v938 to v939. Extension 0.64.0. Added matched-stake attribution and hardened paper recovery, data freshness, restored Perps state and draft handoff.
+
+Reviewed the standalone v2 runner, SolTUI bridge, Sniper window, Perps 10× portfolio and HYPE Auto. Standalone decisions skip the display replays and index paper fills. An unconfirmed legacy paper intent now stops with the ledger preserved. An expired reversal can close without reopening. Two private Pine revisions and their offline verifier stayed outside Git. No new rules, trial resets or funded actions.
+
+All 960 Kraken paths matched. The later Perps comparison used the 160 saved profiles. Only five stayed positive after removing the two largest wins in each cost case. One of those had qualified during validation. See [/Users/mitch/dev/solmargintrader/docs/TRADING-OPTIMIZER-20261221.md](/Users/mitch/dev/solmargintrader/docs/TRADING-OPTIMIZER-20261221.md) for the scope and limits.
+
+Passed 1,250 extension tests, 22 research JavaScript tests, 64 Python tests, two executor adapter tests, lint, type checks, 31 general and 27 Scalp browser checks, a separate manual-ticket fixture and isolated Chrome source and behavior checks. The private Pine replay passed 33 daily scenarios and 2,679 intraday comparisons. Native TradingView compilation and owner installations remain unverified. Delivery checks cover generated references, remote CI, merge identity and isolated Chrome after sync. Future evidence needs new forward observations.
+
+## Sniper, Pine and Perps optimization
+
+Version: 938
+Delta: v937 to v938. Start the scoped optimizer review from 5300f078.
+
+Review the trading rules, timing, costs, execution safeguards, interface and verification for Sniper, both current private Pine scripts and Jupiter Perps. Preserve evidence pins and existing accounts. Verify any fixes on temporary paper ledgers and isolated fixtures. Complete the delivery record after testing.
+
 ## Sniper calendar verification
 
 Version: 937

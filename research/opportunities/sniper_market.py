@@ -7,6 +7,7 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from datetime import UTC, datetime
 from http.client import HTTPException, HTTPSConnection
 from sys import float_info
 from time import monotonic
@@ -18,6 +19,11 @@ _STEPS = (300, 3600, 86400)
 _LIMIT = 1024 * 1024
 _HOUR = 3600
 _PAGE = 285  # Four additional pages and 300 recent bars cover 60 days.
+_MIN_BARS = 100
+
+
+class CandleGap(ValueError):
+    """Known, display-safe history shortage. No response text or private input."""
 
 
 def _candles(symbol: str, step: int, before: int | None = None) -> list:
@@ -108,9 +114,12 @@ def _history(
         if stamp not in bars or not bars[stamp][-1]:
             break
         stamps.append(stamp)
-    if len(stamps) < 100:
-        raise ValueError(
-            f"{symbol}-USD needs 100 consecutive closed bars through the latest close"
+    if len(stamps) < _MIN_BARS:
+        missing = end - (len(stamps) + 1) * step
+        at = datetime.fromtimestamp(missing, UTC).strftime("%Y-%m-%d %H:%M UTC")
+        raise CandleGap(
+            f"{symbol}-USD needs {_MIN_BARS} consecutive closed {step}s bars. "
+            f"Found {len(stamps)} since a missing or zero-volume bar at {at}."
         )
     stamps.reverse()
     return pd.DataFrame(

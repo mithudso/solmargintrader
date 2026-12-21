@@ -96,6 +96,30 @@ test('preview computes public 10× estimates only and fails on unavailable input
   assert.throws(() => estimateTicket({ ...draft, side: 'long' }, snapshot, now));
 });
 
+test('manual estimates bind to the requested asset and require usable leverage and maintenance terms', () => {
+  for (const change of [
+    MARKETS.ETH, { mint: MARKETS.BTC.mint }, { feed: MARKETS.BTC.feed }, { impactStep: MARKETS.ETH.impactStep },
+    { max: undefined }, { max: NaN }, { max: 9 }, { max: '250' }, { maintenanceBps: 0 }, { maxImpactBps: 0 },
+  ]) assert.throws(() => estimateTicket(draft,{ ...snapshot, short: { ...terms, ...change } },now), /venue terms/);
+  assert.throws(() => estimateTicket(draft,null,now), /venue terms/);
+  assert.equal(estimateTicket(draft,snapshot,now).position.market.feed,MARKETS.SOL.feed);
+});
+
+test('unreadable one-use fences and source tab navigation stop a draft before opening the venue', async () => {
+  for (const last of [null, '0', -1, NaN, Infinity, 5.5]) {
+    const f = fixture();
+    f.data.perpsLastDraftTime = last;
+    await assert.rejects(f.relay()(sender,args), /fresh ticket/);
+    assert.equal(f.created.length,0);
+  }
+  for (const changes of [{ pendingUrl: 'https://jup.ag/' }, { url: runtime.getURL('src/ui/popup.html') }]) {
+    const f = fixture({ async get() { return { active: true, ...changes }; } });
+    await assert.rejects(f.relay()(sender,args), /changed or expired/);
+    assert.equal(f.created.length,0);
+    assert.equal(f.sent.length,0);
+  }
+});
+
 test('paired settings are rank independent and incomplete or duplicate cohorts fail', () => {
   const stats = profitFactors(STUDY.rows);
   assert.deepEqual(stats, profitFactors([...STUDY.rows].reverse()));

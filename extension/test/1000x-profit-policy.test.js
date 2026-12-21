@@ -75,7 +75,8 @@ test('calendar freezes stake at decision time and matches net outcomes including
   const sat = calendarTrade(e, '2026-12-19T15:00:00Z');
   assert.equal(sat.pending, 0);
   assert.equal(sat.net, -5);
-  assert.deepEqual(sat.calendar, { paired: 1, skipped: 1, scaled: 0, pending: null, net: 0, baseline: -10 });
+  assert.deepEqual(sat.calendar, { paired: 1, skipped: 1, scaled: 0, pending: null,
+    net: 0, baseline: -10, avgStake: 0, uniform: 0 });
   const sun = calendarTrade(e, '2026-12-20T15:00:00Z');
   assert.equal(sun.pending, 1);
   assert.equal(sun.calendar.net, -5);
@@ -83,15 +84,35 @@ test('calendar freezes stake at decision time and matches net outcomes including
   const fraction = 0.6261 / 1.0022;
   assert.equal(mon.pending, fraction);
   assert.deepEqual(mon.calendar, { paired: 3, skipped: 1, scaled: 1, pending: null,
-    net: (-10 - 10 * fraction) / 3, baseline: -10 });
+    net: (-10 - 10 * fraction) / 3, baseline: -10, avgStake: (1 + fraction) / 3,
+    uniform: (1 + fraction) / 3 * -10 });
   assert.equal(mon.calendar.baseline, mon.comparisons.find(c => c.name === 'follow1000').net);
+});
+
+test('calendar separates smaller exposure from timing, including a missed winning Saturday trade', () => {
+  const e = new ProfitEngine('SOL', model(null));
+  const first = Date.parse('2026-12-19T15:00:00Z');
+  for (let n = 0; n <= 260; n++) {
+    const at = first + n * 200;
+    e.observe(tick(at, n < 145 ? 100 : n < 170 ? 100.08 : 100.38), at);
+  }
+  const sat = e.read(first + 52000).stats.calendar;
+  assert.ok(sat.baseline > 100);
+  assert.equal(sat.net, 0);
+  assert.equal(sat.uniform, 0);
+  const { calendar } = calendarTrade(e, '2026-12-20T15:00:00Z');
+  assert.equal(calendar.avgStake, 0.5);
+  assert.equal(calendar.net, -5);
+  assert.equal(calendar.uniform, (sat.baseline - 10) / 4);
+  assert.ok(calendar.net < calendar.uniform);
 });
 
 test('calendar discards interruptions and still collects real-model comparisons during cash calls', () => {
   const e = new ProfitEngine('SOL', model('follow500'));
   const date = '2026-12-21T15:59:50Z';
   assert.ok(calendarTrade(e, date, 150).pending > 0);
-  const empty = { paired: 0, skipped: 0, scaled: 0, pending: null, net: null, baseline: null };
+  const empty = { paired: 0, skipped: 0, scaled: 0, pending: null,
+    net: null, baseline: null, avgStake: null, uniform: null };
   assert.deepEqual(e.read(Date.parse(date) + 3000).stats.calendar, empty);
   const actual = calendarTrade(new ProfitEngine('SOL'), date);
   assert.equal(actual.trades, 0);
@@ -172,6 +193,18 @@ test('bad source and feed outages reset the swing and discard stale opportunitie
   assert.equal(s.fresh(base + 30200), false);
   assert.equal(feed(s, 152, 152).signal, undefined);
   assert.equal(feed(s, 180, 180).state, 'reset');
+});
+
+test('an invalid receipt clock interrupts pending trades before a closing mark is counted', () => {
+  for (const now of [NaN, Infinity, undefined, Number.MAX_SAFE_INTEGER]) {
+    const e = new ProfitEngine('SOL', model('follow500'));
+    feed(e, 0, 259);
+    e.observe(tick(base + 52000, 102), now);
+    const stats = e.read(base + 52000).stats;
+    assert.equal(stats.trades, 0);
+    assert.equal(stats.invalid, 1);
+    assert.equal(stats.calendar.paired, 0);
+  }
 });
 
 test('a bust during the mandatory lock survives recovery and applies to both directions', () => {

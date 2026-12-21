@@ -1,4 +1,4 @@
-import { MARKETS, planPosition } from './model.js';
+import { MARKETS, liquidationPrice, planPosition, settle } from './model.js';
 import { closedIndicators, RULE_BY_ID, SYMBOLS, STEPS } from './portfolio-signals.js';
 import { advanceBook, makeBook, makeLeg, NOTIONAL, MAX_OPEN, CAPITAL } from './portfolio-core.js';
 import { STUDY } from './portfolio-study.js';
@@ -19,23 +19,80 @@ function identity(rule) {
 
 const finiteTime = t => Number.isFinite(t) && t > 0;
 const validMoney = obj => Object.values(obj).every(Number.isFinite);
+const equalMoney = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 1e-6;
+const validTotals = b => Number.isSafeInteger(b.trades) && Number.isSafeInteger(b.wins)
+  && b.trades >= b.wins && b.wins >= 0 && b.fees >= 0 && b.dd >= 0 && b.peak >= 0;
 
-function validLeg(bot, expected) {
+// Only the latest signal interval retains its spent bits. Missing indicators
+// can advance the mark, but cannot advance that interval or produce an entry.
+function entryRecorded(bot, trade) {
+  return trade.openedAt < bot.boundary ||
+    (trade.openedAt < bot.boundary + RULE_BY_ID.get(bot.rule).step &&
+      (bot.spent & (trade.direction === 1 ? 1 : 2)) !== 0);
+}
+
+function validLeg(bot, expected, lastTick) {
   if (!bot || bot.symbol !== expected.symbol || bot.rule !== expected.rule || bot.auto !== expected.auto ||
       typeof bot.status !== 'string' || typeof bot.signal !== 'string' || (bot.mark !== null && !finiteTime(bot.mark)) ||
       !RULE_BY_ID.has(bot.rule) || ![bot.pnl, bot.unrealized, bot.dd, bot.peak, bot.trades, bot.wins,
         bot.carry, bot.fees, bot.boundary, bot.lastPoint].every(Number.isFinite) ||
-      !Number.isInteger(bot.spent) || bot.spent < 0 || bot.spent > 3) return false;
+      !validTotals(bot) || bot.lastPoint < 0 || bot.lastPoint > (lastTick ? lastTick + 5 : 0)
+      || (bot.lastPoint === 0) !== (bot.mark === null) || bot.boundary < 0 || bot.boundary > bot.lastPoint
+      || !Number.isInteger(bot.spent) || bot.spent < 0 || bot.spent > 3) return false;
+  const { step, tp, sl } = RULE_BY_ID.get(bot.rule);
+  if (bot.boundary % step !== 0 || (bot.missing !== true && bot.lastPoint >= bot.boundary + step)) return false;
   const p = bot.position;
-  const { tp, sl } = RULE_BY_ID.get(bot.rule);
-  return p === null || (p && p.venue === MARKETS[bot.symbol].venue && [1,-1].includes(p.direction)
+  if (p === null) return bot.unrealized === 0;
+  // Check the frozen entry terms, not today's order limits. A valid position
+  // must remain closable when the venue changes the minimum or leverage.
+  return p && p.venue === MARKETS[bot.symbol].venue && [1,-1].includes(p.direction)
     && [p.entry, p.deposit, p.size, p.units, p.openedAt, p.time].every(finiteTime)
     && p.stop === (sl ? p.entry * (1 - p.direction * sl / 100) : null)
     && p.take === (tp ? p.entry * (1 + p.direction * tp / 100) : null)
     && p.market?.venue === p.venue && p.slippageBps === 2 && p.networkUsd === 0.01
     && [p.openCost, p.feeBps, p.market.maintenanceBps, p.collateral].every(finiteTime)
-    && p.time === bot.lastPoint && p.openedAt <= p.time && p.size <= NOTIONAL + 1e-6
-    && Math.abs(p.size - 10 * p.deposit) < 1e-6 && Number.isFinite(p.carry));
+    && p.time === bot.lastPoint && p.openedAt <= p.time && entryRecorded(bot, p) && p.size <= NOTIONAL + 1e-6
+    && Number.isFinite(p.carry) && finiteTime(p.market.baseBps)
+    && (p.venue === 'JLP' ? p.market.feed === MARKETS[bot.symbol].feed && finiteTime(p.linearBps)
+      : p.linearBps === 0 && Number.isFinite(p.market.liquidationBps) && p.market.liquidationBps >= 0)
+    && equalMoney(p.size, 10 * p.deposit) && equalMoney(p.size, p.units * p.entry)
+    && equalMoney(p.feeBps, p.market.baseBps + p.linearBps)
+    && equalMoney(p.openCost, p.size * p.feeBps / 10000 + p.networkUsd)
+    && equalMoney(p.collateral, p.deposit - p.openCost)
+    && equalMoney(p.liquidation, liquidationPrice(p, p.carry))
+    && equalMoney(bot.unrealized, settle(p, { price: bot.mark, reason: 'mark' }, p.carry).pnl);
+}
+
+function reconciles({ auto, bots, recent }) {
+  const shared = bots.filter(b => b.auto);
+  const sum = key => shared.reduce((n, b) => n + b[key], 0);
+  if (!validTotals(auto) || auto.peak < Math.max(CAPITAL, auto.marked)
+      || !equalMoney(auto.equity, CAPITAL + sum('pnl')) || !equalMoney(auto.marked, auto.equity + sum('unrealized'))
+      || !['trades', 'wins', 'fees', 'carry'].every(key => equalMoney(auto[key], sum(key)))) return false;
+
+  // The journal is a rolling tail, so only reconcile a leg's dollar totals
+  // while all its exits are still present. Auto and its twin have distinct P&L.
+  const count = bots.reduce((n, b) => n + b.trades, 0);
+  if (recent.length !== Math.min(count, 250)) return false;
+  const totals = new Map(bots.map(b => [b, { trades: 0, wins: 0, pnl: 0, fees: 0, carry: 0 }]));
+  for (const row of recent) {
+    const bot = bots.find(b => row?.symbol === b.symbol && row.rule === b.rule && row.auto === b.auto);
+    if (!bot || ![1, -1].includes(row.direction) || !['take', 'stop', 'signal', 'liquidation'].includes(row.reason)
+        || ![row.entry, row.price, row.openedAt, row.time, row.fees].every(finiteTime)
+        || row.time < row.openedAt || row.time > bot.lastPoint || !entryRecorded(bot, row)
+        || !Number.isFinite(row.pnl) || !Number.isFinite(row.carry)) return false;
+    const total = totals.get(bot);
+    total.trades++;
+    if (row.pnl > 0) total.wins++;
+    total.pnl += row.pnl;
+    total.fees += row.fees;
+    total.carry += row.carry;
+  }
+  return bots.every(b => {
+    const total = totals.get(b);
+    if (total.trades > b.trades || total.wins > b.wins || total.trades - total.wins > b.trades - b.wins) return false;
+    return total.trades < b.trades || ['pnl', 'fees', 'carry'].every(key => equalMoney(b[key], total[key]));
+  });
 }
 
 function verify(state, rule) {
@@ -45,12 +102,11 @@ function verify(state, rule) {
       || !finiteTime(state.started) || state.started > 8640000000000
       || !Number.isFinite(state.lastTick) || state.lastTick > 8640000000000 || (state.lastTick !== 0 && state.lastTick < state.started)
       || !Array.isArray(state.recent) || state.recent.length > 250
-      || (rule !== null && state.recent.some(row => row?.symbol !== 'HYPE' || row.rule !== rule || row.auto !== true))
-      || !Array.isArray(state.bots) || state.bots.length !== legs.length || !legs.every((leg, i) => validLeg(state.bots[i], leg))
+      || !Array.isArray(state.bots) || state.bots.length !== legs.length || !legs.every((leg, i) => validLeg(state.bots[i], leg, state.lastTick))
       || !state.auto || !validMoney(state.auto) || ![state.auto.equity, state.auto.dd, state.auto.marked,
         state.auto.peak, state.auto.fees, state.auto.carry, state.auto.trades, state.auto.wins].every(Number.isFinite)
       || state.bots.filter(b => b.auto && b.position).length > MAX_OPEN
-      || Math.abs(state.bots.filter(b => b.auto).reduce((sum,b) => sum + b.pnl, CAPITAL) - state.auto.equity) > 1e-5) {
+      || !reconciles(state)) {
     throw new Error('Invalid portfolio checkpoint. No paper changes applied.');
   }
 }
@@ -67,6 +123,13 @@ export function portfolioActive(state, rule = null) {
   verify(state, rule);
   // The original book also contains comparisons that continue after a halt.
   return (state.running && (rule === null || !state.halted)) || state.bots.some(bot => bot.position);
+}
+
+// A worker heartbeat can advance even when an individual feed fails. A mark
+// older than the acceptance window at the last check could not have filled.
+export function staleMark(bot, lastTick, now) {
+  if (!bot.lastPoint) return Boolean(lastTick);
+  return now - bot.lastPoint > 75 || bot.lastPoint > now + 5 || lastTick - bot.lastPoint > 20;
 }
 
 export function setPortfolioRunning(state, running, now, rule = null) {
@@ -108,7 +171,7 @@ function eventFor(symbol, feed, now) {
     for (const step of STEPS) values[step] = closedIndicators(feed.history, time, step);
   }
   return { bar: { time, open: price, close: price, high: price, low: price },
-    at: time, reference: price, values, long, short, executable: true, entryBlocked };
+    at: time, decisionAt: now, reference: price, values, long, short, executable: true, entryBlocked };
 }
 
 export function advancePortfolio(state, feeds, now, rule = null) {

@@ -157,11 +157,17 @@ Behind it, the crowd: the coin's ten open 1000x positions with the highest unrea
             <strong id="profit-stake"></strong>
             <span id="profit-movement"></span>
             <p id="profit-calendar-result"></p>
+            <dl id="profit-attribution" hidden>
+              <div><dt>Average stake</dt><dd id="profit-average-stake"></dd></div>
+              <div><dt>Fixed-size net</dt><dd id="profit-uniform"></dd></div>
+              <div><dt>Timing difference</dt><dd id="profit-timing"></dd></div>
+            </dl>
             <p id="profit-research"></p>
             <details>
               <summary>How the calendar works</summary>
               <p>Weekdays from 9 am to noon Eastern, the comparison reduces the stake as average hourly moves grow. They peak at 10–11 am. Saturday skips new entries. Other hours keep the full paper stake. Open trades keep their original stake and exits.</p>
               <p>Both results use the same closed Follow 1000× opportunities and modeled costs. Skips count as zero. This changes only the comparison. It cannot change leverage, direction, Auto or live orders.</p>
+              <p>Fixed-size net uses the same average stake on every matched trade. The timing difference is Calendar minus fixed-size net in percentage points (pp). It separates timing from the effect of simply risking less. Both figures describe this session after trades close.</p>
               <p>Hourly moves use Coinbase USD spot, 2023–2026. The reference is the average absolute weekday hourly return outside 10–11 am. Historical direction varies by sample. Weekdays and dates use New York time, months use UTC. These patterns have no vote in the forecast.</p>
             </details>
           </div>

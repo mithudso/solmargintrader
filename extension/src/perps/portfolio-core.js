@@ -5,6 +5,7 @@ export const CAPITAL = 2500;
 export const NOTIONAL = 250;
 export const MAX_OPEN = 2;
 const directionName = d => d === 1 ? 'Long' : d === -1 ? 'Short' : 'No cross';
+const CROSS_SECONDS = 60;
 
 export function makeLeg(symbol, rule, auto) {
   return { symbol, rule, auto, position: null, pnl: 0, unrealized: 0, peak: 0, dd: 0,
@@ -81,7 +82,7 @@ function instruction(bot, event, rule, describe) {
   const signal = v[rule.kind];
   let side;
   if (typeof signal === 'number') {
-    side = at - v.boundary < 60 ? signal : 0;
+    side = at - v.boundary < CROSS_SECONDS ? signal : 0;
     if (describe) bot.signal = directionName(signal) + (signal && !side ? ' · expired' : '');
   } else {
     const { upper, lower } = signal;
@@ -113,7 +114,8 @@ function review(book, bot, event, live) {
   const recovery = live && (!bot.lastPoint || time - bot.lastPoint > 75 || bot.missing || bot.recover);
   bot.lastPoint = time;
   bot.recover = false;
-  const side = instruction(bot, event, RULE_BY_ID.get(bot.rule), live);
+  const rule = RULE_BY_ID.get(bot.rule);
+  const side = instruction(bot, event, rule, live);
   // A minute with no trades still accrues carry but cannot fill a stop.
   if (!event.executable) {
     mark(bot, open);
@@ -125,7 +127,18 @@ function review(book, bot, event, live) {
   mark(bot, open);
   if (live) bot.status = bot.missing ? 'Candles unavailable' : recovery ? 'Recovery · exits only'
     : bot.position ? directionName(bot.position.direction) : 'Watching';
-  return protective || recovery || bot.position ? 0 : side;
+  if (protective || recovery || bot.position || !side) return 0;
+  // A late mark can still close a position. Only open if the worker is
+  // deciding inside the signal window, including the new side of a reversal.
+  if (live) {
+    const windowSeconds = typeof event.values[rule.step][rule.kind] === 'number' ? CROSS_SECONDS : rule.step;
+    const age = event.decisionAt - bot.boundary;
+    if (!(age >= 0 && age < windowSeconds)) {
+      bot.status = 'Signal expired';
+      return 0;
+    }
+  }
+  return side;
 }
 
 function enter(bot, event, side, stress, amount) {

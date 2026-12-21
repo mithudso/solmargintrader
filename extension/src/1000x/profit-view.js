@@ -121,8 +121,15 @@ export function mountProfit(root, symbol, engine, {
     write(id + '-stress', 'Stressed net ' + percent(estimate.stress), tone(estimate.stress));
   }
 
+  let lastMinute, currentRisk;
   function calendar(now, book) {
-    const risk = calendarRisk(symbol, now);
+    // The clock only displays minutes. A mark can arrive five times a second.
+    const minute = Number.isSafeInteger(now) && now > 0 && now <= 8.64e15 ? Math.floor(now / 60_000) : null;
+    if (minute !== lastMinute) {
+      currentRisk = calendarRisk(symbol, now);
+      lastMinute = minute;
+    }
+    const risk = currentRisk;
     const box = field('calendar');
     box.hidden = !risk;
     if (!risk) return;
@@ -140,6 +147,18 @@ export function mountProfit(root, symbol, engine, {
       : 'Waiting for the first closed Follow 1000× comparison.';
     write('calendar-result', result + (book?.pending == null ? ''
       : book.pending ? ' · Open at ' + probability(book.pending) + ' stake' : ' · Current entry skipped'));
+    const paired = Boolean(book?.paired && Number.isFinite(book.uniform));
+    field('attribution').hidden = !paired;
+    if (paired) {
+      const delta = book.net - book.uniform;
+      write('average-stake', probability(book.avgStake));
+      write('uniform', percent(book.uniform), tone(book.uniform));
+      // Suppress floating point noise when every trade used the same size.
+      const timing = Math.abs(delta) < 1e-9 ? 0 : delta;
+      const points = Math.abs(timing) < 0.01 && timing !== 0
+        ? (timing < 0 ? '>−0.01' : '<+0.01') : (timing > 0 ? '+' : '') + timing.toFixed(2);
+      write('timing', points + ' pp', tone(timing));
+    }
     write('research', notes.length ? 'Historical only · ' + notes.join(' · ') : '');
     field('research').hidden = !notes.length;
   }

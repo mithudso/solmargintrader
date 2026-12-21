@@ -49,7 +49,7 @@ export function sniperPanel({ asset, runningSteps, botState, addBot }) {
   const byId = id => document.getElementById('sniper-' + id);
   const rows = byId('rows'), status = byId('status'), meta = byId('meta'), note = byId('note');
   const select = byId('step'), refresh = byId('refresh'), selected = () => Number(select.value);
-  const scans = new Map(), pending = new Set(), retry = new Map();
+  const scans = new Map(), pending = new Set(), retry = new Map(), failures = new Map();
   const market = byId('v2');
   let visible = false, disposed = false, timer;
 
@@ -80,8 +80,9 @@ export function sniperPanel({ asset, runningSteps, botState, addBot }) {
       rows.replaceChildren();
       paintButtons();
       meta.textContent = '';
+      const why = failures.get(step) ?? 'Check the SolTUI native host and Coinbase coverage.';
       status.textContent = busy ? `Reading ${asset}-USD closed bars…` :
-        `No current ${asset}-USD scan. Check the SolTUI native host and Coinbase coverage. New ${labels[step]} Sniper entries are blocked.`;
+        `${asset}-USD · ${why} New ${labels[step]} Sniper entries are blocked. Retrying in one minute.`;
       return;
     }
     const count = state => scan.rows.filter(row => row.status === state).length;
@@ -98,6 +99,7 @@ export function sniperPanel({ asset, runningSteps, botState, addBot }) {
     if (disposed || pending.has(step) || (!force && (fresh(scans.get(step), now) || retry.get(step) > now))) return;
     pending.add(step);
     scans.delete(step);
+    failures.delete(step);
     if (visible && step === selected()) draw();
     try {
       const reply = await chrome.runtime.sendMessage({ type: 'soltuiCall', command: 'scalp.sniper', params: { asset, step } });
@@ -105,6 +107,12 @@ export function sniperPanel({ asset, runningSteps, botState, addBot }) {
       if (!disposed && validScan(scan, asset, step, Date.now())) {
         scans.set(step, scan);
         retry.delete(step);
+      } else if (!disposed) {
+        const code = reply?.result?.error?.code;
+        if (code === 'insufficient_history')
+          failures.set(step, `Coinbase needs 100 consecutive closed ${labels[step]} bars. Try another interval.`);
+        else if (code === 'timeout') failures.set(step, 'The spot scan timed out.');
+        else if (scan) failures.set(step, 'The spot scan expired or returned incomplete data.');
       }
     } catch { /* Missing native host. Leave this interval closed to entries. */ }
     finally {

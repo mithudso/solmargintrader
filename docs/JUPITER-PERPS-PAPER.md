@@ -1,5 +1,7 @@
 # Jupiter Perps paper panel and leverage replay
 
+Extension 0.64.0 · Adds per-market quote warnings and stricter checks on resumed paper accounts and manual tickets.
+
 Open the [SOL JupUSD route](https://jup.ag/perps/long/JupUSD-SOL) with the unpacked SolMarginTrader extension. The floating **Perps paper** panel follows the market and side in the URL. It opens on the ETH, BTC, ZEC and HYPE routes too. The window can be dragged, resized or collapsed. Each market starts with $1,000 of virtual equity. Chrome restores the paper accounts from local IndexedDB.
 
 Select **Fixed collateral** to keep the dollar margin constant as leverage changes. Select **Fixed notional** to keep the exposure constant and vary the margin. Take-profit and stop-loss are distances from entry in underlying price percent. A zero disables that level. The chart and preview show entry, estimated liquidation, take-profit and stop-loss. A stop at or beyond estimated liquidation displays a warning. The preview uses the currently selected side and full requested size. A strategy may open a smaller position based on its signal.
@@ -49,6 +51,21 @@ exits. The dashboard flags estimates if a holding skips multiple GUM funding
 boundaries. The portfolio has a separate ledger from ZEC Auto, Volty and the
 manual workbench. It has no order submission capability.
 
+A current worker heartbeat can coexist with a stale quote. **Waiting for mark**
+means the worker needs a usable price for that market. The warning appears if
+the mark was over 20 seconds old at the last poll, is now over 75 seconds old,
+or is more than five seconds ahead. Open P&L can lag and a stop can be missed.
+An absent mark after a poll also triggers a warning. A fresh quote clears it.
+The worker checks the decision time before opening, including after a reversal.
+A crossover expires one minute after the signal boundary. A delayed decision
+can still close the old position without reopening on the expired signal.
+
+On restore the worker checks open trade costs, collateral, liquidation price,
+marked equity, entry flags and the retained exit history. It reconciles each
+bot's totals against the journal when all its trades are available. Older
+trades beyond the 250 most recent exits cannot be reconstructed from that
+journal. An inconsistent checkpoint stops processing and preserves the ledger.
+
 ### HYPE Auto
 
 Open **HYPE Auto · 10× paper** in the extension popup or the floating Perps
@@ -96,7 +113,9 @@ paper model for fees, impact, liquidation and one hour of carry. Actual costs,
 price, leverage, available collateral and the order status must be checked on
 Jupiter. A negative hourly cost indicates a modeled funding credit.
 A change to the side or collateral invalidates the review. A quote expires
-30 seconds after the mark at the latest.
+30 seconds after the mark at the latest. Review requires a recent quote,
+matching market terms and support for 10× leverage. A reviewed draft can be
+handed off only once. If the tab changes or the draft expires, review again.
 
 Acknowledge manual management and choose **Continue to Jupiter** to open a new
 tab for that side and market. Keep it in view. The extension checks the active

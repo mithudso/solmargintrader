@@ -127,6 +127,14 @@ test('a long_running command gets the long deadline, others the quick one', asyn
   assert.equal(soltui.calls.filter((c) => c.request.op === 'list').length, 1, 'the list is cached');
 });
 
+test('public Sniper reads have a short deadline without a registry probe', async () => {
+  const soltui = fakeTransport();
+  const request = { command: 'scalp.sniper', params: { asset: 'SOL', step: 300 } };
+  await soltuiCall({ soltui }, request);
+  await soltuiCall({ soltui }, { ...request, timeoutMs: 1500 });
+  assert.deepEqual(soltui.calls.map(c => [c.request.op, c.timeoutMs]), [['call', 30_000], ['call', 1500]]);
+});
+
 test('when the list cannot be read, the quick deadline applies and the call still goes out', async () => {
   const soltui = fakeTransport({ respond: (r) => (r.op === 'list' ? { ok: false, command: 'list', result: null, error: { code: 'failed', message: 'x' } } : fakeHandle(r)) });
   const env = await soltuiCall({ soltui, clock: () => 1 }, { command: 'demo.sweep' });

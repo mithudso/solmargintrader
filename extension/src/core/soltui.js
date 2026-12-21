@@ -118,6 +118,9 @@ export async function soltuiCall(deps, { command, params = {}, timeoutMs } = {})
       'command must be a soltui registry name such as backtest.run; see soltuiCommands');
   }
   let deadline = timeoutMs;
+  // Native Sniper gives its public candle reader 25 seconds. Avoid a registry
+  // round trip and a 15-minute wait for a lost reply on five-minute scans.
+  if (deadline === undefined && command === 'scalp.sniper') deadline = SOLTUI_TIMEOUT_MS.quick;
   if (deadline === undefined) {
     const long = deps.soltui && typeof deps.soltui.request === 'function' && await isLongRunning(deps, command);
     deadline = long ? SOLTUI_TIMEOUT_MS.long : SOLTUI_TIMEOUT_MS.quick;
