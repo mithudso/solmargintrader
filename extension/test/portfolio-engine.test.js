@@ -4,7 +4,7 @@ import { MARKETS } from '../src/perps/model.js';
 import { STUDY } from '../src/perps/portfolio-study.js';
 import { SYMBOLS, RULES, closedIndicators } from '../src/perps/portfolio-signals.js';
 import { makeBook, makeLeg, advanceBook, endBook } from '../src/perps/portfolio-core.js';
-import { advancePortfolio, createPortfolio, portfolioActive, setPortfolioRunning } from '../src/perps/portfolio-engine.js';
+import { advancePortfolio, createPortfolio, HYPE_RULES, portfolioActive, setPortfolioRunning } from '../src/perps/portfolio-engine.js';
 
 const t = 1800000000;
 const rows = Array.from({ length: 480 }, (_, i) => {
@@ -147,4 +147,70 @@ test('JLP terminal exposure pays the final minute of borrow and a no-trade GUM m
   const b = makeBook([makeLeg('ZEC','pullback-900-guard',true)]);
   advanceBook(b,{ZEC:{...event(t),executable:false}});
   assert.equal(b.bots[0].position,null);
+});
+
+const hypeRule = 'pullback-900-guard';
+function hypeFeed(time, price = 100) {
+  const history = time < t ? [
+    ...rows.slice(0,15).map(row => ({ ...row, time: row.time - 900 })), ...rows,
+  ] : rows;
+  return { HYPE: feed(time, price, { ...terms, ...MARKETS.HYPE }, history).ZEC };
+}
+
+test('each ranked HYPE rule is a separately identified single-leg Auto book', () => {
+  assert.deepEqual(HYPE_RULES, STUDY.rows.filter(row => row.symbol === 'HYPE').map(row => row.rule));
+  const main = createPortfolio(t);
+  const ids = new Set([main.id]);
+  for (const rule of HYPE_RULES) {
+    const state = createPortfolio(t,rule);
+    assert.deepEqual(state.bots, [makeLeg('HYPE', rule, true)]);
+    assert.equal(state.auto.equity,2500);
+    assert.ok(portfolioActive(state,rule));
+    assert.throws(() => portfolioActive(state), /checkpoint/);
+    assert.throws(() => portfolioActive(main,rule), /checkpoint/);
+    ids.add(state.id);
+  }
+  assert.equal(ids.size,33);
+  assert.equal(main.bots.length,11);
+  assert.throws(() => createPortfolio(t,'unranked'), /Unknown HYPE/);
+});
+
+test('HYPE only trades a fresh cross at fixed 10×, manages paused exits and never reuses a signal', () => {
+  const tick = (state,time,price) => advancePortfolio(state,hypeFeed(time,price),time,hypeRule);
+  const book = createPortfolio(t-36,hypeRule);
+  const cold = tick(book,t);
+  assert.equal(cold.bots[0].position,null);
+  assert.equal(tick(cold,t+20).bots[0].position,null);
+  const position = tick(tick(book,t-30),t);
+  const { size, deposit, take, stop, entry } = position.bots[0].position;
+  assert.ok(size > 249 && size <= 250);
+  assert.ok(Math.abs(size - 10 * deposit) < 1e-6);
+  assert.equal(take,entry * 1.03);
+  assert.equal(stop,entry * 0.985);
+  const paused = setPortfolioRunning(position,false,t+5,hypeRule);
+  assert.ok(portfolioActive(paused,hypeRule));
+  const closed = tick(paused,t+20,98);
+  assert.equal(closed.auto.trades,1);
+  assert.equal(closed.recent[0].reason,'stop');
+  assert.equal(closed.recent[0].symbol,'HYPE');
+  assert.equal(portfolioActive(closed,hypeRule),false);
+  const resumed = setPortfolioRunning(closed,true,t+21,hypeRule);
+  const duplicate = tick(tick(resumed,t+25),t+50);
+  assert.equal(duplicate.bots[0].position,null);
+  assert.equal(duplicate.auto.equity,closed.auto.equity);
+  assert.equal(duplicate.bots[0].spent,1);
+});
+
+test('a HYPE drawdown halt stops reads once flat and cannot be undone with pause or resume', () => {
+  const initial = createPortfolio(t-36,hypeRule);
+  initial.auto.peak = 2700;
+  const stopped = advancePortfolio(initial,hypeFeed(t-30),t-30,hypeRule);
+  assert.equal(stopped.halted,true);
+  assert.equal(portfolioActive(stopped,hypeRule),false);
+  assert.equal(advancePortfolio(stopped,hypeFeed(t),t,hypeRule),stopped);
+  const paused = setPortfolioRunning(stopped,false,t,hypeRule);
+  assert.throws(() => setPortfolioRunning(paused,true,t+5,hypeRule), /drawdown halt/);
+  const main = createPortfolio(t);
+  main.halted = true;
+  assert.equal(portfolioActive(main),true, 'the original comparisons are still active');
 });

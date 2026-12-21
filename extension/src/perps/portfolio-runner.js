@@ -53,7 +53,8 @@ export function createPortfolioRunner({
     // One deadline under Chrome's worker lifetime. An unavailable symbol
     // cannot discard healthy quotes or cause a previous price to be reused.
     const signal = AbortSignal.timeout(14000);
-    const observations = await Promise.all(SYMBOLS.map(async symbol => [
+    const symbols = inputs.state ? SYMBOLS : ['HYPE'];
+    const observations = await Promise.all(symbols.map(async symbol => [
       symbol, await observe(symbol, inputs.candles[symbol], signal, snapshot, minutes, clock),
     ]));
     const refreshed = [];
@@ -61,7 +62,18 @@ export function createPortfolioRunner({
       if (history?.length && history !== inputs.candles[symbol]) refreshed.push({ symbol, history });
     }
     // The engine checks freshness again at commit using the current clock.
-    return ledger.commit(inputs.state, Object.fromEntries(observations), refreshed);
+    // Give every due book the same marks. Write the shared cache once, and
+    // finish healthy commits before surfacing any individual write failure.
+    const feeds = Object.fromEntries(observations);
+    const writes = [];
+    if (inputs.state) writes.push(ledger.commit(inputs.state, feeds, refreshed));
+    for (const trial of inputs.trials ?? []) {
+      writes.push(ledger.commit(trial, feeds, writes.length ? [] : refreshed, trial.bots[0].rule));
+    }
+    const receipts = await Promise.allSettled(writes);
+    const failure = inputs.error ?? receipts.find(r => r.status === 'rejected')?.reason;
+    if (failure) throw failure;
+    return receipts[0].value;
   }
   let pending;
   return () => pending ??= tick().finally(() => { pending = null; });

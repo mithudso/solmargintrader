@@ -15,7 +15,13 @@ direction and managed exits, and saves paper positions, trade history and
 learning in Chrome's local database. The [Perps guide](../docs/JUPITER-PERPS-PAPER.md)
 covers the controls, separate JLP and GUM terms and replay evidence.
 
-### Perps 10× (0.61.0)
+### Perps 10× (0.62.0)
+
+**HYPE Auto · 10× paper** in the popup opens the
+[HYPE controls](../docs/JUPITER-PERPS-PAPER.md#hype-auto). Select a rule,
+then **Start HYPE paper bot**. Each rule has an independent paper account.
+Pausing entries leaves exits active. No HYPE strategy met the shared Auto
+criteria. These are additional experiments. Funded trades remain manual.
 
 Open **10× Auto & bots** from the Perps panel or the extension popup.
 Inspect the ranked profiles before starting the paper portfolio and ten

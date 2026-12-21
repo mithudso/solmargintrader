@@ -7,12 +7,22 @@ export const PORTFOLIO_ID = 'perps-paper-v1-' + STUDY.sha256.slice(0, 16);
 const roster = [true, false].flatMap(auto => STUDY.rows.filter(r => auto ? r.auto : r.bot)
   .map(r => ({ symbol: r.symbol, rule: r.rule, auto })));
 
+// A trial is bound to one explicitly chosen HYPE rule. It never joins the
+// frozen Auto roster or shares capital with a comparison leg.
+export const HYPE_RULES = Object.freeze(STUDY.rows.filter(r => r.symbol === 'HYPE').map(r => r.rule));
+
+function identity(rule) {
+  if (rule === null) return { id: PORTFOLIO_ID, legs: roster };
+  if (!HYPE_RULES.includes(rule) || !RULE_BY_ID.has(rule)) throw new Error('Unknown HYPE strategy.');
+  return { id: PORTFOLIO_ID + '/HYPE/' + rule, legs: [{ symbol: 'HYPE', rule, auto: true }] };
+}
+
 const finiteTime = t => Number.isFinite(t) && t > 0;
 const validMoney = obj => Object.values(obj).every(Number.isFinite);
 
-function validLeg(bot, i) {
-  const expected = roster[i];
+function validLeg(bot, expected) {
   if (!bot || bot.symbol !== expected.symbol || bot.rule !== expected.rule || bot.auto !== expected.auto ||
+      typeof bot.status !== 'string' || typeof bot.signal !== 'string' || (bot.mark !== null && !finiteTime(bot.mark)) ||
       !RULE_BY_ID.has(bot.rule) || ![bot.pnl, bot.unrealized, bot.dd, bot.peak, bot.trades, bot.wins,
         bot.carry, bot.fees, bot.boundary, bot.lastPoint].every(Number.isFinite) ||
       !Number.isInteger(bot.spent) || bot.spent < 0 || bot.spent > 3) return false;
@@ -28,11 +38,15 @@ function validLeg(bot, i) {
     && Math.abs(p.size - 10 * p.deposit) < 1e-6 && Number.isFinite(p.carry));
 }
 
-function verify(state) {
-  if (state?.version !== 1 || state.id !== PORTFOLIO_ID || typeof state.running !== 'boolean'
+function verify(state, rule) {
+  const { id, legs } = identity(rule);
+  if (state?.version !== 1 || state.id !== id || typeof state.running !== 'boolean'
       || typeof state.halted !== 'boolean' || !Number.isSafeInteger(state.epoch) || state.epoch < 1
-      || !finiteTime(state.started) || !Number.isFinite(state.lastTick) || !Array.isArray(state.recent)
-      || !Array.isArray(state.bots) || state.bots.length !== roster.length || !state.bots.every(validLeg)
+      || !finiteTime(state.started) || state.started > 8640000000000
+      || !Number.isFinite(state.lastTick) || state.lastTick > 8640000000000 || (state.lastTick !== 0 && state.lastTick < state.started)
+      || !Array.isArray(state.recent) || state.recent.length > 250
+      || (rule !== null && state.recent.some(row => row?.symbol !== 'HYPE' || row.rule !== rule || row.auto !== true))
+      || !Array.isArray(state.bots) || state.bots.length !== legs.length || !legs.every((leg, i) => validLeg(state.bots[i], leg))
       || !state.auto || !validMoney(state.auto) || ![state.auto.equity, state.auto.dd, state.auto.marked,
         state.auto.peak, state.auto.fees, state.auto.carry, state.auto.trades, state.auto.wins].every(Number.isFinite)
       || state.bots.filter(b => b.auto && b.position).length > MAX_OPEN
@@ -41,20 +55,23 @@ function verify(state) {
   }
 }
 
-export function createPortfolio(now) {
+export function createPortfolio(now, rule = null) {
   if (!finiteTime(now)) throw new Error('Invalid start time');
-  const book = makeBook(roster.map(r => makeLeg(r.symbol, r.rule, r.auto)));
-  return { ...book, version: 1, id: PORTFOLIO_ID, epoch: 1, running: true, started: now, lastTick: 0 };
+  const { id, legs } = identity(rule);
+  const book = makeBook(legs.map(r => makeLeg(r.symbol, r.rule, r.auto)));
+  return { ...book, version: 1, id, epoch: 1, running: true, started: now, lastTick: 0 };
 }
 
-export function portfolioActive(state) {
+export function portfolioActive(state, rule = null) {
   if (!state) return false;
-  verify(state);
-  return state.running || state.bots.some(bot => bot.position);
+  verify(state, rule);
+  // The original book also contains comparisons that continue after a halt.
+  return (state.running && (rule === null || !state.halted)) || state.bots.some(bot => bot.position);
 }
 
-export function setPortfolioRunning(state, running, now) {
-  verify(state);
+export function setPortfolioRunning(state, running, now, rule = null) {
+  verify(state, rule);
+  if (rule !== null && running && state.halted) throw new Error('This HYPE trial reached its drawdown halt.');
   if (typeof running !== 'boolean' || state.running === running || !finiteTime(now)
       || now < Math.max(state.started, state.lastTick)) throw new Error('Invalid paper control or clock.');
   const next = structuredClone(state);
@@ -94,13 +111,13 @@ function eventFor(symbol, feed, now) {
     at: time, reference: price, values, long, short, executable: true, entryBlocked };
 }
 
-export function advancePortfolio(state, feeds, now) {
-  if (!portfolioActive(state) || !finiteTime(now) || now <= state.lastTick || now < state.started) return state;
+export function advancePortfolio(state, feeds, now, rule = null) {
+  if (!portfolioActive(state, rule) || !finiteTime(now) || now <= state.lastTick || now < state.started) return state;
   const events = {};
-  for (const symbol of SYMBOLS) events[symbol] = eventFor(symbol, feeds?.[symbol], now);
+  for (const symbol of rule === null ? SYMBOLS : ['HYPE']) events[symbol] = eventFor(symbol, feeds?.[symbol], now);
   const next = structuredClone(state);
   advanceBook(next, events, { running: next.running, live: true });
   next.lastTick = now;
-  verify(next);
+  verify(next, rule);
   return next;
 }

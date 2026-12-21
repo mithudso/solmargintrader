@@ -93,7 +93,7 @@ const MARKET_GETS = [
   // The shipped chart iframe attempts this keyless UI read. Interception still
   // blocks it; recognizing the exact path does not grant network access.
   (u) => u === 'https://www.tradingview-widget.com/embed-widget/advanced-chart/',
-  (u) => /^https:\/\/api\.gum\.ag\/app\/perps\/(markets|fundingRate\/ZEC|ohlcv\/ZEC)$/.test(u),
+  (u) => /^https:\/\/api\.gum\.ag\/app\/perps\/(markets|(fundingRate|ohlcv)\/(ZEC|HYPE))$/.test(u),
 ];
 const RPC_ORIGINS = ['https://base-rpc.publicnode.com', 'https://mainnet.base.org', 'https://api.mainnet-beta.solana.com'];
 const READ_RPC = /^(eth_(call|chainId|getBalance|blockNumber)|get[A-Z][A-Za-z]*)$/;
@@ -231,9 +231,9 @@ async function findTarget(pred) {
   return browser.waitFor(async () => (await browser.targets()).find(pred), 10_000);
 }
 
-async function openPage(file) {
+async function openPage(file, existingTarget = null) {
   const url = `${origin}/${file}`;
-  const { targetId } = await browser.call('Target.createTarget', { url });
+  const { targetId } = existingTarget ?? await browser.call('Target.createTarget', { url });
   const sessionId = await browser.attach(targetId);
   await browser.call('Runtime.enable', {}, sessionId);
   await browser.call('Log.enable', {}, sessionId);
@@ -292,7 +292,7 @@ try {
       'src/perps/panel.css', 'src/perps/panel.js', 'src/perps/chart-candles.js', 'src/perps/volty-status.js',
       'src/perps/strategies.js', 'src/perps/workbench.js', 'src/perps/replay.js',
       'src/perps/zec-comparison.js', 'src/perps/zec-study.js',
-      'src/perps/zec-runner.js', 'src/perps/zec-auto-view.js',
+      'src/perps/zec-runner.js', 'src/perps/zec-auto-view.js', 'src/perps/hype-auto.js',
       'src/perps/portfolio-engine.js', 'src/perps/portfolio-core.js', 'src/perps/portfolio-runner.js',
       'src/perps/portfolio-signals.js', 'src/perps/portfolio-study.js', 'src/perps/portfolio-store.js',
       'src/perps/portfolio-sizing.js', 'src/perps/portfolio-ticket.js', 'src/perps/portfolio-factors.js',
@@ -713,6 +713,79 @@ try {
     }
   });
 
+  // Keep control checks between alarms. Only the dedicated background tests
+  // should wait for actual ticks in this network-isolated fixture.
+  const waitForPortfolioSlot = async () => {
+    const safe = await browser.waitFor(() => sw.ev(
+      "chrome.alarms.get('perps-portfolio-paper-10x').then(a => a.scheduledTime - Date.now() > 5000)",
+    ));
+    assert(safe, 'portfolio timer did not advance');
+  };
+
+  await check('HYPE Auto opens from the HYPE panel and independently starts, pauses and restores a paper rule', async () => {
+    const file = 'src/perps/portfolio.html#hype';
+    assert(await popup.ev(`Array.from(document.links).some(a => a.href === '${origin}/${file}' && a.getClientRects().length)`),
+      'HYPE Auto missing from popup');
+    const panel = await openPage('src/perps/panel.html#market=HYPE&side=long');
+    let page;
+    const state = async (label, action) => {
+      const ready = await browser.waitFor(() => page.ev(`(() => {
+        const button = document.getElementById('hype-${action}');
+        return document.getElementById('hype-status')?.textContent === '${label}' &&
+          button?.getClientRects().length > 0 && !button.disabled &&
+          document.getElementById('portfolio-status')?.textContent === 'Off';
+      })()`));
+      assert(ready, 'Expected independent HYPE ' + label + ' with ' + action + ' enabled and portfolio off');
+    };
+    const click = async action => {
+      if (action !== 'pause') await waitForPortfolioSlot();
+      await page.ev(`document.getElementById('hype-${action}').click()`);
+    };
+    const select = rule => page.ev(`(() => {
+      const field = document.getElementById('hype-rule');
+      field.value = '${rule}';
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    try {
+      assert(await browser.waitFor(() => panel.ev(`/HYPE Auto/.test(document.getElementById('portfolio-open')?.textContent)`)),
+        'HYPE panel needs a named HYPE Auto launcher');
+      await panel.ev("document.getElementById('portfolio-open').click()");
+      const target = await findTarget(t => t.type === 'page' && t.url === origin + '/' + file);
+      assert(target, 'HYPE panel did not open the HYPE Auto destination');
+      page = await openPage(file, target);
+      await state('Off', 'start');
+      eq(await page.ev(`[
+        document.getElementById('hype').getClientRects().length > 0,
+        new Set(Array.from(document.getElementById('hype-rule').options, o => o.value)).size,
+        document.getElementById('hype-rule').value, document.getElementById('profile-market').value,
+        document.getElementById('detail-name').textContent.includes('HYPE')
+      ]`), [true, 32, 'pullback-900-guard', 'HYPE', true], 'HYPE deep link and strategy selection');
+      await click('start');
+      await state('Running', 'pause');
+      await select('volty-900-flip');
+      await state('Off', 'start');
+      await select('pullback-900-guard');
+      await state('Running', 'pause');
+      await click('pause');
+      await state('Paused', 'resume');
+      await browser.call('Target.closeTarget', { targetId: page.targetId });
+      page = await openPage(file);
+      await state('Paused', 'resume');
+      await click('resume');
+      await state('Running', 'pause');
+      await click('pause');
+      await state('Paused', 'resume');
+      eq(await page.ev("document.querySelectorAll('#hype-trials tr').length"), 1, 'one durable independent HYPE trial');
+      eq(await page.ev(`import(chrome.runtime.getURL('src/perps/portfolio-store.js')).then(async m => {
+        const { trials, unavailable } = await m.readHypeStatus();
+        return [await m.readPortfolio(), unavailable, trials.map(t => [t.running, t.bots.map(b => [b.symbol, b.rule])])];
+      })`), [null, [], [[false, [['HYPE', 'pullback-900-guard']]]]], 'HYPE stays isolated from the 11-bot portfolio');
+    } finally {
+      if (page) await browser.call('Target.closeTarget', { targetId: page.targetId });
+      await browser.call('Target.closeTarget', { targetId: panel.targetId });
+    }
+  });
+
   await check('Perps 10x portfolio sorts, filters, starts and restores its own paper state', async () => {
     eq(await sw.ev("chrome.alarms.get('perps-portfolio-paper-10x').then(a => a?.periodInMinutes)"), 0.5, 'portfolio clock');
     assert(await popup.ev("!!document.querySelector('a[href*=portfolio]')"), 'paper portfolio missing from popup');
@@ -722,14 +795,7 @@ try {
         'Missing portfolio state ' + text);
     };
     const click = async name => {
-      // Keep lifecycle assertions between alarms. This fixture has no live
-      // market access and must never relax the network audit for a race.
-      if (name !== 'pause') {
-        const safe = await browser.waitFor(() => sw.ev(
-          "chrome.alarms.get('perps-portfolio-paper-10x').then(a => a.scheduledTime - Date.now() > 5000)",
-        ));
-        assert(safe, 'portfolio timer did not advance');
-      }
+      if (name !== 'pause') await waitForPortfolioSlot();
       return page.ev(`document.getElementById('portfolio-${name}').click()`);
     };
     try {
