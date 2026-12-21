@@ -1,5 +1,12 @@
 # Work continuation
 
+## Public mint scan regression
+
+Version: 961
+Delta: v960 to v961. Address the public Portal ETH mint false positive before merge.
+
+The generic API key rule flagged the verified public SPL mint in the asset identity test. Restrict the scanner exception to that rule, the exact assertion and its test path together. The pinned scanner accepted the assertion and still flagged a changed value in the same file and the same assertion in another file. Keep both current-tree and history checks required.
+
 ## Jupiter simulation checks running
 
 Version: 960

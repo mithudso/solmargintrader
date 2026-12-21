@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-21T21:26:32+00:00",
+  "generatedAt": "2026-12-21T21:35:11+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "202f224",
+  "commit": "ed96788",
   "counts": {
     "files": 9002,
-    "bytes": 444062693,
+    "bytes": 444063649,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1717,
@@ -3446,9 +3446,9 @@
       "title": "Secret-scan policy for scripts/secret_scan.sh and the Secret scan CI job.",
       "summary": "",
       "summarySource": "none",
-      "bytes": 4129,
-      "lines": 100,
-      "sha1": "9529007d42293d19a4a2f66fe58619939a73e4a9",
+      "bytes": 4585,
+      "lines": 111,
+      "sha1": "d87a4e2c3440f65d172b67e10264ba6e484c7b76",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -85608,11 +85608,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 960 Delta: v959 to v960. Enroll the two executor homes at the approved shared cap and verify the scheduled runner. The wallet authority read back a $25 shared ceiling with the original SOL history and exposure intact. Both clients are in dry-run mode. The dedicated receiver matched the reviewed modules and saw no new alert.",
+      "summary": "Version: 961 Delta: v960 to v961. Address the public Portal ETH mint false positive before merge. The generic API key rule flagged the verified public SPL mint in the asset identity test. Restrict the scanner exception to that rule, the exact assertion and its test path together.",
       "summarySource": "opening-prose",
-      "bytes": 1207816,
-      "lines": 7177,
-      "sha1": "46bbc71559c0c7ad616e4e0bad6bd2725b7a2ca4",
+      "bytes": 1208316,
+      "lines": 7184,
+      "sha1": "8911a457bf10e9589b888ef7dbdeea5bfb8506b7",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -273667,5 +273667,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "a76637b8a38f68fb9a167ad03218ad40a2f2b27c154e39759d4e4775c410a885"
+  "textSha256": "477a30133916b6b59bb97cfdaeb5edd48232619ffa9d08998bdf8f311974dc7d"
 }
