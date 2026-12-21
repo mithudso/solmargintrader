@@ -119,7 +119,32 @@ function allowedPublic(url, method) { const u = new URL(url); return writeMethod
 function fixtureBootstrapCode() {
   // Auto-attach can evaluate the current document before the new-document hook
   // runs. Reapplying must not wrap Date.now twice and double the synthetic offset.
-  return `(() => {globalThis.__smtFixtureClockOffsetMs=${JSON.stringify(fixture.state.clockOffsetMs)};globalThis.__smtFixtureFrozenMs=${JSON.stringify(fixture.state.frozenMs)};if(globalThis.__smtFixtureNativeTransport)return;const Native=globalThis.WebSocket;globalThis.WebSocket=class extends Native{constructor(url,...rest){super(String(url)===${JSON.stringify(STREAM)}?${JSON.stringify(fixture.url)}:url,...rest)}};const originalNow=Date.now.bind(Date);globalThis.__smtFixtureNativeNow=originalNow;Date.now=()=>globalThis.__smtFixtureFrozenMs??originalNow()+globalThis.__smtFixtureClockOffsetMs;globalThis.__smtFixtureNativeTransport=true;})()`;
+  return `(() => {
+    globalThis.__smtFixtureClockOffsetMs=${JSON.stringify(fixture.state.clockOffsetMs)};
+    globalThis.__smtFixtureFrozenMs=${JSON.stringify(fixture.state.frozenMs)};
+    if (globalThis.__smtFixtureNativeTransport) return;
+    const Native=globalThis.WebSocket, originalNow=Date.now.bind(Date);
+    globalThis.WebSocket=class extends Native {
+      constructor(url,...rest) {
+        const stream=String(url)===${JSON.stringify(STREAM)};
+        super(stream?${JSON.stringify(fixture.url)}:url,...rest);
+        if (stream) this.addEventListener('message', event => {
+          const offset=globalThis.__smtNextQuoteOffset;
+          if (offset===undefined) return;
+          // Ignore frames already in flight from the previous minute. This
+          // listener runs before the feed receives the unchanged native frame.
+          const at=Number(JSON.parse(event.data).parsed?.timestampUs)/1000;
+          if (Math.abs(at-originalNow()-offset)<5000) {
+            globalThis.__smtFixtureClockOffsetMs=offset;
+            delete globalThis.__smtNextQuoteOffset;
+          }
+        });
+      }
+    };
+    globalThis.__smtFixtureNativeNow=originalNow;
+    Date.now=()=>globalThis.__smtFixtureFrozenMs??originalNow()+globalThis.__smtFixtureClockOffsetMs;
+    globalThis.__smtFixtureNativeTransport=true;
+  })()`;
 }
 async function setupTarget(sessionId, info) {
   targets.set(info.targetId, { ...info, sessionId }); owned.add(sessionId);
@@ -676,9 +701,23 @@ try {
     let twin;
     const oracleStates = page => ev(page, `(async()=>{const read=await new Promise((resolve,reject)=>{const r=indexedDB.open('solmargintrader-streaming-oracle',1);r.onsuccess=()=>{const db=r.result;const q=db.transaction('partitions').objectStore('partitions').getAll();q.onsuccess=()=>{db.close();resolve(q.result)};q.onerror=()=>{db.close();reject(new Error('oracle read'))}};r.onerror=()=>reject(new Error('oracle open'))});return read.filter(row=>row.state.market==='ORCL').map(row=>row.state)})()`);
     const oracleSnapshot = async (page, horizon = 600) => (await oracleStates(page)).find(state => JSON.parse(state.key)[4] === horizon) || null;
-    const setClock = async (offset, pages) => {
+    const setClock = async (offset, pages, withQuote = false) => {
+      // A minute jump between quotes otherwise looks like a genuine 20 s
+      // outage to either window's independently scheduled maintenance timer.
+      const readers = withQuote ? [panel, twin] : [];
+      if (withQuote) {
+        for (const page of readers) await ev(page, `globalThis.__smtNextQuoteOffset=${offset}`);
+      }
       fixture.state.clockOffsetMs = offset;
-      for (const page of pages.filter(Boolean)) { await ev(page, `globalThis.__smtFixtureClockOffsetMs=${offset}`); await browser.call('Page.addScriptToEvaluateOnNewDocument',{source:`globalThis.__smtFixtureClockOffsetMs=${offset}`},page.sessionId); }
+      const source = `globalThis.__smtFixtureClockOffsetMs=${offset}`;
+      for (const page of pages.filter(Boolean)) {
+        if (!readers.includes(page)) await ev(page, `delete globalThis.__smtNextQuoteOffset;${source}`);
+        await browser.call('Page.addScriptToEvaluateOnNewDocument', { source }, page.sessionId);
+      }
+      for (const page of readers) {
+        await until(() => ev(page, `globalThis.__smtFixtureClockOffsetMs===${offset} && globalThis.__smtNextQuoteOffset===undefined`),
+          'synchronized minute quote in both Oracle windows');
+      }
     };
     await check('streaming Oracle cold start stores one prospective baseline/shadow forecast in native IndexedDB', async () => {
       fixture.state.oracleMode = true;
@@ -719,7 +758,7 @@ try {
       const fixedCutoff = before.pending[0].cutoff;
       for (let step = 1; step <= 81; step++) {
         const desired = (fixedCutoff + step * 60) * 1000 + 2500;
-        await setClock(desired - Date.now(), [portal, panel, twin]);
+        await setClock(desired - Date.now(), [portal, panel, twin], true);
         // Creating a target does not consistently activate it in Linux headless
         // Chrome. Production correctly pauses hidden pages; activate our owner.
         await browser.call('Page.bringToFront', {}, twin.sessionId);
@@ -759,7 +798,7 @@ try {
         fixture.state.chartFailure = true;
         await ev(panel, `(()=>{const s=document.querySelector('#timeframe');s.value='3600';s.dispatchEvent(new Event('change'))})()`);
         await until(async () => { const s = await panelSnapshot(panel); return s.state !== 'live' && s.rows.every(row => /Unavailable|Waiting for live/.test(row.signal)) ? s : null; }, 'selected chart history refusal');
-        await setClock(fixture.state.clockOffsetMs + 60000, [portal, panel, twin]);
+        await setClock(fixture.state.clockOffsetMs + 60000, [portal, panel, twin], true);
         const after = await until(async () => { const states = await oracleStates(panel); return states.length === 6 && states.every(s => s.model.n === before.find(old => old.key === s.key).model.n + 1) ? states : null; }, 'all models learned despite chart failure');
         const ui = await until(async () => { const s = await panelSnapshot(panel); return s.oracle.horizon === 3600 && s.oracle.overview.every(row => row.state === 'active') ? s : null; }, 'healthy all-horizon overview during chart error');
         assert(ui.state !== 'live' && ui.rows.every(row => /Unavailable|Waiting for live/.test(row.signal)), 'chart unexpectedly bypassed refusal'); same(fixture.state.upgrades, upgrades, 'chart error replaced shared socket');

@@ -1,5 +1,12 @@
 # Work continuation
 
+## Selected Perps live strategy delivery
+
+Version: 942
+Delta: v941 to v942. Stabilize the browser test clock on PR 523.
+
+The preexisting two-window Oracle test intermittently advanced time a minute before delivering the matching quote. Feed maintenance could see a 20-second outage and reopen the connection. Reproduced the extra socket in CI and locally. The test now advances each reader on receipt of its next simulated quote. Production feed behavior and the upgrade-count assertion are unchanged. Two independent Chrome runs passed 31/31, along with lint, type checks and 1,284 extension tests. Remaining checks are the final PR jobs, merge, sync and isolated browser acceptance. No new trading permissions or live orders.
+
 ## Selected Perps live strategy verification
 
 Version: 941

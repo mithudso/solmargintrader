@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-21T09:09:55+00:00",
+  "generatedAt": "2026-12-21T09:21:30+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "43a88fd",
+  "commit": "f80ccbf",
   "counts": {
     "files": 8985,
-    "bytes": 443862657,
+    "bytes": 443864755,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1716,
@@ -80642,9 +80642,9 @@
       "title": "1000x-e2e",
       "summary": "Read-only 1000x overlay browser gate. No dependencies; uses real CfT and the repository CDP transport. Default is a deterministic public-contract fixture. --live separately visits the actual public portal; it never connects a wallet. Fixture: real browser fetch + native WebSocket to an ephemeral loopback server. Only the exact public stream URL is mapped; source modules are never replaced.",
       "summarySource": "docstring",
-      "bytes": 94051,
-      "lines": 957,
-      "sha1": "752870bb5b1766400682465092402c5b08d14bf0",
+      "bytes": 95420,
+      "lines": 996,
+      "sha1": "9df666dc3cbdf61397f917aeaaf778f5c56bf5ff",
       "symbols": [
         "CATALOG",
         "EXT",
@@ -85069,11 +85069,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 941 Delta: v940 to v941. Extension 0.65.0 adds separate, reviewed live sessions for a selected 10\u00d7 profile. The market shortcut opens the strategy list for that coin. The header, profile and HYPE controls review a specific symbol and rule. Each grant covers 1\u201310 entries totaling at most 100 USDC of collateral and expires for new entries after 24 hours.",
+      "summary": "Version: 942 Delta: v941 to v942. Stabilize the browser test clock on PR 523. The preexisting two-window Oracle test intermittently advanced time a minute before delivering the matching quote. Feed maintenance could see a 20-second outage and reopen the connection. Reproduced the extra socket in CI and locally. The test now advances each reader on receipt of its next simulated quote.",
       "summarySource": "opening-prose",
-      "bytes": 1193747,
-      "lines": 7026,
-      "sha1": "f5574e3c5fa499bca954f3746727f36bf6470686",
+      "bytes": 1194476,
+      "lines": 7033,
+      "sha1": "15cba7413d2024d497dd41362bbd89241d91b12e",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -273100,5 +273100,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "649de6b33c2f6a54b271af45613d1b9e6e34f48f28b0c33a812cf74e286c88af"
+  "textSha256": "339097bc2dba5388df34708682414f97fca33cd51a0c8b7a3629afccceab60d9"
 }
