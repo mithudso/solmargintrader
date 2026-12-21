@@ -1,5 +1,21 @@
 # Work continuation
 
+## Perps 10× profiles and independent paper portfolio
+
+Version: 931
+Delta: v930 to v931. Added extension 0.60.0 and the five-market portfolio.
+
+The 160 profiles use 648,000 public minutes. Validated Oct 1 to Nov 18, 2026 UTC, with Nov 19 to Dec 19 evaluated later. The ZEC 15-minute EMA 9/21 pullback with a 3% target and a 1.5% stop took the one eligible market slot. The later $18.96 on $2,500 after costs falls to $4.37 without the two biggest gains. Treat it as a paper candidate. Ten independent comparison accounts cover BTC, ETH, SOL, HYPE and ZEC. See the Jupiter Perps paper guide for the frozen capture, scoring, sensitivity, commands and historical assumptions.
+
+The independent ledger shares public snapshots across all rules. Up to two separate markets may be held, each $250 notional at 10×. An Auto drawdown of 5% blocks further Auto entries. Existing ZEC Auto, manual trades, Volty and funded settings stay separate. The worker continues while Chrome is awake. Verify the loaded desk, fresh row for each symbol, second background update, and preservation of the earlier ZEC run after deployment. Compare future returns and drawdown against the frozen profiles before revisiting selection.
+
+## Jupiter 10× multi-market Auto and paper bots
+
+Version: 930
+Delta: v929 to v930. Record the strategy comparison and paper automation scope.
+
+Profile the five supported Perps markets before choosing strategies. Use chronological after-cost comparisons, protect against concentration in large wins, then run a separate paper portfolio and comparison bots. Preserve ZEC Auto, the standalone Volty owner and funded controls. Verify the new owner in Chrome Beta.
+
 ## ZEC 10× paper execution and background checks
 
 Version: 929

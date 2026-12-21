@@ -49,6 +49,11 @@ requests through the official keeper service. Trading starts disarmed.
 > predict future results. Grid trading is short volatility: it earns in a range and loses in a trend.
 > Leveraged positions can be liquidated. Trade only capital you can lose entirely.
 
+**[Perps 10×](docs/JUPITER-PERPS-PAPER.md#perps-10-auto-and-comparison-bots)** ranks
+160 Jupiter profiles using two cost scenarios. Auto shares one virtual account.
+Ten independent comparison bots track two strategies per market. Open it from the
+extension popup or any supported Jupiter Perps panel.
+
 The [Jupiter Perps paper panel](docs/JUPITER-PERPS-PAPER.md) covers SOL, ETH, BTC,
 ZEC and HYPE with editable margin, leverage and exit levels. The replay compares
 fixed collateral and fixed position size under their separate JLP and GUM fees.
@@ -154,7 +159,7 @@ python3 -m backtester.cli --asset SOL --strategy all --split 0.7 --out results/
 
 # Extension — no install step, no dependencies
 cd extension
-npm test                                               # 1183 tests
+npm test                                               # 1205 tests
 node tools/dryrun.js --ticks 8 --osc 6 --offline 100   # end-to-end tick loop
 node tools/cli.js                                      # every available command
 ```
@@ -168,7 +173,7 @@ Load the extension: `chrome://extensions` → Developer mode → **Load unpacked
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1733 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1183 tests
+cd extension && npm test                                # 1205 tests
 ```
 
 Counts are asserted by CI, so a stale number here fails the build rather than

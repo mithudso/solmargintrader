@@ -15,6 +15,15 @@ direction and managed exits, and saves paper positions, trade history and
 learning in Chrome's local database. The [Perps guide](../docs/JUPITER-PERPS-PAPER.md)
 covers the controls, separate JLP and GUM terms and replay evidence.
 
+### Perps 10× (0.60.0)
+
+Open **10× Auto & bots** from the Perps panel or the extension popup.
+Inspect the ranked profiles before starting the paper portfolio and ten
+independent bots. **Pause entries** preserves managed exits and **Resume entries**
+keeps the ledger. Chrome must stay open to run the worker. The desk can close.
+The [portfolio guide](../docs/JUPITER-PERPS-PAPER.md#perps-10-auto-and-comparison-bots)
+covers the screening rule, replay assumptions, account limits and performance.
+
 ### ZEC Auto · 10× paper (0.59.0)
 
 On https://jup.ag/perps/long/USDC-ZEC the top card shows the saved strategy,

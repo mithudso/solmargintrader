@@ -8,13 +8,102 @@ Select **Fixed collateral** to keep the dollar margin constant as leverage chang
 
 **Open positions** lists the saved paper positions across all five markets. Choose **TP / SL and signals** to edit the position's price exits or add indicator exits. MACD can cross above or below its signal line. RSI can cross 30 or 60 in either configured direction. **Any rule** uses the first qualifying newly closed candle. **All on one candle** requires all chosen crosses on that candle. A price stop can fill at a worse sampled price after a gap. Liquidation takes priority. Managing a position does not arm orders on Jupiter.
 
-Except for ZEC Auto, keep at least one Perps panel open to evaluate positions. Market changes and browser reloads preserve saved positions and rules. After a missed quote interval the engine pauses strategy entries and checks existing price exits on the next fresh mark. It cannot recover intervening marks or guarantee an indicator-triggered fill while all panels were closed.
+The regular workbench needs at least one open panel. ZEC Auto and the independent Perps 10× portfolio can check positions in the background. Market changes and browser reloads preserve saved positions and rules. After a missed quote interval the engine pauses strategy entries and checks existing price exits on the next fresh mark. It cannot recover intervening marks or guarantee an indicator-triggered fill while all panels were closed.
 
 The ZEC routes also show the standalone [ZEC Volty 25×
 bot](JUPITER-ZEC-VOLTY.md). Its order evidence comes from a separate local GUM
 owner. The paper controls have no effect on that owner.
 
 The panel's **1s scalp** button opens the [1s scalp window](JUPITER-1000X-SCALP.md#on-the-jupiter-perps-page) for the market in view: a next-30-second read-out from one-second oracle bars and its Experiments tab. On HYPE and ZEC that window can also open a position and run a take profit and stop loss of its own; on SOL, ETH and BTC it is read-outs only.
+
+## Perps 10× Auto and comparison bots
+
+Open **10× Auto & bots** in a Perps panel or the extension popup. The dedicated
+paper dashboard ranks 160 profiles across the five markets supported by the
+extension. Use **Market**, **Indicator** and **Selected for** to compare candidates.
+Click a row for the exact entry logic, protection, costs, liquidations and test
+results. The profile stays at its original rank when filters change.
+
+**Start Auto + bots** starts one shared $2,500 paper portfolio and ten independent
+$2,500 comparison books. Each position targets $250 of exposure, roughly $25 of
+isolated collateral at 10×. GUM rounds quantities down to its lot size. Auto can
+hold at most one position per eligible coin and two positions total. If more
+setups compete, validation rank decides. A 5% drawdown from peak marked equity
+halts new Auto entries for this run. The comparison bots keep observing.
+**Pause entries** stops all new entries and preserves exit checks. **Resume entries**
+keeps the same balances, risk halt and trade counts. **Export JSON** saves the
+profiles, run statistics, positions and up to 250 recent closed trades.
+
+The worker reads public quotes and complete one-minute candles. It shares one
+observation for all rules on a market and checks roughly twice a minute with
+Chrome awake. A restart, paused account or closed panel cannot start a new trial.
+Following startup, resume, a data issue or more than 75 seconds without a mark,
+the first usable observation only manages exits and consumes any current signal.
+A delayed alarm can miss a breakout or cross a stop at a worse price. Missing
+indicator history blocks entries. A valid price can still trigger protective
+exits. The dashboard flags estimates if a holding skips multiple GUM funding
+boundaries. The portfolio has a separate ledger from ZEC Auto, Volty and the
+manual workbench. It has no order submission capability.
+
+### Selection and results
+
+The supported universe consists of BTC, ETH and SOL on JLP and HYPE and ZEC
+on GUM. It represents the extension's market coverage, without a volume ranking.
+Eight families span Price Channel, ATR breakout, SMA crossover, MACD, RSI
+reversal, Bollinger reclaim, EMA trend pullback and range expansion. Each runs
+at 10 and 15 minutes, with opposite-signal exits alone or a 3% take-profit and
+1.5% stop in the underlying price. Both directions are allowed. Crosses expire
+after one minute. Breakout levels can trigger once per side per interval.
+
+Each 2026 UTC period starts flat. The 90-day capture has 648,000 one-minute
+candles beginning September 21. Selection uses October 1 through November 18.
+The last 32 closed bars seed each decision. For each market Auto admits the
+highest-ranked rule with ten or more trades, zero liquidations and positive net
+after removing its two largest wins in **both** validation cost cases. Rank
+qualifiers first by the smaller trimmed profit divided by the larger drawdown,
+with a $25 denominator floor. A negative numerator uses a fixed $25 denominator.
+Break ties by smaller worst drawdown and then higher base profit, followed by
+fixed grid order. The two highest ranks per market run as comparisons regardless
+of eligibility. Selection reads no later-window scores.
+
+| Market | Highest validation rank for that market | Auto | Validation net | Nov 19 – Dec 19 net | Later stress net |
+| --- | --- | --- | ---: | ---: | ---: |
+| ZEC | EMA trend pullback 15m with protection | Yes | $82.70 | $18.96 | $27.63 |
+| HYPE | Bollinger reclaim 15m | No | $83.60 | −$31.60 | −$20.75 |
+| SOL | RSI reversal 15m | No | $51.51 | −$87.37 | −$102.83 |
+| ETH | Range expansion 15m | No | $30.70 | $35.58 | $24.10 |
+| BTC | RSI reversal 15m | No | −$35.80 | −$121.45 | −$127.39 |
+
+Only two profiles qualified, both on ZEC. Auto chose the 15-minute EMA 9
+pullback in the direction of the EMA 9/21 trend with price protection. Its
+later 139 exits included 48 wins, $27.03 in fees and a $0.21 net funding
+credit. Removing the two biggest wins left $4.37. Maximum drawdown was
+$62.97, versus $74.81 under stress. ETH's positive later result did not rescue
+its failed validation. Prior studies examined parts of this history. Searching
+many rules, using a single period and depending on a small number of wins limit
+the inference. These are historical simulations. Future results can be negative.
+
+The base simulation samples minute opens, charges 2 bps slippage and $0.01
+per fill, and uses captured market terms. GUM charges 3.5 bps taker and uses
+observed hourly funding. Empty GUM minutes accrue carry without tradable fills.
+JLP applies 6 bps plus modeled linear impact. It estimates borrowing using
+fixed, side-specific pool snapshots. Stress delays the signal by one minute,
+charges 5 bps slippage and adds 1 bp of JLP impact. Higher stress net can
+result from different fills. Historical highs and lows can trigger protection
+inside a minute, with adverse exits first. The final mark includes exit costs
+and continuous JLP borrow through the last minute, just before the next GUM
+funding transfer. Forward execution uses sampled marks. The simulation cannot
+capture order-book depth, latency or every historical fee change.
+
+### Portfolio reproduction
+
+The capture stays private. The offline verifier checks every stored result
+against the original public observations, including capture identity.
+
+```sh
+node /Users/mitch/dev/solmargintrader/research/scripts/perps/portfolio-capture.mjs --check /Users/mitch/Downloads/Jupiter-10x-Portfolio-20261220/portfolio.json
+node /Users/mitch/dev/solmargintrader/research/scripts/perps/portfolio-study.mjs --capture /Users/mitch/Downloads/Jupiter-10x-Portfolio-20261220/portfolio.json --check
+```
 
 ## ZEC Auto
 

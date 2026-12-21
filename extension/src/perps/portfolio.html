@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perps 10× · SolMarginTrader</title>
+  <link rel="stylesheet" href="portfolio.css">
+  <script type="module" src="portfolio.js"></script>
+</head>
+<body>
+  <header>
+    <div class="frame row">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+          <rect x="0" y="0" width="40" height="40" rx="12" fill="#a7ecd7"/>
+          <path d="M8 26 15 18 21 23 32 10M8 32 15 24 21 29 32 16" fill="none" stroke="#153c3d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div><p>Jupiter Perps</p><h1>Perps 10×</h1></div>
+      </div>
+      <nav aria-label="On this page">
+        <a href="#profiles">Profiles</a><a href="#auto">Auto</a><a href="#bots">Bots</a><a href="#history">Journal</a>
+      </nav>
+      <strong class="paper">Paper only</strong>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="controls row">
+      <div><strong id="portfolio-status" role="status">Checking account</strong>
+        <span id="timing"></span></div>
+      <div class="row buttons">
+        <button id="portfolio-start" disabled>Start Auto + bots</button>
+        <button id="portfolio-pause" hidden disabled>Pause entries</button>
+        <button id="portfolio-resume" hidden disabled>Resume entries</button>
+        <button id="portfolio-export" class="quiet" disabled>Export JSON</button>
+      </div>
+    </div>
+    <p id="error" class="warning" role="alert" hidden></p>
+    <p id="notice" class="warning" role="status" hidden></p>
+
+    <section id="profiles" aria-labelledby="profile-title">
+      <div class="row heading">
+        <div><p class="kicker">Historical replay</p><h2 id="profile-title">Strategy profiles</h2></div>
+        <div class="row filters">
+          <label>Market<select id="profile-market"><option value="">All markets</option></select></label>
+          <label>Indicator<select id="profile-family"><option value="">All indicators</option></select></label>
+          <label>Selected for<select id="profile-role"><option value="">All profiles</option>
+            <option value="auto">Auto</option><option value="bot">Paper bots</option>
+          </select></label>
+        </div>
+      </div>
+      <p id="dates"></p>
+      <div class="profile-layout">
+        <div class="panel">
+          <div class="scroll" tabindex="0" role="region" aria-label="Ranked strategies">
+            <table class="ranks">
+              <thead><tr>
+                <th scope="col">Rank</th><th scope="col">Market &amp; strategy</th><th scope="col">Role</th>
+                <th scope="col">Validation</th><th scope="col">Later test</th>
+              </tr></thead>
+              <tbody id="profile-rows"></tbody>
+            </table>
+          </div>
+          <div class="row pager">
+            <span id="range" role="status"></span>
+            <div class="buttons row">
+              <button id="previous" class="quiet" disabled>Previous</button>
+              <button id="next" class="quiet" disabled>Next</button>
+            </div>
+          </div>
+        </div>
+        <article id="profile-detail" class="panel" aria-labelledby="detail-name">
+          <p class="kicker" id="detail-family"></p>
+          <h3 id="detail-name" tabindex="-1" aria-live="polite">Loading profiles…</h3>
+          <p id="criteria"></p>
+          <p id="exits"></p>
+          <table aria-label="Selected strategy results">
+            <thead><tr><th scope="col">Per strategy</th><th scope="col">Validation</th><th scope="col">Later test</th></tr></thead>
+            <tbody id="detail-rows"></tbody>
+          </table>
+        </article>
+      </div>
+      <p id="method"></p>
+      <details class="panel">
+        <summary>How the strategies were selected</summary>
+        <p id="eligibility"></p><p id="stress"></p><p id="dates-note"></p>
+        <p>Monetary values are in US dollars. Fees and carry are already included in net results.
+          Removing the two biggest wins shows how much the strategy depended on a few trades.
+          Results in the later period are descriptive. Selecting a different winner from that period would use hindsight.</p>
+      </details>
+    </section>
+
+    <section id="auto" aria-labelledby="auto-title">
+      <div class="row heading">
+        <div><p class="kicker">Forward paper trading</p><h2 id="auto-title">Auto portfolio</h2></div>
+        <span id="auto-started"></span>
+      </div>
+      <div class="panel">
+        <dl id="metrics"></dl>
+        <div class="subpanel">
+          <p id="portfolio-replay"></p>
+          <details>
+            <summary>Combined portfolio replay</summary>
+            <table aria-label="Combined Auto on the later period">
+              <thead><tr><th scope="col">Later period</th><th scope="col">Base costs</th><th scope="col">Stress costs</th></tr></thead>
+              <tbody id="combined"></tbody>
+            </table>
+          </details>
+        </div>
+      </div>
+      <p>Auto shares $2,500 of virtual equity. It can hold two positions, one per coin.
+        Each targets $250 of exposure with about $25 of isolated margin at 10×.
+        A 5% drawdown halts new Auto entries.</p>
+    </section>
+
+    <section id="bots" aria-labelledby="bots-title">
+      <div class="row heading">
+        <div><p class="kicker">Forward monitoring</p><h2 id="bots-title">Signals &amp; paper bots</h2></div>
+        <div class="row filters">
+          <label>Show<select id="bot-filter"><option value="">All strategies</option><option value="auto">Auto</option>
+            <option value="bot">Comparison bots</option><option value="held">Open positions</option></select></label>
+        </div>
+      </div>
+      <p>Each comparison bot has its own $2,500 virtual balance and uses the same $250 target exposure.
+        Choose a strategy to review its historical profile.</p>
+      <div id="positions" class="positions"></div>
+      <div class="panel scroll" tabindex="0" role="region" aria-label="Paper bot results">
+        <table>
+          <thead><tr>
+            <th scope="col">Market &amp; strategy</th><th scope="col">Last mark</th>
+            <th scope="col">Signal &amp; state</th><th scope="col">Open P&amp;L</th><th scope="col">Realized</th>
+            <th scope="col">Wins / closed</th><th scope="col">Max drawdown</th><th scope="col">Fees / carry</th>
+          </tr></thead>
+          <tbody id="bot-rows"></tbody>
+        </table>
+      </div>
+      <p class="hint">Scroll sideways to see more columns.</p>
+    </section>
+
+    <section id="history" aria-labelledby="history-title">
+      <div class="row heading">
+        <div><p class="kicker">Closed paper positions</p><h2 id="history-title">Trade journal</h2></div>
+        <span id="trade-count"></span>
+      </div>
+      <div class="panel scroll journal" tabindex="0" role="region" aria-label="Trade journal, newest first">
+        <table>
+          <thead><tr>
+            <th scope="col">Close · UTC</th><th scope="col">Market &amp; strategy</th><th scope="col">Side</th>
+            <th scope="col">Entry</th><th scope="col">Exit</th><th scope="col">Reason</th><th scope="col">Fees</th>
+            <th scope="col">Carry</th><th scope="col">Net P&amp;L</th>
+          </tr></thead>
+          <tbody id="trade-rows"></tbody>
+        </table>
+      </div>
+      <p class="hint">Scroll sideways to see more columns.</p>
+    </section>
+    <footer>Paper trades use public Jupiter data. Chrome checks about every 30 seconds while awake.
+      Stale or missing updates can hide price crossings. Pausing blocks entries and keeps exits active.
+      This page cannot place funded orders.</footer>
+  </main>
+</body>
+</html>

@@ -477,6 +477,12 @@ function loadPaperSettings(row, notional) {
 }
 
 if (market) {
+  $('portfolio-open').addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/perps/portfolio.html') }).catch(() => {
+      actionIssue = 'Unable to open the paper portfolio. Use the extension popup.';
+      render();
+    });
+  });
   if (asset === 'ZEC') {
     const key = marketKey(asset);
     autoView = mountZecAuto($('zec-auto'), {

@@ -15,25 +15,30 @@ async function worker(extraRuntime = {}) {
   for(let i=0;i<40;i++) await Promise.resolve();
   return {module,listeners,alarms,data,store,events,logs};
 }
-test('CDO-536effe7ed worker activation restores all six missing recurring alarms',async()=>{
-  const f=await worker(); assert.deepEqual([...f.alarms.keys()].sort(),['solmargintrader-tick','solmargintrader-manager','solmargintrader-control-room','solmargintrader-soltui-build','solmargintrader-alerts','zec-paper-auto-10x'].sort());
+test('CDO-536effe7ed worker activation restores all seven missing recurring alarms',async()=>{
+  const f=await worker(); assert.deepEqual([...f.alarms.keys()].sort(),['solmargintrader-tick','solmargintrader-manager','solmargintrader-control-room','solmargintrader-soltui-build','solmargintrader-alerts','zec-paper-auto-10x','perps-portfolio-paper-10x'].sort());
   assert.equal(f.alarms.get('zec-paper-auto-10x').periodInMinutes,0.5);
+  assert.equal(f.alarms.get('perps-portfolio-paper-10x').periodInMinutes,0.5);
+  f.alarms.delete('perps-portfolio-paper-10x');
   f.alarms.delete('zec-paper-auto-10x');
   f.listeners.startup();
   for(let i=0;i<40;i++) await Promise.resolve();
+  assert.equal(f.alarms.get('perps-portfolio-paper-10x').periodInMinutes,0.5);
   assert.equal(f.alarms.get('zec-paper-auto-10x').periodInMinutes,0.5);
 });
-test('ZEC paper alarm and cold activation each check for an existing ledger without creating one',async()=>{
+test('paper alarms and cold activation check independent existing ledgers without creating one',async()=>{
   const previous=globalThis.indexedDB;
   let checks=0;
   globalThis.indexedDB={databases:async()=>{checks++;return [];}};
   try {
     const f=await worker();
-    assert.equal(checks,1);
+    assert.equal(checks,2);
     await f.listeners.alarm({name:'zec-paper-auto-10x'});
-    assert.equal(checks,2);
+    assert.equal(checks,3);
+    await f.listeners.alarm({name:'perps-portfolio-paper-10x'});
+    assert.equal(checks,4);
     await f.listeners.alarm({name:'other'});
-    assert.equal(checks,2);
+    assert.equal(checks,4);
   } finally {
     if(previous===undefined) delete globalThis.indexedDB;
     else globalThis.indexedDB=previous;

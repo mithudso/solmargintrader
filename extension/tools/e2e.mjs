@@ -292,7 +292,10 @@ try {
       'src/perps/panel.css', 'src/perps/panel.js', 'src/perps/chart-candles.js', 'src/perps/volty-status.js',
       'src/perps/strategies.js', 'src/perps/workbench.js', 'src/perps/replay.js',
       'src/perps/zec-comparison.js', 'src/perps/zec-study.js',
-      'src/perps/zec-runner.js', 'src/perps/zec-auto-view.js'];
+      'src/perps/zec-runner.js', 'src/perps/zec-auto-view.js',
+      'src/perps/portfolio-engine.js', 'src/perps/portfolio-core.js', 'src/perps/portfolio-runner.js',
+      'src/perps/portfolio-signals.js', 'src/perps/portfolio-study.js', 'src/perps/portfolio-store.js',
+      'src/perps/portfolio.html', 'src/perps/portfolio.css', 'src/perps/portfolio.js', 'src/ui/popup.html'];
     for (const file of files) {
       const loaded = await sw.ev(`fetch(chrome.runtime.getURL(${JSON.stringify(file)})).then(r => {if(!r.ok)throw new Error('source unavailable');return r.text()})`);
       const expected = createHash('sha256').update(fs.readFileSync(path.join(EXT, file))).digest('hex');
@@ -709,6 +712,52 @@ try {
     }
   });
 
+  await check('Perps 10x portfolio sorts, filters, starts and restores its own paper state', async () => {
+    eq(await sw.ev("chrome.alarms.get('perps-portfolio-paper-10x').then(a => a?.periodInMinutes)"), 0.5, 'portfolio clock');
+    assert(await popup.ev("!!document.querySelector('a[href*=portfolio]')"), 'paper portfolio missing from popup');
+    let page = await openPage('src/perps/portfolio.html');
+    const state = async text => {
+      assert(await browser.waitFor(() => page.ev(`document.getElementById('portfolio-status')?.textContent === '${text}'`)),
+        'Missing portfolio state ' + text);
+    };
+    const click = async name => {
+      // Keep lifecycle assertions between alarms. This fixture has no live
+      // market access and must never relax the network audit for a race.
+      if (name !== 'pause') {
+        const safe = await browser.waitFor(() => sw.ev(
+          "chrome.alarms.get('perps-portfolio-paper-10x').then(a => a.scheduledTime - Date.now() > 5000)",
+        ));
+        assert(safe, 'portfolio timer did not advance');
+      }
+      return page.ev(`document.getElementById('portfolio-${name}').click()`);
+    };
+    try {
+      await state('Off');
+      eq(await page.ev("document.querySelector('#profile-rows tr')?.dataset.rank"), '1', 'first ranked profile');
+      eq(await page.ev(`(() => {
+        const market = document.getElementById('profile-market');
+        market.value = 'SOL';
+        market.dispatchEvent(new Event('change'));
+        return Array.from(document.querySelectorAll('#profile-rows tr')).map(r => r.textContent.includes('SOL'));
+      })()`), [true,true,true,true,true], 'SOL filter');
+      await click('start');
+      await state('Running');
+      eq(await page.ev("document.querySelectorAll('#bot-rows tr').length"), 11, 'Auto and ten paper comparisons');
+      await click('pause');
+      await state('Paused');
+      await browser.call('Target.closeTarget', { targetId: page.targetId });
+      page = await openPage('src/perps/portfolio.html');
+      await state('Paused');
+      await click('resume');
+      await state('Running');
+      await click('pause');
+      await state('Paused');
+      assert(await page.ev(`!document.getElementById('portfolio-export').disabled`), 'journal export disabled');
+    } finally {
+      await browser.call('Target.closeTarget', { targetId: page.targetId });
+    }
+  });
+
   await check('ZEC Auto starts a 10× paper channel, persists across panels, pauses and resumes', async () => {
     let page;
     const waitForState = async (state, control) => {
@@ -743,6 +792,7 @@ try {
       eq(await sw.ev("chrome.alarms.get('zec-paper-auto-10x').then(a => a?.periodInMinutes)"), 0.5, 'ZEC alarm period');
       page = await openPage('src/perps/panel.html#market=ZEC&side=long');
       await waitForState('Off', 'start');
+      assert(await page.ev("!!document.getElementById('portfolio-open')"), 'portfolio link missing from panel');
       eq(await page.ev(`['lower','mark','upper'].map(id => document.getElementById('zec-auto-' + id).textContent)`),
         ['$99','$100','$101'], 'simulated closed channel and current mark');
       await click('start');

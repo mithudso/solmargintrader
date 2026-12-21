@@ -1,5 +1,12 @@
 # Prompt history
 
+## Jupiter 10× multi-market Auto and paper bots
+
+Version: 469
+Delta: v468 to v469. Record the new portfolio request.
+
+> Create a new autotrader based on jupiter's perps with the most successful strategies and indicators profiled first, autotrader, and paper bots oriented around 10x leverage with the top coins.
+
 ## Jupiter ZEC Perps 10× Auto
 
 Version: 468
