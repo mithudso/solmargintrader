@@ -1,5 +1,28 @@
 # Prompt history
 
+## Revised paper leverage
+
+Version: 487
+Delta: v486 to v487. Replace the paper leverage setting and retain the collateral and safety limits.
+
+> Use 10x
+
+## Paper leverage
+
+Version: 486
+Delta: v485 to v486. Apply the venue minimum only in paper mode.
+
+> Use 1.1× for paper trading only. Keep the $10 collateral cap and both checks.
+
+## Daily ETH perpetuals
+
+Version: 485
+Delta: v484 to v485. Evaluate and implement the requested Jupiter perpetuals change.
+
+> Jupiter can do shorts
+
+> Implement the recommendations, continue the research, and apply any better profitability standards.
+
 ## Shared wallet enrollment
 
 Version: 484

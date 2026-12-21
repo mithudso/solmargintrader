@@ -1,0 +1,79 @@
+# Daily ETH paper perpetuals
+
+Version 1.7.0 adds a separate, paper-only Jupiter JLP observer for ETH. It can
+record **one long or one short** with **$10 collateral at 10×** ($100 exposure).
+It never contacts a wallet or submits an order. A closed position stays closed
+across restarts. There is no reset or live command. Keep the ledger for review.
+
+## Signals and evidence
+
+The private Pine strategy uses standard KRAKEN:ETHUSD daily bars as a price
+proxy. Its strict defaults evaluate each direction separately on completed,
+non-overlapping control trades. A candidate needs at least 20 prior results,
+a positive mean after costs, a target above estimated costs, positive stressed
+performance in both chronological halves and positive stressed performance after
+removing the best two trades. The stressed mean must exceed 1.96 standard errors.
+This screen is a research heuristic. It does not correct for all the strategies
+tried, serial dependence or the choice of thresholds after seeing the data.
+
+The replay through December 19, 2026 admitted one short on December 5–6.
+The windows beginning April 29, 2022 and April 29, 2025 contain that same trade.
+It lost $3.28 at modeled costs and $5.20 under stress. By the final observation
+neither direction qualified. Unfiltered shorts were profitable under stress in
+the later study but lost money in the 2018–2021 diagnostic. No independent
+profitable holdout has been established.
+
+TradingView's Tester uses a 0.22% commission each way for both directions and
+rounds quantity to the chart step. It showed a $3.44 loss. The historical
+comparison uses fixed $100 exposure, direction-specific costs, an assumed
+hourly borrow rate and conservative conversion costs on long notional. Neither
+calculation contains historical Jupiter execution prices.
+
+## Forward model
+
+* The observer checks the named TradingView Alert Log approximately every five
+  seconds. It accepts one unambiguous, correctly directed order fill no older
+  than 120 seconds and newer than initialization. A fresh ETH price must follow
+  the signal, stay within 1% of it and have adequate liquidity on that side.
+  The signal supplies no sizing or leverage.
+* A 3% adverse move from the modeled fill, a 25.3% favorable move, a 24-day
+  timeout, liquidation or a matching close ends the paper position. A pending
+  close survives quote loss. The observer still checks local levels while the
+  chart is unavailable. A gap through liquidation can consume all collateral.
+* Public JLP pool terms and Jupiter's recent Pyth ETH ticks supply the forward
+  estimate. The model charges 6 bp plus 1 bp linear impact per fill, assumes
+  5 bp slippage and $0.01 network cost per leg, and converts long collateral
+  and proceeds at 10 bp. Borrow accrues on full size at the observed hourly
+  rate. There is no additional funding charge. Stress assumes 100 bp total
+  venue fees per fill and twice the borrowing cost.
+* The Pyth feed is a proxy for the venue oracle. The estimate can miss price
+  moves, rate changes, keeper delays and execution failures. Polling gaps over
+  30 seconds accumulate in `gap_s`. Open P&L and drawdown use modeled exit
+  value. A paper stop cannot guarantee an exit price.
+* While waiting, the observer records hypothetical round-trip costs on each
+  side about every 20 minutes. These observations consume no entry. They confer
+  no execution simulation credit. Both research and execution checks remain
+  unsatisfied. Separate spot simulations give no credit for perpetuals.
+
+## Operation
+
+Keep the dedicated signed-in Chrome Beta chart open, with the strategy report
+visible and the Alerts Log selected at the top. The expected title is
+`Scalping Line | Jupiter ETH daily perps v1.7.0`. Use the order-fill message
+from the script and the alert name `Jupiter ETH daily perps 1.7.0 | paper 10x`.
+No webhook is needed. A sleeping Mac, hidden or stale log, disconnected chart
+or missed fill can interrupt collection. Check the timestamp as well as the
+status flags.
+
+From the checkout, `python3 -B -m eth_perps status` reads the private ledger.
+`python3 -B -m eth_perps check` reads the chart and fresh public quotes without
+recording a trade. A new installation uses `init --layout LAYOUT_ID` once,
+then `monitor`. Keep one monitor per ledger. Run the offline tests with
+`python3 -B -W error::ResourceWarning -m unittest discover -s eth_perps -t .`.
+
+## Venue references
+
+- https://docs.jup.ag/user-docs/trade/perps/faq
+- https://docs.jup.ag/user-docs/trade/perps/fees
+- https://docs.jup.ag/user-docs/trade/perps/liquidation
+- https://docs.jup.ag/user-docs/trade/perps/technical-reference
