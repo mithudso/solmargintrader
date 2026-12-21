@@ -16,6 +16,9 @@ The daily replay found no consistent advantage across markets. See
 [/Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md](/Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md)
 for results, controls, execution limits and recovery.
 
+The [daily ETH paper study](eth_perps/README.md) observes one Jupiter JLP long
+or short with $10 simulated collateral at 10×. It cannot place an order.
+
 ## Trading research, execution tooling and the hosted workspace
 
 [Browse research by topic](research/README.md) for strategy tests, trading costs,

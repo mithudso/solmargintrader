@@ -1,5 +1,27 @@
 # Work continuation
 
+## Daily ETH paper observer
+
+Version: 963
+Delta: v962 to v963. Apply the revised 10× paper setting and test both directions.
+
+Installed the separate v1.7.0 daily strategy, active alert and local JLP paper observer.
+The ledger accepts one long or short at $10 collateral and $100 size, then exits only.
+Public quote probes have started. An empty alert log does not prove delivery of a future fill.
+The shared cap and existing spot jobs are unchanged. No funded perpetuals route exists.
+
+Twenty paper tests and 21 related spot tests passed. The single strict historical short lost
+$3.28 in the model and $5.20 under stress. The overlapping evaluation dates repeat that result.
+Neither side passed at the last observation. Continue collecting independent forward evidence.
+Keep both the research and execution simulation checks closed. No automatic promotion.
+
+## Daily ETH perpetuals
+
+Version: 962
+Delta: v961 to v962. Investigate the daily long and short path under Jupiter JLP constraints.
+
+Preserve the one-entry limit, $10 collateral ceiling, wallet-wide limit and separate research and simulation checks. Check the venue minimum before treating 1× as feasible. Keep spot history intact and separate from perpetuals. Verify results net of costs before interpreting profitability. No live order is appropriate on the six historical shorts alone.
+
 ## Public mint scan regression
 
 Version: 961

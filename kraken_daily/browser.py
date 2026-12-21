@@ -4,8 +4,6 @@ import json
 import re
 import subprocess
 
-from .venue import require
-
 NAME = "Kraken ETHUSD daily spot 1.6.1 | one $10 entry"
 TITLE = "Scalping Line | Kraken ETH daily spot v1.6.1"
 
@@ -26,7 +24,8 @@ READER = """(()=>{
 
 
 def read(layout, *, name=NAME, title=TITLE):
-    require(re.fullmatch("[A-Za-z0-9]{8,32}", layout), "bad layout")
+    if not re.fullmatch("[A-Za-z0-9]{8,32}", layout):
+        raise ValueError("bad layout")
     url = f"https://www.tradingview.com/chart/{layout}/"
     javascript = (
         READER.replace("TARGET", json.dumps(url))
@@ -58,8 +57,6 @@ end tell'''
         check=True,
     )
     messages = json.loads(output.stdout)
-    require(
-        isinstance(messages, list) and all(isinstance(m, str) for m in messages),
-        "dedicated chart or Alerts Log unavailable",
-    )
+    if not isinstance(messages, list) or not all(isinstance(m, str) for m in messages):
+        raise ValueError("dedicated chart or Alerts Log unavailable")
     return messages
