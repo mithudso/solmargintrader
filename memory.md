@@ -1,5 +1,21 @@
 # Work continuation
 
+## Jupiter wallet startup repair
+
+Version: 946
+Delta: v945 to v946. Verify extension 0.65.2 before delivery.
+
+The dedicated Perps tab now recognizes Jupiter's compact address only inside the visible wallet control. A failed initial read can recover from a remounted header. After binding, changes to the control or wallet selection revoke authority. Startup distinguishes connection prompts, ambiguous labels, unreadable controls and existing positions or orders. Positive counts veto startup even if responsive cards hide table rows. A zero count never replaces the remaining account checks.
+
+The prior parser failed the compact header. The new parser passed a read-only layout check. A synthetic HYPE run stopped on account conflicts without changing the form. A separate isolated flow waited for a new signal, entered and exited. All 1,302 extension tests, lint, types, offline economics, unkeyed endpoint checks and 31 general browser checks passed. Owner settings and the original request remain private. No funded actions. Remaining at this checkpoint are generated reference checks, publication and loaded-version verification.
+
+## Jupiter wallet recognition
+
+Version: 945
+Delta: v944 to v945. Investigate live tab startup at 1ba996d.
+
+The dedicated Jupiter Perps header uses a two-character prefix and suffix inside a wallet button. The old check required four to eight per side. Reproduce this display without account data, handle the verified header structure, retain rejection of conflicting accounts, check the isolated live flow and deliver. Leave the user's session and wallet untouched.
+
 ## Trading tools verification
 
 Version: 944

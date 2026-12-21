@@ -30,6 +30,7 @@ function venue(symbol = 'SOL') {
   const positions = tab('Positions (0)', true), orders = tab('Open Orders (0)', false);
   const market = tab('Market', true), limit = tab('Limit', false);
   const account = node(wallet), accounts = [account];
+  account.closest = selector => selector === 'header' ? { textContent: account.textContent } : null;
   const submit = node('Long/Buy'), balance = node('255 USDC'), usdc = node('USDC'), extra = node();
   const root = { contains: el => el === input || el === range || el === submit };
   const location = { href: 'https://jup.ag/perps/long/USDC-' + symbol };
@@ -72,7 +73,7 @@ function venue(symbol = 'SOL') {
     createElement: () => node(),
     querySelectorAll: selector => ({
       '[role="tab"]': [positions, orders, market, limit], '.perps-position-table-row': rows,
-      'button, [role="button"], header': accounts,
+      'button, [role="button"]': accounts,
       '[role="dialog"], [role="alertdialog"], dialog[open]': dialogs,
       '[role="dialog"], [role="alertdialog"]': dialogs,
     }[selector] ?? root.querySelectorAll(selector)),
@@ -164,7 +165,7 @@ test('only a fresh worker request can bind one visible dedicated USDC page witho
   v.account.hidden = true;
   assert.equal((await v.send('bind')).bound, true);
   assert.equal((await v.send('read')).reason, 'wallet_unverified');
-  assert.match(v.banners[0].children[0].children[0].textContent, /Connect one identifiable wallet/);
+  assert.match(v.banners[0].children[0].children[0].textContent, /wallet button/i);
   v.account.hidden = false;
   v.focused = false;
   v.doc.visibilityState = 'hidden';
@@ -203,9 +204,107 @@ test('the bound tab sends only worker ticks and stops on lost context, missing, 
   }
 });
 
+function compact(v, label = '8H…Pz') {
+  const icon = { getAttribute: key => key === 'src' ? 'fixture-wallet.svg' : null };
+  const address = { textContent: label };
+  const button = v.account;
+  button.contains = target => target === button || target === address;
+  button.textContent = label;
+  button.querySelectorAll = selector => ({
+    'img[alt="Jupiter Wallet"]': [icon], 'span[translate="no"]': [address],
+  }[selector] ?? []);
+  return { icon, address, button };
+}
+
+test('the compact Jupiter HYPE header passes account and order checks without submitting a trade', async () => {
+  const v = venue('HYPE');
+  compact(v);
+  await v.send('bind');
+  v.doc.body.innerText = 'Loading positions';
+  assert.equal((await v.send('read')).reason, 'positions_unverified');
+  v.doc.body.innerText = 'No positions';
+  v.accounts[0] = { ...v.account };
+  const { clicks } = bareOrders(v);
+  for (let i = 0; i < 2; i++) {
+    const result = await v.send('read');
+    assert.equal(result.wallet, '8H…Pz');
+    assert.equal(result.ok, true);
+    assert.equal(JSON.stringify(result).includes('fixture-wallet'), false);
+  }
+  assert.deepEqual(clicks, ['Open Orders', 'Positions (0)', 'Open Orders', 'Positions (0)']);
+  v.listeners.click({ isTrusted: true, target: v.account });
+  assert.equal((await v.send('read')).ok, false);
+  assert.deepEqual(v.sent, [{ type: 'perpsLiveAuto', action: 'stop' }]);
+  assert.deepEqual(v.actions, []);
+});
+
+test('positive account counts veto startup even when compact cards hide the position rows', async () => {
+  for (const [positions, orders, reason] of [
+    [2, 2, 'existing_positions_and_orders'], [1, 0, 'existing_positions'], [0, 1, 'open_orders'],
+    [0, 0, 'positions_unverified'],
+  ]) {
+    const v = venue('HYPE');
+    compact(v);
+    v.positions.innerText = v.positions.textContent = 'Positions (' + positions + ')';
+    v.orders.innerText = v.orders.textContent = 'Open Orders (' + orders + ')';
+    v.doc.body.innerText = 'Loading positions';
+    await v.send('bind');
+    assert.equal((await v.send('read')).reason, reason);
+    assert.deepEqual(v.actions, []);
+  }
+});
+
+test('a short label alone, lookalikes, conflicting, hidden or disconnected controls never authorize an entry', async () => {
+  for (const change of [
+    (v, { button }) => { button.querySelectorAll = () => []; },
+    (v, { button }) => { button.closest = () => null; },
+    (v, { button }) => { button.textContent = '0O…1l'; },
+    (v, { address }) => { address.textContent = '8H…Jm'; },
+    (v, { address }) => { address.checkVisibility = () => false; },
+    (v, { icon }) => { icon.checkVisibility = () => false; },
+    (v, { button }) => { v.accounts.push({ ...button }); },
+    (v, { button }) => { v.accounts.push({ ...button, textContent: 'Connect Wallet' }); },
+    (v, { button }) => { button.textContent = 'alias'; v.accounts.push({ textContent: wallet }); },
+    (v, { button }) => { button.textContent = wallet; button.closest = () => null; },
+    (v, { button }) => {
+      button.textContent = wallet;
+      button.querySelectorAll = () => [];
+      button.closest = selector => selector === 'header' ? { textContent: 'Account name ' + wallet } : null;
+    },
+  ]) {
+    const v = venue('HYPE');
+    change(v, compact(v));
+    await v.send('bind');
+    assert.equal((await v.send('read')).ok, false);
+    assert.equal((await v.open({ wallet: '8H…Pz' })).ok, false);
+    assert.deepEqual(v.actions, []);
+  }
+});
+
+test('a replaced compact wallet control or a changed label during authorization cannot press Buy', async () => {
+  for (const change of [
+    (v, { button }) => { v.accounts[0] = { ...button }; },
+    (v, { button }) => { button.attrs['aria-expanded'] = 'true'; },
+    v => { compact(v); },
+    (v, { icon }) => { icon.getAttribute = () => 'other.svg'; },
+    (v, { button, address }) => { button.textContent = address.textContent = '9A…Nv'; },
+  ]) {
+    const v = venue('HYPE');
+    const controls = compact(v);
+    await v.send('bind');
+    const result = await v.send('read');
+    assert.equal(result.ok, true);
+    let checked = false;
+    v.permit = () => { checked = true; change(v, controls); return allowed; };
+    assert.equal((await v.open({ wallet: result.wallet })).ok, false);
+    assert.equal(checked, true);
+    assert.deepEqual(v.actions, []);
+  }
+});
+
 test('live reads require an unambiguous wallet, complete venue state and available USDC controls', async () => {
   for (const change of [
-    v => v.accounts.push({ textContent: 'F8z3...p1k5' }), v => { v.account.textContent = 'Connect Wallet'; },
+    v => v.accounts.push({ ...v.account, textContent: 'F8z3...p1k5' }), v => { v.account.textContent = 'Connect Wallet'; },
     v => { v.account.textContent = '0O00…IIII'; }, v => { v.orders.textContent = 'Open Orders'; },
     v => { v.orders.textContent = 'Open Orders (1)'; }, v => { v.positions.textContent = 'Positions (1)'; },
     v => { v.market.attrs['aria-selected'] = 'false'; }, v => { v.doc.body.textContent = 'Loading positions'; },

@@ -1,5 +1,16 @@
 # Prompt history
 
+## Jupiter wallet recognition
+
+Version: 476
+Delta: v475 to v476. Diagnose a connected wallet that live auto cannot recognize.
+
+The private prompt record preserves the session settings and cutoff. The reported error and question follow.
+
+> Connect one identifiable Jupiter wallet in the live tab. No new entries.
+>
+> How do I connect an identifiable wallet and to where? My wallet is already connected to Jupiter
+
 ## Trading tools follow-up
 
 Version: 475

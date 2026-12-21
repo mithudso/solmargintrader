@@ -15,7 +15,7 @@ direction and managed exits, and saves paper positions, trade history and
 learning in Chrome's local database. The [Perps guide](../docs/JUPITER-PERPS-PAPER.md)
 covers the controls, separate JLP and GUM terms and replay evidence.
 
-### Perps 10× (0.65.1)
+### Perps 10× (0.65.2)
 
 **HYPE Auto · 10× paper** in the popup opens the
 [HYPE controls](../docs/JUPITER-PERPS-PAPER.md#hype-auto). Select a rule,
@@ -38,8 +38,11 @@ for each profile. **Manual live trade** opens a USDC draft for you to submit.
 For [live auto](../docs/JUPITER-PERPS-PAPER.md#live-auto-on-a-selected-profile),
 choose a market and strategy profile. **Start live auto** opens a review of
 10× long and short trades. Enter USDC per entry and a maximum entry count,
-check the total and confirm. A separate Jupiter tab handles orders. Keep it
-and the dashboard open. Stopping, reloading or losing the browser can leave
+check the total and confirm. The new Jupiter tab uses the wallet shown in
+its top-right button, including the compact Jupiter Wallet address. A connected
+account needs no second login. Existing positions or open orders anywhere on
+that account stop startup. Keep the Jupiter tab and dashboard open.
+Stopping, reloading or losing the browser can leave
 a funded position unmanaged. The banner shows the UTC cutoff for new entries.
 Paper accounts stay separate.
 

@@ -93,8 +93,13 @@
 
   function accountIssue(reason) {
     const message = {
-      wallet_unverified: 'Connect one identifiable wallet.',
-      positions_unverified: 'Keep Positions visible.',
+      wallet_disconnected: 'Use Connect Wallet at the top of this Jupiter tab.',
+      wallet_changed: 'The verified wallet control changed.',
+      wallet_unverified: 'Cannot read the wallet button at the top of this Jupiter tab.',
+      wallet_ambiguous: 'Multiple wallet controls are visible. Check the account in this tab.',
+      existing_positions_and_orders: 'This account has positions and open orders.',
+      existing_positions: 'This account has open positions.',
+      positions_unverified: 'Keep the Positions table visible. Widen the Jupiter tab if it shows cards.',
       other_position: 'Another position is open.',
       open_orders: 'Open orders exist.',
       orders_unverified: 'Waiting for the open order count.',
@@ -107,7 +112,7 @@
 
   async function read(message, valid) {
     verified = false;
-    const view = await reservation.read(symbol, valid);
+    const view = await reservation.read(symbol, valid, !wallet);
     if (!valid()) return refuse('page_changed');
     if (view.reason) return accountIssue(view.reason);
     if (wallet && view.wallet !== wallet) {

@@ -38,9 +38,14 @@ function matchesCheckpoint(s, saved) {
 }
 
 const hints = {
-  wallet_unverified: 'Connect one identifiable Jupiter wallet in the live tab.',
-  open_orders: 'Resolve open orders on Jupiter.',
-  positions_unverified: 'Keep the Jupiter Positions tab visible.',
+  wallet_disconnected: 'Use Connect Wallet at the top of the new Jupiter tab.',
+  wallet_unverified: 'Cannot read the wallet button in the new Jupiter tab. If connected, keep the account label visible.',
+  wallet_ambiguous: 'Multiple wallet controls are visible in the new Jupiter tab. Check the selected account.',
+  wallet_changed: 'The connected Jupiter wallet changed.',
+  existing_positions_and_orders: 'Jupiter shows both positions and open orders.',
+  existing_positions: 'Jupiter shows open positions.',
+  open_orders: 'Jupiter shows open orders.',
+  positions_unverified: 'Keep the Jupiter Positions table visible. Widen the tab if it shows cards.',
   orders_unverified: 'Waiting for the Jupiter open order count.',
   collateral_unavailable: 'Check available USDC on Jupiter.',
   page_changed: 'The Jupiter page changed.',
@@ -266,7 +271,10 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
       s.reverse = null;
       s.flatAt = null;
       const why = Object.hasOwn(hints, account?.reason) ? hints[account.reason] : 'Jupiter account unavailable.';
-      if (s.wallet && (account?.reason === 'wallet_unverified' || account?.reason === 'page_changed') ||
+      if (s.phase === 'starting' && ['existing_positions_and_orders', 'existing_positions', 'open_orders'].includes(account?.reason)) {
+        return finish(s, why + ' Start requires zero positions and zero open orders across this account. Nothing was changed.');
+      }
+      if (s.wallet && ['wallet_unverified', 'wallet_disconnected', 'wallet_ambiguous', 'wallet_changed', 'page_changed'].includes(account?.reason) ||
           at - (s.lastAccount ?? s.started) > 60000) return finish(s, why);
       s.message = why + (s.position ? ' Exit monitoring is interrupted.' : ' No new entries.');
       return;

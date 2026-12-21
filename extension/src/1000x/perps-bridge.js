@@ -448,23 +448,68 @@
 
   // The worker owns the session policy and journal. Keep the DOM checks here
   // alongside the existing form parser so failure never falls back to HALF/MAX.
-  function walletMarker(doc) {
-    const markers = new Set();
-    for (const node of all(doc, 'button, [role="button"], header')) {
-      if (!visible(node) || node.closest?.('[aria-hidden="true"]') ||
-          node.checkVisibility?.({ opacityProperty: true, checkOpacity: true }) === false) continue;
+  const compactControls = new WeakMap();
+  const walletVisible = node => visible(node) && !node.closest?.('[aria-hidden="true"]') &&
+    node.checkVisibility?.({ opacityProperty: true, checkOpacity: true }) !== false;
+  const longLabel = /^(?:[1-9A-HJ-NP-Za-km-z]{32,44}|[1-9A-HJ-NP-Za-km-z]{4,8}(?:…|\.{3})[1-9A-HJ-NP-Za-km-z]{4,8})$/;
+  const shortLabel = /^[1-9A-HJ-NP-Za-km-z]{2}…[1-9A-HJ-NP-Za-km-z]{2}$/;
+
+  function walletState(doc) {
+    const candidates = [];
+    for (const node of all(doc, 'button, [role="button"]')) {
+      if (!walletVisible(node)) continue;
       const text = clean(node.innerText ?? node.textContent);
-      if (/^(?:Connect|Select)(?: a)? Wallet$/i.test(text)) return null;
-      if (/^(?:[1-9A-HJ-NP-Za-km-z]{32,44}|[1-9A-HJ-NP-Za-km-z]{4,8}(?:…|\.{3})[1-9A-HJ-NP-Za-km-z]{4,8})$/.test(text)) {
-        markers.add(text);
-      }
+      if (/^(?:Connect|Select)(?: a)? Wallet$/i.test(text)) return { reason: 'wallet_disconnected' };
+      const header = node.closest?.('header');
+      if (!header) continue;
+      const icons = all(node, 'img[alt="Jupiter Wallet"]');
+      if (icons.length || longLabel.test(text) || shortLabel.test(text)) candidates.push({ node, text, icons, header });
     }
-    return markers.size === 1 ? [...markers][0] : null;
+    const unreadable = { reason: 'wallet_unverified' };
+    if (candidates.length > 1) return { reason: 'wallet_ambiguous' };
+    if (!candidates.length) return unreadable;
+    const { node, text, icons, header } = candidates[0];
+    const prior = compactControls.get(doc);
+    if (off(node) || node.getAttribute('aria-expanded') === 'true') return unreadable;
+    // Legacy headers sometimes display only an address. In a mixed header
+    // an unrelated address button must not stand in for the account.
+    if (!prior && longLabel.test(text)) {
+      const standalone = clean(header.innerText ?? header.textContent) === text;
+      return (icons.length ? icons.length === 1 && walletVisible(icons[0]) : standalone) ? { wallet: text } : unreadable;
+    }
+
+    // Jupiter's compact header displays only AB…yz. Require the actual wallet
+    // control and its visible address span. Pin the control for this document
+    // so a replacement with the same short label cannot inherit a session.
+    const labels = all(node, 'span[translate="no"]');
+    if (!shortLabel.test(text) || icons.length !== 1 || !walletVisible(icons[0]) ||
+        labels.length !== 1 || !walletVisible(labels[0]) || clean(labels[0].textContent) !== text) return unreadable;
+    const [icon] = icons, [label] = labels;
+    const source = icon.getAttribute('src');
+    if (!source) return unreadable;
+    if (prior && (prior.node !== node || prior.icon !== icon || prior.label !== label ||
+        prior.source !== source || prior.text !== text)) return { reason: 'wallet_changed' };
+    if (!prior) compactControls.set(doc, { node, icon, label, text, source });
+    return { wallet: text };
   }
 
-  function inspectLive(doc, symbol, confirming = false) {
-    const wallet = walletMarker(doc);
-    if (!wallet) return { reason: 'wallet_unverified' };
+  // The compact layout can hide table rows. A positive count alone can
+  // veto startup. A zero or absent count never proves the account is flat.
+  function startupConflict(doc) {
+    const tabs = all(doc, '[role="tab"]').filter(visible).map(tab => clean(tab.innerText ?? tab.textContent));
+    const positions = tabs.some(text => /^Positions\s*\([1-9]\d*\)$/.test(text));
+    const orders = tabs.some(text => /^Open Orders\s*\([1-9]\d*\)$/.test(text));
+    if (positions && orders) return 'existing_positions_and_orders';
+    if (positions) return 'existing_positions';
+    if (orders) return 'open_orders';
+    return null;
+  }
+
+  function inspectLive(doc, symbol, confirming = false, starting = false) {
+    const { wallet, reason } = walletState(doc);
+    if (reason) return { reason };
+    const conflict = starting && startupConflict(doc);
+    if (conflict) return { reason: conflict };
     const dialogs = all(doc, '[role="dialog"], [role="alertdialog"], dialog[open]').filter(visible);
     if (confirming ? dialogs.length !== 1 || !clean(dialogs[0].textContent).includes(CLOSE_TITLE) : dialogs.length) {
       return { reason: 'dialog_open' };
@@ -502,14 +547,17 @@
       && ['coin', 'side', 'entryText', 'size', 'collateral'].every(key => a.position?.[key] === b.position?.[key]);
   }
 
-  async function verifiedAccount(doc, symbol, valid) {
-    const before = inspectLive(doc, symbol);
+  async function verifiedAccount(doc, symbol, valid, starting = false) {
+    // Jupiter can replace the header while hydrating. Until the first
+    // complete read, a failed attempt may retry with the remounted control.
+    if (starting) compactControls.delete(doc);
+    const before = inspectLive(doc, symbol, false, starting);
     const orders = before.uncounted;
     if (!orders) return before;
     const positions = positionsTab(doc);
     const refused = { reason: 'orders_unverified' };
     const usable = node => node?.type === 'button' && visible(node) && !off(node) && !node.matches(':disabled');
-    const unchanged = () => valid(before.parts.side) && before.wallet === walletMarker(doc) &&
+    const unchanged = () => valid(before.parts.side) && before.wallet === walletState(doc).wallet &&
       usable(positions) && usable(orders) && positionsTab(doc) === positions &&
       clean(orders.innerText) === 'Open Orders' && orders.isConnected && positions.isConnected;
     if (!unchanged()) return refused;
@@ -546,7 +594,8 @@
   }
 
   function liveEdit(doc, target) {
-    return Boolean(target?.closest?.('.perps-position-table-row, [aria-label="Collateral amount"], [aria-label="Leverage"]')
+    return Boolean(compactControls.get(doc)?.node.contains?.(target)
+      || target?.closest?.('.perps-position-table-row, [aria-label="Collateral amount"], [aria-label="Leverage"]')
       || formParts(doc)?.root?.contains(target));
   }
 
@@ -628,7 +677,7 @@
     if (reserved.has(doc) || opening || closing || asked || lastOpenMs !== -Infinity || clicks.size || reviewed.has(doc)) return null;
     reserved.add(doc);
     return Object.freeze({
-      read: (symbol, valid) => verifiedAccount(doc, symbol, valid),
+      read: (symbol, valid, starting) => verifiedAccount(doc, symbol, valid, starting),
       check: (symbol, verified, confirming) => {
         const next = inspectLive(doc, symbol, confirming);
         return verifiedStill(verified, next) ? next : null;

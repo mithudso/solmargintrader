@@ -123,6 +123,41 @@ test('five markets bind to their own dedicated USDC tabs and all 32 strategy IDs
   }
 });
 
+test('startup distinguishes a connection prompt from unreadable or conflicting wallet labels and stops on loss', async () => {
+  for (const [reason, hint] of [
+    ['wallet_disconnected', /Connect Wallet.*Jupiter tab/],
+    ['wallet_unverified', /wallet button/i],
+    ['wallet_ambiguous', /multiple wallet/i],
+  ]) {
+    const f = setup();
+    await f.send(start);
+    f.read = { ok: false, reason };
+    const first = await f.tick(100);
+    assert.equal(first.phase, 'starting');
+    assert.match(first.message, hint);
+    assert.match(first.message, /No new entries/);
+    f.read = null;
+    assert.equal((await f.tick(100)).phase, 'waiting');
+    f.read = { ok: false, reason };
+    assert.equal((await f.tick(100)).phase, 'stopped');
+    assert.deepEqual(f.presses, []);
+  }
+});
+
+test('account conflicts stop startup immediately and cannot auto-resume after positions disappear', async () => {
+  for (const reason of ['existing_positions', 'open_orders', 'existing_positions_and_orders']) {
+    const f = setup();
+    await f.send(start);
+    f.read = { ok: false, reason };
+    const first = await f.tick(100);
+    assert.equal(first.phase, 'stopped');
+    assert.match(first.message, /zero positions and zero open orders across this account/);
+    f.read = null;
+    assert.equal((await f.tick(100)).phase, 'stopped');
+    assert.deepEqual(f.presses, []);
+  }
+});
+
 test('one grant across tabs, only the owner or its bound venue can advance the frozen profile', async () => {
   const f = setup();
   const stranger = { ...sender, documentId: 'other' };
