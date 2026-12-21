@@ -1,0 +1,210 @@
+"""Daily paper breakout signals, reconstructed from completed Kraken candles.
+
+Each market has a single non-overlapping control ledger. Rejected candidates
+still train it. Returns are dollars per $100 initial notional at assumed costs,
+independent of paper portfolio allocation or actual fills.
+"""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from math import fsum, isfinite, sqrt
+
+from .bars import DAY, START
+
+_TICKS = {"BTC": 10, "ETH": 100, "SOL": 100}  # Kraken USD price ticks per dollar
+_TRAIN = int(datetime(2022, 4, 29, tzinfo=UTC).timestamp())
+_EVALUATE = int(datetime(2025, 4, 29, tzinfo=UTC).timestamp())
+_NAMES = {1: "long", -1: "short", 0: None}
+_HOLD = 24
+_NETWORK = 0.02  # two legs
+
+
+def _short_allowed(prefix, smooth, close):
+    """Compare the seven-close SMA with the filtered twice-smoothed price.
+
+    Prefix sums give exact integer comparisons, including the 1% deadband.
+    The last 51 rolling 50-close sums have denominator 2,550.
+    """
+    basis = smooth[-1] - smooth[-52]
+    last = close * 2550
+    reference = basis if abs(last - basis) * 100 > basis else last
+    return (prefix[-1] - prefix[-8]) * 2550 < 7 * reference
+
+
+def _fee(side, stressed):
+    # Basis points per leg. Stress replaces the 6 + 1 bp fee and impact
+    # with 100 bp total. Long collateral conversions add another 10 bp.
+    return (100 if stressed else 7) + 5 + (10 if side == 1 else 0)
+
+
+def _net(side, entry, exit_price, hours, rate, stressed):
+    ratio = exit_price / entry
+    friction = _fee(side, stressed) * (1 + ratio) / 100
+    borrow = rate * hours * (2 if stressed else 1) / 100
+    return 100 * side * (ratio - 1) - friction - borrow - _NETWORK
+
+
+def _summary(results):
+    n = len(results)
+    net = fsum(x for x, _ in results) / n if n else None
+    stress = [x for _, x in results]
+    avg = fsum(stress) / n if n else None
+    split = n // 2
+    se = None
+    if n > 1:
+        se = sqrt(fsum((x - avg) ** 2 for x in stress) / (n * (n - 1)))
+    return {
+        "support": n,
+        "net_mean": net,
+        "stress_mean": avg,
+        "stress_se": se,
+        "stress_ex_two": fsum(sorted(stress)[:-2]) / (n - 2) if n > 2 else None,
+        "stress_first": fsum(stress[:split]) / split if split else None,
+        "stress_last": fsum(stress[split:]) / (n - split) if split else None,
+    }
+
+
+def _reject(stats, side, rate, target_pct):
+    if stats["support"] < 20:
+        return "Fewer than 20 prior same-side closes"
+    if stats["net_mean"] <= 0:
+        return "Nonpositive net mean"
+    cost = _fee(side, True) / 100
+    carry = rate * _HOLD * 24 * 2 / 100
+    floor = (2 * cost + carry + _NETWORK) / (1 - side * cost / 100)
+    if target_pct <= floor:
+        return "Target below stressed costs"
+    if stats["stress_ex_two"] <= 0:
+        return "Nonpositive without the two strongest outcomes"
+    if min(stats["stress_first"], stats["stress_last"]) <= 0:
+        return "Nonpositive chronological half"
+    if stats["stress_mean"] <= 1.96 * stats["stress_se"]:
+        return "Stressed mean below required margin"
+    return None
+
+
+@dataclass
+class _Control:
+    side: int
+    first: int  # first bar after the signal
+    risk: int
+    reward: int
+    price: int = 0
+    closing: bool = False
+
+    def step(self, i, opening, high, low, stall, rate):
+        """Return settled base and stressed outcomes, or None while open."""
+        if i == self.first:
+            self.price = opening
+        hours = 24 * (i - self.first)
+        if self.closing:
+            fill = opening
+        else:
+            # A gap fills at the open. Otherwise the stop wins a dual touch.
+            hours += 24  # charge through a bracket's entire exit day
+            gap = self.side * (opening - self.price)
+            adverse, favorable = (low, high) if self.side == 1 else (high, low)
+            if gap <= -self.risk or gap >= self.reward:
+                fill = opening
+            elif self.side * (adverse - self.price) <= -self.risk:
+                fill = self.price - self.side * self.risk
+            elif self.side * (favorable - self.price) >= self.reward:
+                fill = self.price + self.side * self.reward
+            else:
+                self.closing = stall == self.side or i - self.first + 1 >= _HOLD
+                return None
+        return tuple(
+            _net(self.side, self.price, fill, hours, rate, stress)
+            for stress in (False, True)
+        )
+
+
+def evaluate(symbol, rows, *, long_bps, short_bps, timeline=None):
+    """Evaluate one market with scenario borrow rates in basis points per hour.
+
+    Pass contiguous closed daily bars starting January 1, 2022. The optional
+    list receives each candidate or stall once, timestamped by candle open.
+    Decisions are available one day later, at that candle's close. The first
+    evaluation date discards unfinished training trades but keeps settled ones.
+    """
+    rates = {1: long_bps, -1: short_bps}
+    if symbol not in _TICKS or not rows:
+        raise ValueError("Unknown market or missing history")
+    if any(type(x) not in (float, int) or not 0 <= x < 10_000 for x in rates.values()):
+        raise ValueError("Invalid hourly borrow rate")
+    scale = _TICKS[symbol]
+    books = {1: [], -1: []}
+    empty = _summary([])
+    stats = {1: empty, -1: empty}
+    prefix, smooth, highs, lows = [0], [0], [], []
+    active = None
+    phase = onset = anchor = best = 0
+    for i, bar in enumerate(rows):
+        if bar.time != START + i * DAY:
+            raise ValueError("Expected contiguous UTC days from 2022-01-01")
+        prices = (bar.open, bar.high, bar.low, bar.close)
+        if not all(isfinite(x) and x > 0 for x in prices):
+            raise ValueError("Invalid candle price")
+        opening, high, low, close = (round(p * scale) for p in prices)
+        if not 0 < low <= min(opening, close) <= max(opening, close) <= high:
+            raise ValueError("Invalid candle range")
+        prefix.append(prefix[-1] + close)
+        smooth.append(smooth[-1] + (prefix[-1] - prefix[-51] if i >= 49 else 0))
+        highs.append(high)
+        lows.append(low)
+        signal = stall = 0
+        if bar.time >= _TRAIN:
+            raw = 0
+            if close > max(highs[-21:-1]):
+                raw = 1
+            elif close < min(lows[-21:-1]):
+                raw = -1
+            # Raw episodes span trades and ignore the oscillator. The 5%
+            # reversal ends an episode before testing for a day-two stall.
+            if not phase and raw:
+                phase, onset, anchor, best = raw, i, close, close
+            if phase:
+                if phase * (close - best) > 0:
+                    best = close
+                if 100 * phase * (best - close) >= 5 * best:
+                    phase = 0
+                elif i == onset + 2 and phase * (close - anchor) <= 0:
+                    stall = phase
+            if bar.time == _EVALUATE:
+                active = None
+            if active:
+                side = active.side
+                result = active.step(i, opening, high, low, stall, rates[side])
+                if result is not None:
+                    books[side].append(result)
+                    stats[side] = _summary(books[side])
+                    active = None
+                # An exit consumes this day even if another breakout occurs.
+            elif raw == 1 or (raw == -1 and _short_allowed(prefix, smooth, close)):
+                risk = max(1, (close * 3 + 50) // 100)
+                reward = max(1, (close * 253 + 500) // 1000)
+                active = _Control(raw, i + 1, risk, reward)
+                if bar.time >= _EVALUATE:
+                    signal = raw
+
+        event = bar.time >= _EVALUATE and (signal or stall)
+        if i == len(rows) - 1 or (timeline is not None and event):
+            evidence = stats.get(signal, empty)
+            reason = "No fresh breakout"
+            if signal:
+                reason = _reject(evidence, signal, rates[signal], 100 * reward / close)
+            elif bar.time < _EVALUATE:
+                reason = "Training history"
+            decision = {
+                "symbol": symbol,
+                "time": bar.time,
+                "side": _NAMES[signal],
+                "stall_side": _NAMES[stall],
+                "qualified": reason is None,
+                "reason": reason or "Qualified",
+                **evidence,
+                "by_side": {_NAMES[s]: stats[s].copy() for s in books},
+            }
+            if timeline is not None and event:
+                timeline.append(decision)
+    return decision

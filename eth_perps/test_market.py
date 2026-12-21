@@ -1,4 +1,4 @@
-"""Offline checks for public ETH JLP inputs and hypothetical position valuation."""
+"""Offline checks for public JLP inputs and hypothetical position valuation."""
 
 import json
 import math
@@ -46,6 +46,7 @@ class PublicMarketTests(unittest.TestCase):
             json.dumps({"data": [sample()]}).encode(),
         ]
         snap = market.snapshot()
+        self.assertEqual(snap["symbol"], "ETH")
         self.assertEqual(snap["at"], START)
         self.assertEqual(snap["price"], 2000)
         self.assertEqual(snap["long_borrow_bps"], 0.12)
@@ -67,6 +68,45 @@ class PublicMarketTests(unittest.TestCase):
         self.assertEqual(https.return_value.close.call_count, 2)
         for call in response.read.call_args_list:
             self.assertLessEqual(call.args[0], 65_537)
+
+    @patch.object(market.time, "time", return_value=START + 1)
+    def test_jlp_only_mints_and_feeds(self, _time):
+        self.assertEqual(market.SYMBOLS, ("BTC", "ETH", "SOL"))
+        for symbol, feed, mint in [
+            ("BTC", 1, "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh"),
+            ("ETH", 2, "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs"),
+            ("SOL", 6, "So11111111111111111111111111111111111111112"),
+        ]:
+            row = {**sample(), "price_feed_id": feed}
+            with (
+                self.subTest(symbol=symbol),
+                patch.object(
+                    market, "_read", side_effect=[POOL, {"data": [row]}]
+                ) as read,
+            ):
+                snap = market.snapshot(symbol)
+                self.assertEqual(snap["symbol"], symbol)
+                self.assertEqual(
+                    read.call_args_list[0].args[0], f"/v1/pool-info?mint={mint}"
+                )
+                self.assertIn(f"?feedId={feed}&", read.call_args_list[1].args[0])
+                wrong = {**sample(-1), "price_feed_id": 1 if feed != 1 else 2}
+                with self.assertRaises(ValueError):
+                    market.parse_snapshot(POOL, {"data": [wrong, row]}, START, symbol)
+                with self.assertRaises(ValueError):
+                    market.parse_snapshot(
+                        {**POOL, "mint": "wrong"}, {"data": [row]}, START, symbol
+                    )
+
+    @patch.object(market, "_read")
+    def test_unsupported_markets_never_fetch_or_open(self, read):
+        for symbol in ("ZEC", "HYPE", "eth", "", None, []):
+            with self.subTest(symbol=symbol):
+                with self.assertRaises(ValueError):
+                    market.snapshot(symbol)
+                with self.assertRaises(ValueError):
+                    market.open_position("short", {**quote(), "symbol": symbol})
+        read.assert_not_called()
 
     def test_response_rejections(self):
         for status, age, data in [
@@ -118,6 +158,48 @@ class PublicMarketTests(unittest.TestCase):
 
 
 class PositionTests(unittest.TestCase):
+    def test_all_markets_both_sides_and_cross_symbol_rejection(self):
+        for symbol, feed, price in [
+            ("BTC", 1, 45_000),
+            ("ETH", 2, 1500),
+            ("SOL", 6, 60),
+        ]:
+            row = {**sample(price=price), "price_feed_id": feed}
+            start = market.parse_snapshot(POOL, {"data": [row]}, START, symbol)
+            for side, sign in (("long", 1), ("short", -1)):
+                with self.subTest(symbol=symbol, side=side):
+                    opened = market.open_position(side, start)
+                    self.assertEqual(opened["symbol"], symbol)
+                    # Each market pays the 1 bp minimum on $100. Only longs
+                    # convert USDC into the underlying, reducing their margin.
+                    distance = 0.0965 if side == "long" else 0.0966
+                    self.assertAlmostEqual(
+                        opened["liquidation"], opened["entry"] * (1 - sign * distance)
+                    )
+                    tick = {
+                        **sample(5, price * (1 + sign * 0.01)),
+                        "price_feed_id": feed,
+                    }
+                    next_quote = market.parse_snapshot(
+                        POOL, {"data": [tick]}, START + 5, symbol
+                    )
+                    marked = market.mark(opened, next_quote)
+                    self.assertEqual(marked["symbol"], symbol)
+                    self.assertGreater(marked["net_usd"], 0)
+                    for other in market.SYMBOLS:
+                        if other != symbol:
+                            with self.assertRaisesRegex(ValueError, "symbols differ"):
+                                market.mark(opened, {**next_quote, "symbol": other})
+
+    def test_legacy_untagged_positions_are_eth_only(self):
+        old = quote()
+        del old["symbol"]
+        opened = market.open_position("long", old)
+        self.assertEqual(opened.pop("symbol"), "ETH")
+        self.assertEqual(market.mark(opened, quote(5))["symbol"], "ETH")
+        with self.assertRaisesRegex(ValueError, "symbols differ"):
+            market.mark(opened, {**quote(5), "symbol": "BTC"})
+
     def test_flat_price_costs_and_liquidation_distances(self):
         long = market.open_position("long", quote())
         short = market.open_position("short", quote())

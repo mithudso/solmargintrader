@@ -1,5 +1,12 @@
 # Prompt history
 
+## Rotate paper trades across coins
+
+Version: 488
+Delta: v487 to v488. Compare current candidates and review the other coins after each exit.
+
+> Have it review the coins and invest in the coin that has the strongest indicators, when it exits have it review the other coins an determine if there is a strong candidate for another trade.
+
 ## Revised paper leverage
 
 Version: 487

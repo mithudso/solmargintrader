@@ -1,0 +1,176 @@
+"""Restart-safe rotation on synthetic data. No real chart, funds or network."""
+
+import sqlite3
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+from unittest.mock import patch
+
+from eth_perps import market, rotation
+from eth_perps.test_market import START
+from eth_perps.test_ranking import fixture
+
+
+def tick(snap, seconds, ratio=1):
+    return dict(snap, at=START + seconds, price=snap["price"] * ratio, samples=[])
+
+
+def panel(seconds=0):
+    rows, quotes, readings = {}, {}, {}
+    for ticker, side, distance in (
+        ("ETH", "long", 2),
+        ("BTC", "short", 1),
+        ("SOL", "long", 0.5),
+    ):
+        symbol, history, signal, snap = fixture(ticker, side, distance)
+        rows[symbol] = history
+        readings[symbol] = signal
+        quotes[symbol] = tick(snap, seconds)
+    return rows, quotes, readings
+
+
+class RotationTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "paper.db"
+        rotation.initialize(self.path)
+        self.clock = self.enterContext(
+            patch.object(rotation.time, "time", return_value=START)
+        )
+        self.panel = self.enterContext(
+            patch.object(rotation, "_panel", return_value=panel())
+        )
+        self.quote = self.enterContext(
+            patch.object(
+                market, "snapshot", side_effect=AssertionError("unexpected read")
+            )
+        )
+
+    def entry(self):
+        state = rotation.poll(self.path)
+        self.assertEqual(state["position"]["symbol"], "ETH")
+        self.assertEqual(state["position"]["collateral_usd"], 10)
+        self.assertEqual(state["position"]["size_usd"], 100)
+        self.assertEqual(state["position"]["leverage"], 10)
+        for flag in ("live_enabled", "research_passed", "simulation_passed"):
+            self.assertFalse(state[flag])
+        self.assertEqual(state, rotation.status(self.path))
+        return state
+
+    def mark(self, symbol, seconds, ratio):
+        self.clock.return_value = START + seconds
+        self.quote.side_effect = None
+        self.quote.return_value = tick(panel()[1][symbol], seconds, ratio)
+        self.panel.return_value = panel(seconds)
+        return rotation.poll(self.path)
+
+    def test_holds_one_position_then_reranks_others_and_never_reuses_signal(self):
+        self.entry()
+        self.assertEqual(self.mark("ETH", 5, 1)["trades"], 0)
+        self.panel.assert_called_once()
+        self.quote.assert_called_once_with("ETH")
+        state = self.mark("ETH", 10, 0.96)
+        self.assertEqual(state["last_exit"]["reason"], "stop")
+        self.assertEqual(state["position"]["symbol"], "BTC")
+        self.assertEqual(state["position"]["side"], "short")
+        self.assertLess(state["net_usd"], 0)
+        self.assertEqual(state["trades"], 1)
+        self.assertEqual(state["scan"]["at"], START + 10)
+        state = self.mark("BTC", 15, 0.70)
+        self.assertEqual(state["last_exit"]["reason"], "target")
+        self.assertEqual(state["position"]["symbol"], "SOL")
+        state = self.mark("SOL", 20, 0.83)
+        self.assertEqual(state["last_exit"]["reason"], "liquidation")
+        self.assertEqual(state["trades"], 3)
+        self.assertEqual(state["phase"], "waiting")
+        self.assertEqual(self.panel.call_count, 4)
+        self.assertGreater(state["drawdown_usd"], 10)
+        with closing(sqlite3.connect(self.path)) as db:
+            kinds = [r[0] for r in db.execute("SELECT kind FROM events ORDER BY id")]
+        self.assertEqual(kinds, ["review", "entry", "exit"] * 3 + ["review"])
+
+    def test_failed_rescan_cannot_undo_exit_or_reopen_stale_leader(self):
+        self.entry()
+        self.panel.side_effect = ValueError("missing market")
+        state = self.mark("ETH", 1, 0.95)
+        self.assertEqual(state["trades"], 1)
+        self.assertIsNone(state["position"])
+        self.assertIsNone(state["scan"])
+        self.assertTrue(state["error"])
+        self.panel.side_effect = None
+        self.clock.return_value = START + 61
+        self.panel.return_value = panel(61)
+        state = rotation.poll(self.path)
+        self.assertEqual(state["position"]["symbol"], "BTC")
+        self.assertEqual(state["trades"], 1)
+        self.assertIsNone(state["error"])
+
+    def test_flat_after_exit_without_another_qualifier(self):
+        self.entry()
+        review = panel(5)
+        for s in ("BTC", "SOL"):
+            review[2][s].update(qualified=False, reason="weak history")
+        self.panel.side_effect = [review]
+        state = self.mark("ETH", 5, 0.96)
+        self.assertIsNone(state["position"])
+        self.assertIsNone(state["scan"]["selected"])
+        self.assertEqual(state["next_scan"], START + 5 + rotation.RESCAN)
+        rotation.poll(self.path)
+        self.assertEqual(self.panel.call_count, 2)
+
+    def test_mismatched_or_missing_quote_cannot_replace_or_exit(self):
+        original = self.entry()["position"]
+        self.quote.side_effect = ValueError("no price")
+        self.assertEqual(rotation.poll(self.path)["position"], original)
+        state = self.mark("BTC", 2, 0.5)
+        self.assertEqual(state["position"], original)
+        self.assertIsNotNone(state["error"])
+        self.panel.assert_called_once()
+
+    def test_stall_exit_and_new_bar(self):
+        self.entry()
+        sec = rotation.DAY
+        self.panel.side_effect = ValueError("no panel")
+        with (
+            patch.object(rotation.bars, "history", return_value=[]),
+            patch.object(rotation, "_evaluate", return_value={"stall_side": "long"}),
+        ):
+            state = self.mark("ETH", sec, 1)
+        self.assertEqual(state["last_exit"]["reason"], "stall")
+        self.assertEqual(state["phase"], "waiting")
+
+    def test_restart_cannot_reset_or_replay_entry(self):
+        self.entry()
+        with self.assertRaises(FileExistsError):
+            rotation.initialize(self.path)
+        self.clock.return_value = START - 1
+        with self.assertRaises(ValueError):
+            rotation.poll(self.path)
+        self.assertEqual(rotation.status(self.path)["position"]["symbol"], "ETH")
+
+    def test_quote_predating_exit_cannot_be_reused(self):
+        self.entry()
+        self.panel.side_effect = [panel(1)]
+        state = self.mark("ETH", 5, 0.96)
+        self.assertIsNone(state["position"])
+        self.assertIsNotNone(state["error"])
+
+    def test_comparison_must_follow_exit_even_within_same_second(self):
+        state = self.entry()
+        subsecond = (START + 5) * 1_000_000
+        state.update(
+            last_exit={
+                "symbol": "ETH",
+                "recorded_at": START + 5,
+                "observed_us": subsecond + 900_000,
+            }
+        )
+        review = panel(5)
+        for snap in review[1].values():
+            snap["samples"] = [[subsecond + 950_000, snap["price"]]]
+        self.assertEqual(rotation.compare(state, review, START + 6)["selected"], "BTC")
+        review[1]["BTC"]["samples"][0][0] = subsecond + 100_000
+        with self.assertRaisesRegex(ValueError, "predates"):
+            rotation.compare(state, review, START + 6)

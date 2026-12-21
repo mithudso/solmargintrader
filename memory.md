@@ -1,5 +1,31 @@
 # Work continuation
 
+## Jupiter JLP paper rotation
+
+Version: 965
+Delta: v964 to v965. Installed and verified v1.8.0 and retired the flat ETH-only job.
+
+Compare BTC, ETH and SOL on completed daily bars with fresh JLP marks. Enforce the
+same-side screen, three of four confirmations, a single $100 position at 10× and
+a new review after every exit. After a close, the next quote cannot precede the exit
+even within the same second. Review history, trade outcomes and drawdown are persistent.
+Keep live access and both funded checks closed. The ETH chart remains a separate reference.
+
+The common evaluation window produced 75 control candidates, one qualifying ETH
+short and no competing qualified signals. Installed synthetic lifecycle tests covered
+rotation, stale quotes and failed rescans. The first public review was flat. Monitor
+future decisions and realized paper results before drawing conclusions about profitability.
+Refresh the verified daily archives before the overlap limit in September 2028.
+
+## Paper market selection
+
+Version: 964
+Delta: v963 to v964. Rank eligible Jupiter JLP coins and rescan after paper exits.
+
+Retain the $10 collateral cap at 10×, one active paper position, no funded access and
+both independent gates. Require fresh evidence across the universe, skip weak signals
+and rescan other markets after an exit. Preserve the private ETH evidence and spot jobs.
+
 ## Daily ETH paper observer
 
 Version: 963

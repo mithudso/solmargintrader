@@ -1,11 +1,74 @@
-# Daily ETH paper perpetuals
+# Daily Jupiter JLP paper rotation
+
+Version 1.8.0 runs the same daily breakout study on BTC, ETH and SOL. One
+long or short may be open at a time. Each trial uses $10 simulated collateral
+at 10× ($100 exposure). Results accumulate without increasing the next stake.
+Both funded checks remain closed. No mode can sign or send a transaction.
+
+## How the portfolio chooses a coin
+
+1. While flat, compare all three markets every 20 minutes and at the next
+   UTC day boundary. Use only closed Kraken daily USD candles from January
+   2022 and fresh Jupiter JLP marks. Incomplete comparisons cause a retry in
+   one minute. A quote older than 12 seconds cannot open a position.
+2. Require a fresh 20-day breakout and the same-side profitability screen
+   described below. A short also needs the negative oscillator signal.
+   Evaluate past trades using the current market's hourly borrowing rates as
+   a scenario. Historical rates, fills and oracle marks are unavailable.
+3. Count confirmations from the 9 versus 21 EMA, the 8/17/6 MACD histogram,
+   RSI above 50 for longs or below 50 for shorts, and volume above its prior
+   20-day mean. Volume supports either direction. Require at least three of
+   four, enough JLP liquidity and a mark still beyond the breakout and within
+   1% of the signal close.
+4. Rank eligible setups by confirmations, then by breakout distance in units
+   of prior 14-day average true range, then by stressed mean less 1.96 standard
+   errors. Stay flat on an exact tie or when none qualifies. The indicators
+   are correlated and the vote count is a heuristic, not a probability.
+5. While holding, check public marks about every five seconds, including
+   intervening ticks. Watch the 3% stop, 25.3% target, 24-day limit,
+   estimated liquidation and daily stall signal. No competing entry can
+   replace an open position. A sleeping computer or missing ticks can miss
+   a stop. A loss can consume all simulated collateral.
+6. Commit each exit before a new comparison. Immediately check the other
+   markets using quotes no earlier than the exit. Exclude the market just
+   closed for the rest of that UTC day. Never reuse the same breakout.
+   A failed scan leaves the portfolio flat until a successful fresh review.
+
+## Monitoring and evidence
+
+Run `python3 -B -m eth_perps.rotation report` for the last decision, open
+position, net results and drawdown. Use `status` for JSON, `history` for the
+append-only review and trade log, or `check` for a fresh read-only preview.
+Long and short votes describe the last completed candle. A vote alone
+cannot trigger a trade. A preview never changes the portfolio.
+
+The rotation runs independently of the ETH-only TradingView chart. It needs
+the three pinned Kraken 2026 Q3 daily archives in the local research cache.
+Each update verifies the archive digest, seven days of overlapping public
+prices and volume, and all later completed bars. Refresh the verified
+archive before September 13, 2028 when the API window loses overlap.
+For first installation, verify the previous observer is flat and stopped.
+Use `python3 -B -m eth_perps.rotation init` once and then
+`python3 -B -m eth_perps.rotation monitor`. Keep the ledger across restarts.
+Do not run both observers together.
+
+In the April 29, 2025 through December 20, 2026 comparison, the control
+strategy produced 23 BTC, 23 ETH and 29 SOL candidates. Applying the screen
+using hourly borrow scenarios of 0.14, 0.12 and 0.14 bp respectively for
+longs and 0.05 bp for shorts left one qualifying ETH short. It also cleared
+the four confirmations using the following daily open as a price proxy and
+assuming sufficient liquidity. It lost money. There was no historical
+contest between two qualified candidates. Synthetic tests exercise that
+choice, exit ordering and recovery. The ranking has no demonstrated edge.
+
+## Original ETH paper study
 
 Version 1.7.0 adds a separate, paper-only Jupiter JLP observer for ETH. It can
 record **one long or one short** with **$10 collateral at 10×** ($100 exposure).
 It never contacts a wallet or submits an order. A closed position stays closed
 across restarts. There is no reset or live command. Keep the ledger for review.
 
-## Signals and evidence
+### Signals and evidence
 
 The private Pine strategy uses standard KRAKEN:ETHUSD daily bars as a price
 proxy. Its strict defaults evaluate each direction separately on completed,
@@ -29,7 +92,7 @@ comparison uses fixed $100 exposure, direction-specific costs, an assumed
 hourly borrow rate and conservative conversion costs on long notional. Neither
 calculation contains historical Jupiter execution prices.
 
-## Forward model
+### ETH-only forward model
 
 * The observer checks the named TradingView Alert Log approximately every five
   seconds. It accepts one unambiguous, correctly directed order fill no older
@@ -55,7 +118,7 @@ calculation contains historical Jupiter execution prices.
   no execution simulation credit. Both research and execution checks remain
   unsatisfied. Separate spot simulations give no credit for perpetuals.
 
-## Operation
+### ETH-only operation
 
 Keep the dedicated signed-in Chrome Beta chart open, with the strategy report
 visible and the Alerts Log selected at the top. The expected title is
@@ -73,6 +136,7 @@ then `monitor`. Keep one monitor per ledger. Run the offline tests with
 
 ## Venue references
 
+- https://docs.kraken.com/exchange/guides/general/historical-data
 - https://docs.jup.ag/user-docs/trade/perps/faq
 - https://docs.jup.ag/user-docs/trade/perps/fees
 - https://docs.jup.ag/user-docs/trade/perps/liquidation

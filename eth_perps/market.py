@@ -1,4 +1,4 @@
-"""Paper ETH perpetuals on Jupiter JLP. No wallet, order or signing interfaces.
+"""Paper BTC, ETH and SOL perpetuals on Jupiter JLP. No wallet or order interfaces.
 
 Use Jupiter's Pyth history as a public proxy for the venue oracle, which also
 uses Edge and Chainlink. Polling can miss liquidations and changes in borrow.
@@ -16,12 +16,27 @@ import re
 import time
 from email.utils import parsedate_to_datetime
 from http.client import HTTPException, HTTPSConnection
+from typing import NamedTuple
 from urllib.parse import urlencode
 
+
+class _Market(NamedTuple):
+    mint: str
+    feed: int
+    usd_per_impact_bp: int
+
+
+# Jupiter JLP only. The pools and Pyth feed IDs are paired deliberately:
+# pool-info gives the terms for the requested mint without echoing its name.
+_MARKETS = {
+    "BTC": _Market("3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh", 1, 1_500_000),
+    "ETH": _Market("7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs", 2, 750_000),
+    "SOL": _Market("So11111111111111111111111111111111111111112", 6, 375_000),
+}
+SYMBOLS = tuple(_MARKETS)
 HOST = "perps-api.jup.ag"
-POOL = "/v1/pool-info?mint=7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs"
+POOL = "/v1/pool-info?mint="
 PRICES = "/v1/pyth/fixed_rate%40200ms/prices"
-FEED = 2
 MAX_BYTES = 65536
 MAX_AGE = 12
 GAP_SECONDS = 30
@@ -29,13 +44,20 @@ COLLATERAL = 10.0
 LEVERAGE = 10
 SIZE = COLLATERAL * LEVERAGE
 BP = 1 / 10_000
-LINEAR_BPS = math.ceil(SIZE / 750_000)
+# All three JLP markets use the same 500x protocol maintenance limit.
 MAINTENANCE = SIZE / 500
 # Scenario assumptions. Opening and closing each use one transaction. Only
-# the long converts USDC to ETH and back. Refundable request rent is excluded.
+# longs convert USDC to the underlying and back at the 10 bp base fee.
+# Dynamic pool weight adjustments and refundable request rent are excluded.
 SLIPPAGE = 5 * BP
 NETWORK_USD = 0.01
 SWAP_RATE = 10 * BP
+
+
+def _market(symbol: str) -> _Market:
+    if not isinstance(symbol, str) or symbol not in _MARKETS:
+        raise ValueError("unsupported JLP market")
+    return _MARKETS[symbol]
 
 
 def _unique(pairs: list) -> dict:
@@ -89,7 +111,8 @@ def _term(pool: dict, name: str) -> float:
 
 def _check_snapshot(snap: dict) -> int:
     if not isinstance(snap, dict) or type(snap.get("at")) is not int:
-        raise ValueError("missing ETH market timestamp")
+        raise ValueError("missing JLP market timestamp")
+    _market(snap.get("symbol", "ETH"))
     _number(snap["at"])
     _number(snap.get("price"))
     if _number(snap.get("base_bps")) != 6 or _number(snap.get("impact_cap_bps")) != 94:
@@ -100,7 +123,7 @@ def _check_snapshot(snap: dict) -> int:
         _number(snap.get(side + "_liquidity_usd"), allow_zero=True)
     samples = snap.get("samples", [])
     if not isinstance(samples, list) or len(samples) > 150:
-        raise ValueError("invalid ETH sample history")
+        raise ValueError("invalid JLP sample history")
     previous = 0
     for sample in samples:
         if (
@@ -109,35 +132,37 @@ def _check_snapshot(snap: dict) -> int:
             or type(sample[0]) is not int
             or not previous < sample[0]
         ):
-            raise ValueError("invalid ETH sample")
+            raise ValueError("invalid JLP sample")
         previous = sample[0]
         _number(sample[1])
     if samples and (
         previous // 1_000_000 != snap["at"] or samples[-1][1] != snap["price"]
     ):
-        raise ValueError("mismatched ETH quote")
+        raise ValueError("mismatched JLP quote")
     return previous or snap["at"] * 1_000_000
 
 
-def parse_snapshot(pool: dict, prices: dict, now: int) -> dict:
+def parse_snapshot(pool: dict, prices: dict, now: int, symbol: str = "ETH") -> dict:
     """Parse a 10-second window. Preserve sub-second quotes for barrier checks."""
+    spec = _market(symbol)
     if (
         not isinstance(pool, dict)
         or not isinstance(prices, dict)
         or type(now) is not int
+        or pool.get("mint", spec.mint) != spec.mint
     ):
-        raise ValueError("invalid ETH market data")
+        raise ValueError(f"invalid {symbol} market data")
     rows = prices.get("data")
     if not isinstance(rows, list) or not 1 <= len(rows) <= 150:
-        raise ValueError("missing ETH oracle samples")
+        raise ValueError(f"missing {symbol} oracle samples")
     seen = {}
     for row in rows:
         if (
             not isinstance(row, dict)
             or type(row.get("price_feed_id")) is not int
-            or row["price_feed_id"] != FEED
+            or row["price_feed_id"] != spec.feed
         ):
-            raise ValueError("incorrect ETH oracle feed")
+            raise ValueError(f"incorrect {symbol} oracle feed")
         stamp, raw, exponent = (
             row.get("feed_update_timestamp"),
             row.get("price"),
@@ -150,15 +175,16 @@ def parse_snapshot(pool: dict, prices: dict, now: int) -> dict:
             or type(exponent) is not int
             or not -18 <= exponent <= 18
         ):
-            raise ValueError("invalid ETH oracle sample")
+            raise ValueError(f"invalid {symbol} oracle sample")
         price = _number(_number(raw) * 10.0**exponent)
         if stamp in seen and price != seen[stamp]:
             raise ValueError("conflicting oracle samples")
         seen[stamp] = price
     last = max(seen)
     if now - last // 1_000_000 > MAX_AGE:
-        raise ValueError("stale ETH price")
+        raise ValueError(f"stale {symbol} price")
     snap = {
+        "symbol": symbol,
         "at": last // 1_000_000,
         "price": seen[last],
         "samples": [[t, seen[t]] for t in sorted(seen)],
@@ -172,11 +198,14 @@ def parse_snapshot(pool: dict, prices: dict, now: int) -> dict:
     return snap
 
 
-def snapshot() -> dict:
-    pool = _read(POOL)
+def snapshot(symbol: str = "ETH") -> dict:
+    spec = _market(symbol)
+    pool = _read(POOL + spec.mint)
     end = int(time.time()) - 1
-    query = urlencode({"feedId": FEED, "fromMs": (end - 10) * 1000, "toMs": end * 1000})
-    return parse_snapshot(pool, _read(PRICES + "?" + query), int(time.time()))
+    query = urlencode(
+        {"feedId": spec.feed, "fromMs": (end - 10) * 1000, "toMs": end * 1000}
+    )
+    return parse_snapshot(pool, _read(PRICES + "?" + query), int(time.time()), symbol)
 
 
 def _direction(side: str) -> int:
@@ -192,6 +221,7 @@ def open_position(side: str, snap: dict) -> dict:
     if snap[side + "_liquidity_usd"] < SIZE:
         raise ValueError("insufficient JLP liquidity")
     position = {
+        "symbol": snap.get("symbol", "ETH"),
         "side": side,
         "collateral_usd": COLLATERAL,
         "size_usd": SIZE,
@@ -220,7 +250,9 @@ def _value(
     swap = SWAP_RATE if direction == 1 else 0
     # Liquidation uses base and linear fees only. The ordinary close can also
     # incur imbalance impact. Network costs use SOL outside position margin.
-    close_reserve = SIZE * (snap["base_bps"] + LINEAR_BPS) * BP
+    spec = _market(snap.get("symbol", "ETH"))
+    linear_bps = min(snap["impact_cap_bps"], math.ceil(SIZE / spec.usd_per_impact_bp))
+    close_reserve = SIZE * (snap["base_bps"] + linear_bps) * BP
     fee = (
         SIZE * (snap["base_bps"] + snap["impact_cap_bps"]) * BP
         if stress
@@ -266,6 +298,11 @@ def mark(position: dict, snap: dict) -> dict:
     observed_us = _check_snapshot(snap)
     if not isinstance(position, dict):
         raise TypeError("missing paper position")
+    # Pre-rotation ETH records had no symbol. Never adopt a replacement
+    # market from a new quote when recovering one of those positions.
+    symbol = position.get("symbol", "ETH")
+    if symbol != snap.get("symbol", "ETH"):
+        raise ValueError("JLP position and quote symbols differ")
     side = position.get("side")
     direction = _direction(side)
     if (
@@ -283,7 +320,7 @@ def mark(position: dict, snap: dict) -> dict:
         or position["observed_us"] // 1_000_000 != position["at"]
         or position["observed_us"] > observed_us
     ):
-        raise ValueError("invalid ETH paper position or reversed market clock")
+        raise ValueError("invalid JLP paper position or reversed market clock")
     _number(position.get("entry"))
     _number(position.get("carry_usd"), allow_zero=True)
     rate = _number(position.get("borrow_bps"), allow_zero=True)
@@ -309,6 +346,7 @@ def mark(position: dict, snap: dict) -> dict:
         **position,
         **base,
         **stress,
+        "symbol": symbol,
         "at": snap["at"],
         "observed_us": observed_us,
         "exit": base["liquidation"]
