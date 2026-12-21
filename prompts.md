@@ -1,5 +1,12 @@
 # Prompt history
 
+## Expand the paper monitor
+
+Version: 489
+Delta: v488 to v489. Add five monitored markets.
+
+> Add ZEC, HYPE, NEAR, JUP, and BNB to the list of monitored coins.
+
 ## Rotate paper trades across coins
 
 Version: 488

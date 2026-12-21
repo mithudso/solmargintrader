@@ -1,15 +1,25 @@
-"""Offline comparisons of simultaneous BTC, ETH and SOL paper opportunities."""
+"""Offline comparisons across both Jupiter venues."""
 
 import unittest
 
-from eth_perps import market, ranking
+from eth_perps import gum, market, ranking
 from eth_perps.bars import DAY, Bar
+from eth_perps.test_gum import quote as gum_quote
 from eth_perps.test_market import POOL, START, sample
 
 
 def fixture(symbol="ETH", side="long", distance=0.5, volume=20):
     """Keep the prior 14-day true range constant and vary the breakout in ATRs."""
-    width, feed = {"BTC": (256, 1), "ETH": (8, 2), "SOL": (0.5, 6)}[symbol]
+    width = {
+        "BTC": 256,
+        "ETH": 8,
+        "SOL": 0.5,
+        "ZEC": 1,
+        "HYPE": 0.125,
+        "NEAR": 0.015625,
+        "JUP": 1 / 1024,
+        "BNB": 2,
+    }[symbol]
     base = 256 * width
     today = START - START % DAY
     rows = [
@@ -31,8 +41,13 @@ def fixture(symbol="ETH", side="long", distance=0.5, volume=20):
         "stress_mean": 3,
         "stress_se": 1,
     }
-    point = dict(sample(price=close), price_feed_id=feed)
-    snap = market.parse_snapshot(POOL, {"data": [point]}, START, symbol)
+    if symbol in gum.SYMBOLS:
+        snap = gum_quote(symbol, START, close)
+    else:
+        point = dict(
+            sample(price=close), price_feed_id={"BTC": 1, "ETH": 2, "SOL": 6}[symbol]
+        )
+        snap = market.parse_snapshot(POOL, {"data": [point]}, START, symbol)
     return symbol, rows, signal, snap
 
 
@@ -40,7 +55,26 @@ def candidate(*args, excluded=(), **kwargs):
     return ranking.assess(*fixture(*args, **kwargs), START, excluded=excluded)
 
 
+def complete(jlp):
+    return [*jlp, *(candidate(s, distance=0) for s in gum.SYMBOLS)]
+
+
 class RankingTests(unittest.TestCase):
+    def test_any_requested_market_can_win_on_either_side(self):
+        for s in gum.SYMBOLS:
+            for side in ("long", "short"):
+                with self.subTest(symbol=s, side=side):
+                    panel = [
+                        candidate(t, side, distance=1 if t == s else 0.5)
+                        for t in ranking.SYMBOLS
+                    ]
+                    best, _ = ranking.choose(panel)
+                    self.assertEqual(
+                        (best["symbol"], best["venue"], best["side"]), (s, "GUM", side)
+                    )
+                    self.assertNotIn("borrow_bps", best)
+                    self.assertIn("funding_bps", best)
+
     def test_more_confirmations_beat_a_larger_breakout(self):
         btc = candidate("BTC", distance=2, volume=10)
         eth = candidate("ETH", "short")
@@ -49,7 +83,7 @@ class RankingTests(unittest.TestCase):
         self.assertFalse(btc["votes"]["volume_above_20d"])
         self.assertEqual(eth["confirmations"], 4)
         for panel in ([btc, eth, sol], [sol, btc, eth]):
-            self.assertEqual(ranking.choose(panel)[0], eth)
+            self.assertEqual(ranking.choose(complete(panel))[0], eth)
 
     def test_tied_votes_compare_atr_then_stressed_margin(self):
         btc = candidate("BTC", distance=0.5)
@@ -57,16 +91,16 @@ class RankingTests(unittest.TestCase):
         sol = candidate("SOL", distance=1.5)
         self.assertEqual(eth["breakout_atr"], 1)
         self.assertEqual(sol["breakout_atr"], 1.5)
-        self.assertEqual(ranking.choose([btc, eth, sol])[0], sol)
+        self.assertEqual(ranking.choose(complete([btc, eth, sol]))[0], sol)
         symbol, rows, signal, snap = fixture("BTC", distance=1.5)
         signal["stress_se"] = 0.5
         stronger = ranking.assess(symbol, rows, signal, snap, START)
-        self.assertEqual(ranking.choose([sol, eth, stronger])[0], stronger)
+        self.assertEqual(ranking.choose(complete([sol, eth, stronger]))[0], stronger)
 
     def test_tied_leaders_and_empty_shortlist_both_stay_flat(self):
-        tied = [candidate(symbol) for symbol in market.SYMBOLS]
+        tied = [candidate(symbol) for symbol in ranking.SYMBOLS]
         self.assertEqual(ranking.choose(tied), (None, "tied leaders"))
-        flat = [candidate(symbol, distance=0) for symbol in market.SYMBOLS]
+        flat = [candidate(symbol, distance=0) for symbol in ranking.SYMBOLS]
         self.assertEqual(ranking.choose(flat), (None, "no qualifying signal"))
 
     def test_low_volume_bounce_against_the_trend_is_weak(self):
@@ -84,7 +118,9 @@ class RankingTests(unittest.TestCase):
         old = dict(sol, bar=sol["bar"] - DAY)
         for panel in ([btc, eth], [btc, eth, eth], [btc, eth, old]):
             with self.subTest(panel=panel), self.assertRaises(ValueError):
-                ranking.choose(panel)
+                ranking.choose(complete(panel))
+        with self.assertRaises(ValueError):
+            ranking.choose([btc, eth, sol])
 
     def test_exclude_just_exited_market_even_when_strongest(self):
         excluded = ("ETH",)
@@ -92,7 +128,7 @@ class RankingTests(unittest.TestCase):
         eth = candidate("ETH", distance=2, excluded=excluded)
         sol = candidate("SOL", "short", distance=1, excluded=excluded)
         self.assertFalse(eth["eligible"])
-        self.assertEqual(ranking.choose([eth, btc, sol])[0], sol)
+        self.assertEqual(ranking.choose(complete([eth, btc, sol]))[0], sol)
 
     def test_reversal_and_excessive_basis_reject_both_directions(self):
         for side in ("long", "short"):

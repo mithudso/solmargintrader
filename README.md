@@ -16,9 +16,10 @@ The daily replay found no consistent advantage across markets. See
 [/Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md](/Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md)
 for results, controls, execution limits and recovery.
 
-The [Jupiter JLP paper rotation](eth_perps/README.md) ranks daily BTC, ETH and
-SOL signals, holds one $10 simulated position at 10× and reviews the other
-markets after an exit. It cannot place a funded order.
+The [Jupiter paper rotation](eth_perps/README.md) ranks BTC, ETH and SOL on JLP
+alongside ZEC, HYPE, NEAR, JUP and BNB on GUM. It simulates one position at
+10× with up to $10 collateral and reviews the other markets after each exit.
+It cannot place a funded order.
 
 ## Trading research, execution tooling and the hosted workspace
 

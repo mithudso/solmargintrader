@@ -1,4 +1,4 @@
-"""Closed Kraken USD daily candles for JLP paper signals, never execution prices.
+"""Closed Kraken USD daily candles for Jupiter paper signals, never execution prices.
 
 Kraken returns up to 720 OHLC rows. Pin a local archive, require a week of
 overlap with the public endpoint and drop the active UTC candle every time.
@@ -38,6 +38,40 @@ MARKETS = {
         "SOLUSD_1440.csv",
         "6f4f69714095aa26c673b2d7002ee56ef7efe76d07fc5f946d1906ce41cb825e",
     ),
+    "ZEC": (
+        "XZECZUSD",
+        "ZECUSD_1440.csv",
+        "60ee7ce00515171b9fd9c4fb15a3d56b11cd5fb0680251ce09d503b9a344709a",
+    ),
+    "HYPE": (
+        "HYPEUSD",
+        "HYPEUSD_1440.csv",
+        "b3a7bbdf1bc8b72736b8c9a3bb5b5180616a650a991da268594fc2ef3dbd18c6",
+    ),
+    "NEAR": (
+        "NEARUSD",
+        "NEARUSD_1440.csv",
+        "44f397bfcfc7ca8a87ed433f5be34580a3c9016cfe5bbb072732e8c05c0bc376",
+    ),
+    "JUP": (
+        "JUPUSD",
+        "JUPUSD_1440.csv",
+        "0a349f388c1b33ee50c8d6adcf07cb2d587493b84c18f4c69b1c9d7b05870dfd",
+    ),
+    "BNB": (
+        "BNBUSD",
+        "BNBUSD_1440.csv",
+        "40d89447a7da1c0205030c4cf818a5ce4c772070362a1a472f74baa84caa542d",
+    ),
+}
+
+# First UTC bar in each later listing's pinned archive. Never backfill a
+# pre-listing gap or advance the start to mask a missing day.
+_LATER_STARTS = {
+    "HYPE": 1_769_558_400,  # 2026-01-28
+    "NEAR": 1_655_337_600,  # 2022-06-16
+    "JUP": 1_706_659_200,  # 2024-01-31
+    "BNB": 1_745_280_000,  # 2025-04-22
 }
 
 
@@ -48,6 +82,13 @@ class Bar(NamedTuple):
     low: float
     close: float
     volume: float
+
+
+def start_for(symbol: str) -> int:
+    """Earliest permitted daily signal input for this market."""
+    if not isinstance(symbol, str) or symbol not in MARKETS:
+        raise ValueError("unknown Kraken daily market")
+    return _LATER_STARTS.get(symbol, START)
 
 
 def _bar(stamp, prices, volume, trades):
@@ -62,7 +103,7 @@ def _bar(stamp, prices, volume, trades):
     return Bar(stamp, opening, high, low, close, qty)
 
 
-def _archive(filename, digest):
+def _archive(filename, digest, start):
     with (ARCHIVE / filename).open("rb") as src:
         raw = src.read(512 * 1024)
         if src.read(1) or hashlib.sha256(raw).hexdigest() != digest:
@@ -72,12 +113,12 @@ def _archive(filename, digest):
         if len(row) != 7:
             raise ValueError("unexpected Kraken archive row")
         stamp = int(row[0])
-        if stamp < START:
+        if stamp < start:
             continue
-        if stamp != START + len(bars) * DAY:
+        if stamp != start + len(bars) * DAY:
             raise ValueError("discontinuous Kraken archive")
         bars.append(_bar(stamp, row[1:5], row[5], int(row[6])))
-    if START + len(bars) * DAY != CUT:
+    if start + len(bars) * DAY != CUT:
         raise ValueError("incomplete Kraken archive")
     return bars
 
@@ -138,15 +179,16 @@ def _recent(payload, pair, today):
 
 
 def history(symbol: str, now: int) -> list[Bar]:
-    """Return all UTC days from January 2022 through yesterday, or fail closed."""
-    if not isinstance(symbol, str) or symbol not in MARKETS or type(now) is not int:
+    """Return all UTC days from the pinned start through yesterday, or fail closed."""
+    start = start_for(symbol)
+    if type(now) is not int:
         raise ValueError("invalid daily history request")
     today = now - now % DAY
     if today < CUT or today >= SINCE + 720 * DAY:
         raise ValueError("Kraken daily archive does not cover this window")
     pair, filename, digest = MARKETS[symbol]
     try:
-        base = _archive(filename, digest)
+        base = _archive(filename, digest, start)
         recent = _recent(_read(pair), pair, today)
     except (OSError, HTTPException, csv.Error, RecursionError) as exc:
         raise ValueError("Kraken daily history unavailable") from exc

@@ -3,6 +3,7 @@
 import hashlib
 import json
 import unittest
+from datetime import UTC, datetime
 from unittest.mock import MagicMock, mock_open, patch
 
 from eth_perps import bars
@@ -32,6 +33,53 @@ def archive():
 
 
 class DailyHistoryTests(unittest.TestCase):
+    def test_listing_dates_and_pair_identity(self):
+        pinned = {
+            "BTC": ("XXBTZUSD", "2022-01-01"),
+            "ETH": ("XETHZUSD", "2022-01-01"),
+            "SOL": ("SOLUSD", "2022-01-01"),
+            "ZEC": ("XZECZUSD", "2022-01-01"),
+            "HYPE": ("HYPEUSD", "2026-01-28"),
+            "NEAR": ("NEARUSD", "2022-06-16"),
+            "JUP": ("JUPUSD", "2024-01-31"),
+            "BNB": ("BNBUSD", "2025-04-22"),
+        }
+        self.assertEqual(pinned.keys(), bars.MARKETS.keys())
+        for symbol, (pair, first) in pinned.items():
+            with self.subTest(symbol=symbol):
+                self.assertEqual(bars.MARKETS[symbol][0], pair)
+                when = datetime.fromtimestamp(bars.start_for(symbol), UTC)
+                self.assertEqual(when.isoformat(), first + "T00:00:00+00:00")
+        with self.assertRaises(ValueError):
+            bars.start_for("UNKNOWN")
+
+    def test_shorter_archive_has_no_artificial_early_history(self):
+        first = bars.start_for("HYPE")
+        pair, name, _ = bars.MARKETS["HYPE"]
+        reply = payload()
+        reply["result"][pair] = reply["result"].pop(PAIR)
+        base = b"".join(
+            f"{t},100,102,98,101,180.12345678,14\n".encode()
+            for t in range(first, bars.CUT, bars.DAY)
+        )
+        for raw in (base, base.split(b"\n", 1)[1]):
+            pin = (pair, name, hashlib.sha256(raw).hexdigest())
+            with (
+                patch.dict(bars.MARKETS, {"HYPE": pin}),
+                patch.object(bars.Path, "open", mock_open(read_data=raw)),
+                patch.object(bars, "_read", return_value=reply) as read,
+            ):
+                if raw != base:
+                    with self.assertRaisesRegex(ValueError, "discontinuous"):
+                        bars.history("HYPE", TODAY)
+                    read.assert_not_called()
+                    continue
+                rows = bars.history("HYPE", TODAY)
+                read.assert_called_once_with(pair)
+                self.assertEqual(rows[0].time, first)
+                self.assertEqual(len(rows), (TODAY - first) // bars.DAY)
+                self.assertEqual(rows[-1].time, TODAY - bars.DAY)
+
     def load(self, reply):
         base = archive()
         pin = (PAIR, "XBTUSD_1440.csv", hashlib.sha256(base).hexdigest())

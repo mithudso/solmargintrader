@@ -1,4 +1,4 @@
-"""One JLP paper position across markets, followed by a fresh comparison."""
+"""One Jupiter paper position across JLP and GUM, then a fresh comparison."""
 
 import argparse
 import json
@@ -11,9 +11,9 @@ from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import bars, ledger, market, ranking, signals
+from . import bars, gum, ledger, market, ranking, signals
 
-VERSION = "1.8.0"
+VERSION = "1.9.0"
 DB = Path.home() / ".local/share/solmargintrader/jlp-rotation/paper.db"
 RESCAN = 1200
 RETRY = 60
@@ -55,21 +55,30 @@ def initialize(path):
         )
 
 
+def _valid_position(p):
+    if p["symbol"] in gum.SYMBOLS:
+        return gum.valid_position(p)
+    return (
+        p["symbol"] in market.SYMBOLS
+        and p["size_usd"] == market.SIZE
+        and p["leverage"] == market.LEVERAGE
+        and p["collateral_usd"] == market.COLLATERAL
+    )
+
+
 def _load(db):
     row = db.execute("SELECT data FROM portfolio WHERE id=1").fetchone()
     if not row:
         raise ValueError("missing portfolio")
     state = json.loads(row[0], object_pairs_hook=ledger._unique)
     p = state["position"]
+    # Upgrade in the same transaction as the next poll. Never reset a
+    # position, signal reservation, closed result or prior review event.
+    if state["version"] == "1.8.0" and (p is None or p["symbol"] in market.SYMBOLS):
+        state.update(version=VERSION, next_scan=0)
     if state["version"] != VERSION or (
         p is not None
-        and (
-            p["symbol"] not in market.SYMBOLS
-            or p["size_usd"] != market.SIZE
-            or p["leverage"] != market.LEVERAGE
-            or p["collateral_usd"] != market.COLLATERAL
-            or state["used"][p["symbol"]] != p["signal_bar"]
-        )
+        and (not _valid_position(p) or state["used"][p["symbol"]] != p["signal_bar"])
     ):
         raise ValueError("invalid rotation state")
     return state
@@ -78,6 +87,7 @@ def _load(db):
 def _report(state):
     return dict(
         state,
+        monitored=list(ranking.SYMBOLS),
         mode="paper",
         live_enabled=False,
         research_passed=False,
@@ -101,6 +111,13 @@ def _event(db, now, kind, data):
 
 
 def _evaluate(symbol, history, snap):
+    if symbol in gum.SYMBOLS:
+        return signals.evaluate(
+            symbol,
+            history,
+            funding_bps=snap["funding_bps"],
+            taker_bps=snap["taker_bps"],
+        )
     return signals.evaluate(
         symbol,
         history,
@@ -111,12 +128,32 @@ def _evaluate(symbol, history, snap):
 
 def _panel():
     now = int(time.time())
-    histories = {s: bars.history(s, now) for s in market.SYMBOLS}
-    with ThreadPoolExecutor(max_workers=len(market.SYMBOLS)) as pool:
-        quotes = dict(
-            zip(market.SYMBOLS, pool.map(market.snapshot, market.SYMBOLS), strict=True)
-        )
-    readings = {s: _evaluate(s, histories[s], quotes[s]) for s in market.SYMBOLS}
+    histories, quotes, readings = {}, {}, {}
+    # Finish daily history first so downloading candles cannot age out a mark.
+    # One unavailable feed must be visible without hiding the other seven.
+    for symbol in ranking.SYMBOLS:
+        try:
+            histories[symbol] = bars.history(symbol, now)
+        except (ValueError, OSError):
+            continue
+    with ThreadPoolExecutor(max_workers=len(market.SYMBOLS) + 1) as pool:
+        catalog = pool.submit(gum.snapshots)
+        futures = {s: pool.submit(market.snapshot, s) for s in market.SYMBOLS}
+        for symbol, future in futures.items():
+            try:
+                quotes[symbol] = future.result()
+            except (ValueError, OSError):
+                continue
+        try:
+            quotes.update(catalog.result())
+        except (ValueError, OSError):
+            pass
+    for symbol in ranking.SYMBOLS:
+        if symbol in histories and symbol in quotes:
+            try:
+                readings[symbol] = _evaluate(symbol, histories[symbol], quotes[symbol])
+            except ValueError:
+                continue
     return histories, quotes, readings
 
 
@@ -129,17 +166,47 @@ def compare(state, panel, now):
     ):
         excluded.add(state["last_exit"]["symbol"])
         if any(
-            market._check_snapshot(q) < state["last_exit"]["observed_us"]
-            for q in quotes.values()
+            (gum.check_snapshot(q) if s in gum.SYMBOLS else market._check_snapshot(q))
+            < state["last_exit"]["observed_us"]
+            for s, q in quotes.items()
         ):
             raise ValueError("comparison predates last exit")
-    candidates = [
-        ranking.assess(s, histories[s], readings[s], quotes[s], now, excluded)
-        for s in market.SYMBOLS
-    ]
-    best, reason = ranking.choose(candidates)
+    candidates = []
+    missing = []
+    for s in ranking.SYMBOLS:
+        if s not in histories:
+            why = "daily history unavailable"
+        elif s not in quotes:
+            why = "venue quote unavailable"
+        elif s not in readings:
+            why = "signal unavailable"
+        else:
+            try:
+                candidates.append(
+                    ranking.assess(
+                        s, histories[s], readings[s], quotes[s], now, excluded
+                    )
+                )
+                continue
+            except ValueError:
+                why = "stale or invalid data"
+        missing.append(s)
+        candidates.append(
+            {
+                "symbol": s,
+                "venue": "GUM" if s in gum.SYMBOLS else "JLP",
+                "eligible": False,
+                "reason": why,
+                "unavailable": True,
+            }
+        )
+    if missing:
+        best, reason = None, "incomplete comparison · " + ", ".join(missing)
+    else:
+        best, reason = ranking.choose(candidates)
     return {
         "at": now,
+        "missing": missing,
         "candidates": candidates,
         "reason": reason,
         "selected": best["symbol"] if best else None,
@@ -153,15 +220,18 @@ def _scan(db, state):
     winner = review["selected"]
     position = None
     if winner:
-        position = market.open_position(panel[2][winner]["side"], panel[1][winner])
+        venue = gum if winner in gum.SYMBOLS else market
+        position = venue.open_position(panel[2][winner]["side"], panel[1][winner])
         position["signal_bar"] = panel[0][winner][-1].time
         state["used"][winner] = position["signal_bar"]
     state.update(
         checked=now,
         scan=review,
-        next_scan=min(now + RESCAN, (now // DAY + 1) * DAY),
+        next_scan=min(
+            now + (RETRY if review["missing"] else RESCAN), (now // DAY + 1) * DAY
+        ),
         position=position,
-        error=None,
+        error=review["reason"] if review["missing"] else None,
         next_stall=(now // DAY + 1) * DAY,
     )
     _event(db, now, "review", review)
@@ -178,15 +248,21 @@ def _equity(state, position):
 def _mark(db, state):
     p = state["position"]
     sym = p["symbol"]
-    snap = market.snapshot(sym)
+    venue = gum if sym in gum.SYMBOLS else market
+    snap = venue.snapshot(sym)
     now = int(time.time())
     if snap["symbol"] != sym or not 0 <= now - snap["at"] <= market.MAX_AGE:
         raise ValueError("invalid held market")
-    p, reason = ledger._advance(p, snap, None)
-    state.update(position=p, error=None, checked=now)
+    p, reason = ledger._advance(p, snap, None, mark=venue.mark)
+    gap = venue is gum and snap["funding_bps"] is None
+    warning = "Funding unavailable. Using prior rate without credits." if gap else None
+    state.update(position=p, error=warning, checked=now)
     if not reason and now >= state["next_stall"] and snap["at"] >= now - now % DAY:
         try:
-            reading = _evaluate(sym, bars.history(sym, now), snap)
+            # The stall signal depends on price alone. This fallback is
+            # local to exit evaluation, never the candidate comparison.
+            terms = dict(snap, funding_bps=p["funding_bps"]) if gap else snap
+            reading = _evaluate(sym, bars.history(sym, now), terms)
         except (OSError, ValueError):
             state.update(error="daily exit signal unavailable", next_stall=now + RETRY)
         else:
@@ -258,7 +334,7 @@ def report(state):
     def timestamp(at):
         return datetime.fromtimestamp(at, UTC).strftime("%Y-%m-%d %H:%M UTC")
 
-    print("Jupiter JLP paper · 10× · $10 collateral · $100 exposure")
+    print("Jupiter paper · JLP and GUM · 10× · up to $10 collateral and $100 exposure")
     print(
         f"Closed {state['trades']}   Net ${state['net_usd']:+.2f}   Stressed ${state['stress_net_usd']:+.2f}   Drawdown ${state['drawdown_usd']:.2f}"
     )
@@ -274,18 +350,31 @@ def report(state):
     if state["position"]:
         p = state["position"]
         print(
-            f"Holding {p['symbol']} {p['side']} · entry ${p['entry']:,.4f} · net if closed ${p['net_usd']:+.2f}"
+            f"Holding {p['symbol']} {p['side']} · entry ${p['entry']:,.5f} · exposure ${p['size_usd']:.2f} · net if closed ${p['net_usd']:+.2f}"
         )
     elif state["next_scan"]:
         print("Flat · next review", timestamp(state["next_scan"]))
     review = state["scan"]
     if review:
         print("Last review", timestamp(review["at"]), "·", review["reason"])
-        print("Coin   Long  Short    RSI   Vol/avg   Signal   Decision")
+        print(
+            "Trials count completed long/short examples. Each direction needs at least 20."
+        )
+        print("Coin  Venue   Long  Short    RSI   Vol/avg  Trials   Signal   Decision")
         for row in review["candidates"]:
+            label = f"{row['symbol']:<5} {row.get('venue', 'JLP'):<5}"
+            if row.get("unavailable"):
+                print(
+                    f"{label}    -      -       -        -       -    -        {row['reason']}"
+                )
+                continue
             why = "selected" if review["selected"] == row["symbol"] else row["reason"]
+            trials = "/".join(
+                str(row.get("by_side", {}).get(side, {}).get("support", "-"))
+                for side in ("long", "short")
+            )
             print(
-                f"{row['symbol']:<6}  {row['long_votes']}/4    {row['short_votes']}/4   {row['rsi']:5.1f}    {row['volume_ratio']:5.2f}   {row['side'] or '-':<7}  {why}"
+                f"{label}    {row['long_votes']}/4    {row['short_votes']}/4   {row['rsi']:5.1f}    {row['volume_ratio']:5.2f}  {trials:>6}   {row['side'] or '-':<7}  {why}"
             )
 
 

@@ -1,5 +1,6 @@
 """Restart-safe rotation on synthetic data. No real chart, funds or network."""
 
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -7,7 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from eth_perps import market, rotation
+from eth_perps import gum, market, rotation
 from eth_perps.test_market import START
 from eth_perps.test_ranking import fixture
 
@@ -27,6 +28,13 @@ def panel(seconds=0):
         rows[symbol] = history
         readings[symbol] = signal
         quotes[symbol] = tick(snap, seconds)
+    for symbol in gum.SYMBOLS:
+        _, history, signal, snap = fixture(symbol)
+        rows[symbol] = history
+        quotes[symbol] = tick(snap, seconds)
+        readings[symbol] = dict(
+            signal, side=None, qualified=False, reason="No fresh breakout"
+        )
     return rows, quotes, readings
 
 
@@ -107,6 +115,89 @@ class RotationTests(unittest.TestCase):
         self.assertEqual(state["trades"], 1)
         self.assertIsNone(state["error"])
 
+    def test_missing_gum_feed_keeps_other_rows_visible_but_blocks_entry(self):
+        self.panel.return_value[1].pop("JUP")
+        state = rotation.poll(self.path)
+        self.assertIsNone(state["position"])
+        self.assertEqual(state["scan"]["missing"], ["JUP"])
+        self.assertEqual(len(state["scan"]["candidates"]), 8)
+        self.assertEqual(state["next_scan"], START + rotation.RETRY)
+        self.assertIn("JUP", state["error"])
+        self.clock.return_value = START + rotation.RETRY
+        self.panel.return_value = panel(rotation.RETRY)
+        self.entry()
+
+    def test_gum_short_stops_then_enters_jlp_on_new_review(self):
+        _, rows, signal, snap = fixture("ZEC", "short", 3)
+        self.panel.return_value[0]["ZEC"] = rows
+        self.panel.return_value[1]["ZEC"] = snap
+        self.panel.return_value[2]["ZEC"] = signal
+        p = rotation.poll(self.path)["position"]
+        self.assertEqual((p["symbol"], p["side"]), ("ZEC", "short"))
+        self.assertLessEqual(p["size_usd"], 100)
+        self.assertLessEqual(p["collateral_usd"], 10)
+        self.assertEqual(rotation.status(self.path)["position"], p)
+        self.panel.return_value = panel(5)
+        self.clock.return_value = START + 5
+        with patch.object(gum, "snapshot", return_value=tick(snap, 5, 1.04)) as read:
+            done = rotation.poll(self.path)
+        read.assert_called_once_with("ZEC")
+        self.assertEqual(done["last_exit"]["reason"], "stop")
+        self.assertEqual(done["trades"], 1)
+        self.assertEqual(done["position"]["symbol"], "ETH")
+        self.assertFalse(done["live_enabled"])
+
+    def test_gum_funding_outage_does_not_block_stall_exit(self):
+        _, rows, signal, snap = fixture("JUP", "long", 3)
+        histories, quotes, readings = self.panel.return_value
+        histories["JUP"], quotes["JUP"], readings["JUP"] = rows, snap, signal
+        self.assertEqual(rotation.poll(self.path)["position"]["symbol"], "JUP")
+        self.clock.return_value = START + rotation.DAY
+        gap = dict(tick(snap, rotation.DAY), funding_bps=None)
+        # JUP stalls while the JLP breakouts continue into the next review.
+        for symbol, history in histories.items():
+            last = history[-1]
+            day = last.time + rotation.DAY
+            price = last.close
+            close = price if symbol in gum.SYMBOLS else price + (price - last.open)
+            history.append(
+                rotation.bars.Bar(
+                    day, price, max(price, close), min(price, close), close, 20
+                )
+            )
+            quotes[symbol] = tick(quotes[symbol], rotation.DAY, close / price)
+            readings[symbol]["time"] = day
+        quotes.pop("JUP")
+        readings.pop("JUP")
+        with (
+            patch.object(gum, "snapshot", return_value=gap),
+            patch.object(rotation.bars, "history", return_value=rows),
+            patch.object(
+                rotation.signals, "evaluate", return_value={"stall_side": "long"}
+            ) as evaluate,
+        ):
+            state = rotation.poll(self.path)
+        self.assertEqual(evaluate.call_args.kwargs["funding_bps"], snap["funding_bps"])
+        self.assertEqual(state["last_exit"]["reason"], "stall")
+        self.assertTrue(state["last_exit"]["funding_missing"])
+        self.assertEqual(state["scan"]["missing"], ["JUP"])
+        self.assertTrue(any(row["eligible"] for row in state["scan"]["candidates"]))
+        self.assertIsNone(state["position"])
+
+    def test_upgrade_preserves_held_jlp_and_existing_events(self):
+        self.entry()
+        with closing(sqlite3.connect(self.path)) as db, db:
+            state = json.loads(db.execute("SELECT data FROM portfolio").fetchone()[0])
+            state.update(version="1.8.0", trades=2, net_usd=-1.25)
+            db.execute("UPDATE portfolio SET data=?", (json.dumps(state),))
+        new = self.mark("ETH", 5, 1)
+        self.assertEqual(new["version"], rotation.VERSION)
+        self.assertEqual(new["position"]["opened"], START)
+        self.assertEqual(new["used"], state["used"])
+        self.assertEqual((new["trades"], new["net_usd"]), (2, -1.25))
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events").fetchone()[0], 2)
+
     def test_flat_after_exit_without_another_qualifier(self):
         self.entry()
         review = panel(5)
@@ -168,9 +259,17 @@ class RotationTests(unittest.TestCase):
             }
         )
         review = panel(5)
-        for snap in review[1].values():
-            snap["samples"] = [[subsecond + 950_000, snap["price"]]]
+        for symbol, snap in review[1].items():
+            if symbol in gum.SYMBOLS:
+                snap["at"] = START + 6  # GUM only timestamps marks to the second.
+            else:
+                snap["samples"] = [[subsecond + 950_000, snap["price"]]]
         self.assertEqual(rotation.compare(state, review, START + 6)["selected"], "BTC")
+        with (
+            patch.dict(review[1]["ZEC"], at=START + 5),
+            self.assertRaisesRegex(ValueError, "predates"),
+        ):
+            rotation.compare(state, review, START + 6)
         review[1]["BTC"]["samples"][0][0] = subsecond + 100_000
         with self.assertRaisesRegex(ValueError, "predates"):
             rotation.compare(state, review, START + 6)
