@@ -1,0 +1,332 @@
+"""One JLP paper position across markets, followed by a fresh comparison."""
+
+import argparse
+import json
+import os
+import sqlite3
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from datetime import UTC, datetime
+from pathlib import Path
+
+from . import bars, ledger, market, ranking, signals
+
+VERSION = "1.8.0"
+DB = Path.home() / ".local/share/solmargintrader/jlp-rotation/paper.db"
+RESCAN = 1200
+RETRY = 60
+DAY = bars.DAY
+
+
+def _json(value):
+    return json.dumps(value, allow_nan=False, separators=(",", ":"))
+
+
+def initialize(path):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if path.parent.is_symlink() or path.parent.stat().st_mode & 0o077:
+        raise ValueError("private directory required")
+    os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+    state = {
+        "version": VERSION,
+        "checked": None,
+        "position": None,
+        "last_exit": None,
+        "scan": None,
+        "next_scan": 0,
+        "next_stall": 0,
+        "error": None,
+        "trades": 0,
+        "net_usd": 0.0,
+        "stress_net_usd": 0.0,
+        "used": {},
+        "equity_peak": 0.0,
+        "drawdown_usd": 0.0,
+    }
+    with closing(ledger._connect(path)) as db, db:
+        db.execute(
+            "CREATE TABLE portfolio (id INTEGER PRIMARY KEY CHECK(id=1),data TEXT NOT NULL)"
+        )
+        db.execute("INSERT INTO portfolio VALUES(1,?)", (_json(state),))
+        db.execute(
+            "CREATE TABLE events (id INTEGER PRIMARY KEY,at INTEGER NOT NULL,kind TEXT NOT NULL,data TEXT NOT NULL)"
+        )
+
+
+def _load(db):
+    row = db.execute("SELECT data FROM portfolio WHERE id=1").fetchone()
+    if not row:
+        raise ValueError("missing portfolio")
+    state = json.loads(row[0], object_pairs_hook=ledger._unique)
+    p = state["position"]
+    if state["version"] != VERSION or (
+        p is not None
+        and (
+            p["symbol"] not in market.SYMBOLS
+            or p["size_usd"] != market.SIZE
+            or p["leverage"] != market.LEVERAGE
+            or p["collateral_usd"] != market.COLLATERAL
+            or state["used"][p["symbol"]] != p["signal_bar"]
+        )
+    ):
+        raise ValueError("invalid rotation state")
+    return state
+
+
+def _report(state):
+    return dict(
+        state,
+        mode="paper",
+        live_enabled=False,
+        research_passed=False,
+        simulation_passed=False,
+        collateral_usd=market.COLLATERAL,
+        leverage=market.LEVERAGE,
+        size_usd=market.SIZE,
+        phase="open" if state["position"] else "waiting",
+    )
+
+
+def status(path):
+    with closing(ledger._connect(path, "ro")) as db:
+        return _report(_load(db))
+
+
+def _event(db, now, kind, data):
+    db.execute(
+        "INSERT INTO events(at,kind,data) VALUES(?,?,?)", (now, kind, _json(data))
+    )
+
+
+def _evaluate(symbol, history, snap):
+    return signals.evaluate(
+        symbol,
+        history,
+        long_bps=snap["long_borrow_bps"],
+        short_bps=snap["short_borrow_bps"],
+    )
+
+
+def _panel():
+    now = int(time.time())
+    histories = {s: bars.history(s, now) for s in market.SYMBOLS}
+    with ThreadPoolExecutor(max_workers=len(market.SYMBOLS)) as pool:
+        quotes = dict(
+            zip(market.SYMBOLS, pool.map(market.snapshot, market.SYMBOLS), strict=True)
+        )
+    readings = {s: _evaluate(s, histories[s], quotes[s]) for s in market.SYMBOLS}
+    return histories, quotes, readings
+
+
+def compare(state, panel, now):
+    histories, quotes, readings = panel
+    today = now - now % DAY
+    excluded = {symbol for symbol, bar in state["used"].items() if bar >= today - DAY}
+    if state["last_exit"] and (
+        state["last_exit"]["recorded_at"] >= today or state["next_scan"] == 0
+    ):
+        excluded.add(state["last_exit"]["symbol"])
+        if any(
+            market._check_snapshot(q) < state["last_exit"]["observed_us"]
+            for q in quotes.values()
+        ):
+            raise ValueError("comparison predates last exit")
+    candidates = [
+        ranking.assess(s, histories[s], readings[s], quotes[s], now, excluded)
+        for s in market.SYMBOLS
+    ]
+    best, reason = ranking.choose(candidates)
+    return {
+        "at": now,
+        "candidates": candidates,
+        "reason": reason,
+        "selected": best["symbol"] if best else None,
+    }
+
+
+def _scan(db, state):
+    panel = _panel()
+    now = int(time.time())
+    review = compare(state, panel, now)
+    winner = review["selected"]
+    position = None
+    if winner:
+        position = market.open_position(panel[2][winner]["side"], panel[1][winner])
+        position["signal_bar"] = panel[0][winner][-1].time
+        state["used"][winner] = position["signal_bar"]
+    state.update(
+        checked=now,
+        scan=review,
+        next_scan=min(now + RESCAN, (now // DAY + 1) * DAY),
+        position=position,
+        error=None,
+        next_stall=(now // DAY + 1) * DAY,
+    )
+    _event(db, now, "review", review)
+    if position:
+        _event(db, now, "entry", position)
+
+
+def _equity(state, position):
+    equity = state["net_usd"] + (position["net_usd"] if position else 0)
+    state["equity_peak"] = max(equity, state["equity_peak"])
+    state["drawdown_usd"] = max(state["drawdown_usd"], state["equity_peak"] - equity)
+
+
+def _mark(db, state):
+    p = state["position"]
+    sym = p["symbol"]
+    snap = market.snapshot(sym)
+    now = int(time.time())
+    if snap["symbol"] != sym or not 0 <= now - snap["at"] <= market.MAX_AGE:
+        raise ValueError("invalid held market")
+    p, reason = ledger._advance(p, snap, None)
+    state.update(position=p, error=None, checked=now)
+    if not reason and now >= state["next_stall"] and snap["at"] >= now - now % DAY:
+        try:
+            reading = _evaluate(sym, bars.history(sym, now), snap)
+        except (OSError, ValueError):
+            state.update(error="daily exit signal unavailable", next_stall=now + RETRY)
+        else:
+            if reading["stall_side"] == p["side"]:
+                reason = "stall"
+            state["next_stall"] = (now // DAY + 1) * DAY
+    if not reason:
+        return
+    result = dict(p, reason=reason, recorded_at=now)
+    _event(db, now, "exit", result)
+    state.update(
+        position=None,
+        next_scan=0,
+        last_exit=result,
+        trades=state["trades"] + 1,
+        net_usd=state["net_usd"] + p["net_usd"],
+        stress_net_usd=state["stress_net_usd"] + p["stress_net_usd"],
+    )
+
+
+def _step(path):
+    # Serialize even duplicate monitors. The exit commits before reading any
+    # other market so a failed comparison cannot undo a completed close.
+    with closing(ledger._connect(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        state = _load(db)
+        now = int(time.time())
+        if now < (state["checked"] or 0):
+            raise ValueError("clock moved backwards")
+        held = state["position"] is not None
+        state["checked"] = now
+        if held or now >= state["next_scan"]:
+            try:
+                if held:
+                    _mark(db, state)
+                else:
+                    _scan(db, state)
+            except (OSError, ValueError):
+                state["error"] = (
+                    "held quote unavailable" if held else "incomplete market comparison"
+                )
+                if not held:
+                    state.update(next_scan=now + RETRY, scan=None)
+        _equity(state, state["position"])
+        db.execute("UPDATE portfolio SET data=? WHERE id=1", (_json(state),))
+        return _report(state), held and state["position"] is None
+
+
+def poll(path):
+    state, exited = _step(path)
+    if exited:
+        state, _ = _step(path)
+    return state
+
+
+def monitor(path):
+    last = None
+    while True:
+        state = poll(path)
+        p = state["position"]
+        health = (state["phase"], p and p["symbol"], state["trades"], state["error"])
+        if health != last:
+            print(state["checked"], "paper", *health, flush=True)
+            last = health
+        time.sleep(5 if p else min(30, max(1, state["next_scan"] - int(time.time()))))
+
+
+def report(state):
+    def timestamp(at):
+        return datetime.fromtimestamp(at, UTC).strftime("%Y-%m-%d %H:%M UTC")
+
+    print("Jupiter JLP paper · 10× · $10 collateral · $100 exposure")
+    print(
+        f"Closed {state['trades']}   Net ${state['net_usd']:+.2f}   Stressed ${state['stress_net_usd']:+.2f}   Drawdown ${state['drawdown_usd']:.2f}"
+    )
+    if state["error"]:
+        print("Data warning ·", state["error"])
+    if state["checked"]:
+        print("Last check", timestamp(state["checked"]))
+    if state["last_exit"]:
+        last = state["last_exit"]
+        print(
+            f"Last exit {last['symbol']} {last['side']} · {last['reason']} · ${last['net_usd']:+.2f} · {timestamp(last['at'])}"
+        )
+    if state["position"]:
+        p = state["position"]
+        print(
+            f"Holding {p['symbol']} {p['side']} · entry ${p['entry']:,.4f} · net if closed ${p['net_usd']:+.2f}"
+        )
+    elif state["next_scan"]:
+        print("Flat · next review", timestamp(state["next_scan"]))
+    review = state["scan"]
+    if review:
+        print("Last review", timestamp(review["at"]), "·", review["reason"])
+        print("Coin   Long  Short    RSI   Vol/avg   Signal   Decision")
+        for row in review["candidates"]:
+            why = "selected" if review["selected"] == row["symbol"] else row["reason"]
+            print(
+                f"{row['symbol']:<6}  {row['long_votes']}/4    {row['short_votes']}/4   {row['rsi']:5.1f}    {row['volume_ratio']:5.2f}   {row['side'] or '-':<7}  {why}"
+            )
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "action", choices=("init", "monitor", "status", "check", "history", "report")
+    )
+    action = parser.parse_args().action
+    if action == "monitor":
+        monitor(DB)
+        return
+    if action == "init":
+        initialize(DB)
+    if action == "history":
+        with closing(ledger._connect(DB, "ro")) as db:
+            for at, kind, data in db.execute(
+                "SELECT at,kind,data FROM events ORDER BY id"
+            ):
+                print(_json({"at": at, "kind": kind, "data": json.loads(data)}))
+        return
+    state = status(DB)
+    if action == "report":
+        report(state)
+        return
+    if action == "check":
+        panel = _panel()
+        review = compare(state, panel, int(time.time()))
+        state = {
+            "mode": "paper",
+            "held": state["position"] is not None,
+            "preview": review,
+        }
+    print(json.dumps(state, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, sqlite3.Error, LookupError, TypeError) as exc:
+        sys.exit(
+            f"Paper rotation unavailable ({type(exc).__name__}). Check data and ledger."
+        )
