@@ -20,7 +20,8 @@
       <nav aria-label="On this page">
         <a href="#profiles">Profiles</a><a href="#auto">Auto</a><a href="#bots">Bots</a><a href="#history">Journal</a>
       </nav>
-      <strong class="paper">Paper only</strong>
+      <div class="row"><strong class="paper">Auto · Paper only</strong>
+        <button id="trade-top" class="real" disabled>Live trade</button></div>
     </div>
   </header>
   <main class="frame">
@@ -36,6 +37,38 @@
     </div>
     <p id="error" class="warning" role="alert" hidden></p>
     <p id="notice" class="warning" role="status" hidden></p>
+
+    <dialog id="ticket" aria-labelledby="ticket-title">
+      <div class="row">
+        <p class="kicker">Manual market order · Real funds</p>
+        <button id="cancel-ticket" class="quiet">Cancel</button>
+      </div>
+      <h2 id="ticket-title"></h2>
+      <p id="ticket-context"></p>
+      <p>Choose your own direction. A historical rank is not a current entry signal.
+        This ticket does not copy a bot, add stops or manage exits.</p>
+      <div class="ticket-inputs">
+        <label>Direction<select id="ticket-side" autofocus>
+          <option value="">Select side</option><option value="long">Long / Buy</option>
+          <option value="short">Short / Sell</option></select></label>
+        <label>Collateral in USDC · max 100<input id="ticket-amount" inputmode="decimal"
+          maxlength="6" autocomplete="off" placeholder="0.00"></label>
+      </div>
+      <button class="quiet" id="ticket-preview" disabled>Review 10× trade</button>
+      <p id="ticket-info" role="status"></p>
+      <div id="ticket-review" hidden>
+        <dl id="ticket-estimates"></dl>
+        <p>Public estimates assume 2 bps slippage and $0.01 network cost per fill.
+          Jupiter sets the final price, fees and liquidation level. A gap can consume all collateral.</p>
+        <p class="warning">Check positions, open orders and the live quote on Jupiter.
+          Only its <strong id="ticket-action"></strong> button can submit this trade.
+          After any uncertain result, check Jupiter before trying again.</p>
+        <label class="accept"><input id="ticket-check" type="checkbox" autocomplete="off">
+          <span>I’ll verify the live order and manage the exit myself.</span></label>
+        <div class="row"><button class="real" id="ticket-open" disabled>Continue to Jupiter</button>
+          <span id="ticket-clock"></span></div>
+      </div>
+    </dialog>
 
     <section id="profiles" aria-labelledby="profile-title">
       <div class="row heading">
@@ -71,6 +104,7 @@
         <article id="profile-detail" class="panel" aria-labelledby="detail-name">
           <p class="kicker" id="detail-family"></p>
           <h3 id="detail-name" tabindex="-1" aria-live="polite">Loading profiles…</h3>
+          <button id="trade-profile" class="quiet" disabled>Prepare live trade</button>
           <p id="criteria"></p>
           <p id="exits"></p>
           <table aria-label="Selected strategy results">
@@ -80,6 +114,38 @@
         </article>
       </div>
       <p id="method"></p>
+      <article class="panel evidence" id="sizing-panel">
+        <p class="kicker">Same entries · Different size after a loss</p>
+        <h3 id="sizing-profile"></h3>
+        <p>Later test · $2,500 account · 10× leverage throughout. Multipliers change the $250 target exposure.
+          Size resets after a non-loss or a loss at the last step. Each row starts flat.</p>
+        <div class="scroll" role="region" aria-label="Sizing comparison" tabindex="0">
+          <table>
+            <thead><tr>
+              <th scope="col">After loss</th><th scope="col">Avg size</th><th scope="col">Net</th>
+              <th scope="col">Matched net¹</th><th scope="col">Less top 2</th><th scope="col">Drawdown</th>
+              <th scope="col">With 5% halt</th><th scope="col">Stress net</th><th scope="col">Stress matched¹</th><th scope="col">Stress + halt</th>
+            </tr></thead>
+            <tbody id="sizing-rows"></tbody>
+          </table>
+        </div>
+        <p>¹ Net at the same average dollars per trade, held constant for that run. The matched size uses hindsight. The halt columns stop new entries
+          after a 5% equity drawdown and allow open trades to exit. Other columns run to the end.
+          None of these comparisons change Auto or live sizing.</p>
+      </article>
+      <details class="panel">
+        <summary>What improved profitability across the 160 profiles?</summary>
+        <p>Each comparison holds market and indicator constant and changes one setting.
+          Counts show higher net after costs. Dollar figures are median differences per profile.</p>
+        <div class="scroll" role="region" aria-label="Matched strategy settings" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Change</th><th scope="col">Validation</th><th scope="col">Later test</th>
+              <th scope="col">Later stress</th><th scope="col">Lower drawdown · later</th></tr></thead>
+            <tbody id="factors"></tbody>
+          </table>
+        </div>
+        <p id="factor-note"></p>
+      </details>
       <details class="panel">
         <summary>How the strategies were selected</summary>
         <p id="eligibility"></p><p id="stress"></p><p id="dates-note"></p>
@@ -155,7 +221,7 @@
     </section>
     <footer>Paper trades use public Jupiter data. Chrome checks about every 30 seconds while awake.
       Stale or missing updates can hide price crossings. Pausing blocks entries and keeps exits active.
-      This page cannot place funded orders.</footer>
+      Live trade prepares a separate Jupiter form. Only a manual confirmation there can submit a funded order.</footer>
   </main>
 </body>
 </html>

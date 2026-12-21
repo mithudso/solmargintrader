@@ -24,6 +24,7 @@ import { freshLiveWatches, UPDATE_WAITING_KEY } from '../core/live-watch.js';
 import { isEnvelope } from '../core/soltui.js';
 import { createNativeTransport } from './soltui-transport.js';
 import { createZecAdvisory } from './zec-advisory.js';
+import { createTicketRelay } from '../perps/portfolio-ticket.js';
 import { runPortfolio } from '../perps/portfolio-runner.js';
 import { runZecAuto, ZEC_AUTO_ALARM } from '../perps/zec-runner.js';
 import { DEFAULT_LIMITS } from '../core/risk.js';
@@ -101,6 +102,8 @@ const jupiterIndicatorWindows = chrome.storage?.session && chrome.windows?.onRem
 const jupiterScalpWindows = chrome.storage?.session && chrome.windows?.onRemoved && chrome.tabs?.onRemoved
   ? createJupiterScalpWindows({ runtime: chrome.runtime, storage: chrome.storage.session,
     windows: chrome.windows, tabs: chrome.tabs }) : null;
+const ticketRelay = chrome.storage?.session && chrome.tabs?.create
+  ? createTicketRelay({ runtime: chrome.runtime, storage: chrome.storage.session, tabs: chrome.tabs }) : null;
 const browserUiStore = {};
 const zecBrowser = createZecAdvisory({ configStore, runtime: chrome.runtime });
 const zecDeps = { store: {}, zecBrowser };
@@ -543,7 +546,7 @@ export async function handleMessage(msg, { openStore, soltui, sender } = {}) {
   // The PiP gesture crosses the synchronous message→Port relay. Opening the
   // order store first would discard it; UI commands never receive trading deps.
   const deps = COMMANDS[name].zec ? { ...zecDeps, setZecEnabled }
-    : COMMANDS[name].browserUi ? { store: browserUiStore, liveWindows, jupiterIndicatorWindows, jupiterScalpWindows, sender }
+    : COMMANDS[name].browserUi ? { store: browserUiStore, liveWindows, jupiterIndicatorWindows, jupiterScalpWindows, ticketRelay, sender }
       : await chromeDeps({ passphrase, openStore, ...(soltui ? { soltui } : {}) });
 
   try {

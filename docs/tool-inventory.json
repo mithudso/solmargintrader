@@ -72,11 +72,11 @@
     },
     {
       "path": "extension/package.json",
-      "sha256": "ffcfdbe111c541e17083edefcf47fcf56fe8fe83dd3352bfc80dc3c762dac863"
+      "sha256": "ffa96fc4a25149558760ea9771f6e80a70f48c58db73a8bb961a7ba802e81978"
     },
     {
       "path": "extension/src/core/commands.js",
-      "sha256": "37d382e117551e1b4e5fc2fa778430aa28cf1cbd38aabfe217db790929a74aba"
+      "sha256": "28c89bb22dea172eb865faa4b71a2aa28c0b64d82e2d1c4b512d635d9b92318c"
     },
     {
       "path": "liquidity/pyproject.toml",

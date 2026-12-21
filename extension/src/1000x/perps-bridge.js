@@ -5,7 +5,8 @@
  * A classic content script like page-bridge.js, and with the same contract, so
  * the 1s scalp window drives both pages one way: it can read the listed
  * positions and the order form, ask for one Long or Short press, and ask for
- * one position to be closed. Nothing else on the page is touched.
+ * one position to be closed. A separate portfolio ticket can stage two inputs
+ * for manual review on a fresh Perps page. It never presses any button.
  *
  * The markup was read from the live order form and from the page's own code on
  * 2026-11-28 (docs/JUPITER-1000X-SCALP.md). No position was open then, so the
@@ -210,7 +211,7 @@
     const checked = node => (node.hasAttribute?.('data-checked') && node.getAttribute('data-checked') !== 'false') || node.getAttribute('aria-checked') === 'true';
     const side = checked(long) === checked(short) ? null : checked(long) ? 'long' : 'short';
     const leverage = Number(range.value);
-    return { long, short, input, range, side, half: text('HALF'), max: text('MAX'),
+    return { root, long, short, input, range, side, half: text('HALF'), max: text('MAX'),
       // The page's own submit button carries the side in its text and has no role; the side switch above it does.
       submit: side ? text(side === 'long' ? 'Long/Buy' : 'Short/Sell') : null,
       mode: tabs.length === 2 && selectedTab.length === 1 ? clean(selectedTab[0].textContent) : null,
@@ -300,5 +301,101 @@
     }
   }
 
-  globalThis.__smtPerpsBridge = Object.freeze({ money, leverageOf, parseRow, readPositions, closePosition, readOrderForm, openPosition });
+  /* ------------------------------------------------------- manual 10× draft -- */
+
+  const reviewed = new WeakSet();
+  const ticketAmount = /^(?:0|[1-9]\d{0,2})(?:\.\d{1,2})?$/;
+  const emptyAmount = /^(?:0(?:\.0+)?)?$/;
+
+  function draftBlock(doc, parts, symbol, side, amount) {
+    if (!parts?.root) return 'order_form_not_found';
+    if (parts.mode !== 'Market') return 'mode_not_market';
+    if (parts.side !== side || off(parts[side])) return 'side_mismatch';
+    const positions = readPositions(doc);
+    const count = positionsTab(doc)?.textContent.match(/\d+/)?.[0];
+    if (!positions.recognized || positions.pending || positions.unreadable ||
+        (count !== undefined && Number(count) !== positions.positions.length)) return 'positions_unverified';
+    if (positions.positions.some(p => p.coin === symbol)) return 'existing_position';
+    const orders = all(doc, '[role="tab"]').filter(tab => visible(tab) && /^Open Orders/.test(clean(tab.textContent)));
+    const total = orders.length === 1 && /^Open Orders\s*\((\d+)\)$/.exec(clean(orders[0].textContent));
+    if (!total || orders[0].getAttribute('aria-selected') !== 'false') return 'orders_unverified';
+    if (total[1] !== '0') return 'open_orders';
+    const currency = all(parts.root, 'button').filter(button => visible(button) && clean(button.textContent) === 'USDC');
+    if (currency.length !== 1 || !Number.isFinite(parts.balance) || parts.balance < amount ||
+        [parts.input, parts.range].some(field => off(field) || field.readOnly || field.matches(':disabled'))) return 'collateral_unavailable';
+    const options = all(parts.root, 'input[type="checkbox"],[role="checkbox"],[role="switch"]');
+    if (options.some(option => option.checked || option.indeterminate || ['true', 'mixed'].includes(option.getAttribute('aria-checked')) ||
+        option.getAttribute('data-state') === 'checked' || ['', 'true'].includes(option.getAttribute('data-checked')))) return 'extra_options';
+    return null;
+  }
+
+  // Use the native setter so React's input tracker sees the new value. Dispatch
+  // only input events on the two fields. No keyboard or pointer synthesis.
+  function setDraftField(doc, field, value) {
+    const { HTMLInputElement, Event } = doc.defaultView;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, value);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  async function stageTicket(doc, request, { stillValid = () => false, wait = sleep } = {}) {
+    const refuse = reason => ({ staged: false, reason });
+    const { symbol, side, collateral } = request ?? {};
+    const amount = typeof collateral === 'string' && ticketAmount.test(collateral) ? Number(collateral) : 0;
+    if (!['BTC', 'ETH', 'SOL', 'HYPE', 'ZEC'].includes(symbol) || !['long', 'short'].includes(side) ||
+        !(amount > 0 && amount <= 100)) return refuse('invalid_request');
+    if (!doc?.querySelectorAll) return refuse('form_unavailable');
+    if (reviewed.has(doc)) return refuse('already_reviewed');
+    reviewed.add(doc);
+    try {
+      let parts;
+      const inspect = () => {
+        if (stillValid() !== true || opening || closing) return 'page_changed';
+        parts = formParts(doc);
+        return draftBlock(doc, parts, symbol, side, amount);
+      };
+      // Wait for hydration and venue data. Only reads may be repeated.
+      for (let i = 0; ; i++) {
+        const block = inspect();
+        if (!block) break;
+        if (i >= 40 || !['order_form_not_found', 'positions_unverified', 'orders_unverified', 'collateral_unavailable'].includes(block))
+          return refuse(block);
+        await wait(100);
+      }
+      if (!emptyAmount.test(parts.input.value)) return refuse('amount_not_empty');
+      const { input, range, balance } = parts;
+      const recheck = () => inspect() || (parts.input !== input || parts.range !== range || parts.balance !== balance
+        ? 'page_changed' : parts.leverage !== 10 ? 'leverage_not_set' : null);
+      if (parts.leverage !== 10) {
+        setDraftField(doc, range, '10');
+        await wait(150);
+        const block = recheck();
+        if (block) return refuse(block);
+        if (!emptyAmount.test(input.value)) return refuse('amount_not_empty');
+      }
+      setDraftField(doc, input, collateral);
+      // The venue must display exactly the requested amount and leverage and
+      // enable the correct action on consecutive reads before we point to it.
+      let ready;
+      for (let i = 0; i < 15; i++) {
+        await wait(100);
+        const block = recheck();
+        if (block) return refuse(block);
+        if (!ticketAmount.test(input.value) || Number(input.value) !== amount) return refuse('amount_unexpected');
+        const enabled = !off(parts.submit) && !parts.submit.matches(':disabled');
+        if (enabled && ready === parts.submit) {
+          // Deliberately leave keyboard focus off a funded action.
+          ready.scrollIntoView({ block: 'nearest' });
+          ready.animate?.([{ outline: '3px solid #19cfad' }, { outline: '3px solid transparent' }], 3000);
+          return { staged: true };
+        }
+        ready = enabled ? parts.submit : null;
+      }
+      return refuse('submit_unavailable');
+    } catch {
+      return refuse('form_unavailable');
+    }
+  }
+
+  globalThis.__smtPerpsBridge = Object.freeze({ money, leverageOf, parseRow, readPositions, closePosition, readOrderForm, openPosition, stageTicket });
 })();

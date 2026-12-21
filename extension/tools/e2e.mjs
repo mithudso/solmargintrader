@@ -295,6 +295,7 @@ try {
       'src/perps/zec-runner.js', 'src/perps/zec-auto-view.js',
       'src/perps/portfolio-engine.js', 'src/perps/portfolio-core.js', 'src/perps/portfolio-runner.js',
       'src/perps/portfolio-signals.js', 'src/perps/portfolio-study.js', 'src/perps/portfolio-store.js',
+      'src/perps/portfolio-sizing.js', 'src/perps/portfolio-ticket.js', 'src/perps/portfolio-factors.js',
       'src/perps/portfolio.html', 'src/perps/portfolio.css', 'src/perps/portfolio.js', 'src/ui/popup.html'];
     for (const file of files) {
       const loaded = await sw.ev(`fetch(chrome.runtime.getURL(${JSON.stringify(file)})).then(r => {if(!r.ok)throw new Error('source unavailable');return r.text()})`);
@@ -734,6 +735,10 @@ try {
     try {
       await state('Off');
       eq(await page.ev("document.querySelector('#profile-rows tr')?.dataset.rank"), '1', 'first ranked profile');
+      eq(await page.ev("document.querySelectorAll('#sizing-rows tr').length"), 4, 'profile sizing comparisons');
+      assert(await page.ev("document.getElementById('factors').textContent.includes('49/80')"), 'paired results missing');
+      assert(await page.ev("!document.getElementById('ticket').open && document.getElementById('ticket-open').disabled"),
+        'live draft must start closed and disarmed');
       eq(await page.ev(`(() => {
         const market = document.getElementById('profile-market');
         market.value = 'SOL';

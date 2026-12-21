@@ -1,5 +1,12 @@
 # Prompt history
 
+## Profit drivers, loss sizing and live trade review
+
+Version: 470
+Delta: v469 to v470. Record the profitability and live confirmation request.
+
+> Didn't doubling on a loss increase profitability?  Do a review of all the tests done in this repo and find the factors that increased profitability. Also the page you just created is a great review of the strategies, but there's no option to commit live trades.
+
 ## Jupiter 10× multi-market Auto and paper bots
 
 Version: 469

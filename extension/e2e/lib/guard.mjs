@@ -52,6 +52,8 @@ export const FORBIDDEN_MESSAGES = Object.freeze([
   'jupiterIndicatorWindow',
   // Opens a window and can relay one Close click to a page; tools/1000x-scalp-e2e.mjs is its own gate.
   'jupiterScalpWindow',
+  // Only the isolated Perps ticket fixture may stage a manual Jupiter draft.
+  'reviewPerpsTrade',
   // Delegated controls require the separate isolated paper-manager gate.
   'browserManagerSnapshot',
   'browserManagerPoll',

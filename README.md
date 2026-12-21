@@ -52,7 +52,10 @@ requests through the official keeper service. Trading starts disarmed.
 **[Perps 10×](docs/JUPITER-PERPS-PAPER.md#perps-10-auto-and-comparison-bots)** ranks
 160 Jupiter profiles using two cost scenarios. Auto shares one virtual account.
 Ten independent comparison bots track two strategies per market. Open it from the
-extension popup or any supported Jupiter Perps panel.
+extension popup or any supported Jupiter Perps panel. Each profile compares fixed
+sizing and three loss responses under the same 5% halt. See the
+[profitability review](docs/PROFIT-FACTORS.md). **Live trade** prepares a separate
+10× market ticket. Confirm it and manage any funded position on Jupiter.
 
 The [Jupiter Perps paper panel](docs/JUPITER-PERPS-PAPER.md) covers SOL, ETH, BTC,
 ZEC and HYPE with editable margin, leverage and exit levels. The replay compares
@@ -159,7 +162,7 @@ python3 -m backtester.cli --asset SOL --strategy all --split 0.7 --out results/
 
 # Extension — no install step, no dependencies
 cd extension
-npm test                                               # 1205 tests
+npm test                                               # 1218 tests
 node tools/dryrun.js --ticks 8 --osc 6 --offline 100   # end-to-end tick loop
 node tools/cli.js                                      # every available command
 ```
@@ -173,7 +176,7 @@ Load the extension: `chrome://extensions` → Developer mode → **Load unpacked
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1733 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1205 tests
+cd extension && npm test                                # 1218 tests
 ```
 
 Counts are asserted by CI, so a stale number here fails the build rather than

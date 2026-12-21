@@ -194,6 +194,21 @@ async function soltuiRead(deps, command, params, notes) {
 /* ---------------------------------------------------------------- registry -- */
 
 export const COMMANDS = {
+  reviewPerpsTrade: {
+    describe: 'Prepare a single USDC 10× draft for manual review on Jupiter. Cannot submit.',
+    params: [
+      { name: 'symbol', type: TYPE.STRING, required: true },
+      { name: 'side', type: TYPE.STRING, required: true },
+      { name: 'collateral', type: TYPE.STRING, required: true },
+      { name: 'observed', type: TYPE.NUMBER, required: true },
+    ],
+    browserUi: true,
+    unlocked: true,
+    handler({ deps, args }) {
+      if (!deps.ticketRelay) throw new CommandError('Open Perps 10× in the extension.', 501);
+      return deps.ticketRelay(deps.sender, args);
+    },
+  },
   jupiterIndicatorWindow: {
     describe: 'Move the Jupiter 1000x indicator panel into or out of a Chrome window.',
     params: [{ name: 'action', type: TYPE.STRING, required: true }],

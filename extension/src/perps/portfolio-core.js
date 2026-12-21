@@ -128,10 +128,10 @@ function review(book, bot, event, live) {
   return protective || recovery || bot.position ? 0 : side;
 }
 
-function enter(bot, event, side, stress) {
+function enter(bot, event, side, stress, amount) {
   const { tp, sl } = RULE_BY_ID.get(bot.rule);
   const { open, time } = event.bar;
-  const settings = { sizing: 'notional', amount: NOTIONAL, leverage: 10, tp, sl,
+  const settings = { sizing: 'notional', amount, leverage: 10, tp, sl,
     slippageBps: stress ? 5 : 2, additiveBps: stress ? 1 : 0, networkUsd: 0.01 };
   const proposal = planPosition(settings, side === 1 ? event.long : event.short, open, side);
   bot.position = { ...proposal, openedAt: time, time, carry: 0 };
@@ -140,7 +140,9 @@ function enter(bot, event, side, stress) {
 
 // Exit every market before allocating scarce slots in frozen validation order.
 // An exit that happens later inside a historical minute cannot free an earlier slot.
-export function advanceBook(book, events, { running = true, live = false, stress = false } = {}) {
+export function advanceBook(book, events, { running = true, live = false, stress = false, historicalSizing } = {}) {
+  // Size comparisons require isolated accounts. Keep forward paper runs fixed.
+  if (historicalSizing && (live || book.bots.length !== 1)) throw new Error('Historical sizing requires one offline leg.');
   let staleHolding = false;
   for (const bot of book.bots) {
     const e = events[bot.symbol];
@@ -167,15 +169,18 @@ export function advanceBook(book, events, { running = true, live = false, stress
       continue;
     }
     if (!side) continue;
+    const amount = historicalSizing ? historicalSizing.request(book.recent.at(-1)) : NOTIONAL;
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 8 * NOTIONAL) throw new Error('Invalid historical size.');
     const available = bot.auto ? book.auto.marked - open * NOTIONAL / 10 : CAPITAL + bot.pnl;
     if (events[bot.symbol].entryBlocked) {
       bot.status = 'New size refused';
     } else if (bot.auto && (open >= MAX_OPEN || staleHolding)) {
       bot.status = staleHolding ? 'Stale portfolio mark' : 'Two positions open';
-    } else if (available < NOTIONAL / 10) {
+    } else if (available < amount / 10) {
       bot.status = 'Insufficient paper equity';
     } else {
-      enter(bot, events[bot.symbol], side, stress);
+      enter(bot, events[bot.symbol], side, stress, amount);
+      historicalSizing?.filled(bot.position.size);
       if (bot.auto) open++;
     }
   }

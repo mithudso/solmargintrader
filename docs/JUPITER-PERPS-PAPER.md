@@ -45,6 +45,37 @@ exits. The dashboard flags estimates if a holding skips multiple GUM funding
 boundaries. The portfolio has a separate ledger from ZEC Auto, Volty and the
 manual workbench. It has no order submission capability.
 
+### Review a live trade
+
+Select a profile and choose **Live trade** in the header or **Prepare live trade**
+on the profile. Choose long or short and enter your USDC collateral. The entry
+direction, size and acknowledgment start empty. A rank or a historical sizing
+comparison never authorizes a trade. The ticket uses 10× leverage and accepts
+up to 100 USDC, in cents. This is a local draft limit. Venue minimums also apply.
+
+**Review 10× trade** reads Jupiter public market terms. Estimates use the
+paper model for fees, impact, liquidation and one hour of carry. Actual costs,
+price, leverage, available collateral and the order status must be checked on
+Jupiter. A negative hourly cost indicates a modeled funding credit.
+A change to the side or collateral invalidates the review. A quote expires
+30 seconds after the mark at the latest.
+
+Acknowledge manual management and choose **Continue to Jupiter** to open a new
+tab for that side and market. Keep it in view. The extension checks the active
+route, form, visible positions, order count and USDC availability. It can set
+10× and the requested amount once on an empty Market form. An open order, an
+existing position on that market, a changed form or an unreadable check can
+block preparation. If stopped, inspect any partially changed fields and check
+positions and orders before proceeding. There is no automatic retry.
+
+**Long/Buy** or **Short/Sell** on the Jupiter page is the funded action and
+may execute immediately. Check the live size, fees and liquidation price
+before pressing it. Confirm the fill on Jupiter. If status is uncertain,
+reconcile the wallet, orders and positions there before any new attempt.
+Manage exits separately. The paper targets, 5% halt, alarms and stops have
+no control over real funds. The extension sends no click to a venue control
+and stores only the time of the consumed review in Chrome session storage.
+
 ### Selection and results
 
 The supported universe consists of BTC, ETH and SOL on JLP and HYPE and ZEC
@@ -94,6 +125,12 @@ inside a minute, with adverse exits first. The final mark includes exit costs
 and continuous JLP borrow through the last minute, just before the next GUM
 funding transfer. Forward execution uses sampled marks. The simulation cannot
 capture order-book depth, latency or every historical fee change.
+
+The [cross-study review](PROFIT-FACTORS.md) compares each profile with
+other exposure schedules and its matched timing and exit settings. The
+comparison table shows potential profit without a halt alongside a simulation
+that stops new entries after the account breaches the 5% drawdown threshold.
+The comparison does not change paper or manual sizing.
 
 ### Portfolio reproduction
 
