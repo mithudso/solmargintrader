@@ -1,5 +1,48 @@
 # Sniper and Jupiter Perps review
 
+21 December 2026 · Version 1.1 · Extension 0.65.1 · Compared with 212ba1d
+
+**Keep the existing selection and risk limits.** Adding fixed price exits improved net results in both cost cases for 28 of 80 paired profiles. It reduced drawdown in both cases for 43 of 80. Only seven profiles with fixed exits finished positive in both cases. The Sniper reproduction again lost on seven of ten markets in the 82 bp next-open case. Keep collecting forward paper results before changing defaults.
+
+## What the exit rule changed
+
+Each pair holds the market, indicator, interval, $250 target exposure and November 19 through December 19 evaluation period fixed. Both variants can reverse on an opposite signal. One also exits at +3% or −1.5% price movement. The comparison includes profiles that failed validation. Each count requires the outcome in **both** the base and stressed cases. The last two columns give the median of the paired differences in dollars, fixed exits minus signal alone.
+
+| Market | Pairs | Higher net | Lower drawdown | Fixed positive | Signal positive | Base difference | Stress difference |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| BTC | 16 | 4 | 7 | 0 | 1 | +2.51 | −15.86 |
+| ETH | 16 | 5 | 8 | 1 | 3 | −9.04 | −17.16 |
+| SOL | 16 | 4 | 6 | 1 | 3 | +2.69 | −17.18 |
+| HYPE | 16 | 10 | 12 | 2 | 1 | +24.64 | +21.40 |
+| ZEC | 16 | 5 | 10 | 3 | 6 | −55.30 | −39.63 |
+| All | 80 | 28 | 43 | 7 | 14 | +0.88 | −13.96 |
+
+All 28 pairs with higher net also had smaller drawdowns. HYPE had the largest median improvement, yet only two fixed-exit HYPE profiles were positive in both cases. The profiles share candles and the period has been inspected before. This comparison cannot establish a new edge or justify removing protection. The earlier review below defines costs and selection.
+
+## Independent checks and repairs
+
+- **History and timing.** The original 648,000 one-minute candles reproduced all 160 saved profiles and selection results. Across 31 days, 37,200 indicator frames computed from closed windows of 32 bars matched the historical calculation. At executable minute opens, independent side tracking agreed on 7,134,112 raw decisions, including 49,954 triggers. The replay skipped 259 empty market minutes. Both paths share indicator formulas. These counts do not test intraminute sequencing, venue fills or slippage.
+- **Perps trade handling.** Regressions cover price retracement and a repeated breakout during stop settlement, stale or conflicting quotes, and a breakout that disappears before reversal. A protective exit consumes its trigger even when closed bars become available late. Each grant checks saved terms and entry cutoff. A frozen tab times out within 12 seconds. Stop revokes the session without waiting for a reply. Ambiguous submissions still require reconciliation.
+- **Sniper.** Missing peer inputs get another check within a minute when needed. Flat 20-bar histories cannot qualify. Recovery recomputes a paper fill from its original bid or ask and rejects inconsistent units, fees, cash and loss dates. Older incomplete intents without the original quote remain unresolved. All 960 saved replay paths matched. Results below still apply.
+- **Board.** The active filter now controls both position cards and results. Net P&L includes the marked open result after estimated costs and identifies stale prices. The live review repeats the exact profile, collateral and entry count, shows historical risk and gives a UTC cutoff. Chrome checks covered 320, 390, 768 and 1320 pixel widths, keyboard dismissal and focus return. The compact results fit 290 pixels at the narrowest width. Screen reader and participant testing remain open.
+- **Speed.** Reusing a closed frame until the next boundary reduced indicator computations from 4,320 to 24 in a local ZEC 15-minute pullback check. Each of 24 runs sampled 180 ticks five seconds apart using repeated minute opens. Across nine paired measurements, median computation time fell from 42.28 to 4.35 ms. This measures the indicator path alone. Every new price still reaches the exit check.
+
+The follow-up used deep optimizer 1.5.3, strategy 2.0.1, code 1.19.2, application 1.0.4, security 1.0.0, UI 1.1.2 and design 1.4.3. The strategy review revisited input quality, execution, risk, costs, timing and robustness against the existing method inventory. Scope was limited to the three requested surfaces. Private chart checks are recorded separately. Full method convergence, an untouched holdout, native chart execution and funded operation remain unverified.
+
+## Reproduce the offline Perps comparison
+
+Use the original capture with SHA-256 `a8bc12db2877321dc16f894a280b5496c0366845a7d86cf2596c71c6c884b520`. The audit checks its digest before reading the market rows.
+
+```sh
+set -e
+capture=/Users/mitch/Downloads/Jupiter-10x-Portfolio-20261220/portfolio.json
+node /Users/mitch/dev/solmargintrader/research/scripts/perps/portfolio-capture.mjs --check "$capture"
+node /Users/mitch/dev/solmargintrader/research/scripts/perps/portfolio-study.mjs --capture "$capture" --check
+node /Users/mitch/dev/solmargintrader/research/scripts/perps/portfolio-audit.mjs --capture "$capture"
+```
+
+## Initial review
+
 21 December 2026 · Version 1.0 · Extension 0.64.0 · Compared with 5300f078
 
 **Keep paper collection running with the current rules.** The daily spot strategy lost money on the median market even in the lowest cost case for 2026. Five of 160 Perps profiles survived two cost cases after removing the largest two wins in each. Just one of those five qualified before the later window. There is no basis here to widen the live universe, increase risk or promote a new rule.

@@ -317,19 +317,39 @@ function renderPositions(bots, lastTick, now) {
   }));
 }
 
+// Attach the actual column headings to compact rows so that changing a heading
+// cannot silently put a different label on the mobile value.
+function renderLedger(body, rows) {
+  const headers = body.closest('table').tHead.rows[0].cells;
+  for (const row of rows) {
+    for (const cell of row.cells) cell.dataset.label = headers[cell.cellIndex].textContent;
+  }
+  body.replaceChildren(...rows);
+}
+
+export function matchingBots(bots, scope) {
+  return bots.filter(b => !scope || (scope === 'held' ? b.position : scope === 'auto' ? b.auto : !b.auto));
+}
+
 function renderBots(state, showProfile, now) {
-  const scope = $('bot-filter').value;
-  const rows = (state?.bots ?? []).filter(b => !scope || (scope === 'held' ? b.position : scope === 'auto' ? b.auto : !b.auto));
+  const rows = matchingBots(state?.bots ?? [], $('bot-filter').value);
+  renderPositions(rows, state?.lastTick, now);
+  const open = rows.filter(bot => bot.position).length;
+  const count = state ? rows.length + ' of ' + state.bots.length + ' strategies · ' + open + ' open' : '';
+  if ($('bot-count').textContent !== count) $('bot-count').textContent = count;
   // Polling must not steal focus from a keyboard user inspecting bot names.
   const focused = document.activeElement?.dataset.key;
   const body = $('bot-rows');
-  body.replaceChildren(...rows.map(bot => {
+  renderLedger(body, rows.map(bot => {
     const key = [bot.auto, bot.symbol, bot.rule].join('/');
     const link = el('button', { class: 'link bot', dataset: { key }, onclick: () => showProfile(bot) },
       bot.symbol + (bot.auto ? ' · Auto' : ' · Bot'), el('small', { text: name(bot) }));
     const age = Math.floor(now - bot.lastPoint);
     const stale = staleMark(bot, state.lastTick, now);
+    const net = bot.pnl + bot.unrealized;
     return el('tr', {}, el('td', {}, link),
+      el('td', { class: signClass(net) }, money(net),
+        stale && bot.position ? el('small', { class: 'warn', text: 'Stale mark' }) : null),
       el('td', { class: stale ? 'warn' : '' }, usd(bot.mark), el('small', {
         text: !bot.lastPoint ? 'No mark' : stale ? 'Stale' : Math.max(age, 0) + 's ago',
       })),
@@ -338,12 +358,12 @@ function renderBots(state, showProfile, now) {
       cell(usd(bot.dd)), cell(usd(bot.fees) + ' / ' + usd(bot.carry)));
   }));
   if (focused) Array.from(body.querySelectorAll('button')).find(b => b.dataset.key === focused)?.focus({ preventScroll: true });
-  if (!rows.length) body.append(empty(state ? 'No bots match this filter.' : 'Start the paper run to see forward results.', 8));
+  if (!rows.length) body.append(empty(state ? 'No bots match this filter.' : 'Start the paper run to see forward results.', 9));
 }
 
 function renderJournal(recent) {
   $('trade-count').textContent = recent.length + ' of up to 250 recent exits';
-  $('trade-rows').replaceChildren(...recent.slice().reverse().map(t => el('tr', {},
+  renderLedger($('trade-rows'), recent.slice().reverse().map(t => el('tr', {},
     cell(utc(t.time, true)),
     el('td', {}, t.symbol + (t.auto ? ' · Auto' : ' · Bot'), el('small', { text: name(t) })),
     cell(side(t.direction)), cell(usd(t.entry)), cell(usd(t.price)), cell(t.reason),
@@ -362,7 +382,6 @@ function renderForward(state, now, showProfile) {
     metric('Open positions', state ? count + ' / ' + MAX_OPEN : '—'),
     metric('Wins / closed', a ? a.wins + ' / ' + a.trades : '—'),
     metric('Max drawdown', usd(a?.dd)), metric('Fees / carry', a ? usd(a.fees) + ' / ' + usd(a.carry) : '—'));
-  renderPositions(state?.bots ?? [], state?.lastTick, now);
   renderBots(state, showProfile, now);
   renderJournal(state?.recent ?? []);
 }
@@ -419,7 +438,7 @@ async function mount() {
   const { STUDY } = await import('./portfolio-study.js');
   const { readPortfolio, controlPortfolio, readHypeStatus, controlHypeTrial } = await import('./portfolio-store.js');
   let showProfile;
-  const hype = mountHype({ rows: STUDY.rows, read: readHypeStatus, control: controlHypeTrial,
+  const hype = mountHype({ rows: STUDY.rows, read: readHypeStatus, control: controlHypeTrial, renderLedger,
     showProfile: (...args) => showProfile?.(...args) });
   const ready = hype.refresh();
   // A slow saved HYPE selection must not replace a later profile review.

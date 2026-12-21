@@ -1,6 +1,6 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.65.0 · Adds an optional live session for one selected 10× profile.
+Extension 0.65.1 · Adds net paper results, compact account views and stricter live exit checks.
 
 Open the [SOL JupUSD route](https://jup.ag/perps/long/JupUSD-SOL) with the unpacked SolMarginTrader extension. The floating **Perps paper** panel follows the market and side in the URL. It opens on the ETH, BTC, ZEC and HYPE routes too. The window can be dragged, resized or collapsed. Each market starts with $1,000 of virtual equity. Chrome restores the paper accounts from local IndexedDB.
 
@@ -39,6 +39,13 @@ halts new Auto entries for this run. The comparison bots keep observing.
 the ten comparisons and preserves their exit checks. **Resume portfolio entries**
 keeps the same balances, risk halt and trade counts. **Export JSON** saves the
 profiles, run statistics, positions and up to 250 recent closed trades.
+
+Under **Signals & paper bots**, choose Auto, comparison bots or open positions.
+The filter updates both the position cards and the result rows. **Net P&L**
+combines realized results and the estimated open result after modeled costs.
+Check the mark age before relying on the total. The exit journal keeps the
+whole account history within its 250-trade limit. Narrow screens show each
+account and exit as a labeled set of values.
 
 The worker reads public quotes and complete one-minute candles. It shares one
 observation for all rules on a market and checks roughly twice a minute with
@@ -107,7 +114,8 @@ effect on a live session.
    The shortcut filters by the current coin. Select a strategy in the dashboard.
    The paper workbench has different presets and keeps its own settings.
 2. Choose **Start live auto** in the header or on the profile. Check the coin,
-   indicator, interval, exit rule and historical validation warning. Browsing
+   indicator, interval, exit rule and historical validation warning. The two
+   replay results used $250 target exposure and cannot predict a fill. Browsing
    other profiles later cannot redirect a running session.
 3. Enter USDC per entry and choose 1–10 entries. The default is one entry.
    The total requested collateral is limited to 100 USDC across all entries.
@@ -131,8 +139,16 @@ also monitor a 3% favorable or 1.5% adverse price move from the listed entry.
 **Signal** profiles have no fixed price stop. The browser monitors exits and
 can miss a move or fill at a worse price. No protective orders rest at the
 venue. A reversal requires two observations of a flat account, a still-valid
-signal and another authorized entry. After 24 hours or the last entry, the
-session can only finish managing the remaining position.
+signal and another authorized entry. Channel and ATR triggers must still be
+crossed when reopening. A protective exit consumes the trigger observed at the
+exit, even if the price retraces during confirmation. Older or duplicate quotes
+cannot trigger a price exit. The banner displays the new-entry cutoff in UTC.
+After 24 hours or the last entry, the session can only finish managing the
+remaining position.
+
+A venue request expires within 12 seconds. If a tab stops answering or a saved
+order differs from the authorized one, check the position and any pending
+request directly on Jupiter. The worker cannot infer settlement from a timeout.
 
 **Stop live auto** in either tab ends entries and exit monitoring. It leaves
 positions, orders and wallet requests intact. A manual form edit, tab closure,
@@ -240,6 +256,7 @@ against the original public observations, including capture identity.
 ```sh
 node /Users/mitch/dev/solmargintrader/research/scripts/perps/portfolio-capture.mjs --check /Users/mitch/Downloads/Jupiter-10x-Portfolio-20261220/portfolio.json
 node /Users/mitch/dev/solmargintrader/research/scripts/perps/portfolio-study.mjs --capture /Users/mitch/Downloads/Jupiter-10x-Portfolio-20261220/portfolio.json --check
+node /Users/mitch/dev/solmargintrader/research/scripts/perps/portfolio-audit.mjs --capture /Users/mitch/Downloads/Jupiter-10x-Portfolio-20261220/portfolio.json
 ```
 
 ## ZEC Auto

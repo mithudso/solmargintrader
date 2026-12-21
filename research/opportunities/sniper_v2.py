@@ -63,6 +63,10 @@ def daily_features(asset: str, daily: dict[str, pd.DataFrame]) -> pd.DataFrame:
         & switch.notna()
         & regime.notna()
         & ceiling.notna()
+        # The traded asset need not be in PANEL (e.g. ZEC). A move at the
+        # leading edge of the return window can leave volatility positive even
+        # with all 20 current closes identical.
+        & (c.rolling(20).max() > c.rolling(20).min())
         & (closes.rolling(20).max() > closes.rolling(20).min()).all(axis=1)
     )
     return pd.DataFrame(
@@ -124,10 +128,12 @@ def snapshot(
     if len(daily[asset]) < 220:
         raise ValueError("need 220 daily bars")
     bars = market[asset]
-    for symbol in (asset, "BTC"):
+    for symbol in {asset, "BTC"}:
         _check(market[symbol], step, as_of)
         if len(market[symbol]) < 100:
             raise ValueError("insufficient pulse history")
+        if market[symbol].close.tail(20).nunique() < 2:
+            raise ValueError("flat signal interval")
     if step == DAY and any(not daily[s].equals(market[s]) for s in (asset, "BTC")):
         raise ValueError("inconsistent daily inputs")
     d = daily_features(asset, daily).iloc[-1]
@@ -137,7 +143,7 @@ def snapshot(
     delta = c.diff()
     gains = delta.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
     movement = delta.abs().ewm(alpha=1 / 14, adjust=False).mean()
-    if c.tail(20).nunique() < 2 or movement.iloc[-1] <= 0:
+    if movement.iloc[-1] <= 0:
         raise ValueError("flat signal interval")
     rsi = float(100 * gains.iloc[-1] / movement.iloc[-1])
     tr = np.maximum(bars.high, c.shift()) - np.minimum(bars.low, c.shift())

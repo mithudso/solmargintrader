@@ -65,6 +65,10 @@ function risk(book) {
   return open;
 }
 
+export function breakoutDirection({ upper, lower }, reference) {
+  return upper > lower ? reference >= upper ? 1 : reference <= lower ? -1 : 0 : 0;
+}
+
 // A crossover expires after the first minute. Stop-style triggers are sampled
 // at observed marks and can fire once per side until the next closed bar.
 export function instruction(bot, event, rule, describe) {
@@ -86,7 +90,7 @@ export function instruction(bot, event, rule, describe) {
     if (describe) bot.signal = directionName(signal) + (signal && !side ? ' · expired' : '');
   } else {
     const { upper, lower } = signal;
-    side = upper > lower ? reference >= upper ? 1 : reference <= lower ? -1 : 0 : 0;
+    side = breakoutDirection(signal, reference);
     if (describe) bot.signal = 'Long ≥ ' + upper.toFixed(2) + (bot.spent & 1 ? ' used' : '') +
       ' · Short ≤ ' + lower.toFixed(2) + (bot.spent & 2 ? ' used' : '');
   }

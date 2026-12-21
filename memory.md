@@ -1,5 +1,21 @@
 # Work continuation
 
+## Trading tools verification
+
+Version: 944
+Delta: v943 to v944. Record the 0.65.1 follow-up and offline evidence.
+
+The private chart successors passed lint and offline comparison. Preserve the original studies. Sniper rejects mismatched fills and dates and revisits incomplete peer evidence. Perps now checks stop and reversal sequencing, deadlines and saved authority, reuses closed frames and shows compact net results. The original 960 spot paths and 160 Perps profiles matched. The 80 exit pairs do not support a default change. See [/Users/mitch/dev/solmargintrader/docs/TRADING-OPTIMIZER-20261221.md](/Users/mitch/dev/solmargintrader/docs/TRADING-OPTIMIZER-20261221.md) for the comparison and limitations.
+
+Local checks passed for 1,296 extension tests, 61 Sniper tests, two executor fixtures, 23 research tests, lint, types and isolated browser scenarios. No funded activity or owner profile access. Remaining at this checkpoint are generated references, remote checks, merge and verification of the loaded build in a fresh profile. A native chart check and new forward data remain outside this offline review.
+
+## Trading tools follow-up
+
+Version: 943
+Delta: v942 to v943. Begin the next scoped review from 212ba1d.
+
+Review the current private Pine studies, Sniper and the Jupiter Perps board, including the newly merged live controls. Keep strategy pins, historical results and user accounts intact. Remaining work includes repairs, offline verification, the browser checks and delivery.
+
 ## Selected Perps live strategy delivery
 
 Version: 942

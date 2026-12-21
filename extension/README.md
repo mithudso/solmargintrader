@@ -15,7 +15,7 @@ direction and managed exits, and saves paper positions, trade history and
 learning in Chrome's local database. The [Perps guide](../docs/JUPITER-PERPS-PAPER.md)
 covers the controls, separate JLP and GUM terms and replay evidence.
 
-### Perps 10× (0.65.0)
+### Perps 10× (0.65.1)
 
 **HYPE Auto · 10× paper** in the popup opens the
 [HYPE controls](../docs/JUPITER-PERPS-PAPER.md#hype-auto). Select a rule,
@@ -29,6 +29,9 @@ independent bots. **Pause entries** preserves managed exits and **Resume entries
 keeps the ledger. Chrome must stay open to run the worker. The desk can close.
 The [portfolio guide](../docs/JUPITER-PERPS-PAPER.md#perps-10-auto-and-comparison-bots)
 covers the screening rule, replay assumptions, account limits and performance.
+The strategy filter applies to both position cards and paper results. Net P&L
+includes open positions marked after modeled costs. Check stale warnings before
+comparing strategies. On narrow screens each row has its own field labels.
 Review the [profit factors](../docs/PROFIT-FACTORS.md) and the four sizing rows
 for each profile. **Manual live trade** opens a USDC draft for you to submit.
 
@@ -37,7 +40,8 @@ choose a market and strategy profile. **Start live auto** opens a review of
 10× long and short trades. Enter USDC per entry and a maximum entry count,
 check the total and confirm. A separate Jupiter tab handles orders. Keep it
 and the dashboard open. Stopping, reloading or losing the browser can leave
-a funded position unmanaged. Paper accounts stay separate.
+a funded position unmanaged. The banner shows the UTC cutoff for new entries.
+Paper accounts stay separate.
 
 ### ZEC Auto · 10× paper (0.59.0)
 

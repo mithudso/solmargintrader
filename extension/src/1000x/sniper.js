@@ -96,28 +96,42 @@ export function sniperPanel({ asset, runningSteps, botState, addBot }) {
 
   async function load(step, force = false) {
     const now = Date.now();
-    if (disposed || pending.has(step) || (!force && (fresh(scans.get(step), now) || retry.get(step) > now))) return;
+    if (disposed || pending.has(step)) return;
+    const scan = scans.get(step);
+    const current = fresh(scan, now);
+    if (!force) {
+      const retryAt = retry.get(step);
+      if (retryAt > now) return;
+      // A missing peer can leave all 25 original rows usable but v2
+      // unavailable for the full day. Retry only for a current consumer.
+      if (current) {
+        if (retryAt === undefined) return;
+        if (!(visible && step === selected()) && !botState('v2', step) && !botState('btc200', step)) return;
+      }
+    }
     pending.add(step);
-    scans.delete(step);
+    if (!current || force) scans.delete(step);
     failures.delete(step);
     if (visible && step === selected()) draw();
     try {
       const reply = await chrome.runtime.sendMessage({ type: 'soltuiCall', command: 'scalp.sniper', params: { asset, step } });
-      const scan = reply?.result?.ok === true && reply.result.result;
-      if (!disposed && validScan(scan, asset, step, Date.now())) {
-        scans.set(step, scan);
-        retry.delete(step);
+      const next = reply?.result?.ok === true && reply.result.result;
+      if (!disposed && validScan(next, asset, step, Date.now())) {
+        scans.set(step, next);
       } else if (!disposed) {
+        scans.delete(step);
         const code = reply?.result?.error?.code;
         if (code === 'insufficient_history')
           failures.set(step, `Coinbase needs 100 consecutive closed ${labels[step]} bars. Try another interval.`);
         else if (code === 'timeout') failures.set(step, 'The spot scan timed out.');
-        else if (scan) failures.set(step, 'The spot scan expired or returned incomplete data.');
+        else if (next) failures.set(step, 'The spot scan expired or returned incomplete data.');
       }
-    } catch { /* Missing native host. Leave this interval closed to entries. */ }
+    } catch { scans.delete(step); }
     finally {
       pending.delete(step);
-      if (!scans.has(step)) retry.set(step, Date.now() + 60_000);
+      const received = scans.get(step), at = Date.now();
+      if (validV2(received, asset, step, at)) retry.delete(step);
+      else retry.set(step, Math.min(at + 60_000, (received?.expires_at ?? Infinity) * 1000));
       if (!disposed && visible && step === selected()) draw();
     }
   }

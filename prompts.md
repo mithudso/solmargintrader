@@ -1,5 +1,12 @@
 # Prompt history
 
+## Trading tools follow-up
+
+Version: 475
+Delta: v474 to v475. Repeat the optimizer review after the live control release.
+
+> Run the deep optimizers on the pine script, sniper, and jupiter perp board.
+
 ## Selected Perps live strategy
 
 Version: 474

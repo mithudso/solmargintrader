@@ -87,7 +87,7 @@ export function hypeSession({ read, control, render }) {
   return { select, refresh, change };
 }
 
-export function mountHype({ rows, read, control, showProfile }) {
+export function mountHype({ rows, read, control, showProfile, renderLedger }) {
   const byId = id => document.getElementById('hype-' + id);
   const profiles = new Map(rows.filter(r => r.symbol === 'HYPE').map(r => [r.rule, r]));
   const picker = byId('rule');
@@ -139,7 +139,7 @@ export function mountHype({ rows, read, control, showProfile }) {
     };
     const focus = document.activeElement?.dataset.hype;
     const cell = (text, css) => el('td', { text, class: css });
-    byId('trials').replaceChildren(...trials.map(t => {
+    renderLedger(byId('trials'), trials.map(t => {
       const b = t.bots[0], status = hypeStatus(t, now), held = b.position;
       const choose = el('button', { class: 'link', text: RULE_BY_ID.get(b.rule).name,
         dataset: { hype: b.rule }, 'aria-pressed': String(b.rule === selected), disabled: busy,

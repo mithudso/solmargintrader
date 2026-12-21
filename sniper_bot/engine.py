@@ -13,8 +13,9 @@ import uuid
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import ROUND_DOWN, Decimal
+from decimal import ROUND_DOWN, Decimal, InvalidOperation
 from http.client import HTTPSConnection
+from itertools import pairwise
 
 from . import STRATEGY
 from .calendar_risk import MOVES, calendar_risk
@@ -23,6 +24,7 @@ D = Decimal
 DAY = 86400
 MAX_ORDER = D("10")
 LOSS_STOP = D("10")
+PAPER_FEE = D("0.0082")
 
 
 class Blocked(Exception):
@@ -38,11 +40,18 @@ def require(condition, message):
         raise Blocked(message)
 
 
+def _finite(raw):
+    try:
+        value = D(str(raw))
+    except InvalidOperation:
+        raise Blocked("Invalid amount") from None
+    require(value.is_finite(), "Invalid amount")
+    return value
+
+
 def number(raw, *, positive=True):
-    value = D(str(raw))
-    require(
-        value.is_finite() and (value > 0 if positive else value >= 0), "Invalid amount"
-    )
+    value = _finite(raw)
+    require(value > 0 if positive else value >= 0, "Invalid amount")
     return value
 
 
@@ -154,6 +163,44 @@ class Scope:
         }
 
 
+def _check_checkpoint(state, event, scope):
+    """Never treat a broken intent as an idle, tradable ledger."""
+    reason = "Invalid ledger checkpoint. Reconcile before continuing"
+    require(
+        isinstance(state, dict)
+        and isinstance(state.get("binding"), dict)
+        and event in ("intent", "received", "filled", "no-fill", "hold", "validated")
+        and type(state.get("bar")) is int
+        and state["bar"] >= 0
+        and state["bar"] % scope.step == 0
+        and type(state.get("day")) is int
+        # A recovery may settle a prior day's intent. A day older than the
+        # decision would reset the loss stop again on the next tick.
+        and state["day"] >= state["bar"] // DAY
+        and "pending" in state,
+        reason,
+    )
+    qty = number(state.get("qty"), positive=False)
+    basis = number(state.get("basis"), positive=False)
+    number(state.get("loss"), positive=False)
+    _finite(state.get("pnl"))
+    require(qty.is_zero() == basis.is_zero(), reason)
+    pending = state["pending"]
+    require((event in ("intent", "received")) == (pending is not None), reason)
+    if pending is not None:
+        require(
+            isinstance(pending, dict)
+            and isinstance(pending.get("id"), str)
+            and pending["id"]
+            and pending.get("bar") == state["bar"]
+            and isinstance(pending.get("plan"), dict)
+            and pending.get("side") == ("sell" if qty else "buy"),
+            reason,
+        )
+        size = number(pending.get("size"))
+        require(size == qty if qty else size <= MAX_ORDER, reason)
+
+
 @contextmanager
 def journal(root, scope):
     root.mkdir(mode=0o700, exist_ok=True)
@@ -203,7 +250,7 @@ def journal(root, scope):
                     "WHERE event='filled'"
                 )
             row = db.execute(
-                "SELECT state FROM events ORDER BY rowid DESC LIMIT 1"
+                "SELECT state, event FROM events ORDER BY rowid DESC LIMIT 1"
             ).fetchone()
             state = (
                 json.loads(row[0])
@@ -220,6 +267,9 @@ def journal(root, scope):
                 }
             )
 
+            if row:
+                _check_checkpoint(state, row[1], scope)
+
             def record(event):
                 with db:
                     db.execute(
@@ -235,6 +285,12 @@ class Paper:
 
     account = "paper"
 
+    @staticmethod
+    def _fill(side, size, price):
+        units = size / (price * (1 + PAPER_FEE)) if side == "buy" else size
+        cash = units * price
+        return [str(units), str(cash), str(cash * PAPER_FEE)]
+
     def reconcile(self, qty, pending):
         if pending:
             # A legacy paper intent could be written before the final risk
@@ -243,14 +299,27 @@ class Paper:
                 pending.get("paper_admitted") is True,
                 "Unconfirmed paper intent. Ledger preserved without booking a fill",
             )
-            return pending["plan"]["fill"]
+            # A buy budget and fee alone cannot prove the number of units.
+            # Never infer the original touch from a fill or a later quote.
+            plan = pending["plan"]
+            require(
+                isinstance(plan.get("price"), str),
+                "Missing paper execution price. Ledger preserved without booking a fill",
+            )
+            size, price = number(pending["size"]), number(plan["price"])
+            fill = self._fill(pending["side"], size, price)
+            require(
+                pending["side"] == ("sell" if qty else "buy")
+                and (size == qty if qty else size <= MAX_ORDER)
+                and plan.get("fill") == fill,
+                "Inconsistent simulated fill. Ledger preserved",
+            )
+            return fill
 
     def plan(self, scope, side, size, clock):
         bid, ask = ticker(scope.asset, clock)
-        fee = D("0.0082")
-        qty = size / (ask * (1 + fee)) if side == "buy" else size
-        cost = qty * (ask if side == "buy" else bid)
-        return {"fill": [str(qty), str(cost), str(cost * fee)]}
+        price = ask if side == "buy" else bid
+        return {"price": str(price), "fill": self._fill(side, size, price)}
 
     def send(self, pending, live, admit):
         require(not live, "Paper adapter is isolated")
@@ -322,15 +391,31 @@ def _paper_evidence(root, scope, quantity):
         binding = scope.binding("paper")
         seen = set()
         for row in fills:
-            trade_id = row["last"]["id"]
+            last = row["last"]
+            trade_id = last["id"]
+            cash = number(last["cash"])
+            _finite(row["pnl"])
             if (
                 row["binding"] != binding
+                or row["pending"] is not None
+                or number(last["fee"]) != cash * PAPER_FEE
+                or number(row["basis"], positive=False)
+                != (cash if last["side"] == "buy" else 0)
                 or not isinstance(trade_id, str)
                 or not trade_id
                 or trade_id in seen
             ):
                 raise ValueError
             seen.add(trade_id)
+        # Read newest first. Fees are realized at the fill, cost basis on sale.
+        # Compare the saved totals before trusting any reconstructed outcome.
+        for current, previous in pairwise(fills):
+            last = current["last"]
+            delta = -D(last["fee"])
+            if last["side"] == "sell":
+                delta += D(last["cash"]) - D(previous["basis"])
+            if D(current["pnl"]) != D(previous["pnl"]) + delta:
+                raise ValueError
         if open_buy:
             current = fills.pop(0)
             if number(current["qty"]) != D(quantity):
@@ -399,8 +484,6 @@ def tick(root, scope, adapter, *, exit_only=False, read=read_signal, clock=time.
         require(
             state["day"] <= now // DAY and state["bar"] <= now, "Clock moved backwards"
         )
-        if state["day"] < now // DAY:
-            state.update(day=now // DAY, loss="0")
 
         def result(action, signal=None):
             output = {
@@ -419,6 +502,12 @@ def tick(root, scope, adapter, *, exit_only=False, read=read_signal, clock=time.
 
         # Read-only recovery takes precedence over market data, even after disarming.
         fill = adapter.reconcile(qty, state["pending"])
+        # Reconciliation can cross midnight. Base both the decision bar and
+        # loss accounting on the same observation, after checking for rollback.
+        after = int(clock())
+        require(after >= now, "Clock moved backwards")
+        if state["day"] < after // DAY:
+            state.update(day=after // DAY, loss="0")
         if state["pending"]:
             action = settle(state, fill, record)
             return {
@@ -427,7 +516,7 @@ def tick(root, scope, adapter, *, exit_only=False, read=read_signal, clock=time.
                 "new_order": False,
                 "exit_still_needed": exit_only and D(state["qty"]) > 0,
             }
-        bar = int(clock()) // scope.step * scope.step
+        bar = after // scope.step * scope.step
         if not exit_only and state["bar"] >= bar:
             return result("already-processed", state.get("reading"))
         signal = None if exit_only else read(scope.asset, scope.step)
