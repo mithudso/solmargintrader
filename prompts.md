@@ -1,5 +1,12 @@
 # Prompt history
 
+## Original three daily markets
+
+Version: 492
+Delta: v491 to v492. Compare the original daily markets with the same method.
+
+> Do the same analysis and strategy/entry/exit findings for the 3 original coins as well.
+
 ## Coin strategy fit skill
 
 Version: 491

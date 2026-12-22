@@ -1,5 +1,24 @@
 # Work continuation
 
+## Original three daily markets
+
+Version: 972
+Delta: v971 to v972. Replayed BTC, ETH and SOL and isolated the signal exit.
+
+The frozen December 21 daily study reproduced exactly across 33,060
+trials on BTC, ETH and SOL. Consecutive Up/Down, Rotation breakout and
+Price Oscillator led in hindsight. Of these, only BTC improved on an
+early signal exit. No strategy passed every paper check. The daily
+rotation guide records the grid leaders, exit counts, comparison with
+the opposite signal exit setting and reasons to reject the training plans.
+
+The private original-market report has 606 rows. Changing the market
+group in future reports compares the three originals separately from
+the five additions. Verified the saved input digest, every replayed
+market, leader exit paths, all 108 Python tests and six board tests,
+Ruff lint and formatting. The paper monitor and funded checks are
+unchanged. Reassess only as new prices or venue terms arrive.
+
 ## Per-coin paper selection and spot skill
 
 Version: 970

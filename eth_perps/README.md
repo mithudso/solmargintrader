@@ -50,6 +50,67 @@ fills, margin schedules and liquidity are unknown. Current market rules
 are scenarios. Stress uses 100 bp per fill plus 5 bp slippage and doubles
 adverse carry. The replay ignores favorable funding in both scenarios.
 
+## BTC, ETH and SOL daily results through December 20, 2026
+
+**No strategy qualified for paper entry on these three coins.** Each coin
+had 1,815 completed UTC days starting January 1, 2022. Of 202 named rules
+per coin, 184 had usable inputs. After grouping identical paths, the study
+tested 11,040 settings on BTC, 10,980 on ETH and 11,040 on SOL. In the
+interactive report choose **Original · BTC, ETH, SOL** to compare them.
+
+These are the highest full-period net results in the tested grid.
+Dollar totals sum closed trades at a fixed $100 exposure. Drawdown is
+the largest decline in cumulative closed-trade profit. It can exceed
+the $10 collateral per trade because every trade starts with a fresh stake.
+
+| Coin and rule | Wins / trades | Net | Higher costs | Drawdown | Final 20% net | Final 20% higher costs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BTC long · Consecutive Up/Down | 22 / 57 | +$116.54 | −$4.58 | $26.13 | +$12.01 | −$9.49 |
+| ETH short · Rotation breakout | 9 / 27 | +$156.23 | +$104.35 | $26.14 | +$48.38 | +$32.87 |
+| SOL long · Price Oscillator | 23 / 61 | +$235.59 | +$108.71 | $32.21 | −$0.55 | −$16.54 |
+
+The final 20% starts December 23, 2025. These leaders were selected using
+all dates, including that window. Their later results describe where the
+profit came from. Only a plan chosen on the first 60% can enter the monitor.
+
+### Entry and exit rules of the historical leaders
+
+The next UTC open must be within 1% of the signal close. All three
+use a 24-day limit. Stops and targets refer to the underlying price.
+
+- **BTC.** Three consecutive rising closes switch the rule to long. Enter
+  when it first has at least three of the four confirmations above.
+  Use a 3% stop and 25.3% target. Exit at the next open after three
+  consecutive falling closes. Losing confirmations alone does not close it.
+- **ETH.** Enter on a fresh close below the prior 20 days' lowest low if
+  the next open remains below that low and the short oscillator agrees.
+  At the signal close the seven-day simple moving average must be below
+  the reference price. Use the 51-day average of the 50-day moving average
+  as the reference when the close differs from it by more than 1%,
+  otherwise use the close. The historical leader required no additional
+  votes. Use a 3% stop above entry and a 25.3% target below. Ignore later
+  signal loss. This direction-only variant is a diagnostic.
+- **SOL.** Enter on the first alignment of EMA 10 above EMA 21 and all
+  four confirmations. Use a 5% stop and 20% target. Ignore later signal loss.
+
+Holding the other settings fixed, switching the signal exit on or off
+changed subsequent entry availability and total profit.
+
+| Coin | Stops / targets / signal exits / timeouts of leader | Net with signal exit | Net without signal exit |
+| --- | ---: | ---: | ---: |
+| BTC | 28 / 4 / 21 / 4 | +$116.54 | +$84.97 |
+| ETH | 18 / 8 / 0 / 1 | +$75.31 | +$156.23 |
+| SOL | 37 / 22 / 0 / 2 | +$223.40 | +$235.59 |
+
+The training choices for those rules differed from the historical leaders.
+BTC selected the direction-only comparison. ETH required all four votes but
+had just 12 closed training shorts against a minimum of 20. SOL selected the
+early signal exit, which lost money under higher costs in the first half of
+training. None qualified. The study used captured hourly borrowing of 0.14,
+0.12 and 0.14 bp for BTC, ETH and SOL longs respectively and 0.05 bp for
+shorts. The saved input SHA-256 was
+`61a03715258b23662e2e74a6222569b4fe9bcf96b7b47c7c79789138564c6486`.
+
 ## How the monitor decides
 
 1. Rank settings within each strategy by total net profit on the earliest

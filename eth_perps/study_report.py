@@ -5,7 +5,10 @@ import hashlib
 import json
 from html import escape
 
-_NEW = ("ZEC", "HYPE", "NEAR", "JUP", "BNB")
+_GROUPS = {
+    "new": ("ZEC", "HYPE", "NEAR", "JUP", "BNB"),
+    "original": ("BTC", "ETH", "SOL"),
+}
 
 
 def _money(amount):
@@ -58,11 +61,17 @@ def _summary(coin, market):
 def render(payload):
     """Render trusted template code and inert JSON, including arbitrary labels."""
     markets = payload["markets"]
-    order = [s for s in _NEW if s in markets] + sorted(set(markets) - set(_NEW))
+    groups = {
+        name: [coin for coin in coins if coin in markets]
+        for name, coins in _GROUPS.items()
+        if any(coin in markets for coin in coins)
+    }
+    order = [coin for group in groups.values() for coin in group]
+    order.extend(sorted(set(markets) - set(order)))
     body = "".join(_summary(s, markets[s]) for s in order)
     data = (
         json.dumps(
-            {"markets": {s: markets[s] for s in order}, "new": _NEW},
+            {"markets": {s: markets[s] for s in order}, "groups": groups},
             allow_nan=False,
             separators=(",", ":"),
         )
@@ -104,7 +113,11 @@ The paper column counts distinct eligible strategies. An eligible rule may use d
 <summary>How entries, exits and eligibility work</summary>
 <p><strong>Entry.</strong> The study reads closed Kraken USD daily candles as proxies for Jupiter markets.
 It tests entry at the next open and skips a gap of more than 1% from the signal close.
-The paper monitor requires at least three confirmations from EMA trend, MACD momentum, RSI and volume.</p>
+The paper monitor requires at least three confirmations. For longs these are EMA 9 above EMA 21,
+a positive MACD (8, 17, 6) histogram, RSI 14 above 50 and volume above its prior 20-day mean.
+Shorts reverse the first three comparisons and keep the same volume test.
+First alignment means the first day the direction and required votes hold together.
+Direction alone is a historical comparison and cannot qualify for entry.</p>
 <p>The paper monitor can also review during the day or just after an exit. This daily replay
 does not reproduce those intraday fills. Compare totals within a coin since listing dates differ.</p>
 <p><strong>Exit.</strong> Stops and targets are price moves from entry. The simulation checks opening gaps first.
@@ -128,7 +141,7 @@ Earlier studies may have seen these dates. A historical profit cannot establish 
 <p>Choose a rule to see both plans. A dash means no measured result. Eligibility alone cannot open a position.</p>
 <noscript>The full table requires JavaScript. All report data is embedded in this page.</noscript>
 <div class="filters">
-<label>Market<select id="market"><option value="new">Five new coins</option><option value="">All markets</option></select></label>
+<label>Market<select id="market"></select></label>
 <label>Plan and period<select id="period">
 <option value="history">Historical best · all dates</option>
 <option value="train">Locked · training 60%</option>
@@ -218,9 +231,15 @@ dialog td,dialog th{padding:8px}
 
 _SCRIPT = """
 const byId = id => document.getElementById(id);
-const { markets, new: added } = JSON.parse(byId("data").textContent);
+const { markets, groups } = JSON.parse(byId("data").textContent);
 const rows = [];
 const [market, period, filter, sort, search] = ["market","period","filter","sort","search"].map(byId);
+for (const [id, coins] of Object.entries(groups)) {
+  const label = id === "original" ? "Original" : "New";
+  market.add(new Option(label + " · " + coins.join(", "), id));
+}
+market.add(new Option("All markets", ""));
+const initial = market.value;
 for (const [coin, data] of Object.entries(markets)) {
   market.add(new Option(coin, coin));
   for (const row of data.strategies) {
@@ -230,8 +249,6 @@ for (const [coin, data] of Object.entries(markets)) {
     });
   }
 }
-const initial = added.some(coin => coin in markets) ? "new" : "";
-market.value = initial;
 const node = (tag, text, cls) => {
   const el = document.createElement(tag);
   if (text !== undefined) el.textContent = text;
@@ -262,7 +279,8 @@ function explain(row) {
   const info = markets[row.coin], output = byId("plans");
   byId("heading").textContent = row.coin + " · " + row.title;
   output.replaceChildren(node("p", row.id + " · " + status(row), row.eligible ? "eligible" : ""));
-  output.append(node("p", row.rule), node("strong",row.reason));
+  output.append(node("p", row.rule));
+  if (!row.selected) output.append(node("strong",row.reason));
   if (row.alias) output.append(node("p","Same daily direction as " + row.alias + ". Counted once for paper selection."));
   for (const [title,p] of [["Historical best · hindsight",row.best],["Training choice · fixed before validation",row.selected]]) {
     output.append(node("h3",title));
@@ -272,6 +290,7 @@ function explain(row) {
     }
     output.append(node("p",p.side.toUpperCase() + " · " + p.entry),
       node("p",exit(p) + " · " + expiry(p)));
+    if (p === row.selected) output.append(node("strong","Paper review · " + row.reason));
     const box = node("div",undefined,"scroll"), table = node("table");
     box.tabIndex = 0;
     table.setAttribute("aria-label",title);
@@ -304,7 +323,8 @@ function matches(row,metric) {
   }
 }
 function visible(coin) {
-  return !market.value || (market.value === "new" ? added.includes(coin) : coin === market.value);
+  const id = market.value;
+  return !id || (Object.hasOwn(groups, id) ? groups[id].includes(coin) : coin === id);
 }
 function draw() {
   const mode = period.value, key = sort.value, text = search.value.toLowerCase().trim();
@@ -346,7 +366,7 @@ function draw() {
   const eligible = chosen.filter(x => x.row.eligible).length;
   byId("count").textContent = chosen.length ? chosen.length.toLocaleString() + " rows · " + eligible +
     " eligible · " + (mode === "history" ? "Best plans chosen with hindsight." : "Includes rejected training plans for comparison.") :
-    "No matching strategies. Reset the filters to see the full list for the five new coins.";
+    "No matching strategies. Change the filters or select Reset.";
 }
 function reset(coin = initial, outcome = "") {
   market.value = coin;

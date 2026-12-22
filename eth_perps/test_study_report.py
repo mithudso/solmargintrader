@@ -89,6 +89,25 @@ def fixture():
 
 
 class ReportTests(unittest.TestCase):
+    def test_original_markets_group_in_mixed_and_focused_reports(self):
+        payload = fixture()
+        markets = payload["markets"]
+        markets["SOL"] = markets["ETH"] = markets["BTC"]
+
+        def embedded():
+            raw = render(payload).split('id="data">')[1].split("</script>")[0]
+            return json.loads(raw)
+
+        original = ["BTC", "ETH", "SOL"]
+        both = embedded()
+        self.assertEqual(both["groups"], {"new": ["ZEC"], "original": original})
+        self.assertEqual(list(both["markets"]), ["ZEC", *original])
+        del markets["ZEC"]
+        self.assertEqual(embedded()["groups"], {"original": original})
+        payload["markets"] = {"OTHER": markets["BTC"]}
+        self.assertEqual(embedded()["groups"], {})
+        self.assertIn("OTHER", embedded()["markets"])
+
     def test_historical_winner_separate_from_paper_eligibility(self):
         report = render(fixture())
         summary = report.split('<tbody id="summary">')[1].split("</tbody>")[0]
