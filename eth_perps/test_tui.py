@@ -1,14 +1,18 @@
 """Exercise the paper terminal with no daemon, database, network, or exchange."""
 
 import asyncio
+import os
+import sys
 import unittest
 from copy import deepcopy
 from importlib.util import find_spec
+from subprocess import CalledProcessError
 from threading import Event, current_thread
+from unittest.mock import AsyncMock, Mock, patch
 from uuid import UUID
 
 if find_spec("textual") is not None:
-    from eth_perps.tui import Confirm, MonitorApp
+    from eth_perps.tui import Confirm, MonitorApp, open_review
 
 
 def sample():
@@ -133,7 +137,8 @@ class FakeMonitor:
 class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.api = FakeMonitor()
-        self.app = MonitorApp(self.api)
+        self.review = AsyncMock()
+        self.app = MonitorApp(self.api, review=self.review)
 
     def label(self, selector):
         return str(self.app.query_one("#" + selector).content)
@@ -141,6 +146,201 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
     async def ready(self, pilot):
         await pilot.pause()
         await self.app.workers.wait_for_complete()
+
+    async def test_review_selected_inactive_strategy_requires_consent_and_only_reads(
+        self,
+    ):
+        self.api.state["position"] = position()
+        row = self.api.state["markets"][1]["details"][1]
+        row["live"] = {"planId": "a" * 32, "side": "long", "eligible": False}
+        async with self.app.run_test(size=(52, 20)) as pilot:
+            await self.ready(pilot)
+            button = self.app.query_one("#review")
+            self.assertFalse(button.display)
+            await pilot.press("down", "t", "down")
+            self.assertTrue(button.display)
+            self.assertLessEqual(button.region.right, 52)
+            self.assertFalse(button.disabled)
+            await pilot.press("v")
+            for phrase in (
+                "1000x:BTC",
+                "LONG 500×",
+                "Breakout",
+                "Cross",
+                "20m",
+                "real funds",
+                "separate confirmation",
+            ):
+                self.assertIn(phrase, self.app.screen.description)
+            await pilot.press("escape")
+            self.review.assert_not_awaited()
+            reads = len(self.api.calls)
+            await pilot.click("#review")
+            await pilot.press("y")
+            await self.ready(pilot)
+            self.assertGreater(len(self.api.calls), reads)
+            self.review.assert_awaited_once_with("1000x:BTC", "Breakout", "a" * 32)
+            self.assertIn("Chrome Beta", self.label("notice"))
+            self.assertEqual(self.api.writes, [])
+
+    async def test_ambiguous_ticker_cannot_redirect_to_jlp(self):
+        market = self.api.state["markets"][0]
+        market.update(venue="GUM", market="GUM:BTC")
+        market["details"][0]["live"] = {"planId": "a" * 32, "side": "short"}
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("t", "v")
+            self.assertTrue(self.app.query_one("#review").disabled)
+            self.assertIn("routes this ticker", self.label("notice"))
+            self.review.assert_not_awaited()
+
+    async def test_review_requires_matching_plan_on_recheck(self):
+        row = self.api.state["markets"][0]["details"][0]
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("t", "v")
+            self.assertTrue(self.app.query_one("#review").disabled)
+            for plan in (
+                {"planId": "invalid", "side": "short"},
+                {"planId": "a" * 32, "side": "long"},
+            ):
+                row["live"] = plan
+                await pilot.press("r")
+                await self.ready(pilot)
+                self.assertTrue(self.app.query_one("#review").disabled)
+            row["live"] = {"planId": "a" * 32, "side": "short"}
+            market = self.api.state["markets"][0]
+            market["details"].append(deepcopy(row))
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertTrue(self.app.query_one("#review").disabled)
+            market["details"].pop()
+            market["tradable"] = False
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertTrue(self.app.query_one("#review").disabled)
+            market["tradable"] = True
+            await pilot.press("r")
+            await self.ready(pilot)
+            await pilot.press("v")
+            row["live"]["planId"] = "b" * 32
+            await pilot.press("y")
+            await self.ready(pilot)
+            self.assertIn("Monitor changed", self.label("notice"))
+            await pilot.press("v")
+            self.api.state["online"] = False
+            await pilot.press("y")
+            await self.ready(pilot)
+            self.assertTrue(self.app.query_one("#review").disabled)
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
+
+    async def test_launch_failure_does_not_leak_details_or_retry(self):
+        row = self.api.state["markets"][0]["details"][0]
+        row["live"] = {"planId": "a" * 32, "side": "short"}
+        self.review.side_effect = OSError("private details")
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("t", "v", "y")
+            await self.ready(pilot)
+            self.assertIn("Automation access", self.label("notice"))
+            self.assertNotIn("private details", self.label("notice"))
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.review.assert_awaited_once_with("JLP:BTC", "Momentum", "a" * 32)
+            self.assertFalse(self.app.query_one("#review").disabled)
+            self.assertEqual(self.api.writes, [])
+
+    async def test_review_url_is_one_encoded_argument_and_rejects_invalid_id(self):
+        extension = "b" * 32
+        plan = "e" * 32
+        with (
+            patch.dict(os.environ, JUPMONITOR_EXTENSION_ID=extension + "/other"),
+            patch("asyncio.create_subprocess_exec") as launch,
+        ):
+            with self.assertRaises(ValueError):
+                await open_review("JLP:BTC", "Momentum", plan)
+            launch.assert_not_awaited()
+            os.environ["JUPMONITOR_EXTENSION_ID"] = extension
+            proc = launch.return_value
+            proc.returncode = 0
+            proc.communicate = AsyncMock(return_value=(None, b""))
+            await open_review("JLP:BTC", "test&live=#", plan)
+            binary, flag, script, url = launch.await_args.args
+            self.assertEqual((binary, flag), ("/usr/bin/osascript", "-e"))
+            self.assertIn("Google Chrome Beta", script)
+            self.assertIn("make new tab", script)
+            self.assertNotIn("JLP", script)
+            self.assertEqual(
+                url,
+                f"chrome-extension://{extension}/src/ui/paper-monitor.html#market=JLP%3ABTC&strategy=test%26live%3D%23&planId={plan}",
+            )
+            proc.returncode = 1
+            proc.communicate.return_value = (None, b"denied")
+            with self.assertRaises(CalledProcessError) as failure:
+                await open_review("JLP:BTC", "Momentum", plan)
+            self.assertEqual(failure.exception.returncode, 1)
+            self.assertEqual(failure.exception.stderr, b"denied")
+
+    async def test_timeout_escalates_and_reaps_stuck_launcher(self):
+        with (
+            patch.dict(os.environ, JUPMONITOR_EXTENSION_ID="a" * 32),
+            patch("asyncio.create_subprocess_exec") as launch,
+        ):
+            proc = launch.return_value = Mock(returncode=None)
+            proc.communicate = AsyncMock(side_effect=TimeoutError)
+            proc.wait = AsyncMock(side_effect=[TimeoutError, -9])
+            with self.assertRaises(TimeoutError):
+                await open_review("JLP:BTC", "Momentum", "a" * 32)
+            proc.terminate.assert_called_once()
+            proc.kill.assert_called_once()
+            self.assertEqual(proc.wait.await_count, 2)
+
+    async def test_quit_reaps_slow_review_and_keeps_navigation_responsive(self):
+        self.api.state["markets"][0]["details"][0]["live"] = {
+            "planId": "a" * 32,
+            "side": "short",
+        }
+        self.app = MonitorApp(self.api)
+        spawn = asyncio.create_subprocess_exec
+        launched = asyncio.Event()
+        proc = None
+
+        async def slow_process(*args, **kwargs):
+            nonlocal proc
+            proc = await spawn(
+                sys.executable,
+                "-I",
+                "-B",
+                "-c",
+                "import time; time.sleep(30)",
+                **kwargs,
+            )
+            launched.set()
+            return proc
+
+        try:
+            with (
+                patch.dict(os.environ, JUPMONITOR_EXTENSION_ID="a" * 32),
+                patch(
+                    "asyncio.create_subprocess_exec", side_effect=slow_process
+                ) as launch,
+            ):
+                async with self.app.run_test() as pilot:
+                    await self.ready(pilot)
+                    await pilot.press("t", "v", "y")
+                    await asyncio.wait_for(launched.wait(), 2)
+                    await pilot.press("v", "g")
+                    self.assertIn("BTC short", self.label("detail"))
+                    self.assertIn("Opening review", self.label("notice"))
+                    await pilot.press("q")
+                launch.assert_awaited_once()
+                self.assertIsNotNone(proc.returncode)
+                self.assertEqual(self.api.writes, [])
+        finally:
+            if proc and proc.returncode is None:
+                proc.kill()
+                await proc.wait()
 
     async def test_search_tests_event_log_and_market_identity_survive_updates(self):
         async with self.app.run_test() as pilot:

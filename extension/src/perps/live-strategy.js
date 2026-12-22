@@ -2,6 +2,30 @@
  * always measures from the confirmed venue entry, never a simulated fill. */
 import { breakoutDirection, instruction } from './portfolio-core.js';
 
+// The monitor timestamps bars at their open. A signal from the last closed
+// bar can act only inside the very next bar, with a current native quote.
+// Match the source monitor's 12 second maximum quote age.
+export function monitorDeadline(session, signal, nowMs) {
+  if (!signal || signal.market !== session.market || signal.id !== session.rule) return 0;
+  const { at, interval, bar } = signal;
+  if (![3600, 86400].includes(interval) || ![at, bar].every(x => Number.isSafeInteger(x) && x > 0) ||
+      bar % interval || at < bar + interval || at * 1000 > nowMs ||
+      (session.plan && (interval !== session.plan.interval || bar < session.plan.bar))) return 0;
+  const until = Math.min(at + 12, bar + 2 * interval) * 1000;
+  return Number.isSafeInteger(until) && nowMs < until ? until : 0;
+}
+
+export function monitorPlan(session, signal) {
+  if (!signal || signal.planId !== session.planId || signal.eligible !== true || signal.tradable !== true ||
+      !['long', 'short'].includes(signal.side) || !Number.isSafeInteger(signal.hold) ||
+      !Number.isSafeInteger(signal.hold * 1000) || signal.hold <= 0 || typeof signal.on_flat !== 'boolean' ||
+      ![signal.stop, signal.target].every(x => Number.isFinite(x) && x > 0 && x < 1)) return null;
+  // Entry and exit configuration stays with this trade if the next study
+  // ranks another plan first. Convert fractions into exitReason percentages.
+  return { sl: signal.stop * 100, tp: signal.target * 100, hold: signal.hold, on_flat: signal.on_flat,
+    interval: signal.interval, bar: signal.bar };
+}
+
 export function liveSignal(cursor, rule, mark, frame, nowMs) {
   const { time, price } = mark;
   const recovering = !cursor.time || cursor.missing || time - cursor.time > 75;

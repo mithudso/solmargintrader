@@ -218,7 +218,7 @@
   // textContent joins these with no separator and may include hidden labels.
   function quotedValue(button, label, symbol) {
     if (button?.type !== 'button' || button.getAttribute('role') || !symbol) return null;
-    const quote = /^(Long\/Buy|Short\/Sell) ((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?) ([A-Z]+)\n≈ (\$(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})$/
+    const quote = /^(Long\/Buy|Short\/Sell) ((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?) ([A-Z][A-Z0-9]{0,11})\n≈ (\$(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})$/
       .exec(button.innerText?.trim() ?? '');
     if (!quote || quote[1] !== label || quote[3] !== symbol) return null;
     const units = money(quote[2]), notional = money(quote[4]);
@@ -692,6 +692,6 @@
 
   globalThis.__smtPerpsBridge = Object.freeze({
     money, leverageOf, parseRow, readPositions, closePosition, readOrderForm, openPosition, stageTicket,
-    liveEdit, reserveLive, liveReserved: doc => reserved.has(doc),
+    liveEdit, walletState, reserveLive, liveReserved: doc => reserved.has(doc),
   });
 })();

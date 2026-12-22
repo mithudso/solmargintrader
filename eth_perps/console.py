@@ -6,6 +6,7 @@ changes against a pending automatic entry.
 """
 
 import json
+import re
 import sqlite3
 import time
 from contextlib import closing
@@ -140,6 +141,18 @@ def validate(params):
     action = params.get("action")
     if action == "status" and len(params) == 1:
         return action
+    if action == "signal":
+        if (
+            set(params) != {"action", "market", "strategy"}
+            or not isinstance(params["market"], str)
+            or not re.fullmatch(
+                r"(JLP|GUM|1000x):[A-Z][A-Z0-9]{0,11}", params["market"]
+            )
+            or not isinstance(params["strategy"], str)
+            or not re.fullmatch(r"[a-zA-Z0-9_.:-]{1,96}", params["strategy"])
+        ):
+            raise Refusal("Choose one monitor market and strategy.")
+        return action
     if not isinstance(action, str) or action not in FIELDS:
         raise Refusal("Unknown paper action.")
     if (
@@ -213,10 +226,47 @@ def _write(db, action, params, state, desk, now):
     return reply
 
 
+def _signal(desk, params, now):
+    """One read-only observation. A missing or duplicate plan has no signal."""
+    rows = [
+        row for row in json.loads(desk["markets"]) if row["market"] == params["market"]
+    ]
+    if len(rows) != 1 or not 0 <= now - desk["heartbeat"] <= HEARTBEAT:
+        raise Refusal("Market or monitor unavailable.")
+    row = rows[0]
+    details = [d for d in row["details"] if d["id"] == params["strategy"]]
+    if len(details) != 1 or not details[0].get("live"):
+        raise Refusal("Strategy settings unavailable.")
+    plan = details[0]["live"]
+    interval = plan["interval"]
+    if (
+        type(row["at"]) is not int
+        or not 0 <= now - row["at"] <= 12
+        or interval not in (60, 3600, 86400)
+        or plan["bar"] + interval != now // interval * interval
+        or row["at"] < plan["bar"] + interval
+        or plan["side"] != details[0]["side"]
+        or not re.fullmatch("[a-f0-9]{32}", plan["planId"])
+    ):
+        raise Refusal("Waiting for a fresh strategy observation.")
+    fields = (
+        "market",
+        "at",
+        "price",
+        "tradable",
+        "address",
+        "terms",
+        "room",
+        "min_margin",
+        "feed",
+    )
+    return {**{k: row[k] for k in fields if k in row}, **plan, "id": params["strategy"]}
+
+
 def request(params, *, path=DB):
     """Return one consistent, bounded, paper-only snapshot."""
     action = validate(params)
-    write = action != "status"
+    write = action not in ("status", "signal")
     try:
         with closing(connect(path, write)) as db, db:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
@@ -225,6 +275,8 @@ def request(params, *, path=DB):
             )
             desk = db.execute("SELECT * FROM monitor WHERE id=1").fetchone()
             now = int(time.time())
+            if action == "signal":
+                return _signal(desk, params, now)
             reply = ""
             if write:
                 reply = _write(db, action, params, state, desk, now)

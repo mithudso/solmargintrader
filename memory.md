@@ -1,5 +1,33 @@
 # Work continuation
 
+## Confirm a chosen strategy on Jupiter
+
+Version: 978
+Delta: v977 to v978. Rotation 2.3.0 and Chrome 0.67.0 share live review.
+
+Tests → V opens Chrome Beta using JUPMONITOR_EXTENSION_ID. The monitor
+resolves one venue, coin, strategy and plan. The native observation carries
+no trade authority. Chrome requires fresh consent for one entry within
+24 hours at up to 10 USDC. Perps uses 10× and Classic uses 500×. GUM
+contracts sharing a JLP ticker have no distinct live route. Paper Auto
+and the held paper trade stay independent.
+
+The isolated replay covered 27 markets and 1,564 tests. Browser fixtures
+exercised selection, consent resets, start and stop. Worker tests covered
+entry, intermediate price crossings, exits and recovery. No funded trade
+was attempted. Keep the existing ledger when upgrading. Verify the loaded
+versions and monitor review after merge. Actual wallet prompts, fills and
+venue exits remain unverified.
+
+## Live strategy selection
+
+Version: 977
+Delta: v976 to v977. Connect a selected strategy to live review.
+
+Preserve the exact strategy and market from the shared monitor, including
+its venue, entry and exit logic. Verify with fixtures and leave funded
+actions to user confirmation. Keep paper positions independent.
+
 ## Jupiter paper monitor delivery
 
 Version: 976

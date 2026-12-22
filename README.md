@@ -22,7 +22,13 @@ from either Jupiter panel. Both control the same simulated position with up
 to $10 collateral, 10× for Perps or 500× for 1000x Classic.
 It approves strategies with positive historical net profit after modeled
 costs, then ranks current entry signals by that profit. Stress and date
-windows are diagnostics. It cannot place a funded order.
+windows are diagnostics. The paper account cannot place a funded order.
+
+For a real trade, select a test and choose **Review live**. The terminal
+shortcut **V** opens the same review in Chrome Beta. Chrome requires separate
+confirmation for one entry on that venue and coin, with up to 10 USDC
+collateral. The real-money session uses the chosen entry and exits even
+when the paper leader changes. Keep both the monitor and Jupiter tabs open.
 
 ## Trading research, execution tooling and the hosted workspace
 
@@ -178,7 +184,7 @@ python3 -m backtester.cli --asset SOL --strategy all --split 0.7 --out results/
 
 # Extension — no install step, no dependencies
 cd extension
-npm test                                               # 1321 tests
+npm test                                               # 1349 tests
 node tools/dryrun.js --ticks 8 --osc 6 --offline 100   # end-to-end tick loop
 node tools/cli.js                                      # every available command
 ```
@@ -192,7 +198,7 @@ Load the extension: `chrome://extensions` → Developer mode → **Load unpacked
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1734 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1321 tests
+cd extension && npm test                                # 1349 tests
 ```
 
 Counts are asserted by CI, so a stale number here fails the build rather than

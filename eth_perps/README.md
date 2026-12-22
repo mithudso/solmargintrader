@@ -1,6 +1,6 @@
 # Jupiter paper monitor
 
-Version 2.2.0 follows the three Jupiter JLP markets and discovers GUM and
+Version 2.3.0 follows the three Jupiter JLP markets and discovers GUM and
 1000x listings every five minutes. The same ticker can have different
 contracts. The market name includes the venue. The December 22 check found
 3 JLP, 13 GUM and 11 Classic 1000x markets, including non-crypto listings.
@@ -14,6 +14,7 @@ running. The Chrome buttons need the SolTUI native host serving this checkout.
 | --- | --- |
 | M, arrows, / | Browse markets and filter the current table |
 | T or Enter | Inspect historical net, entries, exits and actual paper outcomes for the selected market |
+| V on Tests | Review the selected strategy and open its live confirmation in Chrome Beta |
 | G | Search the most recent 80 events |
 | A | Switch automatic paper entries on or off across all venues |
 | U | Refresh the catalog and rerun tests on every market |
@@ -28,7 +29,42 @@ The next automatic trade can follow a manual close if Auto is on. One
 position can be open at a time. Requests expire after 30 seconds. Repeated
 request IDs cannot create duplicate entries. The activity log records
 acceptance and the separate result. An unavailable quote prevents a fill.
-No wallet, signing or funded order command is involved.
+The paper service has no wallet, signing or funded order command.
+
+## Run one selected strategy live
+
+Open **Paper monitor** in Chrome, choose a venue and coin, then find the
+strategy under **Strategy results** and choose **Review live**. In the
+macOS terminal, select a market, press **T**, highlight a test and press
+**V**. Confirm the review to open Chrome Beta. Set the terminal launcher's
+`JUPMONITOR_EXTENSION_ID` to the ID of the installed extension. The link
+identifies only the market, strategy and tested plan. Opening it never
+authorizes an order.
+
+Check direction, trigger, leverage, price stop, target, holding limit and
+any lost-direction exit. Enter collateral, check the real-funds consent
+box and choose **Start live strategy**. Editing collateral clears consent.
+The dedicated Jupiter tab must show one connected wallet, the correct
+market and order form, and no conflicting order or position. The wallet
+may prompt for approval. Check the live status in the monitor.
+
+* One entry can occur within 24 hours, including immediately on an eligible
+  closed bar. A new ranking cannot switch the selected trade. A changed
+  plan before entry requires a new review. There is no profit cutoff for
+  explicit selection. Rows without a tested plan have no launch control.
+* Perps uses 10× with up to 10 USDC collateral. The GUM listings for BTC,
+  ETH and SOL share Jupiter routes with JLP and cannot be targeted separately.
+  Other contracts must meet current venue limits.
+* Classic uses 5–10 USDC at 500×. At 10 USDC this is 5,000 USDC of
+  exposure. Liquidation is possible during the 15-second exit lock.
+* Keep both tabs open through exit. The browser watches the confirmed
+  fill and automates exits. These are local checks and can miss prices.
+  **Stop live automation** ends monitoring and leaves positions open.
+  Check Jupiter for pending orders, positions and wallet requests after
+  interruption. Resolve them before clearing an interrupted session.
+  Restarting cannot restore consent or retry an uncertain submission.
+
+## Paper sizing and simulation
 
 Paper collateral stays at or below $10. Perps model 10× and up to $100
 exposure, with GUM quantities rounded down to the lot size. Classic 1000x

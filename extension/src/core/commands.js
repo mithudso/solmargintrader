@@ -193,19 +193,33 @@ async function soltuiRead(deps, command, params, notes) {
 
 /* ---------------------------------------------------------------- registry -- */
 
+const liveParams = [
+  { name: 'action', type: TYPE.STRING, required: true },
+  { name: 'symbol', type: TYPE.STRING },
+  { name: 'rule', type: TYPE.STRING },
+  { name: 'market', type: TYPE.STRING },
+  { name: 'planId', type: TYPE.STRING },
+  { name: 'collateral', type: TYPE.STRING },
+  { name: 'entries', type: TYPE.NUMBER },
+  { name: 'confirmed', type: TYPE.BOOL },
+  { name: 'id', type: TYPE.STRING },
+  { name: 'stage', type: TYPE.STRING },
+];
+
 export const COMMANDS = {
+  classicLiveAuto: {
+    describe: 'Manage one reviewed live Jupiter Classic strategy from the monitor.',
+    params: liveParams,
+    browserUi: true,
+    unlocked: true,
+    handler({ deps, args }) {
+      if (!deps.classicLive) throw new CommandError('Use the monitor in Chrome.', 501);
+      return deps.classicLive.command(deps.sender, args);
+    },
+  },
   perpsLiveAuto: {
     describe: 'Manage one reviewed live Jupiter Perps strategy in its owning browser window.',
-    params: [
-      { name: 'action', type: TYPE.STRING, required: true },
-      { name: 'symbol', type: TYPE.STRING },
-      { name: 'rule', type: TYPE.STRING },
-      { name: 'collateral', type: TYPE.STRING },
-      { name: 'entries', type: TYPE.NUMBER },
-      { name: 'confirmed', type: TYPE.BOOL },
-      { name: 'id', type: TYPE.STRING },
-      { name: 'stage', type: TYPE.STRING },
-    ],
+    params: liveParams,
     browserUi: true,
     unlocked: true,
     handler({ deps, args }) {

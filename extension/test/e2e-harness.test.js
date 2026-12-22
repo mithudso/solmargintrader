@@ -27,6 +27,7 @@ test('e2e harness refuses every command that could arm, sign, reconfigure or can
   for (const name of FORBIDDEN_MESSAGES) assert.throws(() => assertAllowedMessage(name), /refuses to send/);
   assert.throws(() => assertAllowedMessage('arm'), /refuses to send/);
   assert.ok(FORBIDDEN_MESSAGES.includes('perpsLiveAuto'));
+  assert.throws(() => assertAllowedMessage('classicLiveAuto'), /refuses to send/);
   assert.throws(() => assertAllowedMessage('perpsLiveAuto'), /refuses to send/);
   assert.throws(() => assertAllowedMessage(undefined), /refuses to send/);
 });

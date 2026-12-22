@@ -75,18 +75,26 @@
   }
   const positionsCount = tab => tab ? Number(POSITIONS_TAB.exec(clean(tab.textContent))[1]) : null;
 
-  function findTable(doc) {
+  function findTable(doc, strict) {
+    let found;
     for (const table of doc.querySelectorAll('table')) {
       const heads = [...table.querySelectorAll('thead th')].map(th => clean(th.textContent));
       const index = Object.fromEntries(Object.entries(HEADERS).map(([key, label]) => [key, heads.indexOf(label)]));
-      if (['position', 'entryMark', 'bust', 'status'].every(key => index[key] >= 0)) return { table, index };
+      if (['position', 'entryMark', 'bust', 'status'].every(key => index[key] >= 0)) {
+        if (!strict) return { table, index };
+        if (found || !visible(table) || Object.values(HEADERS).some(label => heads.filter(h => h === label).length !== 1)) {
+          return { ambiguous: true };
+        }
+        found = { table, index };
+      }
     }
-    return null;
+    return found;
   }
 
   /** Rows with their DOM buttons. Callers outside this file only ever see `rows[i].row`. */
-  function scan(doc) {
-    const found = findTable(doc);
+  function scan(doc, strict = false) {
+    const found = findTable(doc, strict);
+    if (found?.ambiguous) return { recognized: false };
     if (!found) {
       // No table: the list is trusted as empty only when the page's own tab counts none. Without that the window would
       // refuse every entry while nothing is open, which is when an entry is wanted.
@@ -101,8 +109,13 @@
       const cells = [...tr.children];
       const at = key => found.index[key] >= 0 ? cells[found.index[key]] : null;
       const position = at('position');
-      const side = position && [...position.querySelectorAll('span')].find(span => /^[\d.,\s]+×\s*(Long|Short)$/.test(clean(span.textContent)));
+      const sides = position ? [...position.querySelectorAll('span')].filter(span => /^[\d.,\s]+×\s*(Long|Short)$/.test(clean(span.textContent))) : [];
+      const side = sides[0];
       const buttons = at('status') ? [...at('status').querySelectorAll('button')] : [];
+      if (strict && (!visible(tr) || sides.length !== 1 ||
+          buttons.filter(b => /^(Close$|Close in |Closing|Closed ·|Finalizing|Approve)/.test(clean(b.textContent))).length > 1)) {
+        return { recognized: false };
+      }
       // Stacked spans carry no whitespace between them; join their texts for display.
       const spaced = cell => cell && cell.children.length ? [...cell.children].map(child => child.textContent).join(' ') : cell?.textContent;
       const parsed = parseRow({
@@ -243,7 +256,8 @@
   const DOLLAR_TOKENS = ['USDC', 'USDT', 'JupUSD'];
   const usdOk = usd => typeof usd === 'string' && /^\d{1,6}(\.\d{1,2})?$/.test(usd) && Number(usd) >= 5 && Number(usd) <= 100000;
 
-  async function openPosition(doc, request, { now = Date.now, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), stillValid = () => true } = {}) {
+  async function openPosition(doc, request, { now = Date.now, wait = ms => new Promise(resolve => setTimeout(resolve, ms)),
+    stillValid = () => true, beforeSubmit } = {}) {
     const exact = request?.usd !== undefined && request?.usd !== null;
     if (!request || !['long', 'short'].includes(request.side) || (exact ? !usdOk(request.usd) || request.fraction !== undefined && request.fraction !== null
           : ![0.25, 0.5, 0.75, 1].includes(request.fraction))
@@ -298,6 +312,15 @@
           return { clicked: false, reason: parts ? 'amount_not_accepted' : 'order_form_not_found' };
         }
         await settle(() => parts.error !== '' || !parts[request.side].disabled);
+        // A monitor grant authorizes one press only. Read the actual controls
+        // again after the worker round trip, with no await before the click.
+        if (beforeSubmit) {
+          const input = parts?.input, hint = parts?.hint;
+          if (!input || !hint || !stillValid() || !await beforeSubmit()) return { clicked: false, reason: 'session_stopped' };
+          parts = formParts(doc);
+          if (parts?.input !== input || parts.hint !== hint || !visible(parts[request.side]) ||
+              parts[request.side].getAttribute('aria-disabled') === 'true') return { clicked: false, reason: 'page_changed' };
+        }
         if (!parts || !parts.input) return { clicked: false, reason: 'order_form_not_found' };
         if (parts.error) return { clicked: false, reason: 'amount_rejected', detail: parts.error.slice(0, 120) };
         const button = parts[request.side];
@@ -365,6 +388,38 @@
   /** The owner's own recent presses on the page, newest last. Read only. */
   const pagePresses = () => presses.map(press => ({ ...press }));
 
+  const visible = node => Boolean(node?.isConnected && node.getClientRects().length &&
+    node.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false);
+
+  // Live unattended entries require positive evidence of an empty account.
+  // A missing or partial table, busy row or conflicting tab count is unknown.
+  function liveAccount(doc) {
+    const tab = positionsTab(doc), parts = formParts(doc);
+    if ([...doc.querySelectorAll('[role="dialog"], [role="alertdialog"], dialog[open]')].some(visible)) return { reason: 'dialog_open' };
+    if (!visible(tab) || tab.getAttribute('aria-selected') === 'false' || tab.getAttribute('aria-busy') === 'true') {
+      return { reason: 'positions_unverified' };
+    }
+    const list = scan(doc, true);
+    if (!list.recognized || list.pending || list.problems.length || list.entries.length !== positionsCount(tab)) {
+      return { reason: 'positions_unverified' };
+    }
+    if (list.entries.length > 1) return { reason: 'other_position' };
+    const entry = list.entries[0];
+    if (entry?.row.close.state === 'ready' && !visible(entry.buttons[entry.row.close.index])) return { reason: 'positions_unverified' };
+    if (!parts || parts.mode !== 'Classic' || !visible(parts.input) || !visible(parts.long) || !visible(parts.short) ||
+        ['long', 'short'].some(side => parts.buttons.filter(b => b.getAttribute('data-side') === side).length !== 1 ||
+          parts[side].getAttribute('aria-busy') === 'true') ||
+        parts.buttons.filter(b => /^Available balance: /.test(b.getAttribute('aria-label') ?? '')).length !== 1 ||
+        parts.buttons.filter(b => b.getAttribute('aria-pressed') === 'true' && leverageOf(b.textContent)).length > 1) {
+      return { reason: 'invalid_form' };
+    }
+    const match = /^([\d,.]+) USDC$/.exec(parts.balanceText);
+    const balance = match && (/^0(?:\.0+)?$/.test(match[1]) ? 0 : Number(amount(match[1]) ?? NaN));
+    if (!Number.isFinite(balance)) return { reason: 'collateral_unavailable' };
+    return { balance, position: entry?.row ?? null, amount: clean(parts.input.value), leverage: parts.leverage };
+  }
+
   globalThis.__smt1000xBridge = Object.freeze({ money, closeState, parseRow, readPositions, closePosition,
+    liveAccount, liveAvailable: () => !opening && lastOpenMs === -Infinity && !clicks.size && !presses.length,
     amount, threeQuarters, readOrderForm, openPosition, onPagePress, pagePresses });
 })();

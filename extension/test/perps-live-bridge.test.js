@@ -351,7 +351,7 @@ test('live reads require an unambiguous wallet, complete venue state and availab
 });
 
 test('every live market supports an exact entry, matched quick close and another entry after flat reconciliation', async () => {
-  for (const symbol of ['SOL', 'BTC', 'ETH', 'ZEC', 'HYPE']) {
+  for (const symbol of ['SOL', 'BTC', 'ETH', 'ZEC', 'HYPE', 'NEAR', 'JUP', 'BNB', 'L2']) {
     const v = venue(symbol);
     await v.ready();
     assert.equal((await v.open({ wallet: 'wrong' })).ok, false);
