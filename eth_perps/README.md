@@ -1,11 +1,58 @@
-# Daily Jupiter paper rotation
+# Jupiter paper monitor
 
-Version 2.1.0 selects a strategy for each coin. The portfolio monitors BTC,
-ETH and SOL on JLP plus ZEC, HYPE, NEAR, JUP and BNB on GUM. It holds one
-simulated long or short at a time at 10× with at most $10 collateral and
-$100 exposure. GUM quantities round down to the market's lot size. Profits
-never increase the next stake. Both funded checks remain closed. There is
-no wallet, signing or order submission path.
+Version 2.2.0 follows the three Jupiter JLP markets and discovers GUM and
+1000x listings every five minutes. The same ticker can have different
+contracts. The market name includes the venue. The December 22 check found
+3 JLP, 13 GUM and 11 Classic 1000x markets, including non-crypto listings.
+
+Run `python3 -B -m eth_perps.rotation tui` with Textual installed. Chrome
+offers **Paper monitor** from Perps, 1000x and the toolbar. Both clients
+share one local paper account. Closing either client leaves the service
+running. The Chrome buttons need the SolTUI native host serving this checkout.
+
+| Key | Action |
+| --- | --- |
+| M, arrows, / | Browse markets and filter the current table |
+| T or Enter | Inspect historical net, entries, exits and actual paper outcomes for the selected market |
+| G | Search the most recent 80 events |
+| A | Switch automatic paper entries on or off across all venues |
+| U | Refresh the catalog and rerun tests on every market |
+| L / S | Request a paper long or short on the selected market |
+| X | Close the displayed paper position at a fresh mark |
+| Y / N | Confirm or cancel a change |
+| R / Q | Read the latest snapshot or quit the client |
+
+Auto starts on for the paper observer and remembers explicit pauses across
+restarts. Pause leaves the position, exits, tests and manual controls active.
+The next automatic trade can follow a manual close if Auto is on. One
+position can be open at a time. Requests expire after 30 seconds. Repeated
+request IDs cannot create duplicate entries. The activity log records
+acceptance and the separate result. An unavailable quote prevents a fill.
+No wallet, signing or funded order command is involved.
+
+Paper collateral stays at or below $10. Perps model 10× and up to $100
+exposure, with GUM quantities rounded down to the lot size. Classic 1000x
+uses the venue minimum of 500× ($5,000 exposure), public close and marginal
+win fees, payout cap and liquidation buffer. The first 15 seconds allow
+liquidation but no voluntary exit. Manual Perps use a 3% price stop, 6%
+target and 24-hour limit. Classic uses 0.1%, 0.2% and five minutes.
+Gaps in observed prices can miss exits and liquidation.
+
+The eight original markets retain the daily tests below. Additional GUM
+listings use up to 320 hourly bars. Classic uses up to 720 minute bars.
+Both test long and short directions for 5/20 moving averages, 20-bar
+breakout, range reclaim and five-bar momentum. Each uses the respective
+manual exit settings. The simulation enters at the next open, counts
+completed trades only, skips gaps and gives liquidation and adverse
+touches precedence. A first-minute Classic target requires the closing
+price to reach it. Bar data cannot establish the order of intrabar moves.
+Current venue costs model past trades. History lengths, exposure and trade
+frequency differ, so a larger total need not imply a better future return.
+
+The terminal polls every two seconds and a visible Chrome tab every four.
+Use `python3 -B -m eth_perps.rotation desk` for the shared JSON snapshot.
+Strategy tests show simulated historical results. Only positions the
+shared service actually opened contribute to forward paper results.
 
 ## What the study compares
 
@@ -139,21 +186,20 @@ shorts. The saved input SHA-256 was
    same plan. None of those diagnostics can veto approval. Every period
    contributed to the choice of settings. The historical maximum can
    overstate future performance. Forward paper results are separate.
-3. Compare all eight while flat every 20 minutes and at the UTC day
-   boundary. Recompute after a change to daily inputs or fee schedules.
-   Check active approved rules in descending historical net order.
-   Apply only the confirmations required by that entry. Recheck quotes
-   within 12 seconds, available capacity, basis and any breakout.
-   Missing markets block entries and trigger a retry in one minute.
-   Across coins prefer historical net, then votes and breakout strength.
-   Break exact ties by descending symbol. Histories vary by coin.
-4. Save the chosen exit rules on entry. Check prices about every five
-   seconds, using intervening JLP ticks where available. GUM can miss
+3. Keep testing even with a position open. Update daily studies every
+   20 minutes, at the UTC boundary and on terms changes. Update intraday
+   comparisons after each closed bar. Rank active profitable plans by
+   historical net, breaking exact ties by descending venue and symbol.
+   Recheck the selected contract, terms, quote age (12 seconds maximum)
+   and available capacity. Daily rules also check basis and any required
+   breakout. Markets missing data remain ineligible until they recover.
+4. Save the chosen exit rules on entry. Check held marks each loop,
+   using intervening JLP and Classic ticks where available. GUM can miss
    between-poll moves. A loss can consume all collateral. A signal exit
    can use only the held rule. After downtime compare every newly closed
    bar since entry and close on a fresh mark after a missed signal loss.
-5. Commit the exit before comparing fresh marks. Skip that coin for
-   the rest of the UTC day and never reuse a signal. An intraday review
+5. Commit the exit before comparing fresh marks. Wait for the next
+   signal bar on that contract and never reuse a signal. An intraday review
    can enter at a different price than the replay's next open. Individual
    strategy totals cannot be combined into a portfolio return.
 
@@ -167,7 +213,7 @@ input document for a network-free rerun. This creates no orders or positions.
 
 Run `python3 -B -m eth_perps.rotation report` for the last decision, open
 position, net results and drawdown. Use `status` for JSON, `history` for the
-append-only review and trade log, or `check` for a fresh read-only preview.
+append-only event and trade log, or `check` for a read-only daily preview.
 Approved counts distinct profitable paths out of distinct historical paths.
 The historical leaders section shows the full-period net and latest daily
 signal. Select Paper approved or Approved with signal in the HTML report
@@ -189,7 +235,7 @@ archive before September 13, 2028 when the API window loses overlap.
 For first installation, verify the previous observer is flat and stopped.
 Use `python3 -B -m eth_perps.rotation init` once and then
 `python3 -B -m eth_perps.rotation monitor`. Keep the ledger across restarts.
-Do not run both observers together. When upgrading from 1.8.0, 1.9.0 or 2.0.0, stop the old
+Do not run both observers together. For upgrades from 1.8.0 through 2.1.0, stop the old
 process and start the new monitor against the same ledger without running
 `init`. It keeps the open position, used signals, results and review history.
 

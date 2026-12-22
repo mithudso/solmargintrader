@@ -201,14 +201,22 @@ def _probe(db, state, snap):
 
 
 def _advance(
-    position, snap, pending, *, mark=market.mark, stop=STOP, target=TARGET, hold=HOLD
+    position,
+    snap,
+    pending,
+    *,
+    mark=market.mark,
+    stop=STOP,
+    target=TARGET,
+    hold=HOLD,
+    earliest_us=0,
 ):
     """Stop at the first observed breach, even if the last mark has recovered."""
     direction = 1 if position["side"] == "long" else -1
     end = snap["at"] * 1_000_000
     samples = snap.get("samples") or [[end, snap["price"]]]
     for index, (stamp, price) in enumerate(samples):
-        if stamp <= position["observed_us"]:
+        if stamp <= position["observed_us"] or stamp < earliest_us:
             continue
         move = direction * (price / position["entry"] - 1)
         reason = None

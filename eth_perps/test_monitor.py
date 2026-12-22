@@ -1,0 +1,380 @@
+"""Paper monitor integration against a disposable ledger and synthetic marks."""
+
+import json
+import tempfile
+import unittest
+from concurrent.futures import Future
+from pathlib import Path
+from unittest.mock import patch
+from uuid import uuid4
+
+from eth_perps import bars, console, monitor, rotation, venues
+from eth_perps import monitor_study as study
+from eth_perps.test_market import START, quote
+from eth_perps.test_ranking import fixture
+from eth_perps.test_study import example
+from eth_perps.test_study import result as daily_result
+
+SPEC = venues._spec("JLP", "ETH")
+KEY = SPEC["market"]
+YOLO = venues._spec("1000x", "ETH", address="A" * 32, feed=2)
+
+
+def classic(seconds=0, price=2000):
+    return dict(
+        venues._identity(YOLO),
+        tradable=True,
+        price=price,
+        at=START + seconds,
+        samples=[],
+        min_margin=5000000,
+        room={"long": 10000000000, "short": 10000000000},
+        terms={
+            "close_fee_ppm": 100,
+            "max_win_multiple": 30,
+            "fee_brackets": [[None, 30000]],
+            "max_hold_s": 86400,
+            "buffer_bps": 2,
+        },
+    )
+
+
+def jlp(seconds=0, price=2000):
+    return dict(quote(seconds, price), **venues._identity(SPEC), tradable=True)
+
+
+def result(snap, net=1):
+    bar = bars.Bar((START // 60 - 1) * 60, 2000, 2000, 2000, 2000, 0)
+    return {
+        "tested_at": START,
+        "rows": [bar],
+        "interval": 60,
+        "schedule": study.schedule(snap),
+        "details": [
+            {"id": "trend", "trades": 1, "net": net, "active": True, "side": "short"}
+        ],
+    }
+
+
+def command(action, **fields):
+    return dict(action=action, request_id=str(uuid4()), confirm=True, **fields)
+
+
+class MonitorTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.path = Path(temp.name) / "paper.db"
+        rotation.initialize(self.path)
+        self.clock = self.enterContext(patch("time.time", return_value=START))
+        self.quote = self.enterContext(
+            patch.object(venues, "quote", return_value=jlp())
+        )
+        self.db = console.connect(self.path, True)
+        self.addCleanup(self.db.close)
+        with self.db:
+            console.setup(self.db, rotation.VERSION)
+        self.board = monitor.Board(None)
+        self.board.generation = 1
+        self.board.catalog = {KEY: SPEC, YOLO["market"]: YOLO}
+        self.board.quotes = {KEY: jlp(), YOLO["market"]: classic()}
+        self.board.publish(self.db, START, 0)
+
+    def get(self, params=None):
+        return console.request(params or {"action": "status"}, path=self.path)
+
+    def tick(self):
+        return monitor.transact(
+            self.db,
+            self.board.catalog,
+            self.board.quotes,
+            self.board.tests,
+            allow_auto=True,
+        )
+
+    def test_single_writer_and_persistent_pause(self):
+        with (
+            monitor.owner(self.path),
+            self.assertRaises(BlockingIOError),
+            monitor.owner(self.path),
+        ):
+            self.fail()
+        self.get(command("auto", enabled=False))
+        with self.db:
+            console.setup(self.db, rotation.VERSION)
+        self.assertFalse(self.get()["auto"])
+        with self.assertRaises(ValueError):
+            rotation.poll(self.path)
+
+    def test_validate_before_writing_and_replay_duplicate(self):
+        before = self.get()["events"]
+        for req in (
+            {"action": "auto", "enabled": False},
+            command("auto", enabled=1),
+            command("trade", market=KEY, side="long", price=2),
+            command("trade", market=KEY, side="long", live=True),
+            command("trade", market="GUM:ETH", side="long"),
+            command("unknown"),
+        ):
+            with self.assertRaises(console.Refusal):
+                self.get(req)
+        refresh = command("refresh")
+        first = self.get(refresh)
+        self.assertTrue(first["refreshing"])
+        replay = self.get(refresh)
+        self.assertEqual(replay["message"], first["message"])
+        self.assertEqual(replay["events"], first["events"])
+        self.assertEqual(
+            first["events"],
+            [{"kind": "control", "message": first["message"], "at": START}, *before],
+        )
+        self.assertEqual(monitor.control(self.db)["requested"], 2)
+        with self.assertRaises(console.Refusal):
+            self.get(dict(refresh, action="auto", enabled=False))
+        self.clock.return_value += console.HEARTBEAT + 1
+        self.assertFalse(self.get()["online"])
+        with self.assertRaises(console.Refusal):
+            self.get(command("auto", enabled=True))
+
+    def test_open_pause_restart_mark_close_and_idempotency(self):
+        self.get(command("auto", enabled=False))
+        order = command("trade", market=KEY, side="long")
+        self.assertTrue(self.get(order)["pending"])
+        with self.assertRaises(console.Refusal):
+            self.get(command("trade", market=KEY, side="short"))
+        self.tick()
+        p = self.get()["position"]
+        self.assertEqual(
+            (p["market"], p["leverage"], p["collateral_usd"]), (KEY, 10, 10)
+        )
+        self.assertFalse(self.get(order)["pending"])
+        with self.db:
+            console.setup(self.db, rotation.VERSION)
+        with self.assertRaises(console.Refusal):
+            self.get(command("close", market=KEY, opened=START - 1))
+        self.clock.return_value += 10
+        self.quote.return_value = jlp(10, 2020)
+        self.tick()
+        self.assertGreater(self.get()["position"]["net_usd"], p["net_usd"])
+        self.get(command("close", market=KEY, opened=START))
+        self.assertTrue(self.tick())
+        view = self.get(order)
+        self.assertIsNone(view["position"])
+        self.assertEqual(view["trades"], 1)
+        self.assertTrue(
+            any(
+                e["kind"] == "exit" and "manual" in e["message"] for e in view["events"]
+            )
+        )
+        self.assertFalse(view["auto"])
+
+    def test_failure_or_expiry_never_retries_a_request(self):
+        for expired in (False, True):
+            self.get(command("trade", market=KEY, side="short"))
+            self.quote.side_effect = ValueError("bad quote")
+            if expired:
+                self.clock.return_value += console.TTL + 1
+            self.tick()
+            self.assertFalse(self.get()["pending"])
+            self.assertIsNone(self.get()["position"])
+        self.assertEqual(self.quote.call_count, 1)
+
+    def test_legacy_open_position_is_preserved_while_upgrading(self):
+        state = rotation._load(self.db)
+        p = rotation.market.open_position("short", quote())
+        p["signal_bar"] = START - 86400
+        state.update(
+            version="2.1.0",
+            position=p,
+            used={"ETH": p["signal_bar"]},
+            next_stall=START + 1,
+        )
+        with self.db:
+            self.db.execute("UPDATE portfolio SET data=?", (json.dumps(state),))
+        self.get(command("auto", enabled=False))
+        with patch.object(rotation.market, "snapshot", return_value=quote()):
+            self.tick()
+        current = rotation.status(self.path)
+        self.assertEqual(current["version"], rotation.VERSION)
+        self.assertEqual(current["position"]["opened"], START)
+        self.assertEqual(self.get()["position"]["market"], KEY)
+        self.assertFalse(current["live_enabled"])
+
+    def test_auto_rechecks_permission_at_commit(self):
+        self.board.tests[KEY] = result(jlp())
+
+        def pause(_):
+            self.get(command("auto", enabled=False))
+            return jlp()
+
+        self.quote.side_effect = pause
+        self.tick()
+        self.assertFalse(self.get()["auto"])
+        self.assertIsNone(self.get()["position"])
+        self.tick()
+        self.quote.assert_called_once()
+
+    def test_best_active_net_hold_liquidation_and_forward_results(self):
+        self.board.tests = {
+            KEY: result(jlp(), 0.1),
+            YOLO["market"]: result(classic(), 2),
+        }
+        self.board.publish(self.db, START, 1)
+        self.quote.return_value = classic()
+        self.tick()
+        view = self.get()
+        self.assertEqual(view["position"]["market"], YOLO["market"])
+        self.assertEqual(view["position"]["leverage"], 500)
+        self.assertEqual(
+            view["markets"][0]["details"][0]["open_net"], view["position"]["net_usd"]
+        )
+        self.get(command("auto", enabled=False))
+        self.get(command("close", market=YOLO["market"], opened=START))
+        self.clock.return_value += 8
+        self.quote.return_value = classic(8, 2002.5)
+        self.assertFalse(self.tick())
+        self.assertIsNotNone(self.get()["position"])
+        self.clock.return_value += 1
+        self.quote.return_value = classic(9, 2010)
+        self.assertTrue(self.tick())  # liquidation during mandatory hold
+        view = self.get()
+        self.assertEqual(view["trades"], 1)
+        detail = view["markets"][0]["details"][0]
+        self.assertEqual(detail["paper_trades"], 1)
+        self.assertEqual(detail["paper_net"], -10)
+        self.assertEqual(detail["net"], 2)
+        self.assertNotIn("open_net", detail)
+
+    def test_losing_and_stale_results_and_changed_terms_cannot_open(self):
+        self.board.tests[KEY] = result(jlp(), -1)
+        self.tick()
+        self.board.tests[KEY] = result(jlp())
+        self.board.quotes[KEY] = dict(jlp(), long_borrow_bps=3)
+        self.tick()
+        self.board.quotes[KEY] = jlp(-15)
+        self.tick()
+        self.quote.assert_not_called()
+        self.assertIsNone(self.get()["position"])
+
+    def test_manual_classic_close_uses_observed_time_and_requires_fresh_request(self):
+        self.get(command("trade", market=YOLO["market"], side="long"))
+        self.quote.return_value = classic()
+        self.tick()
+        close = command("close", market=YOLO["market"], opened=START)
+        self.get(close)
+        self.clock.return_value = START + 15
+        self.quote.return_value = classic(14)
+        self.assertFalse(self.tick())
+        self.assertIsNotNone(self.get()["position"])
+        self.assertFalse(self.get(close)["pending"])
+        self.quote.return_value = classic(15)
+        self.assertFalse(self.tick())
+        self.get(command("close", market=YOLO["market"], opened=START))
+        self.assertTrue(self.tick())
+        self.assertEqual(rotation.status(self.path)["last_exit"]["reason"], "manual")
+        self.assertEqual(self.get()["trades"], 1)
+
+    def test_daily_entry_preserves_tagged_market_and_original_target(self):
+        _, rows, _, snap = fixture("ETH")
+        tagged = dict(snap, **venues._identity(SPEC), tradable=True)
+        record = dict(example("core.daily", profit=0.01), alias=None)
+        data = dict(daily_result(record), schedule=study.schedule(tagged))
+        with (
+            patch.object(study.suite, "history", return_value={"ETH": rows}),
+            patch.object(study.selection, "_studies", return_value={"ETH": data}),
+        ):
+            self.board.tests = study.daily(False)
+        self.board.quotes[KEY] = tagged
+        self.quote.return_value = tagged
+        self.tick()
+        held = rotation.status(self.path)["position"]
+        self.assertEqual(held["spec"], SPEC)
+        self.assertEqual(held["plan"]["id"], "core.daily")
+        self.assertEqual(held["plan"]["historical_net"], 0.01)
+        self.assertEqual(held["plan"]["target"], 0.03)
+        self.board.tests.clear()
+        self.board.catalog.clear()
+        self.get(command("auto", enabled=False))
+        self.clock.return_value += 1
+        self.quote.return_value = jlp(1, held["entry"] * 1.04)
+        with patch.object(
+            rotation.market, "snapshot", side_effect=AssertionError("lost venue tag")
+        ):
+            self.assertTrue(self.tick())
+        self.quote.assert_called_with(SPEC)
+        closed = rotation.status(self.path)["last_exit"]
+        self.assertEqual(closed["reason"], "target")
+        self.assertEqual(closed["market"], KEY)
+        self.assertGreater(closed["net_usd"], 0)
+
+    def test_reject_mismatched_feed_or_market_and_expired_quotes(self):
+        for snap in (dict(classic(), feed=1), jlp(), classic(-15)):
+            with self.subTest(snap=snap):
+                self.get(command("trade", market=YOLO["market"], side="long"))
+                self.quote.return_value = snap
+                self.tick()
+                self.assertIsNone(self.get()["position"])
+                self.assertFalse(self.get()["pending"])
+        self.assertEqual(self.quote.call_count, 3)
+        row = bars.Bar(START, 2000, 2006, 1999, 2006, 0)
+        self.assertEqual(
+            study._replay(YOLO, dict(classic(), feed=1), [row], 60, [0], "long"), (0, 0)
+        )
+        self.assertIsNone(
+            study.candidate(result(classic()), classic(60), START + 60)[0]
+        )
+
+    def test_refresh_all_keeps_held_marking_and_progress(self):
+        self.get(command("trade", market=KEY, side="short"))
+        self.tick()
+        self.get(command("refresh"))
+
+        class Pool:
+            def __init__(self):
+                self.tasks = {}
+
+            def submit(self, fn, *args):
+                self.tasks[fn] = Future()
+                return self.tasks[fn]
+
+        pool = Pool()
+        b = monitor.Board(pool)
+        b.update(self.db)
+        pool.tasks[venues.catalog].set_result(self.board.catalog)
+        b.update(self.db)
+        self.assertTrue(self.get()["refreshing"])
+        self.clock.return_value += 1
+        self.quote.return_value = jlp(1, 1900)
+        self.tick()
+        self.assertEqual(self.get()["position"]["price"], 1900)
+        pool.tasks[venues.quotes].set_result(self.board.quotes)
+        pool.tasks[study.intraday].set_result(result(classic()))
+        pool.tasks[study.daily].set_result({KEY: result(jlp())})
+        b.update(self.db)
+        view = self.get()
+        self.assertFalse(view["refreshing"])
+        self.assertEqual(len(view["markets"]), 2)
+        self.assertTrue(all(r["tests"] for r in view["markets"]))
+        # A response to a request made before the close may still arrive.
+        # Keep the UI responsive but wait for a new batch before ranking.
+        b.due["quotes"] = 0
+        b.update(self.db)
+        old = pool.tasks[venues.quotes]
+        b.after_exit()
+        old.set_result(self.board.quotes)
+        self.assertFalse(b.update(self.db))
+        self.assertIsNot(old, pool.tasks[venues.quotes])
+        pool.tasks[venues.quotes].set_result(self.board.quotes)
+        self.assertTrue(b.update(self.db))
+
+    def test_intraday_next_open_and_closed_trades_only(self):
+        rows = [bars.Bar(START + i * 60, 2000, 2001, 1999, 2000, 0) for i in range(30)]
+        rows[-1] = rows[-1]._replace(high=2006, close=2006)
+        net, n = study._replay(YOLO, classic(), rows, 60, [29, 30], "long")
+        self.assertEqual(n, 1)
+        self.assertGreater(net, 0)
+        with patch.object(venues, "history", return_value=(rows, 60)):
+            self.quote.return_value = classic()
+            tested = study.intraday(YOLO)
+        self.assertEqual(len(tested["details"]), 8)
+        self.assertTrue(any(r["active"] for r in tested["details"]))

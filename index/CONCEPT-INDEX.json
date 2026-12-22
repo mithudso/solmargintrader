@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T03:07:03+00:00",
+  "generatedAt": "2026-12-22T19:57:34+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4690,
+      "matchingFiles": 4699,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 4040,
+      "matchingFiles": 4042,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2198,
+      "matchingFiles": 2201,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1872,
+      "matchingFiles": 1874,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1855,
+      "matchingFiles": 1859,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1833,
+      "matchingFiles": 1846,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 823
+          "hits": 829
         },
         {
           "path": "llms-filemap.txt",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 359
+          "hits": 360
         },
         {
           "path": "website/src/journal-data.json",
@@ -1051,7 +1051,7 @@
         },
         {
           "path": "extension/src/1000x/scalp.js",
-          "hits": 246
+          "hits": 248
         },
         {
           "path": "llms-infra.txt",
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 1038,
+      "matchingFiles": 1041,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 1027,
+      "matchingFiles": 1028,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 853,
+      "matchingFiles": 854,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 715,
+      "matchingFiles": 717,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 700,
+      "matchingFiles": 704,
       "shown": 30,
       "files": [
         {

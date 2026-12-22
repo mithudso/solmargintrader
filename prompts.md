@@ -1,5 +1,12 @@
 # Prompt history
 
+## Interactive paper monitor
+
+Version: 494
+Delta: v493 to v494. Extend market coverage and controls.
+
+> Update the monitor to include all the available coins, and make the monitor a TUI with interaction, logs, updates, capacity to turn on and off the monitor-auto-trading, keep track of the running paper tests, update all the tests, and initiate trades. Also add the same capacity to the chrome extension for both the perps and the 1000x.
+
 ## Daily paper profitability
 
 Version: 493

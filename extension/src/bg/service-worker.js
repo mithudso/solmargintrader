@@ -565,6 +565,14 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 const ALIASES = { tickNow: 'tick' };
 
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+  // Only the standalone extension tab controls the shared paper account.
+  // The Jupiter overlays can open it but cannot submit requests for it.
+  if (msg?.type === 'soltuiCall' && msg.command === 'paper.monitor' &&
+      (sender?.id !== chrome.runtime.id || sender.frameId !== 0 ||
+       sender.url?.split('#')[0] !== chrome.runtime.getURL('src/ui/paper-monitor.html'))) {
+    respond({ ok: false, error: 'Open the extension’s Paper monitor to use this command.' });
+    return false;
+  }
   if (COMMANDS[msg?.type]?.zec || ['browserManagerPoll', 'browserManagerSnapshot', 'controlRoomStatus', 'controlRoomStart', 'controlRoomOpen'].includes(msg?.type)) {
     const origin = chrome.runtime.getURL('').replace(/\/$/, '');
     if (sender?.origin !== origin && !String(sender?.url ?? '').startsWith(`${origin}/`)) {

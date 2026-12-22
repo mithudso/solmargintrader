@@ -37,6 +37,7 @@ import { installHost } from '../e2e/lib/soltui-host.mjs';
 import { voltyLearningFixture, voltyPerformanceFixture, voltyStatusFixture } from '../e2e/fixtures/fake-soltui-registry.js';
 import { verifyDashboardWorkflows } from '../e2e/lib/dashboard-workspace.mjs';
 import { verifySignalDesk } from '../e2e/lib/signal-desk.mjs';
+import { verifyPaperMonitor } from '../e2e/lib/paper-monitor.mjs';
 
 const EXT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOL = 'So11111111111111111111111111111111111111112';
@@ -1026,6 +1027,10 @@ try {
 
   await check('Signal Desk source identity, workflows, pinned paper setup, search, archive policy and responsive layout (memory-only native fixture)', async () => {
     await verifySignalDesk(dash, browser);
+  });
+
+  await check('Paper monitor filters both venues, gates Auto and pending trades, and handles stale positions and outages (memory-only native fixture)', async () => {
+    await verifyPaperMonitor(browser);
   });
 
   await check('the 1-minute soltui build probe alarm is scheduled', async () => {

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paper monitor · SolMarginTrader</title>
+  <link rel="stylesheet" href="paper-monitor.css">
+  <script type="module" src="paper-monitor.js"></script>
+</head>
+<body>
+  <header class="row">
+    <div class="row brand">
+      <img src="../../icons/icon-32.png" alt="" width="32" height="32">
+      <div><p class="label">SolMarginTrader · Jupiter</p><h1>Paper monitor</h1></div>
+    </div>
+    <div class="row">
+      <div><strong id="connection" role="status">Connecting…</strong><p id="updated">Waiting for SolTUI</p></div>
+      <button id="sync">Check now</button>
+      <a href="#activity">Activity ↓</a>
+    </div>
+  </header>
+  <main>
+    <p id="error" role="alert" hidden></p>
+    <section class="card account" aria-label="Shared paper account">
+      <div class="row heading">
+        <div>
+          <h2>Paper Auto <span class="tag" id="auto-state">—</span></h2>
+          <p>One simulated position across Perps and 1000x. Pausing stops automatic entries and keeps exit checks on.</p>
+        </div>
+        <button class="mint" id="auto" disabled>Start Paper Auto</button>
+      </div>
+      <dl class="metrics">
+        <div><dt>Closed P&amp;L</dt><dd id="net">—</dd></div>
+        <div><dt>Closed trades</dt><dd id="trades">—</dd></div>
+        <div><dt>Drawdown</dt><dd id="drawdown">—</dd></div>
+        <div><dt>Markets</dt><dd id="count">—</dd></div>
+        <div><dt>Strategy tests</dt><dd id="total-tests">—</dd></div>
+      </dl>
+      <div class="row position">
+        <div>
+          <h3 id="position-title">Reading position…</h3>
+          <p id="position-prices"></p>
+          <p id="position-rule"></p>
+        </div>
+        <div class="row"><strong id="position-net"></strong><button id="close" hidden disabled>Close paper trade</button></div>
+      </div>
+      <p id="pending" role="status" hidden>Paper request pending. New trade and close controls will unlock after it settles.</p>
+      <p id="receipt" role="status"></p>
+    </section>
+
+    <section class="card" aria-labelledby="markets-title">
+      <div class="row heading">
+        <div><h2 id="markets-title">Markets &amp; tests</h2><p id="progress" role="status"></p></div>
+        <button id="refresh" disabled>Update all tests</button>
+      </div>
+      <div class="workspace">
+        <div class="list">
+          <div class="row filters">
+            <select id="venue" aria-label="Filter markets by venue">
+              <option value="all">All venues</option><option value="perps">All Perps</option>
+              <option value="JLP">JLP</option><option value="GUM">GUM</option><option value="1000x">1000x</option>
+            </select>
+            <input id="search" type="search" aria-label="Search markets and strategies" placeholder="Coin or strategy">
+            <label><input type="checkbox" id="signals"> Signals only</label>
+          </div>
+          <p id="showing"></p>
+          <div class="scroll" tabindex="0" role="region" aria-label="Market comparison">
+            <table>
+              <thead><tr><th>Market</th><th>Price</th><th>Signal</th><th>Tests</th><th>Best net</th></tr></thead>
+              <tbody id="markets"></tbody>
+            </table>
+          </div>
+          <p id="empty">Waiting for the market list…</p>
+        </div>
+        <section aria-labelledby="coin" id="details" hidden>
+          <div class="row heading">
+            <div><h3 id="coin"></h3><p id="quote"></p></div>
+            <span class="tag" id="signal"></span>
+          </div>
+          <p id="status"></p>
+          <div class="row orders">
+            <button id="long" disabled>Paper long</button>
+            <button id="short" disabled>Paper short</button>
+          </div>
+          <p id="terms"></p>
+          <h3>Strategy results</h3>
+          <p id="leader"></p>
+          <p id="tested"></p>
+          <div id="results" tabindex="0" role="region" aria-label="Backtests by net USD"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="card" id="activity" aria-labelledby="log-title">
+      <div class="row heading">
+        <div><h2 id="log-title">Activity log</h2><p>All venues · newest first · UTC</p></div>
+        <input id="log-search" type="search" aria-label="Filter events" placeholder="Filter events">
+      </div>
+      <ol id="events" tabindex="0"></ol>
+    </section>
+  </main>
+  <footer class="row"><span>Paper only · Amounts in USD · Times in UTC</span><span id="version"></span></footer>
+  <dialog aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="row"><button id="cancel" autofocus>Cancel</button><button id="confirm" class="mint">Confirm</button></div>
+  </dialog>
+</body>
+</html>

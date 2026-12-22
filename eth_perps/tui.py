@@ -1,0 +1,570 @@
+"""Interactive client of the paper monitor. The daemon owns every trading decision."""
+
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
+from math import isfinite
+from typing import ClassVar
+from uuid import uuid4
+
+from rich.text import Text
+from textual.app import App, ComposeResult
+from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
+from textual.coordinate import Coordinate
+from textual.screen import ModalScreen
+from textual.widgets import Button, DataTable, Input, Static
+
+
+def _stamp(value, day=False):
+    if not isinstance(value, (int, float)) or not value:
+        return "—"
+    try:
+        return datetime.fromtimestamp(value, UTC).strftime(
+            "%m-%d %H:%M" if day else "%H:%M:%S"
+        )
+    except (OverflowError, OSError, ValueError):
+        return "—"
+
+
+def _price(value):
+    if not isinstance(value, (int, float)) or not isfinite(value):
+        return "—"
+    return f"${value:,.2f}" if value >= 1000 else f"${value:.7g}"
+
+
+def _net(value):
+    if not isinstance(value, (int, float)) or not isfinite(value):
+        return Text("—")
+    color = "#6ee7bc" if value > 0 else "#ff998d" if value < 0 else ""
+    return Text(f"${value:+,.2f}", style=color)
+
+
+class Confirm(ModalScreen[bool]):
+    """An explicit second step. Never default to a write on Enter."""
+
+    BINDINGS: ClassVar = [("escape,n", "cancel", "Cancel"), ("y", "accept", "Confirm")]
+    CSS = """
+    Confirm { align: center middle; background: #030a12 74%; }
+    #confirm-box { width: 60; max-width: 96%; height: auto; padding: 1 2;
+                   background: #16273c; border: round #75d7d4; }
+    #confirm-title { text-style: bold; color: #7ae8d0; }
+    #confirm-box Horizontal { height: 3; align-horizontal: right; margin-top: 1; }
+    #confirm-box Button { margin-left: 1; min-width: 12; }
+    """
+
+    def __init__(self, description):
+        super().__init__()
+        self.description = description
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="confirm-box"):
+            yield Static("Confirm paper action", id="confirm-title")
+            yield Static(self.description, markup=False)
+            with Horizontal():
+                yield Button("N  Cancel", id="cancel")
+                yield Button("Y  Confirm", variant="primary", id="accept")
+
+    def action_accept(self):
+        self.dismiss(True)
+
+    def action_cancel(self):
+        self.dismiss(False)
+
+    def on_button_pressed(self, event: Button.Pressed):
+        event.stop()
+        self.dismiss(event.button.id == "accept")
+
+
+class MonitorApp(App):
+    TITLE = "Jupiter paper monitor"
+    ENABLE_COMMAND_PALETTE = False
+    BINDINGS: ClassVar = [
+        ("m", "page('markets')", "Markets"),
+        ("t", "page('tests')", "Tests"),
+        ("g", "page('events')", "Log"),
+        ("slash", "search", "Filter"),
+        ("escape", "back", "Back"),
+        ("a", "ask('auto')", "Auto"),
+        ("u", "ask('refresh')", "Update tests"),
+        ("l", "ask('long')", "Long"),
+        ("s", "ask('short')", "Short"),
+        ("x", "ask('close')", "Close"),
+        ("r", "reload", "Refresh"),
+        ("q", "quit", "Quit"),
+    ]
+    CSS = """
+    Screen { background: #0a1320; color: #e8f0fc; }
+    #top { color: #85eadc; background: #152c41; text-style: bold; padding: 0 1; }
+    #top.offline { color: #ffc194; }
+    #totals, #holding, #progress, #notice { padding: 0 1; }
+    #holding { color: #f2d596; max-height: 4; }
+    #progress { color: #b5cce0; max-height: 2; }
+    #tabs { height: 1; margin: 1 0 0 0; }
+    #tabs Button { width: auto; min-width: 8; padding: 0 1; }
+    #tabs Button.current { background: #367276; text-style: bold; }
+    #tabs Input { width: 1fr; height: 1; border: none; padding: 0 1; }
+    #table { height: 1fr; min-height: 3; background: #0c1928; scrollbar-size: 1 1; }
+    #table > .datatable--header { background: #1f354b; color: #c8e3f9; text-style: bold; }
+    #table > .datatable--odd-row { background: #112134; }
+    #table > .datatable--cursor { background: #245370; color: #ffffff; text-style: bold; }
+    #table:focus > .datatable--cursor { background: #245370; }
+    #inspect { height: 4; border-left: thick #64bebe; padding: 0 1; background: #102339;
+               scrollbar-size: 1 1; }
+    #notice { height: auto; max-height: 2; color: #9eead5; }
+    #notice.problem { color: #ffac9a; }
+    #buttons { height: 1; grid-size: 5 1; grid-columns: 2fr 2fr 1fr 1fr 1fr; }
+    #buttons Button { width: 100%; min-width: 6; padding: 0; }
+    #buttons Button:disabled { opacity: 60%; }
+    #keys { height: 1; color: #9cb5cc; text-align: center; }
+    Screen.small #tabs { margin: 0; }
+    Screen.small #inspect { height: 2; }
+    Screen.narrow #buttons { grid-size: 6 2; grid-columns: 1fr; height: 2; }
+    Screen.narrow #buttons Button { column-span: 2; }
+    Screen.narrow #buttons #auto, Screen.narrow #buttons #refresh { column-span: 3; }
+    """
+
+    def __init__(self, request):
+        super().__init__()
+        self._request = request
+        self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="paper-ui")
+        self._busy = None
+        self._queued = None
+        self._available = False
+        self._snapshot = {}
+        self._page = "markets"
+        self._market = None
+        self._search_terms = {}
+        self._rows = []
+        self._columns = ()
+        self._cells = []
+        self._ids = []
+        self._timer = None
+
+    def compose(self) -> ComposeResult:
+        yield Static("JUPITER   /   PAPER     Connecting…", id="top", markup=False)
+        for name in ("totals", "holding", "progress"):
+            yield Static("", id=name, markup=False)
+        with Horizontal(id="tabs"):
+            yield Button("M Markets", id="markets", classes="current", compact=True)
+            yield Button("T Tests", id="tests", compact=True)
+            yield Button("G Log", id="events", compact=True)
+            yield Input(placeholder="/ Filter", id="find", compact=True, max_length=80)
+        yield DataTable(
+            id="table", cursor_type="row", zebra_stripes=True, fixed_columns=1
+        )
+        with VerticalScroll(id="inspect"):
+            yield Static("", id="detail", markup=False)
+        yield Static("Reading paper monitor…", id="notice", markup=False)
+        with Grid(id="buttons"):
+            for key, label in [
+                ("auto", "A Auto"),
+                ("refresh", "U Update tests"),
+                ("long", "L Long"),
+                ("short", "S Short"),
+                ("close", "X Close"),
+            ]:
+                yield Button(label, id=key, compact=True, disabled=True)
+        yield Static(
+            "↑↓ Select   Enter Tests   / Filter   Esc Back   R Refresh   Q Quit",
+            id="keys",
+        )
+
+    def on_mount(self):
+        self.table = self.query_one(DataTable)
+        self.search = self.query_one(Input)
+        self.table.focus()
+        self._timer = self.set_interval(2, self.action_reload)
+        self.action_reload()
+        self._resize()
+
+    def on_resize(self):
+        if self._timer:
+            self.call_after_refresh(self._resize)
+
+    def _resize(self):
+        self.default_screen.set_class(self.size.height < 24, "small")
+        self.default_screen.set_class(self.size.width < 60, "narrow")
+        self.query_one("#keys", Static).update(
+            "/ Find   Esc Back   R Refresh   Q Quit"
+            if self.size.width < 68
+            else "↑↓ Select   Enter Tests   / Filter   Esc Back   R Refresh   Q Quit"
+        )
+        self._draw()
+
+    async def on_unmount(self):
+        # Requests use short bounded local transactions. Wait for any already
+        # running one to finish before returning control to the shell.
+        if self._timer:
+            self._timer.stop()
+        self._timer = None
+        self._queued = None
+        await asyncio.to_thread(self._pool.shutdown, wait=True, cancel_futures=True)
+
+    def _notice(self, message, error=False):
+        label = self.query_one("#notice", Static)
+        label.set_class(error, "problem")
+        label.update(message)
+
+    def action_reload(self):
+        if not self._busy and not self._queued and self.screen is self.default_screen:
+            self._submit({"action": "status"})
+
+    def _submit(self, params):
+        self._busy = params["action"]
+        if self._busy != "status":
+            self._notice("Sending paper request…")
+            self._controls()
+        self.run_worker(self._receive(params), name="paper-command")
+
+    async def _receive(self, params):
+        writing = params["action"] != "status"
+        try:
+            data = await asyncio.get_running_loop().run_in_executor(
+                self._pool, self._request, params
+            )
+            if (
+                not isinstance(data, dict)
+                or data.get("mode") != "paper"
+                or not isinstance(data.get("markets"), list)
+            ):
+                raise ValueError("Invalid paper monitor response")
+            fields = {"position", "trades", "net_usd", "drawdown_usd"}
+            flags = ("auto", "online", "pending", "refreshing")
+            if not fields.issubset(data) or any(
+                type(data.get(key)) is not bool for key in flags
+            ):
+                raise ValueError("Incomplete paper monitor response")
+        except (ValueError, OSError, RuntimeError) as exc:
+            reason = (
+                str(exc) if isinstance(exc, ValueError) else "Paper monitor unavailable"
+            )
+            if writing:
+                reason += " · Check the log before trying again."
+            self._available = False
+            self._queued = None
+            self._notice(reason, True)
+        else:
+            if not data["online"]:
+                self._notice("Monitor offline · actions disabled", True)
+            elif writing or not self._available or not self._snapshot.get("online"):
+                self._notice(data.get("message") or "Paper monitor connected")
+            self._available = True
+            self._snapshot = data
+        finally:
+            self._busy = None
+        self._draw()
+        if self._queued:
+            command, self._queued = self._queued, None
+            self._send_confirmed(*command)
+
+    def _draw(self):
+        d = self._snapshot
+        top = self.query_one("#top", Static)
+        if d:
+            online = self._available and d["online"]
+            status = "ONLINE" if online else "OFFLINE"
+            auto = "ON" if d.get("auto") else "OFF"
+            top.set_class(not online, "offline")
+            top.update(
+                f"JUPITER / PAPER   {status}   Auto {auto}   {_stamp(d.get('updated'))} UTC"
+            )
+            rows = d["markets"]
+            total = sum(r.get("approved") or 0 for r in rows)
+            tests = sum(r.get("tests") or 0 for r in rows)
+            self.query_one("#totals", Static).update(
+                f"{len(rows)} markets · {total:,}/{tests:,} approved · {d['trades']} closed · Net {_net(d['net_usd']).plain} · Drawdown {_price(d['drawdown_usd'])}"
+            )
+            p = d.get("position")
+            self.query_one("#holding", Static).update(
+                f"{p['market']} {p['side'].upper()} {p['leverage']}× · {_price(p['entry'])} → {_price(p.get('price'))} · Net if closed {_net(p.get('net_usd')).plain}\n"
+                f"{_price(p['collateral_usd'])} collateral · {_price(p['size_usd'])} size · {p['strategy']} · {p['exit']}"
+                if p
+                else "Flat · No paper position"
+            )
+            state = " · ".join(
+                str(s)
+                for s in (
+                    d.get("error"),
+                    "Trade pending" if d.get("pending") else "",
+                    "Updating tests" if d.get("refreshing") else "",
+                    d.get("progress"),
+                )
+                if s
+            )
+            self.query_one("#progress", Static).update(state or "Tests idle")
+        elif not self._busy:
+            top.add_class("offline")
+            top.update("JUPITER / PAPER   OFFLINE   Retrying…")
+        self._draw_table()
+
+    def _market_row(self):
+        return next(
+            (
+                m
+                for m in self._snapshot.get("markets", [])
+                if m["market"] == self._market
+            ),
+            None,
+        )
+
+    def _draw_table(self):
+        market = self._market_row()
+        data = self._snapshot
+        width = self.size.width
+        if self._page == "markets":
+            source = data.get("markets", [])
+            headings = [("Market", 14), ("Mark", 11), ("Signal", 7)]
+            if width >= 51:
+                headings.append(("Best net", 10))
+            if width >= 64:
+                headings.append(("Approved", 10))
+            if width >= 80:
+                headings.append(("Status", 17 if width >= 108 else width - 65))
+            if width >= 108:
+                headings.append(("Best strategy", width - 84))
+
+            def cells(r):
+                return [
+                    r["market"],
+                    _price(r.get("price")),
+                    r.get("signal") or "—",
+                    _net(r.get("net")),
+                    f"{r['approved']}/{r['tests']}",
+                    r["status"],
+                    r.get("leader") or "—",
+                ]
+        elif self._page == "tests":
+            source = sorted(
+                (market or {}).get("details", []), key=lambda r: r["net"], reverse=True
+            )
+            headings = [
+                ("Strategy · " + str(self._market), max(13, width - 41)),
+                ("History ↓", 11),
+                ("Trades", 6),
+                ("Side", 5),
+                ("Signal", 6),
+            ]
+
+            def cells(r):
+                return [
+                    r["id"],
+                    _net(r.get("net")),
+                    str(r["trades"]),
+                    r.get("side") or "—",
+                    "Yes" if r.get("active") else "—",
+                ]
+        else:
+            source = data.get("events", [])
+            headings = [
+                ("Time UTC", 14),
+                ("Event", 11),
+                ("Message", max(20, width - 33)),
+            ]
+
+            def cells(r):
+                return [_stamp(r.get("at"), True), r["kind"], r["message"]]
+
+        term = self.search.value.strip().casefold()
+        rows = [
+            r
+            for r in source
+            if not term
+            or term
+            in " ".join(str(v) for k, v in r.items() if k != "details").casefold()
+        ]
+        table = self.table
+        previous = self._ids[table.cursor_row] if self._current() else None
+        if self._page == "events":
+            ids = [(r["at"], r["kind"], r["message"]) for r in rows]
+            if table.cursor_row == 0:
+                previous = None  # Follow new events only when already at the top.
+        else:
+            key = "market" if self._page == "markets" else "id"
+            ids = [r[key] for r in rows]
+        next_cells = [
+            [
+                v if isinstance(v, Text) else Text(str(v))
+                for v in cells(r)[: len(headings)]
+            ]
+            for r in rows
+        ]
+        if headings != self._columns or ids != self._ids:
+            table.clear(columns=True)
+            self._columns = headings
+            for label, size in headings:
+                table.add_column(label, width=size)
+            for row in next_cells:
+                table.add_row(*row)
+            if previous in ids:
+                table.move_cursor(row=ids.index(previous), animate=False)
+        else:
+            for i, row in enumerate(next_cells):
+                for col, val in enumerate(row):
+                    if val != self._cells[i][col]:
+                        table.update_cell_at(Coordinate(i, col), val)
+        self._rows = rows
+        self._ids = ids
+        self._cells = next_cells
+        self._detail()
+
+    def _current(self):
+        i = self.table.cursor_row
+        return self._rows[i] if 0 <= i < len(self._rows) else None
+
+    def _detail(self):
+        row = self._current()
+        if self._page == "markets":
+            self._market = row["market"] if row else None
+        if not row:
+            if self.search.value:
+                text = "No matching rows · Esc clears the filter"
+            elif self._page == "tests" and (market := self._market_row()):
+                text = f"{self._market} · No results yet · {market['status']}"
+            else:
+                text = "No data available yet"
+        elif self._page == "markets":
+            text = (
+                f"{self._market} · {row['status']} · {row['leverage']}× · Mark {_stamp(row.get('at'))} UTC\n"
+                f"Best  {row.get('leader') or '—'} · Net {_net(row.get('net')).plain} · Tested {_stamp(row.get('tested_at'), True)} UTC\n"
+                f"Approved  {row['approved']}/{row['tests']} · Signal  {row.get('strategy') or '—'}"
+            )
+        elif self._page == "tests":
+            text = f"{self._market} · {row['id']} · History {_net(row.get('net')).plain}\nEntry  {row.get('entry') or '—'}\nExit   {row.get('exit') or '—'}"
+            text += f"\nPaper · {row.get('paper_trades', 0)} closed · {_net(row.get('paper_net', 0)).plain} realized"
+            if row.get("open_net") is not None:
+                text += f" · {_net(row['open_net']).plain} open"
+        else:
+            text = f"{_stamp(row['at'], True)} UTC · {row['kind']}\n{row['message']}"
+        self.query_one("#detail", Static).update(text)
+        self._controls()
+
+    def on_data_table_row_highlighted(self):
+        self._detail()
+
+    def on_data_table_row_selected(self):
+        if self._page == "markets":
+            self.action_page("tests")
+
+    def action_search(self):
+        self.search.focus()
+
+    def on_input_changed(self):
+        self._draw_table()
+
+    def on_input_submitted(self):
+        self.table.focus()
+
+    def action_back(self):
+        if self.search.value or self.search.has_focus:
+            self.search.value = ""
+            self.table.focus()
+        else:
+            self.action_page("markets")
+
+    def action_page(self, page):
+        if page == "tests" and not self._market_row():
+            return
+        self._search_terms[self._page] = self.search.value
+        self._page = page
+        self.search.value = self._search_terms.get(page, "")
+        for button in self.query("#tabs Button"):
+            button.set_class(button.id == page, "current")
+        selected = self._market
+        self._draw_table()
+        if page == "markets" and selected:
+            for i, item in enumerate(self._rows):
+                if item["market"] == selected:
+                    self.table.move_cursor(row=i, animate=False)
+                    self._detail()
+                    break
+        self.table.focus()
+
+    def _params(self, key):
+        d = self._snapshot
+        if (
+            not self._available
+            or not d.get("online")
+            or self._busy not in (None, "status")
+            or self._queued
+        ):
+            return None
+        if key == "auto":
+            return {"action": "auto", "enabled": not d["auto"]}
+        if key == "refresh" and not d.get("refreshing"):
+            return {"action": "refresh"}
+        if d.get("pending"):
+            return None
+        p = d.get("position")
+        if key == "close" and p:
+            return {"action": "close", "market": p["market"], "opened": p["opened"]}
+        m = self._market_row()
+        if (
+            key in ("long", "short")
+            and not p
+            and self._page == "markets"
+            and m
+            and m.get("tradable")
+        ):
+            return {"action": "trade", "market": m["market"], "side": key}
+        return None
+
+    def _controls(self):
+        self.query_one("#auto", Button).label = (
+            "A Pause auto" if self._snapshot.get("auto") else "A Start auto"
+        )
+        for button in self.query("#buttons Button"):
+            button.disabled = self._params(button.id) is None
+        self.query_one("#tests", Button).disabled = not self._market_row()
+
+    def action_ask(self, key):
+        params = self._params(key)
+        if not params:
+            return
+        if key in ("long", "short"):
+            m = self._market_row()
+            title = f"{key.upper()} {m['market']} at {m['leverage']}× · up to $10 collateral. Latest mark {_price(m.get('price'))}. The monitor uses a fresh quote and default exits."
+        elif key == "close":
+            p = self._snapshot["position"]
+            title = f"Close {p['market']} {p['side'].upper()} opened {_stamp(p['opened'], True)} UTC at the next available mark."
+        elif key == "auto":
+            verb = "Start" if params["enabled"] else "Pause"
+            title = (
+                f"{verb} automatic paper entries across both products. "
+                "Perps 10× · 1000x 500× · $10 maximum paper collateral. "
+                "The monitor keeps watching open positions and exits."
+            )
+        else:
+            title = "Request a refresh of all paper tests. Open positions keep their original exit rules."
+
+        def finish(confirmed):
+            if confirmed:
+                self._send_confirmed(key, params)
+            else:
+                self._notice("Cancelled · No request sent")
+
+        self.push_screen(Confirm(title), finish)
+
+    def _send_confirmed(self, key, params):
+        if self._busy == "status":
+            self._queued = key, params
+            self._notice("Waiting for current monitor state…")
+            self._controls()
+        elif self._params(key) != params:
+            self._notice("Monitor changed · Review and confirm again", True)
+            self._controls()
+        else:
+            self._submit(dict(params, confirm=True, request_id=str(uuid4())))
+
+    def on_button_pressed(self, event: Button.Pressed):
+        key = event.button.id
+        if key in ("markets", "tests", "events"):
+            self.action_page(key)
+        elif key in ("long", "short", "close", "refresh", "auto"):
+            self.action_ask(key)
+
+
+def run():
+    """Start a reader/controller only. The owning daemon runs independently."""
+    from .console import request
+
+    MonitorApp(request=request).run()

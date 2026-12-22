@@ -1,5 +1,37 @@
 # Work continuation
 
+## Jupiter paper monitor delivery
+
+Version: 976
+Delta: v975 to v976. Rotation 2.2.0 and extension 0.66.0 share paper controls.
+
+The terminal, toolbar, Perps and 1000x views use the same local ledger.
+Auto remembers pauses, continues to mark the held trade and resumes
+comparison with post-exit quotes. Confirmed requests expire after 30 seconds.
+The paper service checks the eight daily markets and runs long and short
+intraday comparisons on the remaining Jupiter contracts. The December 22
+public-data run returned 27 markets and 1,564 distinct tests. Classic 1000x
+uses the 500× venue minimum with a 15-second hold. Perps stays at 10×.
+Both simulate at most $10 collateral. No funded execution path was added.
+
+The package read the legacy ledger in place without changes. Disposable
+ledger checks covered three venue round trips through the native command,
+automated selection, pause, pinned exits, expiration and restart. The
+extension passed 1,321 unit tests and 31 isolated browser cases. To resume
+deployment, preserve the portfolio, change only the launch agent's program
+archive, verify the running version, open position and new marks, then
+check the installed Chrome panel against the same native status. Never
+initialize an existing portfolio. The terminal runs independently of the service.
+
+## Interactive paper monitor
+
+Version: 975
+Delta: v974 to v975. Extend monitoring and share controls.
+
+Discover Jupiter markets, add terminal and browser paper controls,
+refresh tests and activity, and verify the installed surfaces. Preserve
+the existing paper ledger, open positions, and all funded boundaries.
+
 ## Daily paper profitability
 
 Version: 974

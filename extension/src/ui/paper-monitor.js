@@ -1,0 +1,315 @@
+import { extensionConnected, versionLabel } from '../core/page-runtime.js';
+
+const COMMAND = 'paper.monitor';
+const POLL_MS = 4_000;
+const UNAVAILABLE = 'SolTUI is unavailable. Check the local Jupiter paper monitor and the Chrome native host, then use Check now.';
+const RELOAD = 'The extension was reloaded. Reopen Paper monitor from the extension toolbar.';
+const STALE = 'The account or market changed. Review the current settings before confirming again.';
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const prices = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 8 });
+const usd = n => Number.isFinite(n) ? money.format(n) : '—';
+const price = n => Number.isFinite(n) && n > 0 ? '$' + prices.format(n) : '—';
+const tone = n => n > 0 ? 'up' : n < 0 ? 'down' : '';
+const stamp = s => Number.isSafeInteger(s) && s > 0 && s <= 8_640_000_000_000
+  ? new Date(s * 1000).toISOString().slice(0, 19).replace('T', ' ') : '—';
+const has = (s, query) => String(s).toLowerCase().includes(query.trim().toLowerCase());
+
+export function marketList(markets, venue, query, signals) {
+  return markets.filter(row =>
+    (venue === 'all' || row.venue === venue || (venue === 'perps' && ['JLP', 'GUM'].includes(row.venue))) &&
+    (!signals || row.signal) &&
+    (has([row.market, row.leader, row.strategy].join(' '), query) || row.details.some(d => has(d.id, query))));
+}
+
+// Pin confirmations to the actual position or entry the user saw. No page,
+// venue instructions, prices, quantities or arbitrary arguments cross this API.
+export function paperIntent(state, action, market) {
+  if (state?.mode !== 'paper' || state.online !== true) return null;
+  if (action === 'auto') return { action, enabled: !state.auto };
+  if (action === 'refresh') return state.refreshing ? null : { action };
+  if (state.pending !== false) return null;
+  const pos = state.position;
+  if (action === 'close') {
+    return pos?.market && Number.isSafeInteger(pos.opened) ? { action, market: pos.market, opened: pos.opened } : null;
+  }
+  if (pos !== null || !['long', 'short'].includes(action)) return null;
+  const row = state.markets.find(m => m.market === market);
+  return row?.tradable === true && row.leverage > 0 ? { action: 'trade', market, side: action } : null;
+}
+
+function validSnapshot(s) {
+  return s?.mode === 'paper' && ['auto', 'online', 'pending', 'refreshing'].every(key => typeof s[key] === 'boolean') &&
+    Array.isArray(s.markets) && s.markets.every(m => typeof m?.market === 'string' && Array.isArray(m.details) && m.details.every(d => d?.id != null)) &&
+    Array.isArray(s.events) && s.events.every(e => typeof e?.kind === 'string') &&
+    (s.position === null || (typeof s.position?.market === 'string' && Number.isSafeInteger(s.position.opened)));
+}
+
+export async function requestPaper(intent, send = msg => chrome.runtime.sendMessage(msg)) {
+  // SolTUI consumes top-level confirm itself, so nest the monitor's full request.
+  const request = intent.action === 'status' ? { action: 'status' }
+    : { ...intent, confirm: true, request_id: crypto.randomUUID() };
+  let reply;
+  try { reply = await send({ type: 'soltuiCall', command: COMMAND, params: { request } }); }
+  catch { throw new Error(UNAVAILABLE); }
+  const envelope = reply?.result;
+  if (reply?.ok !== true || envelope?.command !== COMMAND) throw new Error(UNAVAILABLE);
+  if (!envelope.ok) {
+    // Never print a transport exception or raw native diagnostics in the page.
+    if (/unknown command|not found in registry/i.test(envelope.error?.message)) {
+      throw new Error('The SolTUI host needs the paper monitor update. Reopen this page after updating SolTUI.');
+    }
+    if (envelope.error?.code === 'paper_monitor') throw new Error(envelope.error.message);
+    throw new Error(UNAVAILABLE);
+  }
+  if (!validSnapshot(envelope.result)) throw new Error('Invalid paper monitor response. Check the local SolTUI version.');
+  return envelope.result;
+}
+
+const $ = id => document.getElementById(id);
+function node(tag, text) {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  return el;
+}
+function set(el, text, color = '') {
+  if (el.textContent !== text) el.textContent = text;
+  el.dataset.tone = color;
+}
+function pnl(id, n) { set($(id), usd(n), tone(n)); }
+
+function showPosition(pos) {
+  $('close').hidden = !pos;
+  $('position-title').textContent = pos ? pos.market + ' · ' + pos.side + ' · ' + pos.leverage + '×' : 'No open paper position';
+  $('position-prices').textContent = pos ? 'Entry ' + price(pos.entry) + ' → ' + price(pos.price) +
+    ' · ' + usd(pos.collateral_usd) + ' collateral · ' + usd(pos.size_usd) + ' exposure' : '';
+  $('position-rule').textContent = pos ? pos.strategy + ' · ' + pos.exit + ' · Opened ' + stamp(pos.opened) + ' UTC' : '';
+  set($('position-net'), pos ? 'Open P&L ' + usd(pos.net_usd) : '', tone(pos?.net_usd));
+}
+
+function strategyCard(d) {
+  const el = node('article'), heading = node('div'), net = node('strong');
+  set(net, 'Backtest ' + usd(d.net), tone(d.net));
+  heading.className = 'row';
+  heading.append(node('strong', d.id), net);
+  el.append(heading, node('p', [d.side, d.trades + ' trades', d.active && 'Active'].filter(Boolean).join(' · ')));
+  if (d.paper_trades > 0 || Number.isFinite(d.open_net)) {
+    const forward = node('p');
+    forward.className = 'forward';
+    forward.append(node('b', 'Forward paper'), ' · ' + (d.paper_trades ?? 0) + ' closed');
+    if (d.paper_trades > 0) forward.append(' · Realized ' + usd(d.paper_net));
+    if (Number.isFinite(d.open_net)) forward.append(' · Open ' + usd(d.open_net));
+    el.append(forward);
+  }
+  for (const [label, text] of [['Entry', d.entry], ['Exit', d.exit]]) {
+    const line = node('p');
+    line.append(node('b', label + ' '), text || '—');
+    el.append(line);
+  }
+  return el;
+}
+
+function showDetail(row, state) {
+  $('details').hidden = !row;
+  if (!row) return;
+  $('coin').textContent = row.market;
+  $('quote').textContent = price(row.price) + ' · ' + stamp(row.at) + ' UTC';
+  set($('signal'), row.signal || 'No signal', row.signal === 'long' ? 'up' : row.signal === 'short' ? 'down' : '');
+  $('status').textContent = [row.status, row.strategy].filter(Boolean).join(' · ');
+  $('terms').textContent = state.pending ? 'Waiting for a pending paper request.'
+    : state.position ? 'Close the current paper position before another entry.'
+      : row.tradable && row.leverage > 0 ? '$10 maximum collateral · ' + row.leverage + '× · Monitor exit rules apply.'
+        : 'This market is unavailable for manual paper entries.';
+  $('leader').textContent = row.leader ? 'Best historical net · ' + row.leader + ' · ' + usd(row.net) : 'No leader yet';
+  $('tested').textContent = row.approved + ' approved of ' + row.tests + ' tests · ' +
+    (row.tested_at ? stamp(row.tested_at) + ' UTC' : 'Awaiting update');
+  const cards = [...row.details].sort((a, b) => (b.net ?? -Infinity) - (a.net ?? -Infinity)).map(strategyCard);
+  $('results').replaceChildren(...(cards.length ? cards : [node('p', 'No completed strategy results for this market yet.')]));
+}
+
+function showLog(events) {
+  const query = $('log-search').value;
+  const rows = events.filter(e => has(e.kind + ' ' + e.message, query)).map(e => {
+    const li = node('li');
+    li.append(node('time', stamp(e.at).slice(5)), node('strong', e.kind), node('span', e.message));
+    return li;
+  });
+  $('events').replaceChildren(...(rows.length ? rows : [node('li', query ? 'No matching events.' : 'No events yet.')]));
+}
+
+function mount() {
+  let state, selected, proposal, timer, busy = false, failed = false, stopped = false;
+  const dialog = document.querySelector('dialog');
+  const initial = location.hash.slice(1);
+  if (['perps', '1000x'].includes(initial)) $('venue').value = initial;
+
+  const current = () => state?.markets.find(row => row.market === selected);
+  const intent = action => failed || stopped ? null : paperIntent(state, action, selected);
+  const plan = action => {
+    const payload = intent(action);
+    if (!payload) return null;
+    return { action, payload, leverage: payload.action === 'trade' ? current().leverage : null };
+  };
+
+  function controls() {
+    $('sync').disabled = busy || stopped;
+    for (const action of ['auto', 'refresh', 'long', 'short', 'close']) {
+      $(action).disabled = busy || !intent(action);
+    }
+    $('confirm').disabled = busy || !proposal;
+  }
+
+  // Reuse buttons so background polling cannot lose keyboard focus or scroll.
+  function markets() {
+    if (!state) return;
+    const list = marketList(state.markets, $('venue').value, $('search').value, $('signals').checked);
+    const rows = $('markets');
+    if (!list.some(row => row.market === selected)) {
+      selected = list.find(row => row.market === state.position?.market)?.market ?? list[0]?.market;
+      $('results').scrollTop = 0;
+    }
+    const existing = new Map([...rows.rows].map(tr => [tr.dataset.market, tr]));
+    for (const [i, row] of list.entries()) {
+      let tr = existing.get(row.market);
+      if (!tr) {
+        tr = node('tr');
+        tr.dataset.market = row.market;
+        const button = node('button', row.symbol);
+        button.append(node('span', row.venue));
+        button.addEventListener('click', () => {
+          selected = row.market;
+          $('results').scrollTop = 0;
+          markets();
+        });
+        tr.insertCell().append(button);
+        for (let j = 0; j < 4; j++) tr.insertCell();
+      }
+      if (rows.rows[i] !== tr) rows.insertBefore(tr, rows.rows[i] ?? null);
+      tr.querySelector('button').setAttribute('aria-pressed', String(row.market === selected));
+      set(tr.cells[1], price(row.price));
+      set(tr.cells[2], row.signal || '—', row.signal === 'long' ? 'up' : row.signal === 'short' ? 'down' : '');
+      set(tr.cells[3], String(row.tests));
+      set(tr.cells[4], usd(row.net), tone(row.net));
+    }
+    while (rows.rows.length > list.length) rows.lastElementChild.remove();
+    $('showing').textContent = list.length + ' of ' + state.markets.length + ' markets · Choose a coin to see entry and exit rules.';
+    $('empty').hidden = list.length > 0;
+    $('empty').textContent = state.markets.length ? 'No matches. Change the filters to see other coins.' : 'No markets have loaded yet.';
+    showDetail(current(), state);
+    controls();
+  }
+
+  function display() {
+    const s = state;
+    set($('connection'), s.online ? 'Online' : 'Offline', s.online ? 'up' : 'warn');
+    $('updated').textContent = 'Updated ' + stamp(s.updated) + ' UTC · Checks every ' + POLL_MS / 1000 + 's';
+    $('version').textContent = 'Monitor ' + s.version + ' · Extension ' + versionLabel();
+    $('error').hidden = s.online && !s.error;
+    $('error').textContent = [!s.online && 'Monitor offline. Showing the last recorded state. Start the local paper monitor to resume.', s.error].filter(Boolean).join(' ');
+    set($('auto-state'), s.auto ? 'On' : 'Paused', s.auto ? 'up' : 'warn');
+    $('auto').textContent = s.auto ? 'Pause Paper Auto' : 'Start Paper Auto';
+    $('refresh').textContent = s.refreshing ? 'Updating tests…' : 'Update all tests';
+    $('progress').textContent = s.progress || (s.refreshing ? 'Running strategy tests…' : 'Historical results in USD');
+    $('pending').hidden = !s.pending;
+    if (s.message) $('receipt').textContent = s.message;
+    pnl('net', s.net_usd);
+    $('trades').textContent = s.trades;
+    $('drawdown').textContent = usd(s.drawdown_usd);
+    $('count').textContent = s.markets.length;
+    $('total-tests').textContent = s.markets.reduce((sum, row) => sum + row.tests, 0);
+    showPosition(s.position);
+    markets();
+    showLog(s.events);
+    if (proposal && JSON.stringify(plan(proposal.action)) !== JSON.stringify(proposal)) dismiss(STALE);
+  }
+
+  async function update(payload = { action: 'status' }) {
+    if (stopped || busy) return;
+    clearTimeout(timer);
+    busy = true;
+    controls();
+    const writing = payload.action !== 'status';
+    if (writing) $('receipt').textContent = 'Submitting paper request…';
+    try {
+      if (!extensionConnected()) throw new Error(RELOAD);
+      const next = await requestPaper(payload);
+      if (stopped) return;
+      if (!extensionConnected()) throw new Error(RELOAD);
+      if (state?.pending && !next.pending) {
+        const result = next.events.find(event => event.kind === 'result' && event.at >= state.now);
+        $('receipt').textContent = result ? 'Latest paper result · ' + result.message
+          : 'Paper request processed. Check the activity log for its outcome.';
+      }
+      state = next;
+      failed = false;
+      display();
+    } catch (err) {
+      if (stopped) return;
+      failed = true;
+      if (!extensionConnected()) stopped = true;
+      if (proposal) dismiss();
+      if (writing) $('receipt').textContent = 'Request unconfirmed. Check the activity log before retrying.';
+      set($('connection'), 'Disconnected', 'warn');
+      $('error').hidden = false;
+      $('error').textContent = (stopped ? RELOAD : err.message) + (state ? ' Displayed data may be stale.' : '');
+    } finally {
+      busy = false;
+      controls();
+      if (!stopped && !document.hidden) timer = setTimeout(update, POLL_MS);
+    }
+  }
+
+  function dismiss(message) {
+    proposal = null;
+    dialog.close();
+    if (message) $('receipt').textContent = message;
+  }
+
+  function ask(action) {
+    const offer = plan(action);
+    if (!offer || proposal || busy) return;
+    const p = offer.payload;
+    if (p.action === 'refresh' || (p.action === 'auto' && !p.enabled)) {
+      void update(p);
+      return;
+    }
+    proposal = offer;
+    $('confirm-title').textContent = p.action === 'trade' ? 'Open paper ' + p.side + ' on ' + p.market + '?'
+      : p.action === 'close' ? 'Close ' + p.market + ' paper ' + state.position.side + '?' : 'Start Paper Auto?';
+    $('confirm-text').textContent = p.action === 'trade' ? 'Up to $10 simulated collateral at ' + offer.leverage +
+      '× leverage. The monitor uses a fresh price and its own exit rules.'
+      : p.action === 'close' ? 'Request a close for the position opened ' + stamp(p.opened) +
+        ' UTC. A fresh price is required.' + (p.market.startsWith('1000x:') ? ' The first 15 seconds are locked.' : '') +
+        ' Paper Auto keeps its current setting.'
+        : 'Shared paper rotation can open one position total across Perps at 10× and 1000x at 500×. Maximum simulated collateral is $10. Filters only change this view. No live trades.';
+    controls();
+    dialog.showModal();
+  }
+
+  for (const action of ['auto', 'refresh', 'long', 'short', 'close']) {
+    $(action).addEventListener('click', event => { if (event.isTrusted && event.detail <= 1) ask(action); });
+  }
+  $('confirm').addEventListener('click', event => {
+    if (!event.isTrusted || busy || !proposal || !dialog.open) return;
+    const next = plan(proposal.action);
+    if (!next || JSON.stringify(next) !== JSON.stringify(proposal)) return dismiss(STALE);
+    dismiss();
+    void update(next.payload);
+  });
+  $('cancel').addEventListener('click', () => dismiss());
+  dialog.addEventListener('cancel', () => { proposal = null; });
+  $('sync').addEventListener('click', () => void update());
+  for (const id of ['venue', 'search', 'signals']) $(id).addEventListener('input', markets);
+  $('log-search').addEventListener('input', () => showLog(state?.events ?? []));
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(timer);
+    if (document.hidden && proposal) dismiss();
+    if (!document.hidden) void update();
+  });
+  window.addEventListener('pagehide', () => { stopped = true; clearTimeout(timer); });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) { stopped = false; void update(); }
+  });
+  if (!document.hidden) void update();
+}
+
+if (typeof document !== 'undefined' && window.top === window) mount();
