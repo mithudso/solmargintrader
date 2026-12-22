@@ -16,9 +16,10 @@ The daily replay found no consistent advantage across markets. See
 [/Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md](/Users/mitch/dev/solmargintrader/docs/SNIPER-V2.md)
 for results, controls, execution limits and recovery.
 
-The [Jupiter paper rotation](eth_perps/README.md) ranks BTC, ETH and SOL on JLP
-alongside ZEC, HYPE, NEAR, JUP and BNB on GUM. It simulates one position at
-10× with up to $10 collateral and reviews the other markets after each exit.
+The [Jupiter paper monitor](eth_perps/README.md) follows JLP, GUM and Jupiter
+1000x listings. Run `python3 -B -m eth_perps.rotation tui` or choose **Paper monitor**
+from either Jupiter panel. Both control the same simulated position with up
+to $10 collateral, 10× for Perps or 500× for 1000x Classic.
 It approves strategies with positive historical net profit after modeled
 costs, then ranks current entry signals by that profit. Stress and date
 windows are diagnostics. It cannot place a funded order.
@@ -177,7 +178,7 @@ python3 -m backtester.cli --asset SOL --strategy all --split 0.7 --out results/
 
 # Extension — no install step, no dependencies
 cd extension
-npm test                                               # 1314 tests
+npm test                                               # 1321 tests
 node tools/dryrun.js --ticks 8 --osc 6 --offline 100   # end-to-end tick loop
 node tools/cli.js                                      # every available command
 ```
@@ -189,9 +190,9 @@ Load the extension: `chrome://extensions` → Developer mode → **Load unpacked
 
 ```bash
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
-python3 -m unittest discover -s soltui/tests -t .       # 1733 tests (TUI dependencies required)
+python3 -m unittest discover -s soltui/tests -t .       # 1734 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1314 tests
+cd extension && npm test                                # 1321 tests
 ```
 
 Counts are asserted by CI, so a stale number here fails the build rather than

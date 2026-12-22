@@ -1,4 +1,4 @@
-"""One Jupiter paper position across JLP and GUM, then a fresh comparison."""
+"""One Jupiter paper position across JLP, GUM and 1000x, then a fresh comparison."""
 
 import argparse
 import json
@@ -55,6 +55,10 @@ def initialize(path):
 
 
 def _valid_position(p):
+    if "rules" in p:
+        from .monitor_study import valid_position
+
+        return valid_position(p)
     if "plan" in p and not selection.valid_plan(p["plan"], p["side"]):
         return False
     if p["symbol"] in gum.SYMBOLS:
@@ -73,6 +77,8 @@ def _load(db):
         raise ValueError("missing portfolio")
     state = json.loads(row[0], object_pairs_hook=ledger._unique)
     p = state["position"]
+    if state["version"] == "2.1.0":
+        state["version"] = VERSION
     # Upgrade in the same transaction as the next poll. Never reset a
     # position, signal reservation, closed result or prior review event.
     if state["version"] in ("1.9.0", "2.0.0") or (
@@ -88,7 +94,10 @@ def _load(db):
         )
     if state["version"] != VERSION or (
         p is not None
-        and (not _valid_position(p) or state["used"][p["symbol"]] != p["signal_bar"])
+        and (
+            not _valid_position(p)
+            or state["used"][p.get("market", p["symbol"])] != p["signal_bar"]
+        )
     ):
         raise ValueError("invalid rotation state")
     return state
@@ -97,14 +106,14 @@ def _load(db):
 def _report(state):
     return dict(
         state,
-        monitored=list(ranking.SYMBOLS),
+        monitored=state.get("markets", list(ranking.SYMBOLS)),
         mode="paper",
         live_enabled=False,
         research_passed=False,
         simulation_passed=False,
         collateral_usd=market.COLLATERAL,
-        leverage=market.LEVERAGE,
-        size_usd=market.SIZE,
+        leverage=(state["position"] or {}).get("leverage", market.LEVERAGE),
+        size_usd=(state["position"] or {}).get("size_usd", market.SIZE),
         phase="open" if state["position"] else "waiting",
     )
 
@@ -230,7 +239,7 @@ def _equity(state, position):
     state["drawdown_usd"] = max(state["drawdown_usd"], state["equity_peak"] - equity)
 
 
-def _mark(db, state):
+def _update_held(state):
     p = state["position"]
     sym = p["symbol"]
     venue = gum if sym in gum.SYMBOLS else market
@@ -245,7 +254,12 @@ def _mark(db, state):
             lost = None
     # Use the first fresh mark after the completed signal, never a mark
     # sampled before the historical data and decision became available.
-    snap = venue.snapshot(sym)
+    if "spec" in p:
+        from . import venues
+
+        snap = venues.quote(p["spec"])
+    else:
+        snap = venue.snapshot(sym)
     now = int(time.time())
     if snap["symbol"] != sym or not 0 <= now - snap["at"] <= market.MAX_AGE:
         raise ValueError("invalid held market")
@@ -257,6 +271,7 @@ def _mark(db, state):
             "hold": plan["days"] * DAY,
         }
     p, reason = ledger._advance(p, snap, None, mark=venue.mark, **limits)
+    p["price"] = snap["price"]
     gap = venue is gum and snap["funding_bps"] is None
     warning = "Funding unavailable. Using prior rate without credits." if gap else None
     state.update(position=p, error=warning, checked=now)
@@ -286,10 +301,23 @@ def _mark(db, state):
             if reading["stall_side"] == p["side"]:
                 reason = "stall"
             state["next_stall"] = (now // DAY + 1) * DAY
-    if not reason:
-        return
+    return reason
+
+
+def _mark(db, state):
+    reason = _update_held(state)
+    if reason:
+        _finish(db, state, reason, int(time.time()))
+
+
+def _finish(db, state, reason, now):
+    p = state["position"]
     result = dict(p, reason=reason, recorded_at=now)
     _event(db, now, "exit", result)
+    if "forward" in state:
+        from .console import tally
+
+        tally(state["forward"], result)
     state.update(
         position=None,
         next_scan=0,
@@ -305,6 +333,8 @@ def _step(path):
     # other market so a failed comparison cannot undo a completed close.
     with closing(ledger._connect(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='monitor'").fetchone():
+            raise ValueError("portfolio owned by the paper monitor")
         state = _load(db)
         now = int(time.time())
         if now < (state["checked"] or 0):
@@ -336,22 +366,16 @@ def poll(path):
 
 
 def monitor(path):
-    last = None
-    while True:
-        state = poll(path)
-        p = state["position"]
-        health = (state["phase"], p and p["symbol"], state["trades"], state["error"])
-        if health != last:
-            print(state["checked"], "paper", *health, flush=True)
-            last = health
-        time.sleep(5 if p else min(30, max(1, state["next_scan"] - int(time.time()))))
+    from .monitor import serve
+
+    serve(path)
 
 
 def report(state):
     def timestamp(at):
         return datetime.fromtimestamp(at, UTC).strftime("%Y-%m-%d %H:%M UTC")
 
-    print("Jupiter paper · JLP and GUM · 10× · up to $10 collateral and $100 exposure")
+    print("Jupiter paper · Perps 10× · 1000x 500× · up to $10 collateral")
     print(
         f"Closed {state['trades']}   Net ${state['net_usd']:+.2f}   Stressed ${state['stress_net_usd']:+.2f}   Drawdown ${state['drawdown_usd']:.2f}"
     )
@@ -381,6 +405,12 @@ def report(state):
     review = state["scan"]
     if review:
         print("Last review", timestamp(review["at"]), "·", review["reason"])
+        if "markets" in review:
+            for m in review["markets"]:
+                print(
+                    f"{m['market']:<15} {m['approved']:>3}/{m['tests']:<3} profitable · {m['status']} · {m['strategy'] or m['leader'] or '—'}"
+                )
+            return
         print("Approved · profitable strategies out of all distinct strategies")
         print(
             "Profit uses the full history after modeled costs. Entry requires a current signal and a tradable quote."
@@ -416,9 +446,29 @@ def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=("init", "monitor", "status", "check", "history", "report")
+        "action",
+        choices=(
+            "init",
+            "monitor",
+            "status",
+            "check",
+            "history",
+            "report",
+            "tui",
+            "desk",
+        ),
     )
     action = parser.parse_args().action
+    if action == "tui":
+        from .tui import run
+
+        run()
+        return
+    if action == "desk":
+        from .console import request
+
+        print(_json(request({"action": "status"})))
+        return
     if action == "monitor":
         monitor(DB)
         return

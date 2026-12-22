@@ -45,6 +45,7 @@ const PARAMS = new URLSearchParams(location.hash.slice(1));
 const SYMBOL = PARAMS.get('market') || '';
 // Opened from the Jupiter Perps page: read-outs only. That page's order form and positions are never read or pressed.
 const PERPS = PARAMS.get('venue') === 'perps';
+if (PERPS) $('paper-monitor').hash = 'perps';
 // The beta markets (HYPE, ZEC) have no take profit or stop loss of their own, so there this window opens,
 // watches and closes as it does on 1000x. Every other Perps market stays read-outs only.
 const PERPS_BETA = PERPS && Object.hasOwn(PERPS_MARKETS, SYMBOL) && PERPS_MARKETS[SYMBOL].venue === 'GUM';

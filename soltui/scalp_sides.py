@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -190,6 +191,22 @@ def register(commands: Any) -> bool:
                           read_only=True, long_running=True)
         def scalp_sniper(_ctx: Any, params: dict[str, Any]) -> Any:
             return run_sniper(commands.CommandError, params)
+
+        added = True
+
+    if "paper.monitor" not in commands.COMMANDS and hasattr(commands, "P"):
+        @commands.command("paper.monitor", "Inspect or control the local Jupiter paper monitor.",
+                          (commands.P("request", "json", "Paper status or confirmed action.", required=True),),
+                          read_only=False)
+        def paper_monitor(_ctx: Any, params: dict[str, Any]) -> Any:
+            try:
+                api = runpy.run_path(str(repo_root() / "eth_perps" / "console.py"))
+                try:
+                    return api["request"](params["request"])
+                except api["Refusal"] as exc:
+                    raise commands.CommandError("paper_monitor", str(exc)) from None
+            except OSError:
+                raise commands.CommandError("paper_monitor", "Local paper monitor unavailable.") from None
 
         added = True
 

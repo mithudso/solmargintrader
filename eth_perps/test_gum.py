@@ -55,6 +55,32 @@ def quote(symbol, at, price, funding_bps=0.125):
 
 
 class GumTests(unittest.TestCase):
+    def test_catalog_expansion_is_separate_from_daily_symbols(self):
+        raw = dict(row(), symbol="ETH")
+        for listed in [False, True]:
+            with self.assertRaises(ValueError):
+                gum._parse("ETH", [row()], (0, HOUR), HOUR, listed=listed)
+        with self.assertRaises(ValueError):
+            gum._parse("ETH", [raw], (0, HOUR), HOUR)
+        snap = gum._parse("ETH", [raw], (0, HOUR), HOUR, listed=True)
+        self.assertEqual(snap["market"], "GUM:ETH")
+        p = gum.open_position("short", snap)
+        self.assertTrue(gum.valid_position(p))
+        self.assertFalse(gum.valid_position(dict(p, venue="JLP")))
+        self.assertFalse(gum.valid_position(dict(p, market="GUM:SOL")))
+        paused = gum._parse(
+            "ETH", [dict(raw, status="paused")], None, HOUR, listed=True
+        )
+        self.assertFalse(gum.can_open("long", paused))
+        self.assertTrue(gum.mark(p, paused)["funding_missing"])
+
+    def test_invalid_symbol_never_becomes_a_funding_path(self):
+        with patch.object(gum, "_read") as read:
+            for bad in ("", "../orders", "BTC?x", "X\n", "A" * 13, True):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    gum._funding(bad)
+            read.assert_not_called()
+
     @patch.object(gum.time, "time", return_value=HOUR)
     def test_shared_catalog_and_per_market_failure_isolation(self, _clock):
         def read(resource):

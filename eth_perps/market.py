@@ -67,11 +67,14 @@ def _unique(pairs: list) -> dict:
     return obj
 
 
-def _read(path: str) -> dict:
-    """Two fixed GET resources with no redirects, cookies or credentials."""
-    connection = HTTPSConnection(HOST, timeout=5)
+def _read(path: str, *, yolo: bool = False) -> dict:
+    """Bounded public Jupiter GET. No redirects, cookies or credentials."""
+    connection = HTTPSConnection("yolo-api.jup.ag" if yolo else HOST, timeout=5)
     try:
-        connection.request("GET", path, headers={"Cache-Control": "no-cache"})
+        headers = {"Cache-Control": "no-cache"}
+        if yolo:
+            headers["User-Agent"] = "SolMarginTrader/1.0 (paper market monitor)"
+        connection.request("GET", path, headers=headers)
         with connection.getresponse() as response:
             if (
                 response.status != 200
@@ -121,9 +124,14 @@ def _check_snapshot(snap: dict) -> int:
         if _number(snap.get(side + "_borrow_bps"), allow_zero=True) >= 10_000:
             raise ValueError("invalid hourly borrow rate")
         _number(snap.get(side + "_liquidity_usd"), allow_zero=True)
+    return _check_samples(snap)
+
+
+def _check_samples(snap: dict) -> int:
+    """Return the precise oracle timestamp, or the bar time for replays."""
     samples = snap.get("samples", [])
     if not isinstance(samples, list) or len(samples) > 150:
-        raise ValueError("invalid JLP sample history")
+        raise ValueError("invalid oracle sample history")
     previous = 0
     for sample in samples:
         if (
@@ -132,26 +140,20 @@ def _check_snapshot(snap: dict) -> int:
             or type(sample[0]) is not int
             or not previous < sample[0]
         ):
-            raise ValueError("invalid JLP sample")
+            raise ValueError("invalid oracle sample")
         previous = sample[0]
         _number(sample[1])
     if samples and (
         previous // 1_000_000 != snap["at"] or samples[-1][1] != snap["price"]
     ):
-        raise ValueError("mismatched JLP quote")
+        raise ValueError("mismatched oracle quote")
     return previous or snap["at"] * 1_000_000
 
 
-def parse_snapshot(pool: dict, prices: dict, now: int, symbol: str = "ETH") -> dict:
-    """Parse a 10-second window. Preserve sub-second quotes for barrier checks."""
-    spec = _market(symbol)
-    if (
-        not isinstance(pool, dict)
-        or not isinstance(prices, dict)
-        or type(now) is not int
-        or pool.get("mint", spec.mint) != spec.mint
-    ):
-        raise ValueError(f"invalid {symbol} market data")
+def _parse_samples(prices: dict, now: int, symbol: str, feed: int) -> dict:
+    """Both Jupiter Pyth endpoints return prices on the same microsecond clock."""
+    if not isinstance(prices, dict) or type(now) is not int:
+        raise ValueError(f"invalid {symbol} oracle data")
     rows = prices.get("data")
     if not isinstance(rows, list) or not 1 <= len(rows) <= 150:
         raise ValueError(f"missing {symbol} oracle samples")
@@ -160,7 +162,7 @@ def parse_snapshot(pool: dict, prices: dict, now: int, symbol: str = "ETH") -> d
         if (
             not isinstance(row, dict)
             or type(row.get("price_feed_id")) is not int
-            or row["price_feed_id"] != spec.feed
+            or row["price_feed_id"] != feed
         ):
             raise ValueError(f"incorrect {symbol} oracle feed")
         stamp, raw, exponent = (
@@ -183,11 +185,21 @@ def parse_snapshot(pool: dict, prices: dict, now: int, symbol: str = "ETH") -> d
     last = max(seen)
     if now - last // 1_000_000 > MAX_AGE:
         raise ValueError(f"stale {symbol} price")
-    snap = {
+    return {
         "symbol": symbol,
         "at": last // 1_000_000,
         "price": seen[last],
         "samples": [[t, seen[t]] for t in sorted(seen)],
+    }
+
+
+def parse_snapshot(pool: dict, prices: dict, now: int, symbol: str = "ETH") -> dict:
+    """Parse a 10-second window. Preserve sub-second quotes for barrier checks."""
+    spec = _market(symbol)
+    if not isinstance(pool, dict) or pool.get("mint", spec.mint) != spec.mint:
+        raise ValueError(f"invalid {symbol} market data")
+    snap = {
+        **_parse_samples(prices, now, symbol, spec.feed),
         "base_bps": _term(pool, "openFeePercent") * 100,
         "impact_cap_bps": _term(pool, "maxPriceImpactFeePercent") * 100,
     }

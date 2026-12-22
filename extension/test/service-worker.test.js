@@ -28,7 +28,9 @@ globalThis.chrome = {
       },
     },
   },
-  runtime: { onInstalled: { addListener: (fn) => (listeners.installed = fn) }, onStartup: { addListener() {} }, onMessage: { addListener() {} } },
+  runtime: { id: 'test', getURL: path => 'chrome-extension://test/' + path,
+    onInstalled: { addListener: (fn) => (listeners.installed = fn) }, onStartup: { addListener() {} },
+    onMessage: { addListener: fn => { listeners.message = fn; } } },
   alarms: {
     onAlarm: { addListener() {} },
     async clear(name) {
@@ -194,6 +196,22 @@ test('a command that does not declare passphrase still receives no passphrase ar
 });
 
 // ------------------------------------------------------- soltui bridge -----
+
+test('paper.monitor rejects page scripts, other extension views and embedded controls before dispatch', () => {
+  const url = chrome.runtime.getURL('src/ui/paper-monitor.html#1000x');
+  const msg = { type: 'soltuiCall', command: 'paper.monitor', params: { request: { action: 'status' } } };
+  for (const sender of [
+    { id: 'test', frameId: 0, url: 'https://jup.ag/1000x' },
+    { id: 'test', frameId: 0, url: chrome.runtime.getURL('src/1000x/panel.html') },
+    { id: 'test', frameId: 1, url },
+    { id: 'other', frameId: 0, url },
+  ]) {
+    let reply;
+    assert.equal(listeners.message(msg, sender, response => { reply = response; }), false);
+    assert.equal(reply.ok, false);
+    assert.match(reply.error, /Paper monitor/);
+  }
+});
 
 const H1 = '1'.repeat(64);
 const H2 = '2'.repeat(64);

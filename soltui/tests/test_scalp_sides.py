@@ -22,6 +22,14 @@ def done(stdout: str = "", stderr: str = "", code: int = 0) -> subprocess.Comple
 
 
 class ScalpSidesTest(unittest.TestCase):
+    def test_paper_monitor_refuses_unconfirmed_calls_and_client_paths(self):
+        self.assertFalse(commands.COMMANDS["paper.monitor"].read_only)
+        for payload in ({"action": "auto", "enabled": True}, {"action": "status", "path": "/tmp/custom"},
+                        {"action": "trade", "live": True}):
+            env = commands.dispatch("paper.monitor", {"request": payload}, surface="cli")
+            self.assertFalse(env["ok"])
+            self.assertEqual(env["error"]["code"], "paper_monitor")
+
     def test_registered_once_as_a_long_running_command(self):
         cmd = commands.COMMANDS["scalp.sides"]
         self.assertTrue(cmd.long_running)

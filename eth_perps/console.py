@@ -1,0 +1,265 @@
+"""Local paper commands shared by the terminal and SolTUI's native bridge.
+
+Only the monitor owns prices and positions. Commands contain no prices, paths,
+accounts, or venue instructions. The SQLite transaction also orders Auto
+changes against a pending automatic entry.
+"""
+
+import json
+import sqlite3
+import time
+from contextlib import closing
+from pathlib import Path
+from uuid import UUID
+
+DB = Path.home() / ".local/share/solmargintrader/jlp-rotation/paper.db"
+HEARTBEAT = 45
+TTL = 30
+FIELDS = {
+    "auto": {"enabled"},
+    "refresh": set(),
+    "trade": {"market", "side"},
+    "close": {"market", "opened"},
+}
+
+
+class Refusal(ValueError):
+    """A local, display-safe command error."""
+
+
+def connect(path, write=False):
+    if path.is_symlink() or not path.is_file() or path.stat().st_mode & 0o077:
+        raise Refusal("Start the local Jupiter paper monitor first.")
+    mode = "rw" if write else "ro"
+    db = sqlite3.connect(f"{path.absolute().as_uri()}?mode={mode}", uri=True, timeout=2)
+    db.row_factory = sqlite3.Row
+    return db
+
+
+def setup(db, version):
+    db.execute("""CREATE TABLE IF NOT EXISTS monitor (
+        id INTEGER PRIMARY KEY CHECK(id=1), version TEXT, heartbeat INTEGER,
+        auto INTEGER, requested INTEGER, completed INTEGER, progress TEXT, markets TEXT)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS paper_actions (
+        id TEXT PRIMARY KEY, created INTEGER, payload TEXT, result TEXT)""")
+    db.execute("INSERT OR IGNORE INTO monitor VALUES(1,?,0,1,0,0,'','[]')", (version,))
+    state = json.loads(
+        db.execute("SELECT data FROM portfolio WHERE id=1").fetchone()[0]
+    )
+    if "forward" not in state:
+        state["forward"] = {}
+        for row in db.execute("SELECT data FROM events WHERE kind='exit'"):
+            tally(state["forward"], json.loads(row[0]))
+        db.execute(
+            "UPDATE portfolio SET data=? WHERE id=1",
+            (json.dumps(state, allow_nan=False),),
+        )
+    db.execute(
+        """UPDATE monitor SET heartbeat=?,version=?,requested=requested+1,
+               progress='Discovering markets',markets='[]'""",
+        (int(time.time()), version),
+    )
+
+
+def key(p):
+    if p.get("market"):
+        return p["market"]
+    return ("JLP:" if p["symbol"] in ("BTC", "ETH", "SOL") else "GUM:") + p["symbol"]
+
+
+def exit_text(p):
+    terms = p.get("rules") or p.get("plan") or {}
+    stop, target = terms.get("stop", 0.03), terms.get("target", 0.253)
+    hold = terms.get("hold", terms.get("days", 24) * 86400)
+    duration = f"{hold // 86400}d" if hold % 86400 == 0 else f"{hold // 60}m"
+    return f"SL {stop * 100:g}% / TP {target * 100:g}% / {duration}" + (
+        " / signal" if terms.get("on_flat") else ""
+    )
+
+
+def strategy(p):
+    return p.get("plan", {}).get("id") or p.get("strategy", "Breakout")
+
+
+def tally(forward, trade):
+    item = forward.setdefault(key(trade), {}).setdefault(
+        strategy(trade), {"paper_trades": 0, "paper_net": 0.0}
+    )
+    item["paper_trades"] += 1
+    item["paper_net"] += trade["net_usd"]
+
+
+def outcomes(markets, state):
+    p = state["position"]
+    for row in markets:
+        results = state.get("forward", {}).get(row["market"], {})
+        for detail in row["details"]:
+            detail.update(results.get(detail["id"], {}))
+            if p and key(p) == row["market"] and strategy(p) == detail["id"]:
+                detail["open_net"] = p["net_usd"]
+    return markets
+
+
+def position(p):
+    if not p:
+        return None
+    return dict(
+        market=key(p),
+        strategy=strategy(p),
+        price=p.get("price", p.get("exit", p["entry"])),
+        exit=exit_text(p),
+        **{
+            k: p[k]
+            for k in (
+                "side",
+                "entry",
+                "size_usd",
+                "collateral_usd",
+                "leverage",
+                "net_usd",
+                "opened",
+            )
+        },
+    )
+
+
+def message(kind, data):
+    if kind in ("entry", "exit"):
+        title = f"{key(data)} {data['side']}"
+        if kind == "entry":
+            return f"{title} at ${data['entry']:.8g} · {position(data)['strategy']}"
+        return f"{title} · {data['reason']} · ${data['net_usd']:+.2f}"
+    if kind == "review":
+        return f"{data.get('selected') or 'Flat'} · {data['reason']}"
+    return str(data.get("message", kind))[:240]
+
+
+def validate(params):
+    if not isinstance(params, dict):
+        raise Refusal("Invalid paper request.")
+    action = params.get("action")
+    if action == "status" and len(params) == 1:
+        return action
+    if not isinstance(action, str) or action not in FIELDS:
+        raise Refusal("Unknown paper action.")
+    if (
+        set(params) != FIELDS[action] | {"confirm", "request_id", "action"}
+        or params["confirm"] is not True
+    ):
+        raise Refusal("Confirm the paper action and its exact settings.")
+    try:
+        token = UUID(params["request_id"])
+        if str(token) != params["request_id"] or token.version != 4:
+            raise ValueError
+    except (ValueError, AttributeError, TypeError):
+        raise Refusal("Invalid paper request ID.") from None
+    if action == "auto" and type(params["enabled"]) is not bool:
+        raise Refusal("Choose Auto on or off.")
+    if action == "trade" and params["side"] not in ("long", "short"):
+        raise Refusal("Choose a paper direction.")
+    if action == "close" and type(params["opened"]) is not int:
+        raise Refusal("The paper position has changed.")
+    return action
+
+
+def event(db, now, kind, text):
+    db.execute(
+        "INSERT INTO events(at,kind,data) VALUES(?,?,?)",
+        (now, kind, json.dumps({"message": text})),
+    )
+
+
+def _write(db, action, params, state, desk, now):
+    token = params["request_id"]
+    payload = json.dumps(params, sort_keys=True)
+    old = db.execute(
+        "SELECT payload,result FROM paper_actions WHERE id=?", (token,)
+    ).fetchone()
+    if old:
+        if payload != old["payload"]:
+            raise Refusal("A request ID cannot be reused with different settings.")
+        return old["result"] or "Paper request already queued."
+    if not 0 <= now - desk["heartbeat"] <= HEARTBEAT:
+        raise Refusal("Monitor is offline. No request queued.")
+    p = state["position"]
+    text = None
+    if action == "auto":
+        enabled = params["enabled"]
+        db.execute("UPDATE monitor SET auto=?", (enabled,))
+        text = (
+            "Auto on · watching for entries"
+            if enabled
+            else "Auto off · open positions still monitored"
+        )
+    elif action == "refresh":
+        db.execute("UPDATE monitor SET requested=requested+1")
+        text = "All paper tests queued for refresh"
+    else:
+        if db.execute("SELECT 1 FROM paper_actions WHERE result IS NULL").fetchone():
+            raise Refusal("A paper order is already pending.")
+        if action == "trade":
+            if p:
+                raise Refusal("One paper position is already open.")
+            if not any(
+                m["market"] == params["market"] and m["tradable"]
+                for m in json.loads(desk["markets"])
+            ):
+                raise Refusal("Market is unavailable for paper entry.")
+        elif not p or key(p) != params["market"] or params["opened"] != p["opened"]:
+            raise Refusal("The paper position has changed.")
+    db.execute("INSERT INTO paper_actions VALUES(?,?,?,?)", (token, now, payload, text))
+    reply = text or f"Paper {action} queued for {params['market']}"
+    event(db, now, "control", reply)
+    return reply
+
+
+def request(params, *, path=DB):
+    """Return one consistent, bounded, paper-only snapshot."""
+    action = validate(params)
+    write = action != "status"
+    try:
+        with closing(connect(path, write)) as db, db:
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            state = json.loads(
+                db.execute("SELECT data FROM portfolio WHERE id=1").fetchone()[0]
+            )
+            desk = db.execute("SELECT * FROM monitor WHERE id=1").fetchone()
+            now = int(time.time())
+            reply = ""
+            if write:
+                reply = _write(db, action, params, state, desk, now)
+                desk = db.execute("SELECT * FROM monitor WHERE id=1").fetchone()
+            pending = db.execute(
+                "SELECT 1 FROM paper_actions WHERE result IS NULL LIMIT 1"
+            ).fetchone()
+            events = [
+                {"at": stamp, "kind": kind, "message": message(kind, json.loads(data))}
+                for stamp, kind, data in db.execute(
+                    "SELECT at,kind,data FROM events ORDER BY id DESC LIMIT 80"
+                )
+            ]
+            return {
+                "mode": "paper",
+                "version": desk["version"],
+                "now": now,
+                "updated": desk["heartbeat"],
+                "auto": bool(desk["auto"]),
+                "online": 0 <= now - desk["heartbeat"] <= HEARTBEAT,
+                "refreshing": desk["completed"] < desk["requested"],
+                "progress": desk["progress"],
+                "markets": outcomes(json.loads(desk["markets"]), state),
+                "position": position(state["position"]),
+                "trades": state["trades"],
+                "net_usd": state["net_usd"],
+                "drawdown_usd": state["drawdown_usd"],
+                "events": events,
+                "message": reply,
+                "pending": bool(pending),
+                "error": state["error"],
+            }
+    except Refusal:
+        raise
+    except (sqlite3.Error, OSError, KeyError, TypeError, ValueError) as exc:
+        raise Refusal(
+            "Paper ledger unavailable. Check the local monitor service."
+        ) from exc

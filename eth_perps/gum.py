@@ -7,6 +7,7 @@ No wallet, private endpoint, signing interface or order submission.
 
 import json
 import math
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
@@ -48,7 +49,25 @@ def _rate(value):
     return value
 
 
+def _symbol(value):
+    return isinstance(value, str) and bool(re.fullmatch(r"[A-Z][A-Z0-9]{0,11}", value))
+
+
+def _identity(row):
+    """Legacy daily records have no venue. Only tagged catalog markets may expand."""
+    symbol = row.get("symbol")
+    if "venue" not in row:
+        return symbol in SYMBOLS
+    return (
+        _symbol(symbol)
+        and row["venue"] == "GUM"
+        and row.get("market") == f"GUM:{symbol}"
+    )
+
+
 def _funding(symbol):
+    if not _symbol(symbol):
+        raise ValueError("invalid GUM funding symbol")
     try:
         row = _read("fundingRate/" + symbol)
         if (
@@ -62,11 +81,15 @@ def _funding(symbol):
     return None
 
 
-def _parse(symbol, catalog, funding, now):
-    if symbol not in SYMBOLS or not isinstance(catalog, list):
+def _parse(symbol, catalog, funding, now, *, listed=False):
+    if (
+        not _symbol(symbol)
+        or (not listed and symbol not in SYMBOLS)
+        or not isinstance(catalog, list)
+    ):
         raise ValueError("invalid GUM market")
     rows = [r for r in catalog if isinstance(r, dict) and r.get("symbol") == symbol]
-    if len(rows) != 1 or rows[0].get("status") != "active":
+    if len(rows) != 1 or (not listed and rows[0].get("status") != "active"):
         raise ValueError("missing, duplicated or inactive GUM market")
     row = rows[0]
     tiers = row.get("riskTiers")
@@ -118,6 +141,11 @@ def _parse(symbol, catalog, funding, now):
             - number(row.get("openInterest"), allow_zero=True),
         ),
     }
+    if listed:
+        # A paused market still needs an exit valuation if its mark is fresh.
+        snap.update(
+            venue="GUM", market=f"GUM:{symbol}", tradable=row.get("status") == "active"
+        )
     check_snapshot(snap)
     return snap
 
@@ -126,7 +154,7 @@ def check_snapshot(snap):
     """Verify the data shape and return the mark timestamp in microseconds."""
     if (
         not isinstance(snap, dict)
-        or snap.get("symbol") not in SYMBOLS
+        or not _identity(snap)
         or type(snap.get("at")) is not int
     ):
         raise ValueError("invalid GUM snapshot")
@@ -191,7 +219,7 @@ def snapshot(symbol):
 def valid_position(p):
     if (
         not isinstance(p, dict)
-        or p.get("symbol") not in SYMBOLS
+        or not _identity(p)
         or p.get("side") not in ("long", "short")
         or p.get("leverage") != market.LEVERAGE
         or any(
@@ -243,6 +271,8 @@ def valid_position(p):
 def open_position(side, snap):
     observed = check_snapshot(snap)
     direction = market._direction(side)
+    if snap.get("tradable", True) is not True:
+        raise ValueError("GUM market closed for entries")
     if snap["funding_bps"] is None or snap["max_leverage"] < market.LEVERAGE:
         raise ValueError("missing GUM funding or unsupported leverage")
     entry = snap["price"] * (1 + direction * market.SLIPPAGE)
@@ -281,6 +311,8 @@ def open_position(side, snap):
         "liquidated": False,
         "stress_liquidated": False,
     }
+    if "venue" in snap:
+        p.update(venue="GUM", market=snap["market"])
     result = mark(p, snap)
     if (
         result["liquidated"]
