@@ -1,4 +1,4 @@
-"""Causal selection and installed policy regression tests."""
+"""Paper profitability and entry selection regression tests."""
 
 import unittest
 from unittest.mock import patch
@@ -20,14 +20,13 @@ def example(name="core.example", profit=100, active=True):
         "active": active,
         "evidence": signals._summary([(5, 3)] * 30),
         "train": {"net": profit, "stress": 20, "drawdown": 1},
-        "history": {"net": profit, "stress": 19, "drawdown": 1},
+        "history": {"n": 30, "net": profit, "stress": 19, "drawdown": 1},
         "validation": later,
         "audit": later,
     }
     return {
         "id": name,
         "approved": True,
-        "selected": plan,
         "best": plan,
         "reason": "Passed",
     }
@@ -39,7 +38,6 @@ def result(*rows):
         "approved": [r["id"] for r in rows if r["approved"]],
         "unique": len(rows),
         "trials": 100,
-        "z": 4.7,
     }
 
 
@@ -60,7 +58,7 @@ class StudyTests(unittest.TestCase):
         self.assertEqual(starts[0], [32])
         self.assertEqual(starts[4], [])
 
-    def test_audit_change_can_veto_but_cannot_retune(self):
+    def test_losing_final_window_does_not_veto_positive_total(self):
         n = 300
         target = [int(i % 2 == 1) for i in range(n)]
         catalog = {
@@ -89,15 +87,13 @@ class StudyTests(unittest.TestCase):
         self.assertEqual(a["unique"], 1)
         self.assertEqual(a["strategies"][1]["alias"], "a")
         self.assertEqual(a["approved"], ["a"])
-        self.assertEqual(b["approved"], [])
-        self.assertIn("audit", b["strategies"][0]["reason"])
-        left, right = (x["strategies"][0]["selected"] for x in (a, b))
-        for k in ("entry", "stop", "target", "days", "on_flat", "train", "validation"):
-            self.assertEqual(left[k], right[k])
+        self.assertEqual(b["approved"], ["a"])
+        left, right = (x["strategies"][0]["best"] for x in (a, b))
+        self.assertGreater(right["history"]["net"], 0)
         self.assertGreater(left["audit"]["net"], 0)
         self.assertLess(right["audit"]["net"], 0)
         self.assertEqual(selection.signal(a, terms())["plan"]["id"], "a")
-        self.assertFalse(selection.signal(b, terms())["qualified"])
+        self.assertTrue(selection.signal(b, terms())["qualified"])
 
     def test_split_purges_open_position_and_end(self):
         path = study.paths.Replay([day(i) for i in range(8)], terms())
@@ -107,18 +103,84 @@ class StudyTests(unittest.TestCase):
             len(study._slice(path, 1, [1, 2, 7], [None] * 9, rule, 0, 8)), 1
         )
 
-    def test_candidate_uses_training_net_and_current_signal_only(self):
-        watch = example("inactive", 500, False)
+    def test_candidate_uses_history_and_current_signal_only(self):
+        watch = example("inactive", 6000, False)
         a, b = example("alpha", 200), example("beta", 100)
         b["best"]["history"]["net"] = 5000
+        b["best"]["train"]["net"] = -10
+        b["best"]["audit"] = {"n": 0, "net": 0, "stress": 0}
         decision = selection.signal(result(watch, a, b), terms())
-        self.assertEqual(decision["plan"]["id"], "alpha")
-        self.assertEqual(decision["study"]["historical"], "beta")
-        a["selected"]["audit"] = {"n": 1, "net": 100, "stress": 10}
-        self.assertEqual(
-            selection.signal(result(watch, a, b), terms())["plan"]["id"], "beta"
-        )
-        self.assertFalse(selection.signal(result(b), terms(300))["qualified"])
+        self.assertEqual(decision["plan"]["id"], "beta")
+        self.assertEqual(decision["plan"]["historical_net"], 5000)
+        self.assertEqual(decision["study"]["historical"], "inactive")
+        self.assertFalse(selection.signal(result(watch), terms())["qualified"])
+        self.assertNotIn("training_net", decision["plan"])
+
+    def test_no_profitable_closes_cannot_enter_even_with_stale_approval(self):
+        for count, net in (
+            (0, 12),
+            (1, 0),
+            (1, -1),
+            (1, float("nan")),
+            (2, float("inf")),
+        ):
+            row = example()
+            row["best"]["history"].update(n=count, net=net)
+            self.assertFalse(selection.signal(result(row), terms())["qualified"])
+
+    def test_loss_and_incomplete_trade_have_no_approval(self):
+        n = 120
+        rows = [day(i, low=92) for i in range(n)]
+        defs = {
+            name: {
+                "title": name,
+                "rule": "one long",
+                "target": [int(i == start) for i in range(n)],
+            }
+            for name, start in (("loss", 80), ("pending", n - 1))
+        }
+        measured = study.evaluate("ZEC", rows, terms(), defs)
+        loss, pending = measured["strategies"]
+        self.assertLess(loss["best"]["history"]["net"], 0)
+        self.assertIsNone(pending["best"])
+        self.assertEqual(measured["approved"], [])
+        self.assertFalse(selection.signal(measured, terms())["qualified"])
+
+    def test_single_profitable_trade_approves_even_when_cost_stress_loses(self):
+        n = 150
+        rows = [day(i, high=101.8) for i in range(n)]
+        # A single late signal, one 1.8% up move then a signal exit.
+        rows[125] = day(125, 101.8, 101.8, 101.8)
+        target = [int(i in (123, n - 1)) for i in range(n)]
+        catalog = {"a": {"title": "A", "rule": "one trade", "target": target}}
+        measured = study.evaluate("ZEC", rows, terms(), catalog)
+        self.assertEqual(measured["approved"], ["a"])
+        best = measured["strategies"][0]["best"]
+        self.assertEqual(best["entry"], study.ENTRIES[0])
+        self.assertEqual(best["history"]["n"], 1)
+        self.assertEqual(best["train"]["n"], 0)
+        self.assertGreater(best["history"]["net"], 0)
+        self.assertLess(best["history"]["stress"], 0)
+        self.assertIsNone(best["evidence"]["stress_se"])
+        self.assertTrue(selection.signal(measured, terms())["qualified"])
+
+    def test_votes_apply_only_to_the_specific_entry_condition(self):
+        from eth_perps.test_market import START
+
+        _, rows, _, snap = fixture("BTC", side="short", volume=5)
+        a = example()
+        a["best"]["evidence"] = signals._summary([(1, -1)])
+        with patch.object(selection.time, "time", return_value=START):
+            for k in (1, 2, 3, 4, 0):
+                a["best"]["entry"] = study.ENTRIES[k]
+                signal = selection.signal(result(a), snap, rows)
+                self.assertEqual(signal["qualified"], k == 0)
+        _, rows, _, snap = fixture("BTC", volume=5)
+        with patch.object(selection.time, "time", return_value=START):
+            a["best"]["entry"] = study.ENTRIES[3]
+            self.assertFalse(selection.signal(result(a), snap, rows)["qualified"])
+            a["best"]["entry"] = study.ENTRIES[2]
+            self.assertTrue(selection.signal(result(a), snap, rows)["qualified"])
 
     def test_one_unavailable_peer_blocks_all_new_entries(self):
         with patch.object(suite, "measure") as measure:
@@ -194,7 +256,9 @@ class StudyTests(unittest.TestCase):
             {"stop": 0.2},
             {"days": 30},
             {"side": "short"},
-            {"training_net": -1},
+            {"historical_net": -1},
+            {"historical_net": float("inf")},
+            {"training_net": 5},
             {"on_flat": 1},
         ):
             self.assertFalse(selection.valid_plan({**p, **changes}, "long"))
@@ -241,3 +305,10 @@ class StudyTests(unittest.TestCase):
                 )
             )
         self.assertEqual(ranking.choose(candidates)[0]["symbol"], "NEAR")
+        # A tie between two approved markets must not discard both signals.
+        for row in candidates:
+            row["plan"]["historical_net"] = 100
+            row["breakout_atr"] = 1
+            row["confirmations"] = 3
+        for panel in (candidates, candidates[::-1]):
+            self.assertEqual(ranking.choose(panel)[0]["symbol"], max(ranking.SYMBOLS))

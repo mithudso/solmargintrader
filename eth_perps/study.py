@@ -1,12 +1,11 @@
-"""Daily parameter comparison. The full-period leader is descriptive only."""
+"""Choose profitable paper settings using completed trades at modeled costs."""
 
 from bisect import bisect_left
 from datetime import UTC, datetime
 from itertools import product
-from math import fsum
-from statistics import NormalDist
+from math import fsum, isfinite
 
-from . import gum, paths, ranking, signals
+from . import paths, ranking, signals
 
 # Price moves, not returns on collateral. Each bracket also runs with and
 # without an early exit on the first loss of signal.
@@ -18,13 +17,7 @@ BRACKETS = (
     (0.04, 0.12, 12),
     (0.05, 0.20, 24),
 )
-ENTRIES = (
-    "New direction alone",
-    "New direction with at least 3 of 4 votes",
-    "First alignment with at least 3 of 4 votes",
-    "First alignment with all 4 votes",
-    "First 20-day breakout with at least 3 of 4 votes",
-)
+ENTRIES = tuple(ranking.ENTRY_VOTES)
 SIDES = {1: "long", -1: "short"}
 
 
@@ -92,33 +85,17 @@ def _score(metric):
     return metric["net"], metric["stress"], -metric["drawdown"]
 
 
-def _training_gate(p, snap, sign, z):
-    if p["entry"] == ENTRIES[0]:
-        return "Direction alone is a comparison only"
-    cost = (
-        snap["funding_bps"] * sign
-        if snap["symbol"] in gum.SYMBOLS
-        else snap[p["side"] + "_borrow_bps"]
+def profitable(plan):
+    """Paper approval depends only on realized net in the full replay."""
+    history = plan["history"]
+    net = history["net"]
+    return (
+        type(history["n"]) is int
+        and history["n"] > 0
+        and type(net) in (int, float)
+        and isfinite(net)
+        and net > 0
     )
-    evidence = p["evidence"]
-    reason = signals._reject(
-        evidence, sign, cost, 100 * p["target"], snap.get("taker_bps"), days=p["days"]
-    )
-    if reason:
-        return reason
-    if evidence["stress_mean"] <= z * evidence["stress_se"]:
-        return "Stressed result too weak for the number of trials"
-    return None
-
-
-def _veto(plan):
-    for key in ("validation", "audit"):
-        metric = plan[key]
-        if metric["n"] < 3:
-            return f"Fewer than three exits in {key}"
-        if min(metric["net"], metric["stress"]) <= 0:
-            return f"Nonpositive after costs in {key}"
-    return None
 
 
 def _starts(path, target, features, sign, breakout):
@@ -136,11 +113,10 @@ def _starts(path, target, features, sign, breakout):
     return starts
 
 
-def _test(path, target, features, cuts, z, snap, breakout):
+def _test(path, target, features, cuts, breakout):
     # Compare fixed directions independently. Never turn a cash target into a short.
     n, a, b = cuts
-    best = selected = fallback = None
-    failed = "No completed trade"
+    best = None
     trials = 0
     for sign, name in SIDES.items():
         if sign not in target:
@@ -156,7 +132,13 @@ def _test(path, target, features, cuts, z, snap, breakout):
                 if not starts:
                     continue
                 rule = stop, take, days, flat
-                plan = {
+                trades = _slice(path, sign, starts, cancel, rule, 0, n)
+                if not trades:
+                    continue
+                history = _metrics(trades)
+                if best and _score(history) <= _score(best["history"]):
+                    continue
+                best = {
                     "side": name,
                     "entry": entry,
                     "stop": stop,
@@ -164,55 +146,26 @@ def _test(path, target, features, cuts, z, snap, breakout):
                     "days": days,
                     "on_flat": flat,
                     "active": starts[-1] == n,
+                    "history": history,
                 }
-                train = _slice(path, sign, starts, cancel, rule, 0, a)
-                plan["train"] = _metrics(train)
-                plan["evidence"] = signals._summary([(t[1], t[2]) for t in train])
-                if train:
-                    reason = _training_gate(plan, snap, sign, z)
-                    if reason is None:
-                        if selected is None or _score(plan["train"]) > _score(
-                            selected["train"]
-                        ):
-                            selected = plan
-                    elif fallback is None or _score(plan["train"]) > _score(
-                        fallback["train"]
-                    ):
-                        fallback, failed = plan, reason
-                history = _metrics(_slice(path, sign, starts, cancel, rule, 0, n))
-                plan["history"] = history
-                if history["n"] and (
-                    best is None or _score(history) > _score(best["history"])
-                ):
-                    best = plan
-    # The later windows may only veto the training choice. A runner-up
-    # never gets a second try after seeing validation or final results.
-    chosen = selected or fallback
-    for p in (best, chosen):
-        if p is None or "audit" in p:
-            continue
-        sign = 1 if p["side"] == "long" else -1
-        starts = _starts(path, target, features, sign, breakout)[
-            ENTRIES.index(p["entry"])
-        ]
-        cancel = [None] * (n + 1)
-        for i in range(n - 1, -1, -1):
-            cancel[i] = i + 1 if target[i] != sign else cancel[i + 1]
-        rule = p["stop"], p["target"], p["days"], p["on_flat"]
-        for key, begin, end in (("validation", a, b), ("audit", b, n)):
-            p[key] = _metrics(_slice(path, sign, starts, cancel, rule, begin, end))
-    why = (
-        _veto(selected)
-        if selected
-        else failed
-        if fallback or not best
-        else "No completed training trade"
-    )
+                # Retain the exact entry sequence and exits that earned this
+                # profit. The time slices below describe that same plan.
+                winning = sign, starts, cancel, rule, trades
+    if best is None:
+        return {
+            "best": None,
+            "approved": False,
+            "reason": "No completed trade",
+        }, trials
+    sign, starts, cancel, rule, trades = winning
+    best["evidence"] = signals._summary([(t[1], t[2]) for t in trades])
+    for key, begin, end in (("train", 0, a), ("validation", a, b), ("audit", b, n)):
+        best[key] = _metrics(_slice(path, sign, starts, cancel, rule, begin, end))
+    approved = profitable(best)
     return {
         "best": best,
-        "selected": chosen,
-        "approved": why is None,
-        "reason": why or "Passed paper checks",
+        "approved": approved,
+        "reason": "Approved for paper" if approved else "No profit after modeled costs",
     }, trials
 
 
@@ -233,10 +186,6 @@ def evaluate(symbol, rows, snap, catalog):
             breaks[i] = info["breakout_atr"] > 0
             levels[i] = info["breakout_level"]
         features[sign] = (votes, breaks, levels)
-    # Count even aliases and unused sides for a conservative per-coin
-    # multiple-comparison screen. This is a heuristic, not a proof of edge.
-    budget = len(catalog) * len(ENTRIES) * len(BRACKETS) * 4
-    z = NormalDist().inv_cdf(1 - 0.05 / budget)
     found = {}
     strategies = []
     trials = 0
@@ -246,7 +195,6 @@ def evaluate(symbol, rows, snap, catalog):
             "title": spec["title"],
             "rule": spec["rule"],
             "best": None,
-            "selected": None,
             "approved": False,
             "alias": None,
         }
@@ -261,15 +209,13 @@ def evaluate(symbol, rows, snap, catalog):
             raise ValueError(f"invalid daily targets for {key}")
         signature = (target, key == "rotation.breakout")
         if signature not in found:
-            result, count = _test(
-                path, target, features, (n, a, b), z, snap, signature[1]
-            )
+            result, count = _test(path, target, features, (n, a, b), signature[1])
             found[signature] = (key, result)
             trials += count
         origin, result = found[signature]
         row.update(**result, alias=origin if key != origin else None)
     approved = [r for r in strategies if r["approved"] and not r["alias"]]
-    approved.sort(key=lambda r: _score(r["selected"]["train"]), reverse=True)
+    approved.sort(key=lambda r: _score(r["best"]["history"]), reverse=True)
 
     def date(i):
         return datetime.fromtimestamp(rows[i].time, UTC).date().isoformat()
@@ -284,6 +230,4 @@ def evaluate(symbol, rows, snap, catalog):
         "audit_start": date(b),
         "strategies": strategies,
         "approved": [r["id"] for r in approved],
-        "budget": budget,
-        "z": z,
     }

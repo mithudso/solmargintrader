@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import bars, gum, market, ranking, signals, study
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 
 
 def quotes():
@@ -119,7 +119,9 @@ def capture():
 
 
 def run(inputs):
-    if inputs["version"] != VERSION:
+    # The previous capture uses identical candles and venue terms. Recompute
+    # all plans from those inputs, never import prior approval decisions.
+    if inputs["version"] not in ("2.0.0", VERSION):
         raise ValueError("study version mismatch")
     data = {s: [bars.Bar(*r) for r in rows] for s, rows in inputs["history"].items()}
     expected = (inputs["at"] // bars.DAY - 1) * bars.DAY
@@ -144,7 +146,8 @@ def run(inputs):
             len(result["strategies"]),
             result["unique"],
             result["trials"],
-            result["approved"],
+            len(result["approved"]),
+            "approved",
             flush=True,
         )
     return {
