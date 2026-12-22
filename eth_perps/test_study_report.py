@@ -14,6 +14,7 @@ def plan(net, entry="New direction alone"):
     return {
         "side": "long",
         "entry": entry,
+        "active": False,
         "stop": 0.03,
         "target": 0.09,
         "days": 12,
@@ -30,9 +31,8 @@ def fixture():
         "id": "core.ma",
         "title": "SMA",
         "rule": "Long while the fast average is higher.",
-        "reason": "Passed paper checks",
+        "reason": "Profitable after modeled costs",
         "best": plan(12),
-        "selected": plan(10, "All four votes"),
         "approved": True,
         "alias": None,
     }
@@ -42,18 +42,22 @@ def fixture():
             base,
             id="core.fast",
             title="Fast",
-            reason="Weak training results",
-            best=plan(15),
-            selected=plan(-10),
-            approved=False,
+            best=dict(plan(15), active=True),
         ),
         dict(base, id="core.copy", title="Same path", alias=base["id"]),
+        dict(
+            base,
+            id="core.flat",
+            title="Break-even",
+            best=plan(0),
+            reason="No profit",
+            approved=False,
+        ),
         dict(
             base,
             id="tv.none",
             title="No signal",
             best=None,
-            selected=None,
             reason="No completed trade",
             approved=False,
         ),
@@ -62,7 +66,6 @@ def fixture():
             id="peer",
             title="Peers",
             best=None,
-            selected=None,
             reason="No peer data",
             approved=False,
             unavailable=True,
@@ -73,14 +76,14 @@ def fixture():
         "last": "2025-10-27",
         "bars": 300,
         "trials": 100,
-        "unique": 3,
+        "unique": 4,
         "validation_start": "2025-06-30",
         "audit_start": "2025-08-29",
         "strategies": rows,
-        "approved": ["core.ma"],
+        "approved": ["core.fast", "core.ma"],
     }
     return {
-        "version": "2.0.0",
+        "version": "2.1.0",
         "markets": {
             "BTC": dict(market, strategies=rows[-2:], approved=[]),
             "ZEC": market,
@@ -108,18 +111,39 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(embedded()["groups"], {})
         self.assertIn("OTHER", embedded()["markets"])
 
-    def test_historical_winner_separate_from_paper_eligibility(self):
+    def test_approved_paths_count_once_and_signal_is_separate(self):
         report = render(fixture())
         summary = report.split('<tbody id="summary">')[1].split("</tbody>")[0]
         self.assertLess(summary.index("ZEC"), summary.index("BTC"))
         self.assertIn('data-id="core.fast"', summary)
         self.assertIn("+15.00", summary)
-        self.assertIn("Ineligible rule", summary)
-        self.assertIn("1 eligible", summary)
+        self.assertIn("Approved · Signal", summary)
+        self.assertIn("2 approved", summary)
         self.assertIn("No closed trades", summary)
-        self.assertIn("None eligible", summary)
+        self.assertIn("None approved", summary)
+        self.assertIn('value="triggered"', report)
+        self.assertNotIn("row.selected", report)
+        self.assertIn("no vote minimum", report)
         for key in ("market", "period", "filter", "sort", "search", "detail"):
             self.assertIn(f'id="{key}"', report)
+
+    def test_one_profitable_trade_even_when_stress_is_negative(self):
+        payload = fixture()
+        market = payload["markets"]["ZEC"]
+        one = plan(1)
+        one["history"].update(n=1, wins=1)
+        for key in ("train", "validation"):
+            one[key].update(n=0, wins=0, net=0, stress=0)
+        one["audit"] = one["history"]
+        market["strategies"] = [dict(market["strategies"][0], best=one)]
+        market.update(approved=["core.ma"], unique=1)
+        report = render(payload)
+        summary = report.split('<tbody id="summary">')[1].split("</tbody>")[0]
+        self.assertIn("Approved · Waiting", summary)
+        self.assertIn("1 approved", summary)
+        self.assertIn("+1.00", summary)
+        self.assertIn("-1.00", summary)
+        self.assertIn("Only full-history net determines approval", report)
 
     def test_labels_are_inert_and_data_round_trips(self):
         payload = fixture()
@@ -127,6 +151,7 @@ class ReportTests(unittest.TestCase):
         payload["markets"]["ZEC"]["strategies"][1].update(
             title=label, id=label, rule=label
         )
+        payload["markets"]["ZEC"]["approved"][0] = label
         report = render(payload)
         self.assertNotIn(label, report)
         self.assertIn(escape(label), report)
@@ -142,9 +167,11 @@ class ReportTests(unittest.TestCase):
     def test_negative_leader_and_invalid_numbers(self):
         payload = fixture()
         rows = payload["markets"]["ZEC"]["strategies"]
+        payload["markets"]["ZEC"]["approved"] = []
         for row in rows:
             if row["best"]:
                 row["best"] = plan(-1)
+                row["approved"] = False
         self.assertIn("No profitable result", render(payload))
         rows[0]["best"]["train"]["net"] = float("nan")
         with self.assertRaises(ValueError):

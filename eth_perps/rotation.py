@@ -75,10 +75,17 @@ def _load(db):
     p = state["position"]
     # Upgrade in the same transaction as the next poll. Never reset a
     # position, signal reservation, closed result or prior review event.
-    if state["version"] == "1.9.0" or (
+    if state["version"] in ("1.9.0", "2.0.0") or (
         state["version"] == "1.8.0" and (p is None or p["symbol"] in market.SYMBOLS)
     ):
-        state.update(version=VERSION, next_scan=0)
+        # The previous approval policy's review remains in the events table.
+        # Refresh when flat. Preserve a zero only for an already pending rescan
+        # so an old last exit won't exclude its market on a later trading day.
+        state.update(
+            version=VERSION,
+            scan=None,
+            next_scan=min(state["next_scan"], state["checked"] or 0),
+        )
     if state["version"] != VERSION or (
         p is not None
         and (not _valid_position(p) or state["used"][p["symbol"]] != p["signal_bar"])
@@ -367,30 +374,36 @@ def report(state):
             print(
                 f"{plan['id']} · {plan['entry']} · stop {plan['stop']:.1%} · target {plan['target']:.1%} · {plan['days']} days · exit on lost signal {plan['on_flat']}"
             )
-    elif state["next_scan"]:
+    elif state["next_scan"] > (state["checked"] or 0):
         print("Flat · next review", timestamp(state["next_scan"]))
+    else:
+        print("Flat · awaiting a fresh review")
     review = state["scan"]
     if review:
         print("Last review", timestamp(review["at"]), "·", review["reason"])
-        print("Coin  Venue   Long  Short    RSI   Vol/avg  Passed  Signal   Decision")
+        print("Approved · profitable strategies out of all distinct strategies")
+        print(
+            "Profit uses the full history after modeled costs. Entry requires a current signal and a tradable quote."
+        )
+        print("Coin  Venue   Long  Short    RSI   Vol/avg  Approved  Signal   Decision")
         for row in review["candidates"]:
             label = f"{row['symbol']:<5} {row.get('venue', 'JLP'):<5}"
             if row.get("unavailable"):
                 print(
-                    f"{label}    -      -       -        -       -    -        {row['reason']}"
+                    f"{label}    -      -       -        -         -    -        {row['reason']}"
                 )
                 continue
             why = "selected" if review["selected"] == row["symbol"] else row["reason"]
             note = row.get("study")
-            passed = f"{note['approved']}/{note['unique']}" if note else "-"
+            approved = f"{note['approved']}/{note['unique']}" if note else "-"
             print(
-                f"{label}    {row['long_votes']}/4    {row['short_votes']}/4   {row['rsi']:5.1f}    {row['volume_ratio']:5.2f}  {passed:>6}   {row['side'] or '-':<7}  {why}"
+                f"{label}    {row['long_votes']}/4    {row['short_votes']}/4   {row['rsi']:5.1f}    {row['volume_ratio']:5.2f}  {approved:>8}   {row['side'] or '-':<7}  {why}"
             )
             if plan := row.get("plan"):
                 print(
-                    f"      {plan['id']} · {plan['entry']} · training net ${plan['training_net']:+.2f}"
+                    f"      {plan['id']} · {plan['entry']} · historical net ${plan['historical_net']:+.2f}"
                 )
-        print("Historical leaders by total net USD · hindsight only")
+        print("Highest historical net per coin · simulated USD")
         for row in review["candidates"]:
             note = row.get("study")
             if note and note["historical"]:

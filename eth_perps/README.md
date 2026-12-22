@@ -1,6 +1,6 @@
 # Daily Jupiter paper rotation
 
-Version 2.0.0 selects a strategy for each coin. The portfolio monitors BTC,
+Version 2.1.0 selects a strategy for each coin. The portfolio monitors BTC,
 ETH and SOL on JLP plus ZEC, HYPE, NEAR, JUP and BNB on GUM. It holds one
 simulated long or short at a time at 10× with at most $10 collateral and
 $100 exposure. GUM quantities round down to the market's lot size. Profits
@@ -26,8 +26,8 @@ retains their names for lookup. Five entry choices test a new direction
 alone, a new direction with three votes, the first alignment with three or
 four votes and a confirmed 20-day breakout. Votes come from EMA 9 versus 21,
 the MACD 8/17/6 histogram, RSI 14 versus 50 and volume above its prior
-20-day mean. Direction alone is a diagnostic. Eligible entries need at
-least three votes. Each entry tests these stop, target and time combinations
+20-day mean. Direction alone requires no additional confirmations. Each
+entry tests these stop, target and time combinations
 with and without closing at the first loss of the underlying signal.
 
 | Stop | Target | Maximum days |
@@ -52,7 +52,7 @@ adverse carry. The replay ignores favorable funding in both scenarios.
 
 ## BTC, ETH and SOL daily results through December 20, 2026
 
-**No strategy qualified for paper entry on these three coins.** Each coin
+**502 distinct strategies earned paper approval on the original three markets.** Each coin
 had 1,815 completed UTC days starting January 1, 2022. Of 202 named rules
 per coin, 184 had usable inputs. After grouping identical paths, the study
 tested 11,040 settings on BTC, 10,980 on ETH and 11,040 on SOL. In the
@@ -71,7 +71,8 @@ the $10 collateral per trade because every trade starts with a fresh stake.
 
 The final 20% starts December 23, 2025. These leaders were selected using
 all dates, including that window. Their later results describe where the
-profit came from. Only a plan chosen on the first 60% can enter the monitor.
+profit came from. All three leaders are approved for paper trading. A
+current entry signal is required before the monitor can open a position.
 
 ### Entry and exit rules of the historical leaders
 
@@ -89,7 +90,7 @@ use a 24-day limit. Stops and targets refer to the underlying price.
   as the reference when the close differs from it by more than 1%,
   otherwise use the close. The historical leader required no additional
   votes. Use a 3% stop above entry and a 25.3% target below. Ignore later
-  signal loss. This direction-only variant is a diagnostic.
+  signal loss.
 - **SOL.** Enter on the first alignment of EMA 10 above EMA 21 and all
   four confirmations. Use a 5% stop and 20% target. Ignore later signal loss.
 
@@ -102,37 +103,50 @@ changed subsequent entry availability and total profit.
 | ETH | 18 / 8 / 0 / 1 | +$75.31 | +$156.23 |
 | SOL | 37 / 22 / 0 / 2 | +$223.40 | +$235.59 |
 
-The training choices for those rules differed from the historical leaders.
-BTC selected the direction-only comparison. ETH required all four votes but
-had just 12 closed training shorts against a minimum of 20. SOL selected the
-early signal exit, which lost money under higher costs in the first half of
-training. None qualified. The study used captured hourly borrowing of 0.14,
+## Approval across eight markets
+
+Replaying the same 89,820 combinations from the December 21 capture
+approved 1,356 distinct profitable paths. The remaining paths include
+50 with zero or negative net and six without a completed trade.
+Duplicate rules share the result of the first equivalent path. The 154
+unavailable rows lack the inputs needed to produce a result.
+
+| Coin | Distinct paths | Approved for paper |
+| --- | ---: | ---: |
+| BTC | 174 | 170 |
+| ETH | 173 | 165 |
+| SOL | 173 | 167 |
+| ZEC | 208 | 201 |
+| HYPE | 170 | 164 |
+| NEAR | 172 | 166 |
+| JUP | 171 | 157 |
+| BNB | 171 | 166 |
+
+The study used captured hourly borrowing of 0.14,
 0.12 and 0.14 bp for BTC, ETH and SOL longs respectively and 0.05 bp for
 shorts. The saved input SHA-256 was
 `61a03715258b23662e2e74a6222569b4fe9bcf96b7b47c7c79789138564c6486`.
 
 ## How the monitor decides
 
-1. Rank settings within each strategy by total net profit on the earliest
-   60% of the coin's daily bars. Break ties by stressed net, then lower
-   closed-trade drawdown. Require 20 same-side exits, a positive net mean,
-   a target above costs, positive stressed halves and a positive stressed
-   result after dropping the two best trades. Require a positive lower
-   normal bound on the stressed mean with a one-sided 5% budget divided
-   by all nominal settings for the coin. This is a conservative heuristic.
-   Correlated trades, earlier studies and repeated reviews limit inference.
-2. Lock the strongest passing settings. Each of the next and final 20%
-   windows can veto them with fewer than three exits or a nonpositive
-   ordinary or stressed result. No substitution after a failed veto.
-   Later windows are historical checks and may have appeared in earlier
-   work. A full-period maximum is descriptive and cannot authorize entry.
+1. For each strategy, take the settings with the highest total net profit
+   after standard modeled costs on completed trades over the full history.
+   Break ties by higher stressed net, then lower closed-trade drawdown.
+   Approve the plan for paper trading whenever that total is positive.
+   One completed trade can qualify. Keep identical paths together.
+2. Report trade count, higher costs, profit without the two biggest wins,
+   both chronological halves and the 60% / 20% / 20% breakdown for the
+   same plan. None of those diagnostics can veto approval. Every period
+   contributed to the choice of settings. The historical maximum can
+   overstate future performance. Forward paper results are separate.
 3. Compare all eight while flat every 20 minutes and at the UTC day
    boundary. Recompute after a change to daily inputs or fee schedules.
-   Check active approved rules in descending training net order. Recheck
-   quotes within 12 seconds, available capacity, basis and any breakout.
+   Check active approved rules in descending historical net order.
+   Apply only the confirmations required by that entry. Recheck quotes
+   within 12 seconds, available capacity, basis and any breakout.
    Missing markets block entries and trigger a retry in one minute.
-   Across coins prefer training net, then votes, breakout strength and
-   stressed margin. Exact ties stay flat. History lengths vary by coin.
+   Across coins prefer historical net, then votes and breakout strength.
+   Break exact ties by descending symbol. Histories vary by coin.
 4. Save the chosen exit rules on entry. Check prices about every five
    seconds, using intervening JLP ticks where available. GUM can miss
    between-poll moves. A loss can consume all collateral. A signal exit
@@ -154,9 +168,10 @@ input document for a network-free rerun. This creates no orders or positions.
 Run `python3 -B -m eth_perps.rotation report` for the last decision, open
 position, net results and drawdown. Use `status` for JSON, `history` for the
 append-only review and trade log, or `check` for a fresh read-only preview.
-Passed counts distinct approved paths out of distinct historical paths.
-The historical leaders section shows full-period results and the status of
-each rule's separate training choice.
+Approved counts distinct profitable paths out of distinct historical paths.
+The historical leaders section shows the full-period net and latest daily
+signal. Select Paper approved or Approved with signal in the HTML report
+to distinguish approval from a current entry opportunity.
 
 GUM entries require funding data no older than five minutes. The forward
 model estimates funding at UTC hour boundaries, applies the published
@@ -174,7 +189,7 @@ archive before September 13, 2028 when the API window loses overlap.
 For first installation, verify the previous observer is flat and stopped.
 Use `python3 -B -m eth_perps.rotation init` once and then
 `python3 -B -m eth_perps.rotation monitor`. Keep the ledger across restarts.
-Do not run both observers together. When upgrading from 1.8.0 or 1.9.0, stop the old
+Do not run both observers together. When upgrading from 1.8.0, 1.9.0 or 2.0.0, stop the old
 process and start the new monitor against the same ledger without running
 `init`. It keeps the open position, used signals, results and review history.
 

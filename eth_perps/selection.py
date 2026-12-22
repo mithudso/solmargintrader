@@ -1,4 +1,4 @@
-"""Choose among current, qualified training winners. Never adopt a hindsight fit."""
+"""Select the most profitable paper plan with a current entry signal."""
 
 import math
 import subprocess
@@ -29,7 +29,7 @@ def summary(result):
 
 
 def signal(result, snap, history=None):
-    """Rank active rules by training net. Later windows and current fees can only veto."""
+    """Use the same full-history winner for paper approval and entry."""
     rows = {r["id"]: r for r in result["strategies"]}
     review = summary(result)
     signal = {
@@ -39,26 +39,28 @@ def signal(result, snap, history=None):
         "stress_mean": None,
         "stress_se": None,
         "support": 0,
-        "reason": "Waiting for entry" if result["approved"] else "No strategy passed",
+        "reason": "Waiting for entry"
+        if result["approved"]
+        else "No profitable strategy",
     }
-    for name in result["approved"]:
-        record = rows[name]
-        choice = record["selected"]
-        if not record["approved"] or not choice or not choice["active"]:
-            continue
-        direction = 1 if choice["side"] == "long" else -1
-        if (
-            study._training_gate(choice, snap, direction, result["z"])
-            or study._veto(choice)
-            or choice["train"]["net"] <= 0
-        ):
-            signal["reason"] = "Entry failed a cost or evidence check"
-            continue
+    active = (
+        rows[name]
+        for name in result["approved"]
+        if rows[name]["approved"]
+        and not rows[name].get("alias")
+        and rows[name]["best"]
+        and rows[name]["best"]["active"]
+        and study.profitable(rows[name]["best"])
+    )
+    for record in sorted(
+        active, key=lambda r: study._score(r["best"]["history"]), reverse=True
+    ):
+        name, choice = record["id"], record["best"]
         plan = {
             "id": name,
             "entry": choice["entry"],
             "side": choice["side"],
-            "training_net": choice["train"]["net"],
+            "historical_net": choice["history"]["net"],
             "breakout": choice["entry"] == study.ENTRIES[4]
             or name == "rotation.breakout",
             "stop": choice["stop"],
@@ -88,19 +90,24 @@ def signal(result, snap, history=None):
 
 
 def valid_plan(plan, side):
+    """Accept 2.0 training metadata only for restoring a previously held plan."""
+    if not isinstance(plan, dict):
+        return False
+    legacy = "historical_net" not in plan
+    net = plan.get("training_net" if legacy else "historical_net")
     return (
-        isinstance(plan, dict)
-        and plan.get("side") == side
+        plan.get("side") == side
         and side in ("long", "short")
         and isinstance(plan.get("id"), str)
         and bool(plan["id"])
         and type(plan.get("on_flat")) is bool
         and type(plan.get("breakout")) is bool
-        and plan.get("entry") in study.ENTRIES[1:]
+        and plan.get("entry") in (study.ENTRIES[1:] if legacy else study.ENTRIES)
         and type(plan.get("days")) is int
         and (plan.get("stop"), plan.get("target"), plan.get("days")) in study.BRACKETS
-        and type(plan.get("training_net")) in (float, int)
-        and 0 < plan["training_net"] < math.inf
+        and (legacy or "training_net" not in plan)
+        and type(net) in (float, int)
+        and 0 < net < math.inf
     )
 
 

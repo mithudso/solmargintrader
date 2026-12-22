@@ -21,11 +21,9 @@ def _summary(coin, market):
     tested = [
         row
         for row in market["strategies"]
-        if row["best"] and row["best"]["history"]["n"]
+        if not row.get("alias") and row["best"] and row["best"]["history"]["n"]
     ]
 
-    # Preserve the distinction between the highest observed profit and an
-    # entry the paper monitor could consider. The two need not coincide.
     def score(row):
         result = row["best"]["history"]
         return result["net"], result["stress"], -result["drawdown"]
@@ -36,19 +34,19 @@ def _summary(coin, market):
         history = plan["history"]
         title = escape(leader["title"])
         link = f'<button data-id="{escape(leader["id"])}">{title}</button>'
-        note = escape(plan["side"].capitalize()) + (
-            " · Eligible rule"
-            if leader["id"] in market["approved"]
-            else " · Ineligible rule"
-        )
-        if history["net"] <= 0:
+        note = escape(plan["side"].capitalize())
+        if leader["id"] in market["approved"]:
+            note += " · Approved · " + ("Signal" if plan["active"] else "Waiting")
+        else:
             note += " · No profitable result"
         peak = f"<td>{link}<small>{note}</small></td><td>{_money(history['net'])}</td><td>{_money(history['stress'])}</td><td>{history['n']:,}</td>"
     else:
         peak = "<td>No closed trades</td><td>—</td><td>—</td><td>0</td>"
     count = len(market["approved"])
     status = (
-        f"<button data-eligible>{count} eligible</button>" if count else "None eligible"
+        f'<button data-eligible aria-label="Show {count} approved {symbol} strategies">{count} approved</button>'
+        if count
+        else "None approved"
     )
     return f"""<tr data-coin="{symbol}">
       <th scope="row"><button data-filter>{symbol}</button></th>
@@ -94,14 +92,15 @@ def render(payload):
 <header>
   <span class="tag">Jupiter &nbsp; / &nbsp; Daily paper study &nbsp; / &nbsp; v{escape(str(payload["version"]))}</span>
   <h1>Daily strategy performance</h1>
-  <p>Each market uses its own available history. Compare strategies within a coin.
-  All figures are simulated USD after modeled costs.</p>
+  <p>Paper approval requires a positive total net on closed trades after standard modeled costs.
+  Each strategy uses its most profitable settings across all available dates for that coin.</p>
   <p class="limits">Paper only &nbsp; · &nbsp; One position &nbsp; · &nbsp; 10× leverage &nbsp; · &nbsp; Up to $10 collateral</p>
 </header>
 <section aria-labelledby="leaders">
 <h2 id="leaders">Historical leaders</h2>
-<p>Highest total net across the full history for each market. Select a leader for its entry, exits and later results.
-The paper column counts distinct eligible strategies. An eligible rule may use different settings from its historical best.</p>
+<p>Select a leader for its entry and exits or an approval count for that coin’s full list of approved strategies.
+The signal reflects the last daily candle in this report. A paper trade still needs a current entry signal
+and a tradable price. Each distinct strategy path counts once.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Market leaders">
 <table class="summary">
 <thead><tr><th>Coin</th><th>UTC history</th><th>Coverage</th><th>Best in hindsight</th><th>Net $</th><th>Stress $</th><th>Trades</th><th>Paper</th></tr></thead>
@@ -110,14 +109,14 @@ The paper column counts distinct eligible strategies. An eligible rule may use d
 </div>
 </section>
 <details>
-<summary>How entries, exits and eligibility work</summary>
+<summary>How entries, exits and paper approval work</summary>
 <p><strong>Entry.</strong> The study reads closed Kraken USD daily candles as proxies for Jupiter markets.
 It tests entry at the next open and skips a gap of more than 1% from the signal close.
-The paper monitor requires at least three confirmations. For longs these are EMA 9 above EMA 21,
+Each plan uses its own entry rule. “New direction alone” has no vote minimum.
+For plans that require votes, the four long confirmations are EMA 9 above EMA 21,
 a positive MACD (8, 17, 6) histogram, RSI 14 above 50 and volume above its prior 20-day mean.
 Shorts reverse the first three comparisons and keep the same volume test.
-First alignment means the first day the direction and required votes hold together.
-Direction alone is a historical comparison and cannot qualify for entry.</p>
+First alignment means the first day the direction and required votes hold together.</p>
 <p>The paper monitor can also review during the day or just after an exit. This daily replay
 does not reproduce those intraday fills. Compare totals within a coin since listing dates differ.</p>
 <p><strong>Exit.</strong> Stops and targets are price moves from entry. The simulation checks opening gaps first.
@@ -127,31 +126,30 @@ Each window starts flat and omits unresolved trades. Individual strategy totals 
 <p><strong>Costs.</strong> Current fees, carry rates and size rules are scenarios. Historical fills and rates are unknown.
 The model charges a full day of carry on intraday exits and ignores favorable credits.
 Stress charges 100 basis points per fill plus 5 for slippage and doubles adverse carry.</p>
-<p><strong>Selection.</strong> Each target path describes the daily sequence of long, short or cash signals.
-Trials vary the path, side, entry and exit. Some rules share a path.
-The historical best uses every date. The monitor locks a qualifying plan using the first 60%,
-then lets the next 20% and last 20% veto it. Among eligible current signals it favors the highest training net.
-Training needs at least 20 closed trades on the same side and profit after costs, stress and multiple testing checks.
-Each later window needs at least three exits and positive net under both cost scenarios.
-If training fails, the best rejected training plan is shown for comparison only.
-Earlier studies may have seen these dates. A historical profit cannot establish a future edge.</p>
+<p><strong>Selection.</strong> The monitor ranks approved plans with active signals by full-history net profit.
+Rules that share the same daily sequence of long, short or cash signals can share a result.
+The report shows the number of trades, performance under higher costs and results in shorter periods
+for context only. These measures do not block approval. A few trades can dominate a result,
+and choosing the best of many settings using the same history can overstate future returns.</p>
 </details>
 <section id="explorer" aria-labelledby="all">
 <h2 id="all">Strategy results</h2>
-<p>Choose a rule to see both plans. A dash means no measured result. Eligibility alone cannot open a position.</p>
+<p>Choose a strategy for details. Periods show the same entry and exit settings.
+Only full-history net determines approval. A dash means no measured result.</p>
 <noscript>The full table requires JavaScript. All report data is embedded in this page.</noscript>
 <div class="filters">
 <label>Market<select id="market"></select></label>
-<label>Plan and period<select id="period">
-<option value="history">Historical best · all dates</option>
-<option value="train">Locked · training 60%</option>
-<option value="validation">Locked · validation 20%</option>
-<option value="audit">Locked · final audit 20%</option>
+<label>Period<select id="period">
+<option value="history">Full history</option>
+<option value="train">First 60%</option>
+<option value="validation">Next 20%</option>
+<option value="audit">Final 20%</option>
 </select></label>
 <label>Outcome<select id="filter">
-<option value="">Any outcome</option><option value="eligible">Paper eligible</option>
-<option value="rejected">Rejected</option><option value="loss">Loss or break-even</option>
-<option value="empty">No closed trades</option><option value="missing">Unavailable</option>
+<option value="">Any outcome</option><option value="eligible">Paper approved</option>
+<option value="triggered">Approved with signal</option>
+<option value="rejected">No full-history profit</option><option value="loss">Period loss or break-even</option>
+<option value="empty">No closed trades in period</option><option value="missing">Unavailable</option>
 <option value="alias">Duplicate paths</option>
 </select></label>
 <label>Sort by<select id="sort">
@@ -244,8 +242,8 @@ for (const [coin, data] of Object.entries(markets)) {
   market.add(new Option(coin, coin));
   for (const row of data.strategies) {
     rows.push({
-      ...row, coin, eligible: data.approved.includes(row.id),
-      keywords: [coin,row.title,row.id,row.rule,row.reason,row.best?.entry,row.selected?.entry].join(" ").toLowerCase()
+      ...row, coin, approved: data.approved.includes(row.id),
+      keywords: [coin,row.title,row.id,row.rule,row.reason,row.best?.entry].join(" ").toLowerCase()
     });
   }
 }
@@ -264,9 +262,10 @@ const measured = metric => metric?.n > 0;
 const status = row => {
   if (row.unavailable) return "Unavailable";
   if (row.alias) return "Duplicate";
-  if (row.eligible) return "Eligible";
-  return measured(row.best?.history) ? "Rejected" : "No trades";
+  if (row.approved) return "Approved";
+  return measured(row.best?.history) ? "No profit" : "No trades";
 };
+const signal = row => row.best.active ? "Signal on last bar" : "Waiting for signal";
 function addMetrics(tr, metric) {
   for (const key of ["net","stress"]) {
     const v = measured(metric) ? metric[key] : null;
@@ -278,27 +277,24 @@ function addMetrics(tr, metric) {
 function explain(row) {
   const info = markets[row.coin], output = byId("plans");
   byId("heading").textContent = row.coin + " · " + row.title;
-  output.replaceChildren(node("p", row.id + " · " + status(row), row.eligible ? "eligible" : ""));
+  output.replaceChildren(node("p", row.id + " · " + status(row), row.approved ? "eligible" : ""));
   output.append(node("p", row.rule));
-  if (!row.selected) output.append(node("strong",row.reason));
-  if (row.alias) output.append(node("p","Same daily direction as " + row.alias + ". Counted once for paper selection."));
-  for (const [title,p] of [["Historical best · hindsight",row.best],["Training choice · fixed before validation",row.selected]]) {
-    output.append(node("h3",title));
-    if (!p) {
-      output.append(node("p",row.unavailable ? "Inputs unavailable." : "No plan with a completed trade in this period."));
-      continue;
-    }
-    output.append(node("p",p.side.toUpperCase() + " · " + p.entry),
+  if (row.alias) output.append(node("p","Same path as " + row.alias + ". Counted once under that strategy."));
+  else output.append(node("strong",row.reason));
+  const p = row.best;
+  if (p) {
+    if (row.approved) output.append(node("p",signal(row) + " · " + info.last + " UTC"));
+    output.append(node("h3","Best settings across all dates"),
+      node("p",p.side.toUpperCase() + " · " + p.entry),
       node("p",exit(p) + " · " + expiry(p)));
-    if (p === row.selected) output.append(node("strong","Paper review · " + row.reason));
     const box = node("div",undefined,"scroll"), table = node("table");
     box.tabIndex = 0;
-    table.setAttribute("aria-label",title);
+    table.setAttribute("aria-label","Same settings by period");
     const head = table.createTHead().insertRow();
     for (const label of ["Period starting UTC","Net $","Stress $","Drawdown $","Trades","Win %"]) head.append(node("th",label));
     const body = table.createTBody();
-    for (const [label,key] of [["All · " + info.first,"history"],["Training · " + info.first,"train"],
-        ["Validation · " + info.validation_start,"validation"],["Audit · " + info.audit_start,"audit"]]) {
+    for (const [label,key] of [["Full history · " + info.first,"history"],["First 60% · " + info.first,"train"],
+        ["Next 20% · " + info.validation_start,"validation"],["Final 20% · " + info.audit_start,"audit"]]) {
       const tr = body.insertRow();
       const th = node("th",label);
       th.scope = "row";
@@ -306,15 +302,24 @@ function explain(row) {
       addMetrics(tr,p[key]);
     }
     box.append(table);
-    output.append(box);
+    output.append(box, node("p","Through " + info.last + " UTC. Each period starts flat and excludes unresolved trades, so period results may not sum to the full replay."));
+    const e = p.evidence;
+    if (e) {
+      const amount = v => Number.isFinite(v) ? usd.format(v) : "—";
+      output.append(node("h3","Higher costs · USD per trade"),
+        node("p","Mean " + amount(e.stress_mean) + " · Standard error " + amount(e.stress_se) +
+          " · Mean excluding two best trades " + amount(e.stress_ex_two)),
+        node("p","First half " + amount(e.stress_first) + " · Second half " + amount(e.stress_last)),
+        node("p","Small samples can exaggerate profits. These diagnostics do not change paper approval."));
+    }
   }
-  if (row.best) output.append(node("p","Through " + info.last + " UTC. The windows start flat and exclude unresolved trades, so the individual results may not add up to the full replay."));
   byId("detail").showModal();
 }
 function matches(row,metric) {
   switch (filter.value) {
-    case "eligible": return row.eligible;
-    case "rejected": return status(row) === "Rejected";
+    case "eligible": return row.approved;
+    case "triggered": return row.approved && row.best.active;
+    case "rejected": return status(row) === "No profit";
     case "loss": return measured(metric) && metric.net <= 0;
     case "missing": return !!row.unavailable;
     case "empty": return !row.unavailable && !measured(metric);
@@ -331,7 +336,7 @@ function draw() {
   const chosen = [];
   for (const row of rows) {
     if (!visible(row.coin) || !row.keywords.includes(text)) continue;
-    const plan = mode === "history" ? row.best : row.selected;
+    const plan = row.best;
     const metric = plan?.[mode];
     if (matches(row,metric)) chosen.push({row,plan,metric});
   }
@@ -356,16 +361,19 @@ function draw() {
     if (plan) closing.append(node("small",expiry(plan)));
     tr.append(node("td",row.coin),title,entry,closing);
     addMetrics(tr,metric);
-    const disposition = node("td",status(row),row.eligible ? "eligible" : "");
-    disposition.title = row.reason;
+    const disposition = node("td",status(row),row.approved ? "eligible" : "");
+    disposition.title = row.alias ? "Counted under " + row.alias : row.reason;
+    if (row.approved) disposition.append(node("small",signal(row)));
+    if (plan && mode !== "history") disposition.append(node("small","All dates $ " + usd.format(plan.history.net)));
     tr.append(disposition);
     fragment.append(tr);
   }
   byId("rows").replaceChildren(fragment);
   byId("rows").closest(".scroll").scrollTop = 0;
-  const eligible = chosen.filter(x => x.row.eligible).length;
-  byId("count").textContent = chosen.length ? chosen.length.toLocaleString() + " rows · " + eligible +
-    " eligible · " + (mode === "history" ? "Best plans chosen with hindsight." : "Includes rejected training plans for comparison.") :
+  const approved = chosen.filter(x => x.row.approved);
+  const triggered = approved.filter(x => x.plan.active).length;
+  byId("count").textContent = chosen.length ? chosen.length.toLocaleString() + " rows · " + approved.length +
+    " approved · " + triggered + " approved with a signal on the last bar" :
     "No matching strategies. Change the filters or select Reset.";
 }
 function reset(coin = initial, outcome = "") {

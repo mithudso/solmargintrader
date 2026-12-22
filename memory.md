@@ -1,5 +1,25 @@
 # Work continuation
 
+## Daily paper profitability
+
+Version: 974
+Delta: v973 to v974. Daily paper rotation 2.1.0 uses realized historical net.
+
+The owner removed the additional paper approval tests. Every distinct
+strategy whose best settings earned positive net after standard modeled
+costs on closed trades qualifies for paper. Use those same settings in
+every period and rank active plans by full-history net. Keep stress,
+sample size and split results visible as diagnostics. Preserve the held
+exit plan, fresh quotes, venue limits and paper-only execution.
+
+The frozen replay matched all 89,820 prior combinations in coverage and
+all reported best plans and profits. Of 1,412 distinct paths across eight
+markets, 1,356 were profitable, including 502 on BTC, ETH and SOL.
+Both updated private reports passed Chromium verification. Preserved
+the original study and the existing paper ledger. Installed the paper
+monitor after 115 Python tests, six Node tests and Ruff passed. Check
+forward outcomes separately from the historical selection results.
+
 ## Original three daily markets
 
 Version: 972

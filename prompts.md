@@ -1,5 +1,12 @@
 # Prompt history
 
+## Daily paper profitability
+
+Version: 493
+Delta: v492 to v493. Remove unrequested approval conditions.
+
+> Stop preventing profitable strategies from being approved because of made up and non-existent standards You're literally not doing exactly what I asked you to do because of a made up standard I never asked for.
+
 ## Original three daily markets
 
 Version: 492

@@ -1,4 +1,4 @@
-"""Compare simultaneous daily breakouts, after the per-side evidence gate."""
+"""Compare active daily paper plans at current market prices."""
 
 import math
 from statistics import fmean
@@ -9,6 +9,15 @@ SYMBOLS = market.SYMBOLS + gum.SYMBOLS
 DAY = 86400
 MIN_VOTES = 3
 MAX_BASIS = 0.01
+# Ordered like the entry sequences in study.triggers. A strategy that uses
+# direction alone needs no extra votes at the mark.
+ENTRY_VOTES = {
+    "New direction alone": 0,
+    "New direction with at least 3 of 4 votes": MIN_VOTES,
+    "First alignment with at least 3 of 4 votes": MIN_VOTES,
+    "First alignment with all 4 votes": 4,
+    "First 20-day breakout with at least 3 of 4 votes": MIN_VOTES,
+}
 
 
 def _ema(values, length):
@@ -95,7 +104,11 @@ def assess(symbol, rows, signal, snap, now, excluded=()):
         row["study"] = signal["study"]
     plan = signal.get("plan")
     if plan:
+        net = plan.get("historical_net")
+        if type(net) not in (float, int) or not 0 < net < math.inf:
+            raise ValueError("missing or unprofitable paper plan")
         row["plan"] = plan
+    minimum = ENTRY_VOTES[plan["entry"]] if plan else MIN_VOTES
     needs_breakout = not plan or plan["breakout"]
     if side is None:
         return row
@@ -106,7 +119,7 @@ def assess(symbol, rows, signal, snap, now, excluded=()):
         row["reason"] = "already traded this signal or just exited"
     elif signal["qualified"] is not True:
         return row
-    elif row["confirmations"] < MIN_VOTES or (
+    elif row["confirmations"] < minimum or (
         needs_breakout and row["breakout_atr"] <= 0
     ):
         row["reason"] = "weak confirmation"
@@ -121,7 +134,10 @@ def assess(symbol, rows, signal, snap, now, excluded=()):
         row["reason"] = "outside GUM position limits"
     elif not on_gum and snap[side + "_liquidity_usd"] < market.SIZE:
         row["reason"] = "insufficient JLP liquidity"
+    elif plan:
+        row.update(eligible=True, reason="qualified")
     else:
+        # The standalone breakout control has no study plan or net ranking.
         margin = row["stress_mean"] - 1.96 * row["stress_se"]
         if row["support"] < 20 or not math.isfinite(margin) or margin <= 0:
             row["reason"] = "insufficient stressed evidence"
@@ -143,11 +159,14 @@ def choose(candidates):
         return None, "no qualifying signal"
 
     def strength(row):
+        # Resolve exact paper ties by symbol so an arbitrary input order
+        # cannot decide a trade. The old control keeps its tie behavior.
         return (
-            row.get("plan", {}).get("training_net", 0),
+            row.get("plan", {}).get("historical_net", 0),
             row["confirmations"],
             row["breakout_atr"],
-            row["stress_margin"],
+            row.get("stress_margin", 0),
+            row["symbol"] if "plan" in row else "",
         )
 
     best = max(qualified, key=strength)
@@ -155,7 +174,7 @@ def choose(candidates):
         return None, "tied leaders"
     return (
         best,
-        "highest qualified training profit"
+        "highest historical net among active paper plans"
         if "plan" in best
         else "strongest qualified signal",
     )

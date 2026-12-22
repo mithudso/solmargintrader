@@ -1,10 +1,11 @@
 """Restart-safe rotation on synthetic data. No real chart, funds or network."""
 
+import io
 import json
 import sqlite3
 import tempfile
 import unittest
-from contextlib import closing
+from contextlib import closing, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -75,14 +76,27 @@ class RotationTests(unittest.TestCase):
         return rotation.poll(self.path)
 
     def test_locked_strategy_bracket_survives_restart_before_rescan(self):
-        from eth_perps import selection
+        from eth_perps import selection, signals, study
         from eth_perps.test_study import example, result
 
         _, quotes, readings = self.panel.return_value
-        readings["ETH"].update(selection.signal(result(example()), quotes["ETH"]))
+        # A single profitable close is sufficient even if stress loses money.
+        row = example(profit=1.25)
+        row["best"].update(
+            entry=study.ENTRIES[0], evidence=signals._summary([(1.25, -0.8)])
+        )
+        row["best"]["history"].update(n=1, stress=-0.8)
+        readings["ETH"].update(selection.signal(result(row), quotes["ETH"]))
         state = self.entry()
         self.assertEqual(state["position"]["plan"]["id"], "core.example")
+        self.assertEqual(state["position"]["plan"]["entry"], study.ENTRIES[0])
         self.assertEqual(rotation.status(self.path)["position"]["plan"]["stop"], 0.015)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            rotation.report(state)
+        self.assertIn("1/1", output.getvalue())
+        self.assertIn("historical net $+1.25", output.getvalue())
+        self.assertNotIn("training net", output.getvalue())
         state = self.mark("ETH", 5, 0.98)
         self.assertEqual(state["last_exit"]["reason"], "stop")
         self.assertEqual(state["position"]["symbol"], "BTC")
@@ -210,6 +224,85 @@ class RotationTests(unittest.TestCase):
         self.assertEqual((new["trades"], new["net_usd"]), (2, -1.25))
         with closing(sqlite3.connect(self.path)) as db:
             self.assertEqual(db.execute("SELECT count(*) FROM events").fetchone()[0], 2)
+
+    def test_upgrade_flat_discards_old_decision_and_rechecks_immediately(self):
+        # An exit on a previous day must not exclude today's best market.
+        old = START - rotation.DAY
+        scan = {"at": START, "reason": "No strategy passed", "candidates": []}
+        with closing(sqlite3.connect(self.path)) as db, db:
+            state = json.loads(db.execute("SELECT data FROM portfolio").fetchone()[0])
+            state.update(
+                version="2.0.0",
+                scan=scan,
+                checked=START,
+                next_scan=START + rotation.RESCAN,
+                used={"ETH": old - rotation.DAY},
+                last_exit={
+                    "symbol": "ETH",
+                    "side": "long",
+                    "reason": "target",
+                    "net_usd": 5,
+                    "at": old,
+                    "recorded_at": old,
+                    "observed_us": old * 1_000_000,
+                },
+                trades=1,
+                net_usd=5,
+            )
+            db.execute("UPDATE portfolio SET data=?", (json.dumps(state),))
+            rotation._event(db, START, "review", scan)
+        preview = rotation.status(self.path)
+        self.assertIsNone(preview["scan"])
+        output = io.StringIO()
+        with redirect_stdout(output):
+            rotation.report(preview)
+        self.assertNotIn(scan["reason"], output.getvalue())
+        self.assertIn("awaiting a fresh review", output.getvalue())
+        with closing(sqlite3.connect(self.path)) as db:
+            before = json.loads(db.execute("SELECT data FROM portfolio").fetchone()[0])
+        self.assertEqual(before, state)
+        current = self.entry()
+        self.panel.assert_called_once()
+        self.assertEqual(current["last_exit"], state["last_exit"])
+        self.assertEqual((current["trades"], current["net_usd"]), (1, 5))
+        with closing(sqlite3.connect(self.path)) as db:
+            saved = json.loads(db.execute("SELECT data FROM portfolio").fetchone()[0])
+            events = db.execute("SELECT kind,data FROM events ORDER BY id").fetchall()
+        self.assertEqual(saved["version"], rotation.VERSION)
+        self.assertEqual(saved["scan"]["selected"], "ETH")
+        self.assertEqual([kind for kind, _ in events], ["review", "review", "entry"])
+        self.assertEqual(json.loads(events[0][1]), scan)
+
+    def test_upgrade_held_2_0_plan_preserves_original_stop_until_exit(self):
+        self.entry()
+        with closing(sqlite3.connect(self.path)) as db, db:
+            state = json.loads(db.execute("SELECT data FROM portfolio").fetchone()[0])
+            state["version"] = "2.0.0"
+            plan = {
+                "id": "core.example",
+                "entry": "First alignment with at least 3 of 4 votes",
+                "side": "long",
+                "training_net": 21,
+                "breakout": False,
+                "stop": 0.015,
+                "target": 0.03,
+                "days": 3,
+                "on_flat": True,
+            }
+            state["position"]["plan"] = plan
+            db.execute("UPDATE portfolio SET data=?", (json.dumps(state),))
+        held = self.mark("ETH", 5, 1)
+        self.panel.assert_called_once()
+        self.assertIsNone(held["scan"])
+        self.assertEqual(held["used"], state["used"])
+        self.assertEqual(held["next_stall"], state["next_stall"])
+        self.assertEqual(rotation.status(self.path)["position"]["plan"], plan)
+        after = self.mark("ETH", 10, 0.98)
+        self.assertEqual(after["last_exit"]["plan"], plan)
+        self.assertEqual(after["last_exit"]["reason"], "stop")
+        self.assertEqual(after["position"]["symbol"], "BTC")
+        self.assertEqual(after["trades"], 1)
+        self.assertFalse(after["live_enabled"])
 
     def test_flat_after_exit_without_another_qualifier(self):
         self.entry()
