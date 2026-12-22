@@ -11,12 +11,15 @@ export const VERDICT = { ALLOW: 'allow', BLOCK: 'block' };
 
 // The Perps dashboard authorizes a bounded sequence of USDC collateral
 // requests, independently of the spot grid. No balance fractions or top-ups.
-export function validatePerpsSession({ collateral, entries, confirmed }) {
+export function validatePerpsSession({ collateral, entries, confirmed, market, planId }) {
   if (confirmed !== true || typeof collateral !== 'string' ||
       !/^(?:0|[1-9]\d{0,2})(?:\.\d{1,2})?$/.test(collateral) || !(Number(collateral) > 0) ||
       !Number.isSafeInteger(entries) || entries < 1 || entries > 10 ||
       Math.round(Number(collateral) * 100) * entries > 10000) {
     throw new Error('Confirm 1–10 entries totaling at most 100 USDC, in cents.');
+  }
+  if ((market !== undefined || planId !== undefined) && (entries !== 1 || Number(collateral) > 10)) {
+    throw new Error('Confirm one monitor entry with at most 10 USDC collateral.');
   }
 }
 
@@ -54,6 +57,12 @@ export function perpsEntryBlock(session, account, quote, market, side, nowMs) {
     const units = Math.floor(notional / price / terms.stepSize) * terms.stepSize;
     if (!positive(units) || units > terms.maxQty || units * price < terms.minOrder ||
         notional > terms.maxOrder || notional >= terms.firstTierCap) return 'Collateral does not fit the venue order limits.';
+    if (session.market && (terms.active !== true || terms.symbol !== session.symbol ||
+        ![terms.tierMax, terms.minQty, terms.maxCloseQty, terms.maxCloseOrder, terms.maxPosition, terms.room].every(positive) ||
+        terms.tierMax < 10 || units < terms.minQty || units > terms.maxCloseQty ||
+        notional > Math.min(terms.maxCloseOrder, terms.maxPosition, terms.room))) {
+      return 'Check GUM trading status, open interest and size limits for entry and exit.';
+    }
     reserve = terms.liquidationBps;
   }
   if (terms.maintenanceBps + 2 * terms.baseBps + reserve >= 1000) return 'Insufficient margin after fees.';
@@ -347,4 +356,93 @@ export function admitBatch({ intents, state, limits = DEFAULT_LIMITS, slippageBp
 /** Rolling UTC-day key, used to reset the daily loss counter. */
 export function dayKey(nowMs = Date.now()) {
   return new Date(nowMs).toISOString().slice(0, 10);
+}
+
+// The Classic monitor has one funded entry, at the same 500× as the tested
+// plan. A 1000x ticker is a different contract from a GUM or JLP ticker.
+export function validateClassicSession({ market, symbol, rule, planId, entries, collateral, confirmed }) {
+  if (typeof symbol !== 'string' || !/^[A-Z][A-Z0-9]{0,11}$/.test(symbol) || market !== '1000x:' + symbol ||
+      typeof rule !== 'string' || !/^1m\.(trend|breakout|reclaim|momentum)\.(long|short)$/.test(rule) ||
+      typeof planId !== 'string' || !/^[a-f0-9]{32}$/.test(planId)) throw new Error('Choose a Classic monitor strategy.');
+  if (entries !== 1 || confirmed !== true || typeof collateral !== 'string' ||
+      !/^(?:[5-9]|10)(?:\.\d{1,2})?$/.test(collateral) || Number(collateral) > 10) {
+    throw new Error('Confirm one 500× Classic entry with 5–10 USDC collateral.');
+  }
+}
+
+function classicTerms(terms) {
+  const integer = n => Number.isSafeInteger(n) && n >= 0;
+  if (!integer(terms?.close_fee_ppm) || !integer(terms.buffer_bps) ||
+      !integer(terms.max_win_multiple) || !terms.max_win_multiple ||
+      !integer(terms.max_hold_s) || terms.max_hold_s < 300 ||
+      !Array.isArray(terms.fee_brackets) || !terms.fee_brackets.length) return false;
+  let lower = 0;
+  for (const [i, tier] of terms.fee_brackets.entries()) {
+    if (!Array.isArray(tier) || tier.length !== 2 || !integer(tier[1]) || tier[1] > 1_000_000) return false;
+    if (i === terms.fee_brackets.length - 1) return tier[0] === null;
+    if (!integer(tier[0]) || tier[0] <= lower) return false;
+    lower = tier[0];
+  }
+  return false;
+}
+
+// The native helper resolves the selected plan against the current catalog
+// and the closed candle. Validate the complete decision again at the worker.
+export function classicEntryBlock(session, account, signal, now) {
+  validateClassicSession(session);
+  if (session.used !== 0 || !Number.isSafeInteger(now) || !Number.isSafeInteger(session.started) ||
+      now < session.started || now - session.started >= 86_400_000) return 'Entry budget or time limit reached.';
+  const amount = Number(session.collateral), margin = Math.round(amount * 1_000_000);
+  if (account?.ok !== true || account.position !== null || !session.wallet || session.wallet !== account.wallet ||
+      !Number.isFinite(account.balance) || account.balance < amount) return 'Check wallet, positions and available USDC.';
+  if (signal?.market !== session.market || signal.id !== session.rule || signal.planId !== session.planId ||
+      signal.side !== session.rule.split('.')[2] || signal.interval !== 60 || signal.stop !== 0.001 ||
+      signal.target !== 0.002 || signal.hold !== 300 || signal.on_flat !== false ||
+      !Number.isSafeInteger(signal.feed) || signal.feed < 1) return 'Waiting for the exact Classic strategy and feed.';
+  const boundary = Math.floor(now / 60000) * 60;
+  if (signal.bar !== boundary - 60 || !Number.isSafeInteger(signal.at) || signal.at < boundary ||
+      now - signal.at * 1000 > 12000 || signal.at * 1000 > now || !Number.isFinite(signal.price) || signal.price <= 0) {
+    return 'Waiting for a fresh closed candle and oracle price.';
+  }
+  if (signal.eligible !== true) return 'Waiting for the selected strategy to signal.';
+  if (signal.tradable !== true || !Number.isSafeInteger(signal.min_margin) || signal.min_margin <= 0 ||
+      signal.min_margin > margin || !Number.isSafeInteger(signal.room?.[signal.side]) ||
+      signal.room[signal.side] < margin * 500) return 'Check Classic market availability, margin and open interest.';
+  if (!classicTerms(signal.terms)) return 'Waiting for verified Classic venue terms.';
+  // The close fee and liquidation buffer are both fractions of notional.
+  if (signal.terms.close_fee_ppm + signal.terms.buffer_bps * 100 >= 1_000_000 / 500) {
+    return 'Insufficient margin after fees and liquidation buffer.';
+  }
+  return null;
+}
+
+// Reconcile the native monitor's tested contract against Jupiter after the
+// signal read. The public catalog carries integral micro-USD as strings.
+export function classicMarketBlock(session, signal, catalog, now) {
+  const rows = Array.isArray(catalog?.markets) ? catalog.markets.filter(m => m?.symbol === session.symbol) : [];
+  const row = rows[0];
+  if (rows.length !== 1 || catalog.paused !== false || row.closed !== false || row.closeOnly !== false ||
+      (row.closesAt !== null && (!Number.isSafeInteger(row.closesAt) || row.closesAt * 1000 <= now)) ||
+      row.feedId !== signal.feed || typeof row.address !== 'string' || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(row.address) ||
+      row.address !== signal.address) return 'Waiting for the same tradable Classic market and price feed on Jupiter.';
+  const usd = text => typeof text === 'string' && /^\d{1,20}$/.test(text) ? BigInt(text) : null;
+  const notional = BigInt(Math.round(Number(session.collateral) * 1_000_000)) * 500n;
+  const limit = usd(row.maxMarketOi), position = usd(row.maxPositionOi), used = usd(row[signal.side + 'Oi']);
+  if (limit === null || position === null || used === null || position < notional || limit - used < notional ||
+      usd(catalog.minMargin) !== BigInt(signal.min_margin)) return 'Jupiter margin or open interest limits changed.';
+  const terms = signal.terms, tiers = catalog.winFeeTiers, changed = 'Classic venue terms changed. Waiting for a new report.';
+  if (catalog.fees?.closeFeePpm !== terms.close_fee_ppm || catalog.maxWinMultiple !== terms.max_win_multiple ||
+      catalog.maxHoldSecs !== terms.max_hold_s || catalog.liquidationBufferBps !== terms.buffer_bps ||
+      !Array.isArray(tiers) || tiers.length + 1 !== terms.fee_brackets.length) return changed;
+  let rate = catalog.fees.winFeePpm;
+  for (const [i, tier] of tiers.entries()) {
+    if (!tier || Object.hasOwn(tier, 'above') === Object.hasOwn(tier, 'aboveBps')) return changed;
+    // The historical monitor normalizes percentage tiers at its $10 stake.
+    const cap = Object.hasOwn(tier, 'above') ? usd(tier.above)
+      : Number.isSafeInteger(tier.aboveBps) ? 1000n * BigInt(tier.aboveBps) : null;
+    const [expectedCap, expectedRate] = terms.fee_brackets[i];
+    if (cap !== BigInt(expectedCap) || expectedRate !== rate) return changed;
+    rate = tier.ppm;
+  }
+  return terms.fee_brackets.at(-1)[1] === rate ? null : changed;
 }

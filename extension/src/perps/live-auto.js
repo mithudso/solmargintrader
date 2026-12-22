@@ -1,14 +1,15 @@
-/** A live session is a temporary grant from one Perps dashboard document.
+/** A live session is a temporary grant from one dashboard or monitor document.
  * It and its bound venue tab drive the loop. On worker loss the on-disk record
  * blocks new grants, but can never authorize a press or resume a session. */
 import { perpsEntryBlock, perpsRuntimeReady, validatePerpsSession } from '../core/risk.js';
-import { readSnapshot, readMinutes } from './market.js';
+import { monitorMarket, readExitPrices, readSnapshot, readMinutes } from './market.js';
 import { MARKETS } from './model.js';
 import { closedIndicators, RULE_BY_ID, SYMBOLS } from './portfolio-signals.js';
-import { liveSignal, exitReason, matchesEntry, samePosition } from './live-strategy.js';
+import { liveSignal, exitReason, matchesEntry, samePosition, monitorDeadline, monitorPlan } from './live-strategy.js';
 
 const KEY = 'perpsLiveCheckpoint';
 const DASHBOARD = 'src/perps/portfolio.html';
+const MONITOR = 'src/ui/paper-monitor.html';
 const DAY = 86_400_000;
 const PAGE_TIMEOUT = 12000;
 const CHECK = 'Inspect Jupiter positions, orders and wallet requests before continuing.';
@@ -17,7 +18,31 @@ const safeTime = n => Number.isSafeInteger(n) && n > 0;
 const state = (s, phase, message) => Object.assign(s, { phase, message });
 function summary(s) {
   const { id, phase, symbol, rule, entries, used, collateral, entryDeadline, message } = s;
-  return { id, phase, symbol, rule, entries, used, collateral, entryDeadline, message, recovery: phase === 'blocked' };
+  const selection = s.market ? { market: s.market, planId: s.planId } : {};
+  return { id, phase, symbol, rule, ...selection, entries, used, collateral, entryDeadline, message, recovery: phase === 'blocked' };
+}
+
+function validProfile(s, monitor) {
+  if (!monitor) return s.market === undefined && s.planId === undefined &&
+    SYMBOLS.includes(s.symbol) && RULE_BY_ID.has(s.rule);
+  return typeof s.symbol === 'string' && monitorMarket(s.market)?.symbol === s.symbol &&
+    typeof s.rule === 'string' && /^[a-zA-Z0-9_.:-]{1,96}$/.test(s.rule) &&
+    typeof s.planId === 'string' && /^[0-9a-f]{32}$/.test(s.planId);
+}
+
+function monitorExit(s, quote, nowMs) {
+  if (!s.position) return null;
+  // JLP supplies ordered Pyth samples, so a recovery before the latest
+  // observation cannot erase a stop or target. The venue row has no fill
+  // timestamp. Only replay samples since first confirmation of ownership.
+  const since = Math.max(s.confirmedAt, nowMs - 20000);
+  for (const point of quote.points ?? []) {
+    if (point.time <= s.cursor.time || point.time * 1000 < since || point.time >= quote.mark.time) continue;
+    const reason = exitReason(s.position, s.plan, point.price, 0);
+    if (reason) return reason;
+  }
+  return exitReason(s.position, s.plan, quote.mark.price, 0) ??
+    (nowMs >= s.opened + s.plan.hold * 1000 ? 'holding time reached' : null);
 }
 
 function checkpoint(s) {
@@ -30,7 +55,7 @@ function checkpoint(s) {
 
 function matchesCheckpoint(s, saved) {
   const expected = checkpoint(s);
-  return ['id', 'symbol', 'rule', 'phase', 'entries', 'used', 'collateral', 'entryDeadline']
+  return ['id', 'symbol', 'rule', 'market', 'planId', 'phase', 'entries', 'used', 'collateral', 'entryDeadline']
     .every(key => saved?.[key] === expected[key]) &&
     Object.entries(expected.intent).every(([key, value]) => saved.intent?.[key] === value) &&
     (expected.holding ? saved.holding?.side === expected.holding.side && saved.holding?.entry === expected.holding.entry
@@ -59,22 +84,24 @@ const hints = {
   other_position: 'Another position is open on the account.',
 };
 
-export function createPerpsAuto({ runtime, tabs, storage, configStore,
-  now = Date.now, uuid = () => crypto.randomUUID(), snapshot = readSnapshot, minutes = readMinutes }) {
+export function createPerpsAuto({ runtime, tabs, storage, configStore, monitorSignal,
+  now = Date.now, uuid = () => crypto.randomUUID(), snapshot = readSnapshot, exitPrices = readExitPrices, minutes = readMinutes }) {
   let current, pending, stopping, last = OFF;
   const active = s => current === s && !s.cancelled;
-  const owner = (s, sender) => sender.tab.id === s.source && sender.documentId === s.document;
+  const fromMonitor = sender => sender.url?.split('#')[0] === runtime.getURL(MONITOR);
+  const owner = (s, sender) => sender.tab.id === s.source && sender.documentId === s.document && Boolean(s.market) === fromMonitor(sender);
   const dashboard = sender => sender?.id === runtime.id && sender.frameId === 0 &&
-    Number.isInteger(sender.tab?.id) && Boolean(sender.documentId) && sender.url?.split('#')[0] === runtime.getURL(DASHBOARD);
+    Number.isInteger(sender.tab?.id) && Boolean(sender.documentId) &&
+    (sender.url?.split('#')[0] === runtime.getURL(DASHBOARD) || fromMonitor(sender));
 
-  async function status() {
-    if (current) return summary(current);
+  async function status(sender) {
+    const running = () => ({ ...summary(current), ...(sender ? { owner: owner(current, sender) } : {}) });
+    if (current) return running();
     const data = await storage.get(KEY);
-    if (current) return summary(current);
+    if (current) return running();
     if (!Object.hasOwn(data, KEY)) return last;
     const saved = data[KEY];
-    if (!saved || typeof saved.id !== 'string' || !saved.id || !SYMBOLS.includes(saved.symbol)
-        || !RULE_BY_ID.has(saved.rule)) {
+    if (!saved || typeof saved.id !== 'string' || !saved.id || !validProfile(saved, Boolean(saved.market))) {
       return { phase: 'blocked', recovery: true, message: 'Invalid live checkpoint. ' + CHECK };
     }
     return summary({ ...saved, phase: 'blocked',
@@ -135,22 +162,24 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     if (!active(s)) return false;
     const valid = contexts.some(c => c.documentId === s.document && c.tabId === s.source && c.frameId === 0);
     if (valid && perpsRuntimeReady(settings, s.generation, limits)) return true;
-    if (!valid) await finish(s, 'Perps dashboard closed or reloaded.', { stopCode: 'dashboard_closed' });
+    if (!valid) await finish(s, 'The owning tab closed or reloaded.', { stopCode: 'dashboard_closed' });
     else await finish(s, 'Trading permission was revoked.', { stopCode: 'disabled' });
     return false;
   }
 
   async function start(sender, args, request) {
     const { symbol, rule, entries, collateral, confirmed } = args;
+    const monitor = fromMonitor(sender);
     validatePerpsSession(args);
-    if (!SYMBOLS.includes(symbol) || !RULE_BY_ID.has(rule)) throw new Error('Choose a Perps profile.');
+    if (!validProfile(args, monitor)) throw new Error('Choose a Perps profile on this page.');
+    if (monitor && typeof monitorSignal !== 'function') throw new Error('The live strategy monitor is unavailable.');
     if (current || (await status()).recovery) return;
     const [source, settings, limits] = await Promise.all([
       tabs.get(sender.tab.id), configStore.getRuntime(), configStore.get('limits', null),
     ]);
     if (!sender.tab.active || !source.active || source.pendingUrl || request.cancelled ||
-        source.url?.split('#')[0] !== runtime.getURL(DASHBOARD)) {
-      last = { phase: 'stopped', message: 'Start from the active Perps dashboard.' };
+        source.url?.split('#')[0] !== runtime.getURL(monitor ? MONITOR : DASHBOARD)) {
+      last = { phase: 'stopped', message: 'Start from the active dashboard or monitor tab.' };
       return;
     }
     if (!perpsRuntimeReady(settings, settings?.stopGeneration, limits)) {
@@ -161,6 +190,7 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     if (!safeTime(started)) throw new Error('Invalid clock.');
     const s = current = {
       id: uuid(), token: uuid(), symbol, rule, entries, collateral, confirmed, used: 0, started, entryDeadline: started + DAY,
+      ...(monitor ? { market: args.market, planId: args.planId } : {}),
       source: sender.tab.id, document: sender.documentId, generation: settings.stopGeneration,
       phase: 'starting', message: 'Opening the dedicated Jupiter tab. Keep both tabs open.',
       cursor: { time: 0, boundary: 0, spent: 0 }, lastTick: started,
@@ -208,7 +238,17 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
       g.stage === stage && Boolean(stage) && sender.documentId &&
       (!s.pageDocument || s.pageDocument === sender.documentId) &&
       now() >= intent.at && now() < intent.expires;
-    if (!matches() || !await authorized(s)) return { permitted: false };
+    if (!matches()) return { permitted: false };
+    if (s.market && intent.action === 'open') {
+      // Rendering the final order can outlast a study refresh. Read the
+      // exact row again before releasing the one-use click permission.
+      if (sender.url !== 'https://jup.ag/perps/' + intent.side + '/USDC-' + s.symbol) return { permitted: false };
+      const signal = await observation(s);
+      const plan = monitorPlan(s, signal);
+      if (!matches() || !monitorDeadline(s, signal, now()) || !plan || signal.side !== intent.side ||
+          signal.address !== s.plan.address || Object.keys(plan).some(key => plan[key] !== s.plan[key])) return { permitted: false };
+    }
+    if (!await authorized(s)) return { permitted: false };
     const saved = (await storage.get(KEY))[KEY];
     if (!matches() || !matchesCheckpoint(s, saved)) return { permitted: false };
     s.pageDocument = sender.documentId;
@@ -230,6 +270,10 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
           return false;
         }
         s.position = row;
+        if (s.market) {
+          s.opened = s.intent.at;
+          s.confirmedAt = now();
+        }
         s.intent = null;
         state(s, 'holding', 'Watching ' + row.side + ' from ' + row.entryText + '.');
       } else {
@@ -258,6 +302,70 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     return active(s);
   }
 
+  async function observation(s) {
+    const { market, rule, planId, position } = s;
+    let timer;
+    try {
+      return await Promise.race([
+        monitorSignal({ market, rule, planId, ...(position ? { side: position.side, opened: s.plan.bar } : {}) }),
+        new Promise(resolve => { timer = setTimeout(resolve, 5000); }),
+      ]);
+    } catch {
+      // The next heartbeat can check again. No guessed signal on disconnect.
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function monitorStep(s, account, quote, fresh, close) {
+    const { market, planId, position } = s;
+    const { mark } = quote;
+    const watching = position && 'Watching ' + position.side + ' from ' + position.entryText + '.';
+    s.cursor.time = mark.time;
+    // A missing native host cannot disable the approved price and time exits.
+    if (position && !s.plan.on_flat) {
+      s.message = watching;
+      return;
+    }
+    const signal = await observation(s);
+    if (!active(s)) return;
+    const deadline = monitorDeadline(s, signal, now());
+    const contract = monitorMarket(market);
+    const matching = contract.venue === 'JLP' ||
+      (typeof signal?.address === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(signal.address) &&
+       (position ? signal.address === s.plan.address :
+         signal.address === quote.long?.address && signal.address === quote.short?.address));
+    if (!fresh() || !deadline || mark.time < signal.bar + signal.interval || !matching) {
+      s.message = position ? 'Watching price and time exits. Signal unavailable.' : 'Waiting for a current monitor signal and matching market.';
+      return;
+    }
+    if (position) {
+      // A new ranking cannot change the approved strategy, side or exits.
+      if (signal.lost === true && signal.bar > s.plan.bar) return close('signal lost');
+      s.message = signal.lost === false ? watching : 'Watching price and time exits. Signal unavailable.';
+      return;
+    }
+    if (signal.planId !== planId) return finish(s, 'The selected plan changed. Review it again before trading.');
+    const plan = monitorPlan(s, signal);
+    if (!plan) {
+      s.message = 'Waiting for the selected strategy to signal on a tradable market.';
+      return;
+    }
+    const reason = perpsEntryBlock(s, account, quote, contract, signal.side, now());
+    if (reason) {
+      s.message = reason;
+      return;
+    }
+    const until = Math.min(deadline, s.entryDeadline, Math.floor(mark.time * 1000) + 20000);
+    if (until - now() < 1000) {
+      s.message = 'Waiting for a fresh signal before placing the order.';
+      return;
+    }
+    s.plan = { ...plan, address: signal.address, feed: contract.feed };
+    return press(s, 'open', 'Selected ' + signal.side + ' signal', mark.price, signal.side, until);
+  }
+
   async function tick(s) {
     const at = now();
     if (!safeTime(at) || at < s.lastTick || at - s.lastTick > 75000) return finish(s, 'Clock or monitoring interrupted.');
@@ -272,8 +380,8 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
       if (result?.ok !== true || result.bound !== true) return finish(s, 'Cannot bind the dedicated Jupiter tab.');
       s.bound = true;
     }
-    const rule = RULE_BY_ID.get(s.rule);
-    const account = await page(s, 'read', { label: rule.name + ' · ' + s.message });
+    const rule = s.market ? s.plan : RULE_BY_ID.get(s.rule);
+    const account = await page(s, 'read', { label: (s.market ? s.rule : rule.name) + ' · ' + s.message });
     if (!active(s)) return;
     if (s.intent && at - s.intent.at > 90000) return finish(s, 'Order outcome is unknown. No retry.');
     if (account?.ok !== true || typeof account.wallet !== 'string' || !account.wallet) {
@@ -298,7 +406,8 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     if (s.phase === 'starting') state(s, 'waiting', 'Checking closed candles.');
 
     const abort = AbortSignal.timeout(12000);
-    const quote = await snapshot(s.symbol, abort).catch(() => null);
+    const read = s.market && s.position ? exitPrices : snapshot;
+    const quote = await read(s.symbol, abort, s.market, s.plan).catch(() => null);
     if (!active(s)) return;
     const mark = quote?.mark;
     const fresh = () => Number.isFinite(mark?.time) && mark.time > 0 && Number.isFinite(mark.price) && mark.price > 0 &&
@@ -317,6 +426,14 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     }
     // An exit from an observed price does not depend on indicator history.
     const close = reason => press(s, 'close', reason, mark.price, s.position.side, Math.floor(mark.time * 1000) + 20000);
+    if (s.market) {
+      const reason = monitorExit(s, quote, now());
+      if (reason) {
+        s.cursor.time = mark.time;
+        return close(reason);
+      }
+      return monitorStep(s, account, quote, fresh, close);
+    }
     const protection = s.position && exitReason(s.position, rule, mark.price, 0);
     if (protection) {
       // Do not convert a protective close into a reversal on the same
@@ -382,18 +499,22 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     if (action === 'permit') return venue && current.bound ? permit(current, sender, args) : { permitted: false };
     const pulse = venue && current.bound && action === 'tick';
     if (!(pulse || (venue && action === 'stop')) && !dashboard(sender)) throw new Error('Open the Perps dashboard in its own tab.');
-    if (action === 'stop') return stop(undefined, venue ? 'venue_stopped' : 'user');
-    if (action === 'status' || pending || current?.cancelled) return status();
-    if (action === 'tick' && (!current || (!pulse && !owner(current, sender)))) return status();
+    if (action === 'stop') {
+      if (!venue && (current || pending) && !owner(current || pending, sender)) return status(sender);
+      return stop(undefined, venue ? 'venue_stopped' : 'user');
+    }
+    if (action === 'status' || pending || current?.cancelled) return status(sender);
+    if (action === 'tick' && (!current || (!pulse && !owner(current, sender)))) return status(sender);
     if (!['start', 'tick', 'clear'].includes(action)) throw new Error('Unknown Perps live action.');
-    if (action === 'start' && current) return status();
-    const request = pending = { cancelled: false };
+    if (action === 'start' && current) return status(sender);
+    const request = pending = { cancelled: false, source: sender.tab.id, document: sender.documentId, market: args.market };
     try {
       if (action === 'start') await start(sender, args, request);
       else if (action === 'tick') await tick(current);
       else if (action === 'clear') {
         const old = await status();
-        if (current || !sender.tab.active || !old.recovery || !args.id || args.id !== old.id || args.confirmed !== true) {
+        if (current || !sender.tab.active || fromMonitor(sender) !== Boolean(old.market) ||
+            !old.recovery || !args.id || args.id !== old.id || args.confirmed !== true) {
           throw new Error('Confirm reconciliation of the current session first.');
         }
         await storage.remove(KEY);
@@ -406,7 +527,7 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore,
     } finally {
       pending = null;
     }
-    return status();
+    return status(sender);
   }
 
   function removed(id) {

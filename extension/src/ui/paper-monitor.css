@@ -89,6 +89,17 @@ dialog { width: min(440px, 95%); }
 dialog::backdrop { background: #020910bf; }
 dialog p { margin: 12px 0 20px; font-size: 15px; }
 dialog .row { justify-content: flex-end; }
+.card.live { border-left: 3px solid var(--gold); }
+.live button, #live-review .label, #live-risk, #live-notice, #live-availability, .review { color: var(--gold); }
+.review { margin-top: 8px; min-height: 34px; padding: 5px 10px; }
+#rule-search { width: 100%; margin: 10px 0 2px; }
+#live-review { width: min(510px, 95%); overflow-wrap: anywhere; }
+#live-review p { margin: 10px 0 14px; }
+#live-order { padding: 12px; background: #0d1926; border-radius: 8px; }
+#live-collateral { padding: 7px; max-width: 90px; font: inherit; margin-left: 8px; }
+#live-size { margin-bottom: 0 !important; }
+.consent { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0; }
+#live-start { background: var(--gold); color: #30230e; border-color: var(--gold); }
 @media (max-width: 940px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .scroll { max-height: 300px; }

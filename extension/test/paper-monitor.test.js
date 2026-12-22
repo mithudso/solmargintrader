@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { marketList, paperIntent, requestPaper } from '../src/ui/paper-monitor.js';
+import { exclusiveSessions, signalReader } from '../src/bg/monitor-sessions.js';
+import { liveChoice, reviewLink, startArgs } from '../src/ui/monitor-live-controls.js';
 
 const markets = [
   { market: 'JLP:BTC', venue: 'JLP', tradable: true, leverage: 10, signal: 'long', details: [{ id: 'breakout' }] },
@@ -10,6 +12,76 @@ const markets = [
 ];
 const state = { mode: 'paper', auto: false, online: true, refreshing: false, pending: false, position: null, markets, events: [] };
 const reply = result => ({ ok: true, result: { command: 'paper.monitor', ok: true, result, error: null } });
+
+test('links identify one exact venue and plan and cannot supply authority or budget', () => {
+  const planId = 'b'.repeat(32);
+  const live = { planId, side: 'short', stop: 0.03, target: 0.06, interval: 86400, hold: 86400, on_flat: true };
+  const d = { id: 'fade', live, side: 'short', active: false, entry: 'New direction alone' };
+  const row = { ...markets[0], symbol: 'BTC', details: [...markets[0].details, d] };
+  const link = reviewLink('#market=JLP%3ABTC&strategy=fade&planId=' + planId + '&confirmed=true&collateral=100');
+  assert.deepEqual(link, { market: 'JLP:BTC', rule: 'fade', planId });
+  const pick = (r, id = planId) => liveChoice({ ...state, markets: [r] }, r.market, link.rule, id);
+  const selected = pick(row);
+  assert.equal(selected.side, 'short');
+  assert.equal(selected.onFlat, true);
+  assert.equal(pick(row, 'c'.repeat(32)), null);
+  assert.equal(pick({ ...row, details: [d, d] }), null);
+  assert.equal(pick({ ...row, market: 'GUM:BTC', venue: 'GUM' }), null);
+  assert.equal(pick({ ...row, tradable: false }), null);
+  assert.equal(pick({ ...row, symbol: undefined }), null);
+  assert.equal(pick({ ...row, symbol: 'ETH' }), null);
+  for (const value of ['1e1', '-1', '0', '10.01', 10, '1.234', '']) assert.equal(startArgs(selected, value), null);
+  assert.equal(startArgs({ ...selected, leverage: 500 }, '4.99'), null);
+  assert.deepEqual(startArgs(selected, '9.50'), { ...link, symbol: 'BTC', collateral: '9.50', confirmed: true, entries: 1 });
+});
+
+test('native signal lookup is observation only and computes loss against the held direction', async () => {
+  const args = { market: 'JLP:BTC', rule: 'fade', planId: 'b'.repeat(32), side: 'long', wallet: 'private' };
+  const result = { market: args.market, id: args.rule, current: 1, eligible: true, planId: args.planId };
+  const read = signalReader({ request: async message => {
+    assert.deepEqual(message, { op: 'call', command: 'paper.monitor',
+      params: { request: { action: 'signal', market: args.market, strategy: args.rule } } });
+    return reply(result).result;
+  } });
+  assert.equal((await read(args)).lost, false);
+  Object.assign(result, { since: 172800, bar: 259200 });
+  assert.equal((await read({ ...args, opened: 86400 })).lost, true);
+  assert.equal((await read({ ...args, opened: 172800 })).lost, false);
+  result.current = 0;
+  assert.equal((await read(args)).lost, true);
+  result.current = null;
+  result.planId = 'c'.repeat(32);
+  const changed = await read(args);
+  assert.equal(changed.lost, null);
+  assert.equal(changed.eligible, false);
+  result.market = 'GUM:BTC';
+  await assert.rejects(read(args), /observation/);
+});
+
+test('live admission excludes concurrent starts, interrupted sessions and late storage after stop', async () => {
+  let release;
+  const calls = [];
+  const mock = { active: () => false, command: (_, args) => calls.push(args.action) };
+  const storage = { get: () => new Promise(r => { release = r; }) };
+  const sessions = exclusiveSessions(storage, mock, mock);
+  const sender = { documentId: 'tab' };
+  const start = { action: 'start' };
+  const first = sessions.perpsLive.command(sender, start);
+  assert.equal(sessions.active(), true);
+  await assert.rejects(sessions.classicLive.command(sender, start), /already/);
+  sessions.stop();
+  release({});
+  await assert.rejects(first, /cancelled/);
+  const next = sessions.classicLive.command(sender, start);
+  await sessions.classicLive.command(sender, { action: 'stop' });
+  release({});
+  await assert.rejects(next, /cancelled/);
+  storage.get = async key => ({ [key]: null });
+  await assert.rejects(sessions.classicLive.command(sender, start), /reconcile/);
+  await assert.rejects(sessions.perpsLive.command(sender, start), /reconcile/);
+  assert.deepEqual(calls, ['stop']);
+  assert.equal(sessions.active(), false);
+});
 
 test('both overlays, scalp, portfolio and toolbar open the same private monitor', () => {
   const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');

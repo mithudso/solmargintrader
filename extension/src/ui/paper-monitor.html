@@ -48,6 +48,18 @@
       <p id="receipt" role="status"></p>
     </section>
 
+    <section class="card live" id="live-panel" aria-labelledby="live-label">
+      <div class="row heading">
+        <div>
+          <h2 id="live-label">Live strategy <span id="live-phase" class="tag">Checking</span></h2>
+          <p id="live-status" role="status">Checking for a session…</p>
+          <p id="live-notice" role="alert"></p>
+        </div>
+        <button id="live-stop" hidden>Stop live automation</button>
+        <button id="live-clear" hidden>Review interrupted session</button>
+      </div>
+    </section>
+
     <section class="card" aria-labelledby="markets-title">
       <div class="row heading">
         <div><h2 id="markets-title">Markets &amp; tests</h2><p id="progress" role="status"></p></div>
@@ -86,6 +98,8 @@
           <h3>Strategy results</h3>
           <p id="leader"></p>
           <p id="tested"></p>
+          <input type="search" id="rule-search" aria-label="Filter this coin’s strategies" placeholder="Find a strategy on this coin">
+          <p id="live-availability"></p>
           <div id="results" tabindex="0" role="region" aria-label="Backtests by net USD"></div>
         </section>
       </div>
@@ -99,11 +113,24 @@
       <ol id="events" tabindex="0"></ol>
     </section>
   </main>
-  <footer class="row"><span>Paper only · Amounts in USD · Times in UTC</span><span id="version"></span></footer>
+  <footer class="row"><span>Paper results in USD · Live collateral in USDC · Times in UTC</span><span id="version"></span></footer>
   <dialog aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <h2 id="confirm-title"></h2>
     <p id="confirm-text"></p>
     <div class="row"><button id="cancel" autofocus>Cancel</button><button id="confirm" class="mint">Confirm</button></div>
+  </dialog>
+  <dialog id="live-review" aria-labelledby="live-title" aria-describedby="live-risk">
+    <p class="label">Real funds · Jupiter</p>
+    <h2 id="live-title"></h2>
+    <p id="live-terms"></p>
+    <div id="live-order">
+      <label for="live-collateral">Collateral in USDC · 10 maximum</label>
+      <input id="live-collateral" inputmode="decimal" autocomplete="off" maxlength="5">
+      <p id="live-size" aria-live="polite"></p>
+    </div>
+    <p id="live-risk"></p>
+    <label class="consent"><input id="live-consent" type="checkbox" autocomplete="off"><span id="live-ack"></span></label>
+    <div class="row"><button id="live-cancel" autofocus>Cancel</button><button id="live-start" disabled>Start live strategy</button></div>
   </dialog>
 </body>
 </html>

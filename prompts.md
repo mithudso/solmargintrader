@@ -1,5 +1,12 @@
 # Prompt history
 
+## Live strategy selection
+
+Version: 495
+Delta: v494 to v495. Start a strategy on a selected market.
+
+> Add the ability to start a chosen strategy live on the coin.
+
 ## Interactive paper monitor
 
 Version: 494

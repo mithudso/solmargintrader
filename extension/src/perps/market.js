@@ -14,6 +14,24 @@ function marketFor(asset) {
   return MARKETS[asset];
 }
 
+// Jupiter routes by ticker alone. Its JLP routes cannot distinguish a
+// same-ticker GUM contract. A fresh catalog row must verify every GUM order.
+export function monitorMarket(key) {
+  const match = typeof key === 'string' && /^(JLP|GUM):([A-Z][A-Z0-9]{0,11})$/.exec(key);
+  if (!match) return null;
+  const [, venue, symbol] = match;
+  const known = MARKETS[symbol];
+  if (known?.venue === 'JLP') return venue === 'JLP' ? { ...known, symbol } : null;
+  return venue === 'GUM' ? { venue, symbol } : null;
+}
+
+function snapshotMarket(asset, key) {
+  if (key === undefined) return marketFor(asset);
+  const market = monitorMarket(key);
+  if (!market || market.symbol !== asset) throw new Error('Unsupported monitor market.');
+  return market;
+}
+
 const failure = (code, message) => Object.assign(new Error(message), { code });
 const inExtension = () => globalThis.location?.protocol === 'chrome-extension:';
 
@@ -92,24 +110,40 @@ export function jlpTerms(asset, payload, direction) {
   return { ...market, baseBps, maxImpactBps, carryBps, maintenanceBps: 20 };
 }
 
-export function gumTerms(asset, catalog, funding, now) {
-  const market = marketFor(asset);
+function gumRow(asset, catalog, now) {
   const matches = Array.isArray(catalog) ? catalog.filter(row => row?.symbol === asset) : [];
   const row = matches[0];
+  if (matches.length !== 1 || !positive(row.markPrice) || !positive(row.timestamp)
+      || row.timestamp < now - 20 || row.timestamp > now + 5) {
+    throw new Error('GUM mark unavailable.');
+  }
+  return row;
+}
+
+export function gumTerms(asset, catalog, funding, now, key) {
+  const market = snapshotMarket(asset, key);
+  const row = gumRow(asset, catalog, now);
   const tier = row?.riskTiers?.[0];
   const limits = row?.orderLimitConfig?.market;
-  if (market.venue !== 'GUM' || matches.length !== 1 || funding?.symbol !== asset
+  if (market.venue !== 'GUM' || funding?.symbol !== asset
       || !Number.isFinite(funding.rateBps1h) || !positive(funding.fundingUpdateTimestamp)
       || funding.fundingUpdateTimestamp < now - 300 || funding.fundingUpdateTimestamp > now + 5
-      || ![row?.maxLeverage, row?.markPrice, row?.timestamp, row?.takerFeeBps,
-        row?.makerFeeBps, row?.liquidationFeeBps, tier?.maintenanceMarginRatioBps,
+      || (key === undefined && !positive(row?.makerFeeBps))
+      || ![row?.maxLeverage, row?.takerFeeBps,
+        row?.liquidationFeeBps, tier?.maintenanceMarginRatioBps,
         tier?.notionalCap, limits?.maxOpenOrderNotional, limits?.minOrderNotional,
-        limits?.maxOpenOrderQty, row?.stepSize].every(positive)
-      || row.timestamp < now - 20 || row.timestamp > now + 5) {
+        limits?.maxOpenOrderQty, row?.stepSize].every(positive)) {
     throw new Error('GUM mark, funding or maintenance fields are unavailable.');
   }
+  const monitor = key === undefined ? {} : {
+    address: row.pubkey, active: row.status === 'active',
+    tierMax: tier.maxLeverage, minQty: limits.minOrderQty, maxCloseQty: limits.maxCloseOrderQty,
+    maxCloseOrder: limits.maxCloseOrderNotional, maxPosition: row.maxAccountPositionNotional,
+    room: positive(row.maxMarketOpenInterest) && Number.isFinite(row.openInterest) && row.openInterest >= 0
+      ? row.maxMarketOpenInterest - row.openInterest : 0,
+  };
   return {
-    terms: { ...market, max: row.maxLeverage, baseBps: row.takerFeeBps, makerBps: row.makerFeeBps,
+    terms: { ...market, ...monitor, max: row.maxLeverage, baseBps: row.takerFeeBps, makerBps: row.makerFeeBps,
       maintenanceBps: tier.maintenanceMarginRatioBps, firstTierCap: tier.notionalCap,
       maxOrder: limits.maxOpenOrderNotional, minOrder: limits.minOrderNotional,
       maxQty: limits.maxOpenOrderQty, stepSize: row.stepSize, liquidationBps: row.liquidationFeeBps, carryBps: funding.rateBps1h },
@@ -171,19 +205,37 @@ export async function readMinutes(asset, from, to, signal) {
   return rows.filter(row => row.time >= from && row.time + 60 <= to);
 }
 
-export async function readSnapshot(asset, signal) {
-  const market = marketFor(asset);
+async function jlpPoints(asset, market, now, signal) {
+  const query = new URLSearchParams({ feedId: String(market.feed), fromMs: String((now - 11) * 1000), toMs: String((now - 1) * 1000) });
+  return parseJlpPrices(asset, await readJson(PRICES + '?' + query, signal), now);
+}
+
+// A held position needs its own verified price even when opening is paused
+// or the funding / borrowing service is unavailable. Never switch contracts.
+export async function readExitPrices(asset, signal, key, plan) {
+  const market = snapshotMarket(asset, key);
   const now = Math.floor(Date.now() / 1000);
   if (market.venue === 'JLP') {
-    const query = new URLSearchParams({ feedId: String(market.feed), fromMs: String((now - 11) * 1000), toMs: String((now - 1) * 1000) });
-    const [pool, value] = await Promise.all([
+    if (plan.feed !== market.feed) throw new Error('JLP feed changed.');
+    const points = await jlpPoints(asset, market, now, signal);
+    return { points, mark: points.at(-1) };
+  }
+  const row = gumRow(asset, await readJson(GUM + 'markets', signal), now);
+  if (!plan.address || row.pubkey !== plan.address) throw new Error('GUM market changed.');
+  return { mark: { time: row.timestamp, price: row.markPrice } };
+}
+
+export async function readSnapshot(asset, signal, key) {
+  const market = snapshotMarket(asset, key);
+  const now = Math.floor(Date.now() / 1000);
+  if (market.venue === 'JLP') {
+    const [pool, points] = await Promise.all([
       readJson(PERPS + 'pool-info?mint=' + market.mint, signal),
-      readJson(PRICES + '?' + query, signal),
+      jlpPoints(asset, market, now, signal),
     ]);
-    const points = parseJlpPrices(asset, value, now);
     return { points, mark: points.at(-1), long: jlpTerms(asset, pool, 1), short: jlpTerms(asset, pool, -1) };
   }
   const [catalog, funding] = await Promise.all([readJson(GUM + 'markets', signal), readJson(GUM + 'fundingRate/' + asset, signal)]);
-  const { terms, mark } = gumTerms(asset, catalog, funding, now);
+  const { terms, mark } = gumTerms(asset, catalog, funding, now, key);
   return { points: [mark], mark, long: terms, short: terms };
 }

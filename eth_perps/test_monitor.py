@@ -106,6 +106,93 @@ class MonitorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             rotation.poll(self.path)
 
+    def test_read_exact_classic_signal_with_no_paper_side_effects(self):
+        key = YOLO["market"]
+        test = self.board.tests[key] = result(classic(), net=-1)
+        rule = test["details"][0]
+        rule.update(id="1m.trend.short", entry="Trend")
+        test["details"].append(dict(rule, id="leader", net=42))
+        self.board.publish(self.db, START, 1)
+        before = self.get()
+        request = {"action": "signal", "market": key, "strategy": rule["id"]}
+        signal = self.get(request)
+        self.assertEqual(signal["id"], rule["id"])
+        self.assertEqual(signal["feed"], 2)
+        self.assertEqual(signal["address"], YOLO["address"])
+        self.assertEqual(signal["terms"], classic()["terms"])
+        self.assertTrue(signal["eligible"])
+        self.assertEqual(signal["hold"], 300)
+        self.assertEqual(signal["side"], "short")
+        self.assertEqual(before, self.get())
+        self.assertNotIn("live", rule)
+        for override in (
+            {"strategy": "missing"},
+            {"market": KEY},
+            {"price": 1},
+            {"confirm": True},
+            {"strategy": None},
+            {"market": "ETH"},
+        ):
+            with self.assertRaises(console.Refusal):
+                self.get({**request, **override})
+        rule.update(net=100, active=False)
+        self.board.publish(self.db, START, 1)
+        self.assertFalse(self.get(request)["eligible"])
+        self.assertEqual(self.get(request)["planId"], signal["planId"])
+        rule.update(side="long")
+        self.board.publish(self.db, START, 1)
+        self.assertNotEqual(self.get(request)["planId"], signal["planId"])
+        test["details"].append(dict(rule))
+        self.board.publish(self.db, START, 1)
+        with self.assertRaises(console.Refusal):
+            self.get(request)
+
+    def test_signal_expires_on_bar_change_or_stale_quote(self):
+        test = self.board.tests[YOLO["market"]] = result(classic())
+        test["details"][0]["entry"] = "Trend"
+        request = {"action": "signal", "market": YOLO["market"], "strategy": "trend"}
+        self.board.publish(self.db, START, 1)
+        self.assertTrue(self.get(request)["eligible"])
+        self.clock.return_value = START + 13
+        with self.assertRaises(console.Refusal):
+            self.get(request)
+        self.clock.return_value = START + 60
+        self.board.quotes[YOLO["market"]] = classic(60)
+        self.board.publish(self.db, START + 60, 1)
+        with self.assertRaises(console.Refusal):
+            self.get(request)
+
+    def test_daily_signal_checks_entry_and_preserves_exits(self):
+        _, rows, _, snap = fixture("ETH")
+        tagged = dict(snap, **venues._identity(SPEC), tradable=True)
+        record = dict(example("rotation.breakout"), alias=None, current=1)
+        data = dict(daily_result(record), schedule=study.schedule(tagged))
+        with (
+            patch.object(study.suite, "history", return_value={"ETH": rows}),
+            patch.object(study.selection, "_studies", return_value={"ETH": data}),
+        ):
+            self.board.tests = study.daily(False)
+        self.board.quotes[KEY] = tagged
+        self.board.publish(self.db, START, 1)
+        request = {"action": "signal", "market": KEY, "strategy": record["id"]}
+        signal = self.get(request)
+        self.assertTrue(signal["eligible"])
+        self.assertEqual(
+            (signal["hold"], signal["on_flat"], signal["current"]), (259200, True, 1)
+        )
+        for change in (
+            {"price": rows[-2].high},
+            {"price": tagged["price"] * 1.02},
+            {"long_borrow_bps": 100},
+        ):
+            self.board.quotes[KEY] = {**tagged, **change}
+            self.board.publish(self.db, START, 1)
+            self.assertFalse(self.get(request)["eligible"])
+            self.assertEqual(self.get(request)["planId"], signal["planId"])
+        record["best"]["days"] = 6
+        self.board.publish(self.db, START, 1)
+        self.assertNotEqual(self.get(request)["planId"], signal["planId"])
+
     def test_validate_before_writing_and_replay_duplicate(self):
         before = self.get()["events"]
         for req in (

@@ -77,7 +77,7 @@ def _load(db):
         raise ValueError("missing portfolio")
     state = json.loads(row[0], object_pairs_hook=ledger._unique)
     p = state["position"]
-    if state["version"] == "2.1.0":
+    if state["version"] in ("2.1.0", "2.2.0"):
         state["version"] = VERSION
     # Upgrade in the same transaction as the next poll. Never reset a
     # position, signal reservation, closed result or prior review event.

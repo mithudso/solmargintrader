@@ -1,4 +1,5 @@
 import { extensionConnected, versionLabel } from '../core/page-runtime.js';
+import { mountLive, reviewLink, routeIssue } from './monitor-live-controls.js';
 
 const COMMAND = 'paper.monitor';
 const POLL_MS = 4_000;
@@ -86,7 +87,7 @@ function showPosition(pos) {
   set($('position-net'), pos ? 'Open P&L ' + usd(pos.net_usd) : '', tone(pos?.net_usd));
 }
 
-function strategyCard(d) {
+function strategyCard(row, d, available) {
   const el = node('article'), heading = node('div'), net = node('strong');
   set(net, 'Backtest ' + usd(d.net), tone(d.net));
   heading.className = 'row';
@@ -105,6 +106,15 @@ function strategyCard(d) {
     line.append(node('b', label + ' '), text || '—');
     el.append(line);
   }
+  if (available && d.live) {
+    const review = node('button', 'Review live');
+    review.className = 'review';
+    review.dataset.liveRule = d.id;
+    review.dataset.market = row.market;
+    review.dataset.planId = d.live.planId;
+    review.setAttribute('aria-label', 'Review live ' + d.id + ' on ' + row.market);
+    el.append(review);
+  }
   return el;
 }
 
@@ -122,8 +132,16 @@ function showDetail(row, state) {
   $('leader').textContent = row.leader ? 'Best historical net · ' + row.leader + ' · ' + usd(row.net) : 'No leader yet';
   $('tested').textContent = row.approved + ' approved of ' + row.tests + ' tests · ' +
     (row.tested_at ? stamp(row.tested_at) + ' UTC' : 'Awaiting update');
-  const cards = [...row.details].sort((a, b) => (b.net ?? -Infinity) - (a.net ?? -Infinity)).map(strategyCard);
-  $('results').replaceChildren(...(cards.length ? cards : [node('p', 'No completed strategy results for this market yet.')]));
+  const issue = routeIssue(row) || (!state.online || !row.tradable ? 'Live review requires an online monitor and a tradable market.'
+    : !row.details.some(d => d.live) ? 'Waiting for tested live settings.' : '');
+  $('live-availability').textContent = issue;
+  const query = $('rule-search').value;
+  const focused = document.activeElement?.dataset?.liveRule;
+  const cards = row.details.filter(d => has(d.id, query)).sort((a, b) => (b.net ?? -Infinity) - (a.net ?? -Infinity))
+    .map(d => strategyCard(row, d, !issue));
+  $('results').replaceChildren(...(cards.length ? cards : [node('p', query ? 'No matching strategies.' : 'No completed strategy results for this market yet.')]));
+  if (focused) cards.find(card => card.querySelector('button')?.dataset.liveRule === focused)
+    ?.querySelector('button').focus({ preventScroll: true });
 }
 
 function showLog(events) {
@@ -140,6 +158,15 @@ function mount() {
   let state, selected, proposal, timer, busy = false, failed = false, stopped = false;
   const dialog = document.querySelector('dialog');
   const initial = location.hash.slice(1);
+  let link = reviewLink(location.hash);
+  selected = link?.market;
+  const live = mountLive(() => failed || stopped ? null : state);
+  $('results').addEventListener('click', event => {
+    const button = event.target.closest('button[data-live-rule]');
+    if (!event.isTrusted || event.detail > 1 || !button || proposal) return;
+    const { market, liveRule: rule, planId } = button.dataset;
+    live.review({ market, rule, planId });
+  });
   if (['perps', '1000x'].includes(initial)) $('venue').value = initial;
 
   const current = () => state?.markets.find(row => row.market === selected);
@@ -177,6 +204,7 @@ function mount() {
         button.append(node('span', row.venue));
         button.addEventListener('click', () => {
           selected = row.market;
+          $('rule-search').value = '';
           $('results').scrollTop = 0;
           markets();
         });
@@ -219,6 +247,11 @@ function mount() {
     showPosition(s.position);
     markets();
     showLog(s.events);
+    live.check();
+    if (link) {
+      live.review(link);
+      link = null;
+    }
     if (proposal && JSON.stringify(plan(proposal.action)) !== JSON.stringify(proposal)) dismiss(STALE);
   }
 
@@ -245,6 +278,7 @@ function mount() {
     } catch (err) {
       if (stopped) return;
       failed = true;
+      live.check();
       if (!extensionConnected()) stopped = true;
       if (proposal) dismiss();
       if (writing) $('receipt').textContent = 'Request unconfirmed. Check the activity log before retrying.';
@@ -300,9 +334,14 @@ function mount() {
   $('sync').addEventListener('click', () => void update());
   for (const id of ['venue', 'search', 'signals']) $(id).addEventListener('input', markets);
   $('log-search').addEventListener('input', () => showLog(state?.events ?? []));
+  $('rule-search').addEventListener('input', () => {
+    $('results').scrollTop = 0;
+    if (state) showDetail(current(), state);
+  });
   document.addEventListener('visibilitychange', () => {
     clearTimeout(timer);
     if (document.hidden && proposal) dismiss();
+    if (document.hidden && $('live-review').open) $('live-cancel').click();
     if (!document.hidden) void update();
   });
   window.addEventListener('pagehide', () => { stopped = true; clearTimeout(timer); });

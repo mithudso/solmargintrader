@@ -56,6 +56,7 @@ export const FORBIDDEN_MESSAGES = Object.freeze([
   'reviewPerpsTrade',
   // Only the isolated Perps fixture may exercise live automation controls.
   'perpsLiveAuto',
+  'classicLiveAuto',
   // Delegated controls require the separate isolated paper-manager gate.
   'browserManagerSnapshot',
   'browserManagerPoll',

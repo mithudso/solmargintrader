@@ -5,7 +5,9 @@
   globalThis.__smtPerpsLive = true;
   const bridge = globalThis.__smtPerpsBridge;
   const refuse = reason => ({ ok: false, reason });
-  const route = () => /^https:\/\/jup\.ag\/perps\/(long|short)\/USDC-(SOL|ETH|BTC|ZEC|HYPE)$/.exec(location.href);
+  // The worker resolves the venue and verifies the catalog. Bind only to
+  // that exact symbol, including for newly listed GUM contracts.
+  const route = () => /^https:\/\/jup\.ag\/perps\/(long|short)\/USDC-([A-Z][A-Z0-9]{0,11})$/.exec(location.href);
   let token, symbol, wallet, reservation, stopped = false, busy = false;
   const permitId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   let host, status, button, written, pending, owned, closing = false;
@@ -19,7 +21,7 @@
   // Never print a raw worker error, checkpoint or wallet label on the venue page.
   const stopReasons = {
     disconnected: 'Lost contact with the extension.',
-    dashboard_closed: 'The Perps dashboard closed or reloaded.',
+    dashboard_closed: 'The monitor or Perps dashboard closed or reloaded.',
     tab_closed: 'A live session tab closed.',
     account_unavailable: 'Could not verify the Jupiter account.',
     venue_stopped: 'The dedicated Jupiter tab stopped monitoring.',
@@ -39,7 +41,7 @@
     if (button) {
       button.disabled = true;
       const why = Object.hasOwn(stopReasons, code) ? stopReasons[code]
-        : Object.hasOwn(accountHints, code) ? accountHints[code] : 'See the Perps dashboard for details.';
+        : Object.hasOwn(accountHints, code) ? accountHints[code] : 'See the Perps dashboard or strategy monitor for details.';
       status.textContent = startupBlock || symbol + ' live auto stopped. ' + why + ' Check Jupiter for positions and orders.';
     }
     if (notify && token) {

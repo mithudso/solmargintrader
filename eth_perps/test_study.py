@@ -86,6 +86,7 @@ class StudyTests(unittest.TestCase):
         a, b = run(True), run(False)
         self.assertEqual(a["unique"], 1)
         self.assertEqual(a["strategies"][1]["alias"], "a")
+        self.assertEqual(a["strategies"][0]["since"], day(n - 1).time)
         self.assertEqual(a["approved"], ["a"])
         self.assertEqual(b["approved"], ["a"])
         left, right = (x["strategies"][0]["best"] for x in (a, b))

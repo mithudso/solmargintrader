@@ -1,10 +1,15 @@
-"""Interactive client of the paper monitor. The daemon owns every trading decision."""
+"""Paper monitor client. The daemon owns paper trades and Chrome owns live consent."""
 
 import asyncio
+import os
+import re
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from datetime import UTC, datetime
 from math import isfinite
+from subprocess import CalledProcessError
 from typing import ClassVar
+from urllib.parse import urlencode
 from uuid import uuid4
 
 from rich.text import Text
@@ -13,6 +18,54 @@ from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.coordinate import Coordinate
 from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Input, Static
+
+_AMBIGUOUS = {"GUM:BTC", "GUM:ETH", "GUM:SOL"}
+_ROUTE_NOTE = "Jupiter routes this ticker to JLP. Cannot launch this GUM contract."
+
+_REVIEW_TAB = """on run argv
+    set reviewURL to item 1 of argv
+    tell application "Google Chrome Beta"
+        if (count of windows) is 0 then make new window
+        tell front window
+            make new tab at end of tabs with properties {URL:reviewURL}
+            set active tab index to count of tabs
+        end tell
+        activate
+    end tell
+end run"""
+
+
+async def open_review(market, strategy, plan_id):
+    """Open a review only. Chrome resolves the selection and owns live consent."""
+    extension = os.environ.get("JUPMONITOR_EXTENSION_ID", "")
+    if not re.fullmatch("[a-p]{32}", extension):
+        raise ValueError("Missing or invalid JUPMONITOR_EXTENSION_ID")
+    fragment = urlencode({"market": market, "strategy": strategy, "planId": plan_id})
+    url = f"chrome-extension://{extension}/src/ui/paper-monitor.html#{fragment}"
+    # Pass the URL as one argument, never as part of the AppleScript source.
+    proc = await asyncio.create_subprocess_exec(
+        "/usr/bin/osascript",
+        "-e",
+        _REVIEW_TAB,
+        url,
+        stdin=asyncio.subprocess.DEVNULL,
+        stdout=asyncio.subprocess.DEVNULL,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    try:
+        _, stderr = await asyncio.wait_for(proc.communicate(), timeout=8)
+        if proc.returncode:
+            raise CalledProcessError(proc.returncode, "osascript", stderr=stderr)
+    finally:
+        if proc.returncode is None:
+            with suppress(ProcessLookupError):
+                proc.terminate()
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=1)
+            except TimeoutError:
+                with suppress(ProcessLookupError):
+                    proc.kill()
+                await proc.wait()
 
 
 def _stamp(value, day=False):
@@ -52,17 +105,25 @@ class Confirm(ModalScreen[bool]):
     #confirm-box Button { margin-left: 1; min-width: 12; }
     """
 
-    def __init__(self, description):
+    def __init__(self, description, *, review=False):
         super().__init__()
         self.description = description
+        self.review = review
 
     def compose(self) -> ComposeResult:
         with Vertical(id="confirm-box"):
-            yield Static("Confirm paper action", id="confirm-title")
+            yield Static(
+                "Review live strategy" if self.review else "Confirm paper action",
+                id="confirm-title",
+            )
             yield Static(self.description, markup=False)
             with Horizontal():
                 yield Button("N  Cancel", id="cancel")
-                yield Button("Y  Confirm", variant="primary", id="accept")
+                yield Button(
+                    "Y  Open Chrome" if self.review else "Y  Confirm",
+                    variant="primary",
+                    id="accept",
+                )
 
     def action_accept(self):
         self.dismiss(True)
@@ -81,6 +142,7 @@ class MonitorApp(App):
     BINDINGS: ClassVar = [
         ("m", "page('markets')", "Markets"),
         ("t", "page('tests')", "Tests"),
+        ("v", "ask('review')", "Review live"),
         ("g", "page('events')", "Log"),
         ("slash", "search", "Filter"),
         ("escape", "back", "Back"),
@@ -123,9 +185,10 @@ class MonitorApp(App):
     Screen.narrow #buttons #auto, Screen.narrow #buttons #refresh { column-span: 3; }
     """
 
-    def __init__(self, request):
+    def __init__(self, request, *, review=open_review):
         super().__init__()
         self._request = request
+        self._review = review
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="paper-ui")
         self._busy = None
         self._queued = None
@@ -148,6 +211,13 @@ class MonitorApp(App):
             yield Button("M Markets", id="markets", classes="current", compact=True)
             yield Button("T Tests", id="tests", compact=True)
             yield Button("G Log", id="events", compact=True)
+            yield Button(
+                "V Review live",
+                id="review",
+                variant="warning",
+                compact=True,
+                disabled=True,
+            )
             yield Input(placeholder="/ Filter", id="find", compact=True, max_length=80)
         yield DataTable(
             id="table", cursor_type="row", zebra_stripes=True, fixed_columns=1
@@ -255,7 +325,28 @@ class MonitorApp(App):
         self._draw()
         if self._queued:
             command, self._queued = self._queued, None
-            self._send_confirmed(*command)
+            self._send_confirmed(*command, checked=True)
+
+    async def _launch_review(self, params):
+        try:
+            await self._review(params["market"], params["strategy"], params["planId"])
+        except ValueError:
+            message = "Check JUPMONITOR_EXTENSION_ID in the terminal launcher."
+        except TimeoutError:
+            message = "Review timed out · Check Chrome Beta before trying again."
+        except (OSError, RuntimeError, CalledProcessError):
+            message = "Could not open the review · Check Chrome Beta and macOS Automation access."
+        else:
+            message = ""
+        finally:
+            self._busy = None
+        if self._timer and self.is_running:
+            self._notice(
+                message
+                or "Review in Chrome Beta · Starting live trading requires confirmation there.",
+                bool(message),
+            )
+            self._controls()
 
     def _draw(self):
         d = self._snapshot
@@ -370,7 +461,9 @@ class MonitorApp(App):
             for r in source
             if not term
             or term
-            in " ".join(str(v) for k, v in r.items() if k != "details").casefold()
+            in " ".join(
+                str(v) for k, v in r.items() if k not in {"details", "live"}
+            ).casefold()
         ]
         table = self.table
         previous = self._ids[table.cursor_row] if self._current() else None
@@ -492,6 +585,37 @@ class MonitorApp(App):
             return {"action": "auto", "enabled": not d["auto"]}
         if key == "refresh" and not d.get("refreshing"):
             return {"action": "refresh"}
+        if key == "review" and self._page == "tests":
+            # A paper position and the presence of a signal are independent
+            # of reviewing a specific live plan.
+            m, row = self._market_row(), self._current()
+            plan = (row or {}).get("live")
+            if (
+                m
+                and m.get("market") not in _AMBIGUOUS
+                and m.get("tradable") is True
+                and isinstance(plan, dict)
+                and isinstance(plan.get("planId"), str)
+                and re.fullmatch("[0-9a-f]{32}", plan["planId"])
+                and plan.get("side") in ("long", "short")
+                and plan.get("side") == row.get("side")
+                and isinstance(row.get("id"), str)
+                and row["id"]
+                and row.get("entry")
+                and row.get("exit")
+                and sum(item["market"] == m["market"] for item in d["markets"]) == 1
+                and sum(item["id"] == row["id"] for item in m["details"]) == 1
+            ):
+                return {
+                    "market": m["market"],
+                    "leverage": m["leverage"],
+                    "strategy": row["id"],
+                    "planId": plan["planId"],
+                    "side": plan["side"],
+                    "entry": row["entry"],
+                    "exit": row["exit"],
+                }
+            return None
         if d.get("pending"):
             return None
         p = d.get("position")
@@ -515,12 +639,31 @@ class MonitorApp(App):
         for button in self.query("#buttons Button"):
             button.disabled = self._params(button.id) is None
         self.query_one("#tests", Button).disabled = not self._market_row()
+        review = self.query_one("#review", Button)
+        review.display = self._page == "tests"
+        review.disabled = self._params("review") is None
+        review.tooltip = (
+            _ROUTE_NOTE
+            if (self._market_row() or {}).get("market") in _AMBIGUOUS
+            else None
+        )
 
     def action_ask(self, key):
         params = self._params(key)
         if not params:
+            if (
+                key == "review"
+                and (self._market_row() or {}).get("market") in _AMBIGUOUS
+            ):
+                self._notice(_ROUTE_NOTE)
             return
-        if key in ("long", "short"):
+        if key == "review":
+            title = (
+                f"{params['market']} · {params['side'].upper()} {params['leverage']}× · {params['strategy']}\n"
+                f"Entry  {params['entry']}\nExit   {params['exit']}\n\n"
+                "The terminal sends no orders. Live trading uses real funds and requires separate confirmation in Chrome Beta."
+            )
+        elif key in ("long", "short"):
             m = self._market_row()
             title = f"{key.upper()} {m['market']} at {m['leverage']}× · up to $10 collateral. Latest mark {_price(m.get('price'))}. The monitor uses a fresh quote and default exits."
         elif key == "close":
@@ -542,16 +685,23 @@ class MonitorApp(App):
             else:
                 self._notice("Cancelled · No request sent")
 
-        self.push_screen(Confirm(title), finish)
+        self.push_screen(Confirm(title, review=key == "review"), finish)
 
-    def _send_confirmed(self, key, params):
-        if self._busy == "status":
+    def _send_confirmed(self, key, params, *, checked=False):
+        if self._busy == "status" or (key == "review" and not checked):
             self._queued = key, params
             self._notice("Waiting for current monitor state…")
+            if not self._busy:
+                self._submit({"action": "status"})
             self._controls()
         elif self._params(key) != params:
             self._notice("Monitor changed · Review and confirm again", True)
             self._controls()
+        elif key == "review":
+            self._busy = "review"
+            self._notice("Opening review in Chrome Beta…")
+            self._controls()
+            self.run_worker(self._launch_review(params), name="review-live")
         else:
             self._submit(dict(params, confirm=True, request_id=str(uuid4())))
 
@@ -559,7 +709,7 @@ class MonitorApp(App):
         key = event.button.id
         if key in ("markets", "tests", "events"):
             self.action_page(key)
-        elif key in ("long", "short", "close", "refresh", "auto"):
+        elif key in ("long", "short", "close", "refresh", "auto", "review"):
             self.action_ask(key)
 
 

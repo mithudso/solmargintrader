@@ -8,7 +8,8 @@ const phases = {
   holding: 'Position open', closing: 'Closing', blocked: 'Check Jupiter', stopped: 'Stopped',
 };
 const canStart = state => !state?.recovery && ['off', 'stopped'].includes(state?.phase);
-const describe = row => row.symbol + ' · ' + (RULE_BY_ID.get(row.rule)?.name ?? 'Unknown strategy');
+const describe = row => row.market ? row.market + ' · ' + row.rule + ' · Strategy monitor'
+  : row.symbol + ' · ' + (RULE_BY_ID.get(row.rule)?.name ?? 'Unknown strategy');
 
 // Only the worker decides whether an entry is allowed. Missing clocks and
 // blocked or ended sessions must never imply that monitoring is still active.
@@ -107,15 +108,18 @@ export function mountLiveControls({ rows, showProfile }) {
       (state.used ?? '—') + '/' + state.entries + ' entries used' : '';
     update('current', pending === 'start' ? '' : running + budget);
     update('window', busy ? '' : entryWindow(state, Date.now()));
+    const elsewhere = state?.owner === false || (state?.market && recovery);
+    const where = state?.market ? 'the strategy monitor' : 'the original Perps tab';
     update('message', busy ? '' : !state
       ? 'Cannot confirm live status. Check Jupiter before taking further action.'
-      : state.message || (idle ? 'Select a strategy profile to review a live session.' : ''));
-    stop.hidden = !active;
-    stop.disabled = !active || pending === 'stop';
-    const nextId = recovery && !pending ? state.id : null;
+      : (elsewhere ? 'Manage this session in ' + where + '. ' : '') +
+        (state.message || (idle ? 'Select a strategy profile to review a live session.' : '')));
+    stop.hidden = !active || elsewhere;
+    stop.disabled = !active || elsewhere || pending === 'stop';
+    const nextId = recovery && !pending && !elsewhere ? state.id : null;
     if (nextId !== recoveryId) resolved.checked = false;
     recoveryId = nextId;
-    field('recovery').hidden = !recovery;
+    field('recovery').hidden = !recovery || elsewhere;
     resolved.disabled = !recoveryId;
     clear.disabled = !recoveryId || !resolved.checked;
     if (wasActive && !active) field('state').scrollIntoView({ block: 'nearest' });

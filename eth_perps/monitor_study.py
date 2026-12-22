@@ -1,10 +1,12 @@
 """Daily portfolio studies and closed-bar comparisons on additional Jupiter markets."""
 
+import hashlib
+import json
 import time
 from math import fsum
 from statistics import fmean
 
-from . import bars, console, gum, market, selection, suite, venues
+from . import bars, console, gum, market, ranking, selection, study, suite, venues
 
 DAILY = {f"JLP:{s}" for s in market.SYMBOLS} | {f"GUM:{s}" for s in gum.SYMBOLS}
 PATTERNS = {
@@ -206,6 +208,85 @@ def intraday(spec):
         "interval": interval,
         "schedule": schedule(snap),
     }
+
+
+def attach_plans(row, spec, test, snap, now):
+    """Expose each tested rule independently of paper ranking and position state.
+
+    Pin strategy semantics and venue identity across price and bar updates.
+    Never write dynamic eligibility back into the cached replay.
+    """
+    interval = test["interval"]
+    last = test["rows"][-1]
+    daily = test.get("daily")
+    records = {r["id"]: r for r in daily["strategies"]} if daily else {}
+    ready = bool(
+        row["tradable"]
+        and last.time + interval == now // interval * interval
+        and snap["at"] >= last.time + interval
+        and test["schedule"] == schedule(snap)
+    )
+    row["address"] = spec.get("address")
+    if spec["venue"] == "1000x" and snap:
+        for name in ("terms", "min_margin", "room", "feed"):
+            row[name] = snap.get(name)
+    row["details"] = [dict(d) for d in test["details"]]
+    for d in row["details"]:
+        name, side = d["id"], d["side"]
+        if not d.get("entry"):
+            continue
+        eligible = ready and d["active"]
+        current = None
+        if daily:
+            record = records[name]
+            plan = record["best"]
+            if not plan:
+                continue
+            current = record.get("current")
+            limits = {
+                "stop": plan["stop"],
+                "target": plan["target"],
+                "hold": plan["days"] * bars.DAY,
+                "on_flat": plan["on_flat"],
+            }
+            # The closed-bar flag includes the entry's direction, vote and
+            # first-cross conditions. Recheck the price-dependent conditions.
+            if eligible:
+                eligible = abs(snap["price"] / last.close - 1) <= ranking.MAX_BASIS
+                if plan["entry"] == study.ENTRIES[4] or name == "rotation.breakout":
+                    prior = test["rows"][-21:-1]
+                    beyond = (
+                        snap["price"] > max(b.high for b in prior)
+                        if side == "long"
+                        else snap["price"] < min(b.low for b in prior)
+                    )
+                    eligible = eligible and beyond
+        else:
+            limits = {**rules(spec), "on_flat": False}
+        identity = [
+            suite.VERSION,
+            row["market"],
+            row["address"],
+            spec.get("feed"),
+            name,
+            d["entry"],
+            side,
+            interval,
+            limits,
+        ]
+        plan_id = hashlib.sha256(
+            json.dumps(identity, sort_keys=True, allow_nan=False).encode()
+        ).hexdigest()[:32]
+        d["live"] = dict(
+            planId=plan_id,
+            side=side,
+            interval=interval,
+            bar=last.time,
+            current=current,
+            since=records[name].get("since") if daily else None,
+            eligible=eligible,
+            **limits,
+        )
 
 
 def candidate(test, snap, now):

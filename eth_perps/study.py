@@ -213,7 +213,17 @@ def evaluate(symbol, rows, snap, catalog):
             found[signature] = (key, result)
             trials += count
         origin, result = found[signature]
-        row.update(**result, alias=origin if key != origin else None)
+        # Recover a lost direction even if the monitor missed that close
+        # and the same direction has since returned.
+        since = n - 1
+        while since > 0 and target[since - 1] == target[-1]:
+            since -= 1
+        row.update(
+            **result,
+            alias=origin if key != origin else None,
+            current=target[-1],
+            since=rows[since].time,
+        )
     approved = [r for r in strategies if r["approved"] and not r["alias"]]
     approved.sort(key=lambda r: _score(r["best"]["history"]), reverse=True)
 

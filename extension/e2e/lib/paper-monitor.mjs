@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 // The dedicated Chrome for Testing tab gets a memory-only transport before
 // any page code runs. No paper or live action can reach the native host.
 function fixture() {
-  const now = 1797778800;
+  if (location.protocol !== 'chrome-extension:') return;
+  const now = Math.floor(Date.now() / 1000);
   const common = { tradable: true, at: now, tested_at: now, leverage: 10, tests: 1, approved: 1,
     details: [{ id: 'trend', side: 'long', net: 2.45, trades: 3, entry: 'New high', exit: 'Trailing stop', active: true,
       paper_trades: 2, paper_net: -0.51, open_net: 0 }],
@@ -18,8 +19,36 @@ function fixture() {
     ],
     events: [{ at: now, kind: 'test', message: '<b>Completed</b>' }],
   };
-  const calls = globalThis.paperCalls = [];
+  // Select a runner-up so substituting the leader would fail the test.
+  for (const [i, market] of state.markets.entries()) {
+    const classic = market.venue === '1000x', interval = classic ? 60 : 3600;
+    const live = { side: 'long', stop: classic ? 0.001 : 0.03, target: classic ? 0.002 : 0.06,
+      hold: classic ? 300 : 86400, on_flat: false, bar: now - now % interval - interval, interval, current: null, eligible: true };
+    market.tests = market.approved = 2;
+    market.details = [
+      { ...common.details[0], live: { ...live, planId: String(i).repeat(32) } },
+      { id: classic ? '1m.trend.long' : '60m.trend.long', side: 'long', net: 1, trades: 2, active: true,
+        entry: '5-bar mean above 20', exit: classic ? 'SL 0.1% / TP 0.2% / 5m' : 'SL 3% / TP 6% / 1d',
+        live: { ...live, planId: 'abc'[i].repeat(32) } },
+    ];
+  }
+  const calls = globalThis.paperCalls = [], liveCalls = globalThis.liveCalls = [], sessions = new Map();
   chrome.runtime.sendMessage = async message => {
+    const { type, action } = message;
+    if (type === 'perpsLiveAuto' || type === 'classicLiveAuto') {
+      liveCalls.push(structuredClone(message));
+      let result = sessions.get(type) ?? { phase: 'off' };
+      if (action === 'start') {
+        const { market, symbol, rule, planId, entries, collateral } = message;
+        result = { market, symbol, rule, planId, entries, collateral, used: 0, owner: true, id: 'fixture-' + type,
+          phase: 'waiting', message: 'Waiting for a signal.', entryDeadline: Date.now() + 60_000 };
+      } else if (action === 'stop') {
+        result = { ...result, phase: 'stopped', message: 'Stopped by owner.' };
+      } else if (action !== 'tick' && action !== 'status') throw new Error('Unexpected live action');
+      sessions.set(type, result);
+      // Even unexpected transport fields must stay out of the DOM and URLs.
+      return { ok: true, result: { ...structuredClone(result), token: 'fixture-private-field' } };
+    }
     const request = message.params?.request;
     if (message.type !== 'soltuiCall' || message.command !== 'paper.monitor' || !request) throw new Error('Unexpected command');
     calls.push(request);
@@ -37,10 +66,12 @@ export async function verifyPaperMonitor(browser) {
   const call = (method, params = {}) => browser.call(method, params, session);
   const ev = expr => browser.evaluate(session, expr);
   const wait = async expr => assert.ok(await browser.waitFor(() => ev(expr).catch(() => false), 9_000), expr);
+  const page = 'chrome-extension://' + browser.extensionId + '/src/ui/paper-monitor.html';
   const click = async id => {
-    await wait(`!document.getElementById('${id}').disabled`);
+    const selector = JSON.stringify(id.startsWith('[') ? id : '#' + id);
+    await wait(`document.querySelector(${selector})?.matches(':enabled') && document.querySelector(${selector}).getClientRects().length`);
     const point = await ev(`(() => {
-      const el = document.getElementById('${id}');
+      const el = document.querySelector(${selector});
       el.scrollIntoView({ block: 'center' });
       const { x, y, width, height } = el.getBoundingClientRect();
       return { x: x + width / 2, y: y + height / 2 };
@@ -49,11 +80,23 @@ export async function verifyPaperMonitor(browser) {
       await call('Input.dispatchMouseEvent', { type, button: 'left', clickCount: 1, ...point });
     }
   };
+  const launchReview = async (market, strategy, planId) => {
+    // A different fragment alone would keep the previous document alive.
+    await call('Page.navigate', { url: 'about:blank' });
+    await wait("location.href === 'about:blank'");
+    await call('Page.navigate', { url: page + '#' + new URLSearchParams({ market, strategy, planId }) });
+    await wait("globalThis.paperCalls?.length && document.querySelectorAll('#markets tr').length");
+  };
+  const editCollateral = value => ev(`(() => {
+    const input = document.querySelector('#live-collateral');
+    input.value = ${JSON.stringify(value)};
+    input.dispatchEvent(new Event('input'));
+  })()`);
   try {
     await call('Runtime.enable');
     await call('Page.enable');
     await call('Page.addScriptToEvaluateOnNewDocument', { source: '(' + fixture.toString() + ')()' });
-    await call('Page.navigate', { url: 'chrome-extension://' + browser.extensionId + '/src/ui/paper-monitor.html#perps' });
+    await call('Page.navigate', { url: page + '#perps' });
     await call('Page.bringToFront');
     await wait("globalThis.paperCalls?.length && document.querySelectorAll('#markets tr').length === 2");
     assert.deepEqual(await ev('paperCalls[0]'), { action: 'status' });
@@ -108,6 +151,71 @@ export async function verifyPaperMonitor(browser) {
       await call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
       assert.ok(await ev('document.documentElement.scrollWidth <= innerWidth'), 'Horizontal overflow at ' + width);
     }
+    assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));
+    await call('Emulation.clearDeviceMetricsOverride');
+    await launchReview('1000x:BTC', '1m.trend.long', 'f'.repeat(32));
+    await wait("document.querySelector('#live-notice').getClientRects().length && /changed/i.test(document.querySelector('#live-notice').textContent)");
+    assert.equal(await ev("document.querySelector('#live-review').open"), false);
+    assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));
+    for (const [market, rule, planId, type] of [
+      ['JLP:BTC', '60m.trend.long', 'a'.repeat(32), 'perpsLiveAuto'],
+      ['GUM:NEAR', '60m.trend.long', 'b'.repeat(32), 'perpsLiveAuto'],
+      ['1000x:BTC', '1m.trend.long', 'c'.repeat(32), 'classicLiveAuto'],
+    ]) {
+      await launchReview(market, rule, planId);
+      await wait("document.querySelector('#live-review').open");
+      const title = await ev("document.querySelector('#live-title').textContent");
+      assert.ok(title.includes(market) && title.includes(rule), title);
+      assert.equal(await ev("document.querySelector('#coin').textContent"), market);
+      assert.equal(await ev("document.querySelector('#live-collateral').value"), '10');
+      assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
+      const button = `[data-live-rule="${rule}"]`;
+      assert.deepEqual(await ev(`({ ...document.querySelector('${button}').dataset })`), { market, liveRule: rule, planId });
+      await click('live-consent');
+      await wait("!document.querySelector('#live-start').disabled");
+      await editCollateral('9');
+      assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
+      await click('live-consent');
+      await wait("!document.querySelector('#live-start').disabled");
+      await editCollateral('11');
+      assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
+      await click('live-consent');
+      assert.ok(await ev("document.querySelector('#live-start').disabled"), 'Over-cap collateral cannot start');
+      await click('live-cancel');
+      await wait("!document.querySelector('#live-review').open");
+      await ev(`document.querySelector('${button}').click()`);
+      assert.equal(await ev("document.querySelector('#live-review').open"), false);
+      await click(button);
+      await wait("document.querySelector('#live-review').open");
+      assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
+      await click('live-consent');
+      await wait("!document.querySelector('#live-start').disabled");
+      await ev("document.querySelector('#live-start').click()");
+      assert.ok(await ev("liveCalls.every(m => m.action === 'status')"), 'Review, cancel and synthetic clicks cannot start a session');
+      await click('live-start');
+      await wait("/waiting/i.test(document.querySelector('#live-status').textContent)");
+      const id = 'fixture-' + type;
+      await wait("liveCalls.some(m => m.action === 'tick')");
+      assert.deepEqual(await ev("liveCalls.find(m => m.action === 'tick')"), { type, action: 'tick', id });
+      assert.equal(await ev("(location.href + document.documentElement.outerHTML).includes('fixture-private-field')"), false);
+      const hash = await ev('location.hash.slice(1)');
+      if (hash) assert.deepEqual(Object.fromEntries(new URLSearchParams(hash)), { market, strategy: rule, planId });
+      await click('live-stop');
+      await wait("/stopped/i.test(document.querySelector('#live-status').textContent)");
+      assert.deepEqual(await ev("liveCalls.filter(m => !['status', 'tick'].includes(m.action))"), [
+        { type, action: 'start', symbol: market.split(':')[1], market, rule, planId, entries: 1, collateral: '10', confirmed: true },
+        { type, action: 'stop', id },
+      ]);
+      assert.ok(await ev("paperCalls.every(r => r.action === 'status')"));
+    }
+    await launchReview('1000x:BTC', '1m.trend.long', 'c'.repeat(32));
+    await wait("document.querySelector('#live-review').open");
+    await click('live-consent');
+    await wait("!document.querySelector('#live-start').disabled");
+    await ev("paperState.markets[2].details[1].live.planId = 'd'.repeat(32)");
+    await wait("!document.querySelector('#live-review').open && /changed/i.test(document.querySelector('#live-notice').textContent)");
+    assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
+    assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));
   } finally {
     await browser.call('Target.closeTarget', { targetId });
   }

@@ -6,6 +6,7 @@ import { createPerpsAuto } from '../src/perps/live-auto.js';
 import { liveSignal, exitReason } from '../src/perps/live-strategy.js';
 import { closedIndicators, RULES, SYMBOLS } from '../src/perps/portfolio-signals.js';
 import { MARKETS } from '../src/perps/model.js';
+import { gumTerms, monitorMarket, readExitPrices, readSnapshot } from '../src/perps/market.js';
 
 const url = 'chrome-extension://example/src/perps/portfolio.html';
 const sender = { id: 'example', url, documentId: 'doc', frameId: 0, tab: { id: 3, active: true } };
@@ -18,8 +19,22 @@ const candles = (from, end) => Array.from({ length: (end - from) / 60 }, (_, i) 
 const row = { coin: 'SOL', side: 'long', entry: 100, entryText: '$100.00', mark: 100, bust: 90.5,
   leverage: 10, collateral: '$10.00', collateralUsd: 10, size: '$100.001 SOL', sizeUsd: 100 };
 const settings = () => ({ stopGeneration: 3, killSwitch: false });
+const monitor = { ...sender, url: 'chrome-extension://example/src/ui/paper-monitor.html#market=JLP%3ASOL', documentId: 'monitor' };
+const selected = { ...start, market: 'JLP:SOL', rule: 'tv.signal', planId: 'a'.repeat(32) };
 
-function setup() {
+function monitorSetup(patch = {}, overrides = {}) {
+  const f = setup(overrides);
+  f.document = monitor.documentId;
+  f.url = monitor.url;
+  f.signal = { market: selected.market, id: selected.rule, planId: selected.planId, eligible: true, tradable: true,
+    interval: 3600, bar: t - 3600, side: 'long', stop: 0.03, target: 0.06, hold: 86400, on_flat: false, ...patch };
+  f.venue = { ...venue, url: 'https://jup.ag/perps/' + f.signal.side + '/USDC-' + f.signal.market.split(':')[1] };
+  f.startMonitor = args => f.send({ ...selected, ...args }, monitor);
+  f.advance = (price = 100) => f.tick(price, monitor);
+  return f;
+}
+
+function setup(overrides = {}) {
   let seq = 0;
   const data = {}, actions = [], tabs = [], presses = [];
   const f = { data, actions, tabs, presses, time: t * 1000, price: 99, settings: settings(), document: 'doc',
@@ -39,7 +54,7 @@ function setup() {
     },
     tabs: {
       onRemoved: { addListener(callback) { f.removeTab = callback; } },
-      get: async id => ({ id, active: true, windowId: 7, status: 'complete', url }),
+      get: async id => ({ id, active: true, windowId: 7, status: 'complete', url: f.url ?? url }),
       create: async arg => { tabs.push(arg); return { id: 9 }; },
       async sendMessage(tab, msg, options) {
         assert.equal(tab, 9);
@@ -52,7 +67,7 @@ function setup() {
           f.stopCode = msg.stopCode;
           return f.revoke ?? { ok: true, stopped: true };
         }
-        const grant = (stage, args = {}, source = venue) => f.send({
+        const grant = (stage, args = {}, source = f.venue ?? venue) => f.send({
           action: 'permit', stage, id: msg.permit, ...args,
         }, source).then(r => r.permitted);
         if (f.hook) await f.hook(grant);
@@ -73,10 +88,20 @@ function setup() {
         get high() { f.highReads = (f.highReads ?? 0) + 1; return bar.high; },
       }));
     },
-    snapshot: async () => {
-      await f.hold;
-      return { mark: { time: f.markTime ?? f.time / 1000 - (f.stale ? 30 : 0), price: f.price }, long: terms, short: terms };
+    monitorSignal: async args => {
+      f.monitorArgs = args;
+      if (f.disconnected) throw new Error('Offline');
+      await f.delay;
+      return { at: f.time / 1000, ...f.signal };
     },
+    exitPrices: async () => ({ mark: { time: f.time / 1000, price: f.price } }),
+    snapshot: async (asset, abort, market) => {
+      f.requested = { asset, market };
+      await f.hold;
+      return { mark: { time: f.markTime ?? f.time / 1000 - (f.stale ? 30 : 0), price: f.price },
+        long: f.terms ?? terms, short: f.terms ?? terms };
+    },
+    ...overrides,
   };
   f.restart = () => { f.manager = createPerpsAuto(deps); };
   f.restart();
@@ -123,6 +148,249 @@ test('five markets bind to their own dedicated USDC tabs and all 32 strategy IDs
     assert.equal(result.rule, rule.id);
     assert.equal(f.tabs[0].url, 'https://jup.ag/perps/long/USDC-' + symbol);
     assert.equal(f.presses.length, 0);
+  }
+});
+
+test('the monitor can arm only one reviewed 10× entry of at most 10 USDC, tied to one document and strategy', async () => {
+  const f = monitorSetup();
+  await assert.rejects(f.send(selected), /profile/);
+  await assert.rejects(f.send(start, monitor), /profile/);
+  for (const patch of [{ confirmed: false }, { entries: 2 }, { collateral: '10.01' }, { planId: 'x' },
+    { market: 'JLP:BTC' }, { market: 'GUM:SOL' }, { market: '1000x:SOL' }, { rule: '<unknown>' }])
+    await assert.rejects(f.startMonitor(patch));
+  assert.deepEqual(f.tabs, []);
+  assert.equal((await f.startMonitor()).owner, true);
+  assert.equal((await f.send({ action: 'stop' })).owner, false);
+  assert.equal((await f.tick(100)).phase, 'starting');
+  assert.deepEqual(f.actions, []);
+  assert.equal((await f.advance()).phase, 'opening');
+  const { market, rule, planId } = selected;
+  assert.deepEqual(f.monitorArgs, { market, rule, planId });
+  assert.equal(f.historyReads, undefined);
+  assert.deepEqual(f.requested, { asset: 'SOL', market });
+  assert.equal(f.presses[0].checkpoint.planId, planId);
+  assert.equal(f.presses[0].checkpoint.market, market);
+  assert.equal(f.presses[0].msg.collateral, '10');
+  assert.equal(f.presses[0].msg.side, 'long');
+  assert.equal(f.presses[0].msg.expires, f.time + 12000);
+  assert.equal(f.duplicatePermit, false);
+  f.restart();
+  const status = await f.send({ action: 'status' }, monitor);
+  assert.equal(status.recovery, true);
+  assert.equal(status.planId, planId);
+  assert.equal((await f.advance()).phase, 'blocked');
+  const clear = { action: 'clear', confirmed: true, id: status.id };
+  await assert.rejects(f.send(clear), /reconciliation/);
+  assert.equal((await f.send(clear, monitor)).phase, 'off');
+  assert.equal(f.presses.length, 1);
+});
+
+test('missing, stale, invalid, ineligible or substituted monitor readings have no fallback', async () => {
+  for (const patch of [{ market: 'GUM:SOL' }, { id: 'other' }, { planId: 'b'.repeat(32) }, { at: t - 10 },
+    { at: t + 6 }, { bar: t }, { bar: t - 7200 }, { interval: 0 }, { interval: 60, bar: t - 60 }, { bar: t - 3601 },
+    { side: 'both' }, { target: null }, { stop: NaN }, { hold: -1 }, { on_flat: null },
+    { eligible: false }, { tradable: null }]) {
+    const f = monitorSetup(patch);
+    await f.startMonitor();
+    await f.advance();
+    assert.deepEqual(f.presses, [], JSON.stringify(patch));
+  }
+  const f = monitorSetup();
+  f.disconnected = true;
+  await f.startMonitor();
+  assert.equal((await f.advance()).phase, 'waiting');
+  assert.deepEqual(f.presses, []);
+  f.disconnected = false;
+  assert.equal((await f.advance()).phase, 'opening');
+});
+
+test('monitor entries expire at the next bar and a changed checkpoint revokes the click permit', async () => {
+  for (const change of ['bar', 'planId', 'market']) {
+    const f = monitorSetup();
+    f.time += 3590000;
+    await f.startMonitor();
+    f.hook = async () => {
+      if (change === 'bar') f.time += 5000;
+      else f.data.perpsLiveCheckpoint[change] = 'replaced';
+    };
+    assert.equal((await f.advance()).phase, 'blocked');
+    assert.deepEqual(f.presses, []);
+  }
+});
+
+test('the confirmed fill sets the selected exits even after disconnection, then the session is exits-only', async () => {
+  for (const [price, reason] of [[107.1, 'take profit'], [97.96, 'stop loss'], [101, 'holding time reached']]) {
+    const f = monitorSetup({ hold: 20, on_flat: true });
+    await f.startMonitor();
+    await f.advance();
+    f.account.position = { ...row, entry: 101, entryText: '$101.00' };
+    f.disconnected = true;
+    assert.equal((await f.advance(106)).phase, 'holding');
+    if (reason === 'holding time reached') f.time += 10000;
+    assert.equal((await f.advance(price)).phase, 'closing');
+    assert.equal(f.presses[1].checkpoint.intent.reason, reason);
+    f.account.position = null;
+    assert.equal((await f.advance()).phase, 'closing');
+    assert.equal((await f.advance()).phase, 'stopped');
+    await f.advance();
+    assert.deepEqual(f.presses.map(p => p.msg.action), ['open', 'close']);
+  }
+});
+
+test('monitor closes a short only on known loss of its own direction when the study changes', async () => {
+  const f = monitorSetup({ side: 'short', on_flat: true });
+  f.time += 3585000;
+  await f.startMonitor();
+  await f.advance();
+  assert.equal(f.presses[0].msg.side, 'short');
+  f.account.position = { ...row, side: 'short', bust: 109 };
+  Object.assign(f.signal, { side: 'long', planId: 'b'.repeat(32), lost: null, target: 0.0001 });
+  assert.equal((await f.advance(99)).phase, 'holding');
+  assert.equal(f.monitorArgs.side, 'short');
+  assert.equal(f.monitorArgs.planId, selected.planId);
+  assert.equal(f.monitorArgs.opened, t - 3600);
+  f.signal.lost = true;
+  f.signal.bar = t;
+  assert.equal((await f.advance(99)).phase, 'closing');
+  assert.equal(f.presses[1].checkpoint.intent.reason, 'signal lost');
+});
+
+test('the final monitor permit checks the exact side, active contract, current signal and frozen settings again', async () => {
+  for (const change of [{ eligible: false }, { tradable: false }, { planId: 'b'.repeat(32) },
+    { market: 'GUM:SOL' }, { id: 'tv.other' }, { side: 'short' }, { hold: 12 }, { target: 0.01 },
+    { stop: 0.05 }, { on_flat: true }, { route: 'https://jup.ag/perps/short/USDC-SOL' },
+    { route: 'https://jup.ag/perps/long/USDC-ETH' }]) {
+    const f = monitorSetup();
+    f.hook = async () => {
+      if (change.route) f.venue.url = change.route;
+      else Object.assign(f.signal, change);
+    };
+    await f.startMonitor();
+    assert.equal((await f.advance()).phase, 'blocked');
+    assert.deepEqual(f.presses, []);
+  }
+});
+
+test('both directions on daily and additional GUM markets bind to the requested contract without using the dashboard rules', async () => {
+  for (const symbol of ['SOL', 'BTC', 'ETH', 'HYPE', 'ZEC', 'NEAR', 'JUP', 'BNB', 'L2', 'Z12345678901']) {
+    const isPool = MARKETS[symbol]?.venue === 'JLP';
+    const market = (isPool ? 'JLP:' : 'GUM:') + symbol;
+    for (const side of ['long', 'short']) {
+      const address = isPool ? null : 'z'.repeat(44);
+      const daily = symbol.length === 3 || symbol === 'NEAR' || symbol === 'HYPE';
+      const rule = daily ? 'tv.trend' : '60m.trend.' + side;
+      const interval = daily ? 86400 : 3600;
+      const f = monitorSetup({ id: rule, market, side, address, interval, bar: t - (t % interval) - interval });
+      f.terms = isPool ? { ...terms, ...MARKETS[symbol] } : { venue: 'GUM', symbol, address, active: true,
+        max: 25, baseBps: 3.5, carryBps: 0.1, maintenanceBps: 100, liquidationBps: 75, tierMax: 25,
+        stepSize: 0.1, minQty: 0.1, minOrder: 5, maxQty: 20, maxOrder: 500, firstTierCap: 500,
+        maxCloseQty: 20, maxCloseOrder: 500, maxPosition: 300, room: 400 };
+      await f.startMonitor({ market, symbol, rule });
+      assert.equal((await f.advance()).phase, 'opening');
+      assert.deepEqual(f.monitorArgs, { market, rule, planId: selected.planId });
+      assert.equal(f.tabs[0].url, 'https://jup.ag/perps/long/USDC-' + symbol);
+      assert.equal(f.presses[0].msg.side, side);
+      assert.equal(f.presses[0].msg.symbol, symbol);
+      assert.equal(f.presses[0].checkpoint.rule, rule);
+      assert.equal(f.historyReads, undefined);
+    }
+  }
+});
+
+function gumCatalog(symbol, address) {
+  return [{ symbol, status: 'active', pubkey: address, timestamp: t, markPrice: 100, maxLeverage: 25,
+    takerFeeBps: 4, liquidationFeeBps: 75, stepSize: 0.1, openInterest: 400,
+    maxMarketOpenInterest: 5000, maxAccountPositionNotional: 5000,
+    riskTiers: [{ maintenanceMarginRatioBps: 50, notionalCap: 5000, maxLeverage: 25 }],
+    orderLimitConfig: { market: { minOrderQty: 0.1, maxOpenOrderQty: 50, maxCloseOrderQty: 50,
+      minOrderNotional: 5, maxOpenOrderNotional: 5000, maxCloseOrderNotional: 5000 } } }];
+}
+
+test('monitor GUM routes require unique matching market keys, exact addresses, size and exit terms', async () => {
+  for (const key of ['JLP:NEAR', 'GUM:SOL', 'GUM:BTC', 'GUM:ETH', 'GUM:JUP/', 'GUM:bad', '1000x:JUP'])
+    assert.equal(monitorMarket(key), null);
+  const address = 'a'.repeat(44), market = 'GUM:NEAR', symbol = 'NEAR';
+  const catalog = gumCatalog(symbol, address);
+  const funding = { symbol, rateBps1h: -1, fundingUpdateTimestamp: t };
+  assert.throws(() => gumTerms(symbol, catalog, funding, t, 'GUM:HYPE'));
+  assert.throws(() => gumTerms(symbol, [...catalog, ...catalog], funding, t, market));
+  const terms = gumTerms(symbol, catalog, funding, t, market).terms;
+  for (const patch of [{ address: 'b'.repeat(44) }, { active: false }, { maxCloseOrder: 80 }, { maxCloseQty: 0.5 },
+    { tierMax: 5 }, { room: 90 }, { minQty: 2 }, { maxPosition: 80 }, {}]) {
+    const f = monitorSetup({ market, address });
+    f.terms = { ...terms, ...patch };
+    await f.startMonitor({ market, symbol });
+    assert.equal(f.tabs[0].url, f.venue.url);
+    await f.advance();
+    assert.equal(f.presses.length, Object.keys(patch).length ? 0 : 1);
+  }
+});
+
+for (const market of ['JLP:SOL', 'GUM:NEAR']) {
+  test(market + ' requires terms to enter and protects exits on its pinned mark alone', async context => {
+    const symbol = market.split(':')[1], pool = market === 'JLP:SOL';
+    const address = pool ? null : 'a'.repeat(44);
+    const f = monitorSetup({ market, address, hold: 60 }, { snapshot: readSnapshot, exitPrices: readExitPrices });
+    let termsDown = true, changed = false, stale = false, termReads = 0;
+    context.mock.method(Date, 'now', () => f.time);
+    context.mock.method(globalThis, 'fetch', async url => {
+      const timestamp = f.time / 1000 - (stale ? 60 : 0);
+      if (url.includes('/pool-info?')) {
+        termReads++;
+        if (termsDown) return new Response('', { status: 503 });
+        return Response.json({ openFeePercent: 0.06, maxPriceImpactFeePercent: 0.5,
+          longBorrowRatePercent: 0.01, shortBorrowRatePercent: 0.02 });
+      }
+      if (url.includes('/fundingRate/')) {
+        termReads++;
+        return Response.json({ symbol, rateBps1h: 0.2, fundingUpdateTimestamp: timestamp - (termsDown ? 600 : 0) });
+      }
+      if (url.includes('/prices?feedId=6&')) return Response.json({ data: [{
+        price_feed_id: changed ? 2 : 6, feed_update_timestamp: timestamp * 1e6, price: f.price, exponent: 0,
+      }] });
+      if (url.endsWith('/markets')) {
+        const data = gumCatalog(symbol, changed ? 'b'.repeat(44) : address);
+        Object.assign(data[0], { timestamp, markPrice: f.price });
+        return Response.json(data);
+      }
+      throw new Error('Unexpected mock endpoint.');
+    });
+    await f.startMonitor({ market, symbol });
+    assert.equal((await f.advance()).phase, 'waiting');
+    assert.deepEqual(f.presses, []);
+    termsDown = false;
+    assert.equal((await f.advance()).phase, 'opening');
+    assert.equal(termReads, 2);
+    f.account.position = { ...row, coin: symbol };
+    termsDown = changed = true;
+    assert.equal((await f.advance(95)).phase, 'holding');
+    changed = false;
+    stale = true;
+    assert.equal((await f.advance(95)).phase, 'holding');
+    stale = false;
+    assert.equal((await f.advance(pool ? 95 : 107)).phase, 'closing');
+    assert.equal(f.presses[1].checkpoint.intent.reason, pool ? 'stop loss' : 'take profit');
+    assert.equal(termReads, 2);
+  });
+}
+
+test('JLP remembers the first post-fill stop or target after a price recovery and closes against the fresh mark', async context => {
+  let f, samples;
+  context.mock.method(Date, 'now', () => f.time);
+  context.mock.method(globalThis, 'fetch', async () => Response.json({ data: samples.map(([offset, price]) => ({
+    price_feed_id: 6, feed_update_timestamp: (t + offset) * 1e6, price, exponent: 0,
+  })) }));
+  for (const [first, second, reason] of [[96, 110, 'stop loss'], [108, 96, 'take profit']]) {
+    f = monitorSetup({}, { exitPrices: readExitPrices });
+    await f.startMonitor();
+    await f.advance();
+    f.account.position = { ...row };
+    samples = [[9, 100], [7, 92]]; // Unconfirmed while that price was recorded.
+    assert.equal((await f.advance()).phase, 'holding');
+    samples = [[14, 100], [13, second], [11, first], [7, 92]];
+    assert.equal((await f.advance()).phase, 'closing');
+    assert.equal(f.presses[1].checkpoint.intent.reason, reason);
+    assert.equal(f.presses[1].checkpoint.intent.price, 100);
   }
 });
 

@@ -7,6 +7,18 @@ hard risk rails, on its own tab, **dry-run by default** — it will not place an
 change the mode and type a confirmation. A historical report says the grid lagged buy-and-hold walk-forward on 9 of 9 coins;
 that result has not been reverified. Version 0.3.0 moved it off the front page.
 
+## Live strategy review (0.67.0)
+
+Open **Paper monitor**, choose the venue and coin, and use **Review live**
+on a test row. The terminal opens this same review. Only an explicit
+**Start live strategy** in Chrome authorizes the chosen plan. One entry
+can use up to 10 USDC collateral within 24 hours. Perps uses 10× and
+Classic uses 500× with a 15-second exit lock. Keep the monitor and Jupiter
+tabs open. Stopping automation leaves positions open. The
+[monitor guide](../eth_perps/README.md#run-one-selected-strategy-live)
+describes venue restrictions and recovery. Automated order checks use
+stand-in pages. Actual wallet prompts, fills and exits remain unverified.
+
 ## Jupiter Perps paper window
 
 The SOL, ETH, BTC, HYPE and ZEC Perps routes open a floating chart and paper

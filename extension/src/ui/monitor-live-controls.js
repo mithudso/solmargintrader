@@ -1,0 +1,208 @@
+import { entryWindow, liveSession } from '../perps/live-controls.js';
+import { monitorMarket } from '../perps/market.js';
+import { call } from './ui-kit.js';
+import { extensionConnected } from '../core/page-runtime.js';
+
+const types = ['perpsLiveAuto', 'classicLiveAuto'];
+const idle = s => s && ['off', 'stopped'].includes(s.phase) && !s.recovery;
+const stale = 'This strategy or market changed. Choose the current test and review again.';
+const $ = id => document.getElementById('live-' + id);
+
+export function routeIssue(row) {
+  if (row?.venue === '1000x' && /^1000x:[A-Z][A-Z0-9]{0,11}$/.test(row.market)) return '';
+  if (monitorMarket(row?.market)) return '';
+  return 'Live unavailable. Jupiter cannot route this contract separately by ticker.';
+}
+
+export function liveChoice(state, market, rule, planId) {
+  if (state?.mode !== 'paper' || state.online !== true) return null;
+  const rows = state.markets.filter(m => m.market === market);
+  if (rows.length !== 1) return null;
+  const row = rows[0], classic = row.venue === '1000x';
+  if (routeIssue(row) || row.market !== row.venue + ':' + row.symbol ||
+      row.tradable !== true || row.leverage !== (classic ? 500 : 10)) return null;
+  const matches = row.details.filter(d => d.id === rule);
+  if (matches.length !== 1) return null;
+  const d = matches[0], plan = d.live;
+  if (!plan || !/^[a-f0-9]{32}$/.test(plan.planId) || plan.planId !== planId ||
+      !['long', 'short'].includes(d.side) || plan.side !== d.side ||
+      !(classic ? plan.interval === 60 : [3600, 86400].includes(plan.interval)) ||
+      !Number.isSafeInteger(plan.hold) || plan.hold <= 0 || typeof plan.on_flat !== 'boolean' ||
+      ![plan.stop, plan.target].every(n => n > 0 && n < 1 && Number.isFinite(n))) return null;
+  return { type: classic ? types[1] : types[0], market, symbol: row.symbol, leverage: row.leverage,
+    rule, planId, entry: d.entry, side: d.side, stop: plan.stop, target: plan.target,
+    hold: plan.hold, onFlat: plan.on_flat, interval: plan.interval };
+}
+
+export function reviewLink(hash) {
+  const params = new URLSearchParams(hash.slice(1));
+  if (!params.has('market')) return null;
+  return { market: params.get('market'), rule: params.get('strategy'), planId: params.get('planId') };
+}
+
+export function startArgs(choice, collateral) {
+  if (!choice || typeof collateral !== 'string' || !/^(?:[0-9]|10)(?:\.\d{1,2})?$/.test(collateral) ||
+      Number(collateral) > 10 || Number(collateral) < (choice.leverage === 500 ? 5 : 0.01)) return null;
+  const { market, symbol, rule, planId } = choice;
+  return { market, symbol, rule, planId, entries: 1, collateral, confirmed: true };
+}
+
+const duration = s => s % 86400 === 0 ? s / 86400 + 'd' : s % 3600 === 0 ? s / 3600 + 'h' : s / 60 + 'm';
+const percent = fraction => Number((100 * fraction).toFixed(4)) + '%';
+
+export function mountLive(snapshot) {
+  const dialog = $('review'), consent = $('consent'), amount = $('collateral');
+  const channels = new Map();
+  let choice, recovery, selected, agreed, timer;
+  const active = () => [...channels.values()].find(c => c.pending || (c.state && !idle(c.state)));
+  const available = () => types.every(t => idle(channels.get(t)?.state) && !channels.get(t).pending);
+  const notice = text => { $('notice').textContent = text; };
+  const resolve = c => liveChoice(snapshot(), c.market, c.rule, c.planId);
+
+  function dismiss(message) {
+    choice = recovery = agreed = null;
+    consent.checked = false;
+    $('start').disabled = true;
+    dialog.close();
+    if (message) notice(message);
+  }
+
+  function validate() {
+    const args = startArgs(choice, amount.value);
+    if (choice) {
+      $('size').textContent = args ? choice.leverage + '× · ' +
+        (Number(amount.value) * choice.leverage).toFixed(2) + ' USDC exposure before fees'
+        : 'Enter ' + (choice.leverage === 500 ? '5' : '0.01') + '–10 USDC, with up to two decimal places.';
+    }
+    $('start').disabled = !consent.checked || !(recovery ||
+      (args && available() && agreed === args.collateral));
+  }
+
+  function render() {
+    const c = active() ?? channels.get(selected);
+    const s = c?.state, pending = c?.pending;
+    const phase = pending === 'start' ? 'starting' : pending === 'stop' ? 'stopping'
+      : s?.phase ?? (available() ? 'off' : 'unknown');
+    const own = pending === 'start' || s?.owner === true;
+    $('phase').textContent = phase;
+    $('stop').hidden = !(own && !s?.recovery && (pending === 'start' || !idle(s))) || pending === 'stop';
+    $('clear').hidden = !(s?.recovery && s.market && s.id && !pending);
+    const description = s?.rule ? [s.market || s.symbol, s.rule, s.collateral + ' USDC', entryWindow(s, Date.now())] : [];
+    const message = pending ? 'Updating live session…'
+      : phase === 'unknown' ? 'Status unavailable. Check Jupiter before trading.'
+      : s?.recovery && !s.market ? 'Reconcile in the Perps dashboard.'
+      : s?.owner === false && !idle(s) ? 'Managed in another tab. ' + s.message
+      : s?.message || 'Choose a coin, then Review live beside a strategy. Paper Auto runs separately.';
+    const text = [...description, message].filter(Boolean).join(' · ');
+    if ($('status').textContent !== text) $('status').textContent = text;
+    if (dialog.open && choice && active()) dismiss('A session is already active. Check Live strategy.');
+    if (dialog.open && recovery && (s?.id !== recovery.id || !s.recovery)) dismiss(stale);
+    validate();
+  }
+
+  function review(target) {
+    if (dialog.open) return;
+    choice = resolve(target);
+    if (!choice) {
+      const row = snapshot()?.markets.find(m => m.market === target.market);
+      return notice((row && routeIssue(row)) || stale);
+    }
+    if (active()) return dismiss('A live session already exists. Check Live strategy.');
+    const { market, rule, entry, side, interval, hold, stop, target: take, onFlat, leverage } = choice;
+    notice('');
+    $('title').textContent = market + ' · ' + rule;
+    $('terms').textContent = [side.toUpperCase(), duration(interval) + ' bars', entry,
+      'Stop ' + percent(stop), 'Target ' + percent(take), 'Exit after ' + duration(hold),
+      onFlat && 'Exit on lost direction'].filter(Boolean).join(' · ');
+    $('risk').textContent = 'One entry within 24 hours. A current signal can trade immediately. ' +
+      (leverage === 500 ? 'Classic locks exits for 15 seconds. A small move can liquidate the full stake. ' : '') +
+      'Check the connected wallet in Jupiter. Keep both tabs open through exit. The wallet may prompt. Stops can slip or fail. Stopping automation leaves positions open.';
+    $('ack').textContent = 'I authorize one real ' + side + ' on ' + market + ' with these settings and its automated exit.';
+    $('order').hidden = false;
+    $('start').textContent = 'Start live strategy';
+    amount.value = '10';
+    consent.checked = false;
+    agreed = null;
+    validate();
+    dialog.showModal();
+  }
+
+  for (const type of types) {
+    const channel = { type };
+    channel.send = liveSession({
+      request: args => call({ type, ...args }),
+      render(state, pending) {
+        Object.assign(channel, { state, pending });
+        render();
+      },
+    });
+    channels.set(type, channel);
+  }
+
+  amount.oninput = () => { agreed = null; consent.checked = false; validate(); };
+  consent.onchange = event => {
+    if (!event.isTrusted) return;
+    agreed = consent.checked ? amount.value : null;
+    validate();
+  };
+  $('cancel').onclick = () => dismiss();
+  dialog.oncancel = () => dismiss();
+  $('start').onclick = event => {
+    if (!event.isTrusted || event.detail > 1 || !dialog.open || !consent.checked || $('start').disabled) return;
+    if (recovery) {
+      const { type, id } = recovery;
+      dismiss();
+      void channels.get(type).send('clear', { id, confirmed: true });
+    } else {
+      const args = startArgs(choice, amount.value);
+      if (!args || agreed !== args.collateral || !available() ||
+          JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) return dismiss(stale);
+      selected = choice.type;
+      dismiss();
+      void channels.get(selected).send('start', args);
+    }
+    $('panel').scrollIntoView({ block: 'center' });
+  };
+  $('stop').onclick = event => {
+    const c = active();
+    if (!event.isTrusted || $('stop').hidden || !c) return;
+    void c.send('stop', c.state?.id ? { id: c.state.id } : {});
+  };
+  $('clear').onclick = event => {
+    const c = active(), s = c?.state;
+    if (!event.isTrusted || !s?.recovery || !s.id || !s.market || dialog.open) return;
+    recovery = { type: c.type, id: s.id };
+    $('title').textContent = s.market + ' · ' + s.rule;
+    $('terms').textContent = s.message;
+    $('order').hidden = true;
+    $('risk').textContent = 'Clearing this record cannot cancel an order or close a position.';
+    $('ack').textContent = 'I checked Jupiter and resolved all positions and pending orders for this session.';
+    $('start').textContent = 'Clear session record';
+    consent.checked = false;
+    validate();
+    dialog.showModal();
+  };
+
+  // The dedicated venue tab takes focus on launch. Keep the heartbeat
+  // independent of the paper view's visibility and native polling schedule.
+  function poll() {
+    if (!extensionConnected()) return clearInterval(timer);
+    for (const c of channels.values()) {
+      if (c.pending) continue;
+      const s = c.state;
+      if (s?.owner && !idle(s) && !s.recovery) void c.send('tick', { id: s.id });
+      else void c.send('status');
+    }
+  }
+  function connect() {
+    clearInterval(timer);
+    poll();
+    timer = setInterval(poll, 1500);
+  }
+  window.addEventListener('pagehide', () => { clearInterval(timer); dismiss(); });
+  window.addEventListener('pageshow', event => { if (event.persisted) connect(); });
+  connect();
+  return { review, check() {
+    if (dialog.open && choice && JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) dismiss(stale);
+  } };
+}

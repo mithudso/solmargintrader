@@ -432,6 +432,8 @@ class Board:
             if row["status"] == "Updating venue terms":
                 name = "daily" if k in study.DAILY else k
                 self.due[name] = min(self.due.get(name, 0), now + 10)
+            if k in self.tests:
+                study.attach_plans(row, spec, self.tests[k], self.quotes.get(k), now)
             rows.append(row)
         if self.waiting:
             progress = (

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T19:57:34+00:00",
+  "generatedAt": "2026-12-22T20:50:56+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4699,
+      "matchingFiles": 4702,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 203
+          "hits": 204
         },
         {
           "path": "research/results/btc_filter.json",
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2201,
+      "matchingFiles": 2204,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1859,
+      "matchingFiles": 1860,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1846,
+      "matchingFiles": 1851,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 829
+          "hits": 831
         },
         {
           "path": "llms-filemap.txt",
@@ -1067,7 +1067,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 149
+          "hits": 152
         },
         {
           "path": "docs/archive/memory-2026-11-10.md",
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 1041,
+      "matchingFiles": 1042,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 704,
+      "matchingFiles": 707,
       "shown": 30,
       "files": [
         {
