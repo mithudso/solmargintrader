@@ -422,7 +422,9 @@ test('account conflicts stop startup immediately and cannot auto-resume after po
     f.read = { ok: false, reason };
     const first = await f.tick(100);
     assert.equal(first.phase, 'stopped');
-    assert.match(first.message, /zero positions and zero open orders across this account/);
+    assert.equal(first.message.includes('A position is already open for SOL.'), reason !== 'open_orders');
+    assert.equal(first.message.includes('Jupiter shows open orders.'), reason !== 'existing_positions');
+    assert.match(first.message, /Nothing was changed/);
     assert.equal(f.stopCode, reason);
     assert.equal(first.stopCode, reason);
     assert.equal(f.data.perpsLiveCheckpoint, undefined);

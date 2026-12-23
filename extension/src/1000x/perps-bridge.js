@@ -76,7 +76,7 @@
   const sameRow = (row, expect) => row.coin === expect.coin && row.side === expect.side && row.entryText === expect.entryText;
 
   // The tab reads "Positions" when the list is empty; with positions it may carry a count, as it does on 1000x.
-  const POSITIONS_TAB = /^Positions(?:\s*\(?\d+\)?)?$/;
+  const POSITIONS_TAB = /^Positions(?:\s*\((\d+)\)|\s*(\d+))?$/;
   const positionsTab = doc => { const found = all(doc, '[role="tab"]').filter(node => POSITIONS_TAB.test(clean(node.textContent)) && visible(node)); return found.length === 1 ? found[0] : null; };
 
   /** Rows with their quick-close buttons. Callers outside this file only ever see the plain rows. */
@@ -95,7 +95,11 @@
     for (const row of rows) {
       const cells = [...(row.children ?? [])];
       if (cells.length !== 8) { problems.push('row_unreadable'); continue; }
-      const symbol = all(cells[0], 'button')[0];
+      const buttons = all(cells[0], 'button'), symbol = buttons[0];
+      if (detailed && (row.getAttribute?.('aria-busy') === 'true' || !visible(symbol) || buttons.length !== 1)) {
+        problems.push('row_unreadable');
+        continue;
+      }
       const coinText = clean(symbol?.textContent);
       const quick = all(cells[7], 'button').filter(button => button.getAttribute('aria-label') === `Quick close ${coinText}`);
       const parsed = parseRow({
@@ -346,18 +350,31 @@
   const ticketAmount = /^(?:0|[1-9]\d{0,2})(?:\.\d{1,2})?$/;
   const emptyAmount = /^(?:0(?:\.0+)?)?$/;
 
+  // Validate the whole list before narrowing it. A count of other markets is
+  // safe only when every row can be identified and the total is accounted for.
+  function positionsFor(doc, symbol, detailed) {
+    const list = readPositions(doc, detailed);
+    if (!list.recognized || list.pending || list.unreadable) return null;
+    const tab = positionsTab(doc);
+    if (!tab || tab.getAttribute('aria-busy') === 'true') return null;
+    for (const text of new Set([tab.textContent, tab.innerText ?? tab.textContent])) {
+      const match = POSITIONS_TAB.exec(clean(text));
+      if (!match) return null;
+      const count = match[1] ?? match[2];
+      if (count !== undefined && Number(count) !== list.positions.length) return null;
+    }
+    return list.positions.filter(row => row.coin === symbol);
+  }
+
   function draftBlock(doc, parts, symbol, side, amount, live = null) {
     if (!parts?.root) return 'order_form_not_found';
     if (parts.mode !== 'Market') return 'mode_not_market';
     if (parts.side !== side || off(parts[side])) return 'side_mismatch';
-    const positions = readPositions(doc, Boolean(live));
-    const count = positionsTab(doc)?.textContent.match(/\d+/)?.[0];
-    if (!positions.recognized || positions.pending || positions.unreadable ||
-        (count !== undefined && Number(count) !== positions.positions.length)) return 'positions_unverified';
-    if (live) {
-      if (positions.positions.length > 1 || positions.positions.some(p => p.coin !== symbol)) return 'other_position';
-      live.position = positions.positions[0] ?? null;
-    } else if (positions.positions.some(p => p.coin === symbol)) return 'existing_position';
+    if (!live) {
+      const matches = positionsFor(doc, symbol, false);
+      if (!matches) return 'positions_unverified';
+      if (matches.length) return 'existing_position';
+    }
     const orders = all(doc, '[role="tab"]').filter(tab => visible(tab) && /^Open Orders/.test(clean(tab.textContent)));
     const total = orders.length === 1 && /^Open Orders\s*\((\d+)\)$/.exec(clean(orders[0].textContent));
     if (orders.length !== 1 || orders[0].getAttribute('aria-selected') !== 'false') return 'orders_unverified';
@@ -493,26 +510,25 @@
     return { wallet: text };
   }
 
-  // The compact layout can hide table rows. A positive count alone can
-  // veto startup. A zero or absent count never proves the account is flat.
-  function startupConflict(doc) {
+  // Orders are account-wide. Only positions on the requested coin conflict.
+  function startupConflict(doc, matches) {
     const tabs = all(doc, '[role="tab"]').filter(visible).map(tab => clean(tab.innerText ?? tab.textContent));
-    const positions = tabs.map(text => /^Positions\s*\((\d+)\)$/.exec(text)?.[1]).filter(Boolean);
     const orders = tabs.map(text => /^Open Orders\s*\((\d+)\)$/.exec(text)?.[1]).filter(Boolean);
-    const positive = values => values.some(value => /[1-9]/.test(value));
-    const hasPositions = positive(positions), hasOrders = positive(orders);
+    const hasPositions = matches?.length > 0, hasOrders = orders.some(value => /[1-9]/.test(value));
     if (!hasPositions && !hasOrders) return null;
-    // Any positive count vetoes. Only a single, well-formed count is fit to display.
-    const count = values => values.length === 1 && /^[1-9]\d{0,5}$/.test(values[0]) ? Number(values[0]) : null;
     const reason = hasPositions && hasOrders ? 'existing_positions_and_orders' : hasPositions ? 'existing_positions' : 'open_orders';
-    return { reason, positions: count(positions), orders: count(orders) };
+    const count = orders.length === 1 && /^[1-9]\d{0,5}$/.test(orders[0]) ? Number(orders[0]) : null;
+    return { reason, positions: matches?.length, orders: count };
   }
 
   function inspectLive(doc, symbol, confirming = false, starting = false) {
     const { wallet, reason } = walletState(doc);
     if (reason) return { reason };
-    const conflict = starting && startupConflict(doc);
+    const matches = positionsFor(doc, symbol, true);
+    const conflict = starting && startupConflict(doc, matches);
     if (conflict) return conflict;
+    if (!matches) return { reason: 'positions_unverified' };
+    if (matches.length > 1) return { reason: 'other_position' };
     const dialogs = all(doc, '[role="dialog"], [role="alertdialog"], dialog[open]').filter(visible);
     if (confirming ? dialogs.length !== 1 || !clean(dialogs[0].textContent).includes(CLOSE_TITLE) : dialogs.length) {
       return { reason: 'dialog_open' };
@@ -522,7 +538,7 @@
     const problem = draftBlock(doc, parts, symbol, parts.side, 0, live);
     if (problem) return { reason: problem };
     if (parts.leverage === null || !visible(parts.input) || !visible(parts.range)) return { reason: 'invalid_form' };
-    const { position } = live;
+    const position = matches[0] ?? null;
     if (position && (!position.mark || !position.bust || !position.sizeUsd || !position.collateralUsd)) {
       return { reason: 'positions_unverified' };
     }

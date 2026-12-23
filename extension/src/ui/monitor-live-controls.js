@@ -182,6 +182,8 @@ export function mountLive(snapshot) {
       onFlat && 'Exit on lost direction'].filter(Boolean).join(' · ');
     $('risk').textContent = 'One entry within 24 hours. A current signal can trade immediately. ' +
       (leverage === 500 ? 'Classic locks exits for 15 seconds. A small move can liquidate the full stake. ' : '') +
+      'An existing long or short on ' + choice.symbol + ' blocks entry. Positions in other coins can stay open. ' +
+      (leverage === 500 ? '' : 'Open orders anywhere on this Perps account block entry. ') +
       'Check the connected wallet in Jupiter. Keep both tabs open through exit. The wallet may prompt. Stops can slip or fail. Stopping automation leaves positions open.';
     $('ack').textContent = 'I authorize one real ' + side + ' on ' + market + ' with these settings and its automated exit.';
     $('order').hidden = false;

@@ -79,8 +79,10 @@ Check direction, trigger, leverage, price stop, target, holding limit and
 any lost-direction exit. Enter collateral, check the real-funds consent
 box and choose **Confirm and start live auto**. Editing collateral clears consent.
 The dedicated Jupiter tab must show one connected wallet, the correct
-market and order form, and no conflicting order or position. The wallet
-may prompt for approval. Check the live status in the monitor.
+market and order form, and a complete Positions table. On either venue,
+a long or short already open for the selected coin blocks entry. Other coins
+can stay open. Perps also checks for open orders across the account.
+The wallet may prompt for approval. Check the live status in the monitor.
 
 * One entry can occur within 24 hours, including immediately on an eligible
   closed bar. A new ranking cannot switch the selected trade. A changed

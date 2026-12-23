@@ -50,8 +50,8 @@ const hints = {
   wallet_unverified: 'Keep the connected wallet button visible in the Jupiter header.',
   wallet_ambiguous: 'Multiple wallet controls are visible.',
   wallet_changed: 'Jupiter wallet changed.',
-  existing_positions: 'Classic requires an empty Positions list. An existing position was found.',
-  other_position: 'Unexpected position or position change.',
+  existing_positions: 'A Classic position is already open for the selected coin.',
+  other_position: 'The selected coin has multiple positions or its position changed.',
   positions_unverified: 'Keep the Positions tab visible and wait for a complete table.',
   invalid_form: 'Keep the Classic market order form visible.',
   collateral_unavailable: 'Select USDC on the Classic form and check the balance.',
@@ -308,7 +308,7 @@ export function createClassicAuto({ runtime, storage, tabs, configStore, monitor
         if (!same(row, s.position)) return finish(s, 'The position changed during close.');
         return;
       }
-      // Require two independent positive empty reads across re-renders.
+      // Require two complete reads with no position for this coin.
       s.flatAt ??= at;
       if (at - s.flatAt >= 1000) return finish(s, 'Position closed. Session complete.', false);
       return;

@@ -89,8 +89,11 @@ function venue(symbol = 'SOL') {
       const yes = node('Confirm'), no = node('Dismiss');
       yes.onclick = () => {
         actions.push('confirm');
-        dialogs.length = rows.length = 0;
-        positions.textContent = 'Positions (0)';
+        dialogs.length = 0;
+        const index = rows.findIndex(row => row.children === cells);
+        assert.notEqual(index, -1);
+        rows.splice(index, 1);
+        positions.textContent = 'Positions (' + rows.length + ')';
       };
       const dialog = node('Close Entire Position? Close ' + coin + ' position.');
       dialog.querySelectorAll = () => [yes, no];
@@ -238,31 +241,87 @@ test('the compact Jupiter HYPE header passes account and order checks without su
   assert.deepEqual(v.actions, []);
 });
 
-test('positive account counts veto startup even when compact cards hide the position rows', async () => {
-  for (const [positions, orders, reason] of [
-    [2, 2, 'existing_positions_and_orders'], [1, 0, 'existing_positions'], [0, 1, 'open_orders'],
-    [0, 0, 'positions_unverified'],
+test('only selected coin positions count at startup, while open orders still block the account', async () => {
+  for (const [side, orders, reason, expected] of [
+    ['Long', 2, 'existing_positions_and_orders', '1 HYPE position and 2 open orders'],
+    ['Long', 0, 'existing_positions', '1 HYPE position'],
+    ['Short', 0, 'existing_positions', '1 HYPE position'],
+    [null, 1, 'open_orders', '1 open order'],
   ]) {
     const v = venue('HYPE');
     compact(v);
-    v.positions.innerText = v.positions.textContent = 'Positions (' + positions + ')';
+    v.addPosition('BTC');
+    if (side) v.addPosition('HYPE', side);
     v.orders.innerText = v.orders.textContent = 'Open Orders (' + orders + ')';
-    v.doc.body.innerText = 'Loading positions';
     await v.send('bind');
     assert.deepEqual(await v.send('read'), { ok: false, reason });
     const [notice, button] = v.banners[0].children[0].children;
-    if (positions || orders) {
-      const expected = positions && orders ? '2 positions and 2 open orders' : positions ? '1 position.' : '1 open order.';
-      assert.ok(notice.textContent.includes(expected));
-      assert.match(notice.textContent, /did not start.*zero positions and zero open orders.*No order was submitted/);
-      const before = notice.textContent;
-      assert.equal((await v.send('stop', { stopCode: reason })).stopped, true);
-      assert.equal(button.disabled, true);
-      assert.equal(v.timer, undefined);
-      assert.equal(notice.textContent, before);
-      assert.equal((await v.open()).ok, false);
-    }
+    assert.equal(notice.textContent, 'HYPE live auto did not start. Jupiter showed ' + expected + '. No order was submitted.');
+    const before = notice.textContent;
+    assert.equal((await v.send('stop', { stopCode: reason })).stopped, true);
+    assert.equal(button.disabled, true);
+    assert.equal(v.timer, undefined);
+    assert.equal(notice.textContent, before);
+    assert.equal((await v.open()).ok, false);
     assert.deepEqual(v.actions, []);
+  }
+});
+
+test('counts alone never establish which coin is open, and a complete table can recover after hydration', async () => {
+  const v = venue('HYPE');
+  await v.send('bind');
+  v.doc.body.innerText = 'Loading positions';
+  v.positions.textContent = 'Positions (2)';
+  assert.equal((await v.send('read')).reason, 'positions_unverified');
+  v.addPosition('BTC');
+  v.positions.textContent = 'Positions (2)';
+  assert.equal((await v.send('read')).reason, 'positions_unverified');
+  assert.equal((await v.open()).ok, false);
+  v.addPosition('ETH', 'Short');
+  v.positions.innerText = 'Positions (3)';
+  assert.equal((await v.send('read')).reason, 'positions_unverified');
+  v.positions.innerText = v.positions.textContent;
+  const read = await v.send('read');
+  assert.equal(read.ok, true);
+  assert.equal(read.position, null);
+  assert.deepEqual(v.actions, []);
+});
+
+test('other coins survive entry, fill reconciliation and exact close with counted and uncounted orders', async () => {
+  for (const bare of [false, true]) {
+    const v = venue('SOL');
+    v.addPosition('BTC');
+    v.addPosition('SOL2', 'Short');
+    if (bare) bareOrders(v);
+    else v.positions.textContent = 'Positions2';
+    await v.ready();
+    assert.equal((await v.open()).clicked, true);
+    assert.equal((await v.send('read')).position, null);
+    assert.equal((await v.open()).reason, 'position_pending');
+    v.addPosition('SOL');
+    const { position } = await v.send('read');
+    assert.equal(position.coin, 'SOL');
+    const all = () => Array.from(v.bridge.readPositions(v.doc).positions, row => row.coin);
+    assert.deepEqual(all(), ['BTC', 'SOL2', 'SOL']);
+    assert.equal((await v.close({ ...position, coin: 'BTC' })).ok, false);
+    assert.equal((await v.close(position)).clicked, true);
+    assert.deepEqual(all(), ['BTC', 'SOL2']);
+    assert.equal((await v.send('read')).position, null);
+    assert.equal((await v.open({ side: 'short' })).clicked, true);
+    assert.deepEqual(v.actions, [['Long/Buy', '10.00', '10'], 'quick', 'confirm', 'Short', ['Short/Sell', '10.00', '10']]);
+  }
+});
+
+test('the final submit grant rechecks the selected coin in both directions', async () => {
+  for (const [coin, side] of [['SOL', 'Long'], ['SOL', 'Short'], ['ETH', 'Long']]) {
+    const v = venue('SOL');
+    v.addPosition('BTC');
+    await v.ready();
+    v.permit = () => { v.addPosition(coin, side); return allowed; };
+    const result = await v.open();
+    assert.equal(result.ok, coin === 'ETH');
+    assert.deepEqual(v.actions, coin === 'ETH' ? [['Long/Buy', '10.00', '10']] : []);
+    assert.deepEqual(v.sent.map(m => m.stage), ['submit']);
   }
 });
 
@@ -339,7 +398,12 @@ test('live reads require an unambiguous wallet, complete venue state and availab
     v => { v.market.attrs['aria-selected'] = 'false'; }, v => { v.doc.body.textContent = 'Loading positions'; },
     v => { v.doc.body.innerText = 'hydrating'; }, v => { v.addPosition()[4].firstElementChild = null; },
     v => { v.extra.checked = true; }, v => { v.balance.textContent = 'unknown'; }, v => v.dialogs.push({}),
-    v => v.addPosition('BTC'), v => { v.addPosition(); v.addPosition(); }, v => { v.addPosition()[2].textContent = '???'; },
+    v => v.addPosition('???'), v => { v.addPosition(); v.addPosition(); }, v => { v.addPosition()[2].textContent = '???'; },
+    v => { v.addPosition('BTC'); v.positions.textContent = 'Positions (2)'; },
+    v => { v.addPosition('BTC'); v.positions.attrs['aria-busy'] = 'true'; },
+    v => { v.addPosition('BTC')[0].querySelectorAll = () => [{ textContent: 'BTC', checkVisibility: () => false }]; },
+    v => { v.addPosition('BTC')[0].querySelectorAll = () => [{ textContent: 'BTC' }, { textContent: 'SOL' }]; },
+    v => { v.addPosition('BTC'); v.addPosition('SOL', 'Long'); v.addPosition('SOL', 'Short'); },
   ]) {
     const v = venue();
     await v.ready();
