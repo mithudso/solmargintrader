@@ -5,6 +5,35 @@ import { EventEmitter } from 'node:events';
 import { importSource, sourceText } from './helpers/import-source.js';
 import { isolateTargets } from '../e2e/lib/isolation.mjs';
 
+test('only a detached duplicate worker can time out while the same target is fully isolated', async () => {
+  for (const scenario of ['duplicate', 'attached', 'other target', 'page', 'lost replacement', 'other failure', 'sole worker']) {
+    let emit, rejectSetup, closed = false;
+    const isolation = await isolateTargets({
+      on(fn) { emit = fn; },
+      async close() { closed = true; },
+      async call(method, _, id) {
+        if (id === 'slow' && method === 'Network.enable') {
+          await new Promise((resolve, reject) => { rejectSetup = reject; });
+        }
+      },
+    });
+    function attach(sessionId, targetId, type = 'service_worker') {
+      emit({ method: 'Target.attachedToTarget', params: { sessionId, targetInfo: { targetId, type } } });
+      return isolation.sessions.get(sessionId);
+    }
+    const detach = sessionId => emit({ method: 'Target.detachedFromTarget', params: { sessionId } });
+    const slow = attach('slow', 'worker', scenario === 'page' ? 'page' : 'service_worker');
+    if (scenario !== 'attached') detach('slow');
+    if (scenario !== 'sole worker') await attach('ready', scenario === 'other target' ? 'other' : 'worker');
+    if (scenario === 'lost replacement') detach('ready');
+    rejectSetup(new Error(scenario === 'other failure' ? 'Network.enable: failed' : 'Network.enable: timed out after 15000 ms'));
+    await slow;
+    assert.equal(closed, scenario !== 'duplicate', scenario);
+    if (closed) assert.throws(isolation.assertHealthy, /isolation setup failed/);
+    else isolation.assertHealthy();
+  }
+});
+
 test('CDO-a9af9ac907 target interception exists before initial and replacement startup', async () => {
   const trace = []; let isolated, startupEscaped = false;
   const input = new EventEmitter(), output = new EventEmitter(), proc = new EventEmitter();

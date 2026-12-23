@@ -135,6 +135,7 @@ export const OWNER_SOURCE_FILES = [
   "src/ui/live-score.js",
   "src/ui/live-window.js",
   "src/ui/live-workspace.js",
+  "src/ui/monitor-columns.js",
   "src/ui/monitor-live-controls.js",
   "src/ui/paper-monitor.js",
   "src/ui/popup.js",

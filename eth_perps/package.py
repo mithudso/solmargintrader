@@ -7,7 +7,7 @@ from pathlib import Path
 
 # Only the simulator and its public-data adapters belong in this package.
 MODULES = {
-    "eth_perps": "__init__ bars console gum ledger library market monitor monitor_study paths ranking rotation selection signals sniper_daily study suite tui venues",
+    "eth_perps": "__init__ bars columns console gum ledger library market monitor monitor_study paths ranking rotation selection signals sniper_daily study suite tui venues",
     "oracle_leverage": "__init__ exit50",
     "backtester": "__init__",
     "backtester/core": "__init__ indicators scorecard trigger_conditions types",

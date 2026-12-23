@@ -7,11 +7,22 @@ hard risk rails, on its own tab, **dry-run by default** — it will not place an
 change the mode and type a confirmation. A historical report says the grid lagged buy-and-hold walk-forward on 9 of 9 coins;
 that result has not been reverified. Version 0.3.0 moved it off the front page.
 
-## Live strategy review (0.67.0)
+## Paper monitor columns (0.68.1)
 
-Open **Paper monitor**, choose the venue and coin, and use **Review live**
-on a test row. The terminal opens this same review. Only an explicit
-**Start live strategy** in Chrome authorizes the chosen plan. One entry
+Click a heading in Markets, Strategy results or Activity log to sort.
+Click again to reverse. **Filters** combines per-column conditions with
+the existing search and venue controls. Try `>=10` trades and `>0` backtest
+net, then sort by **Paper net** to compare realized results.
+**Reset** clears the column settings for that table. Filters stay in the
+current tab and leave automatic trading and signal rankings unchanged.
+
+## Live auto (0.68.1)
+
+Open **Paper monitor** and choose the coin, venue and strategy at the top.
+**Start live auto** opens the review for this selection. The same button
+appears on each strategy result. The menus follow the current filters.
+The terminal opens this same review. Only an explicit
+**Confirm and start live auto** in Chrome authorizes the chosen plan. One entry
 can use up to 10 USDC collateral within 24 hours. Perps uses 10× and
 Classic uses 500× with a 15-second exit lock. Keep the monitor and Jupiter
 tabs open. Stopping automation leaves positions open. The

@@ -21,6 +21,24 @@
   </header>
   <main>
     <p id="error" role="alert" hidden></p>
+    <section class="card live" id="live-panel" aria-labelledby="live-label">
+      <div class="row heading">
+        <div>
+          <h2 id="live-label">Live auto <span id="live-phase" class="tag">Checking</span></h2>
+          <p id="live-status" role="status">Checking for a session…</p>
+        </div>
+        <button id="live-stop" hidden>Stop live automation</button>
+        <button id="live-clear" hidden>Review interrupted session</button>
+      </div>
+      <div class="live-picker">
+        <label>Coin and venue<select id="live-market" disabled></select></label>
+        <label>Strategy<select id="live-strategy" disabled></select></label>
+        <button id="live-launch" disabled aria-describedby="live-help">Start live auto</button>
+      </div>
+      <p id="live-help">Real funds · Review and confirm before trading.</p>
+      <p id="live-notice" role="alert"></p>
+    </section>
+
     <section class="card account" aria-label="Shared paper account">
       <div class="row heading">
         <div>
@@ -48,18 +66,6 @@
       <p id="receipt" role="status"></p>
     </section>
 
-    <section class="card live" id="live-panel" aria-labelledby="live-label">
-      <div class="row heading">
-        <div>
-          <h2 id="live-label">Live strategy <span id="live-phase" class="tag">Checking</span></h2>
-          <p id="live-status" role="status">Checking for a session…</p>
-          <p id="live-notice" role="alert"></p>
-        </div>
-        <button id="live-stop" hidden>Stop live automation</button>
-        <button id="live-clear" hidden>Review interrupted session</button>
-      </div>
-    </section>
-
     <section class="card" aria-labelledby="markets-title">
       <div class="row heading">
         <div><h2 id="markets-title">Markets &amp; tests</h2><p id="progress" role="status"></p></div>
@@ -76,11 +82,10 @@
             <label><input type="checkbox" id="signals"> Signals only</label>
           </div>
           <p id="showing"></p>
-          <div class="scroll" tabindex="0" role="region" aria-label="Market comparison">
-            <table>
-              <thead><tr><th>Market</th><th>Price</th><th>Signal</th><th>Tests</th><th>Best net</th></tr></thead>
-              <tbody id="markets"></tbody>
-            </table>
+          <div id="market-table">
+            <div class="scroll" tabindex="0" role="region" aria-label="Market comparison">
+              <table aria-label="Markets"><thead></thead><tbody id="markets"></tbody></table>
+            </div>
           </div>
           <p id="empty">Waiting for the market list…</p>
         </div>
@@ -100,17 +105,25 @@
           <p id="tested"></p>
           <input type="search" id="rule-search" aria-label="Filter this coin’s strategies" placeholder="Find a strategy on this coin">
           <p id="live-availability"></p>
-          <div id="results" tabindex="0" role="region" aria-label="Backtests by net USD"></div>
+          <div id="test-table">
+            <div class="scroll" tabindex="0" role="region" aria-label="Backtests and forward results">
+              <table aria-label="Strategies"><thead></thead><tbody id="results"></tbody></table>
+            </div>
+          </div>
         </section>
       </div>
     </section>
 
     <section class="card" id="activity" aria-labelledby="log-title">
       <div class="row heading">
-        <div><h2 id="log-title">Activity log</h2><p>All venues · newest first · UTC</p></div>
+        <div><h2 id="log-title">Activity log</h2><p>All venues · UTC</p></div>
         <input id="log-search" type="search" aria-label="Filter events" placeholder="Filter events">
       </div>
-      <ol id="events" tabindex="0"></ol>
+      <div id="log-table">
+        <div class="scroll" tabindex="0" role="region" aria-label="Activity history">
+          <table aria-label="Activity"><thead></thead><tbody id="events"></tbody></table>
+        </div>
+      </div>
     </section>
   </main>
   <footer class="row"><span>Paper results in USD · Live collateral in USDC · Times in UTC</span><span id="version"></span></footer>
@@ -130,7 +143,7 @@
     </div>
     <p id="live-risk"></p>
     <label class="consent"><input id="live-consent" type="checkbox" autocomplete="off"><span id="live-ack"></span></label>
-    <div class="row"><button id="live-cancel" autofocus>Cancel</button><button id="live-start" disabled>Start live strategy</button></div>
+    <div class="row"><button id="live-cancel" autofocus>Cancel</button><button id="live-start" disabled>Confirm and start live auto</button></div>
   </dialog>
 </body>
 </html>

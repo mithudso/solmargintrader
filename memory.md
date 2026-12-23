@@ -1,5 +1,64 @@
 # Work continuation
 
+## Verify live auto controls
+
+Version: 982
+Delta: v981 to v982. Terminal 2.4.1 and Chrome 0.68.1 expose Start live auto.
+
+V on Markets opens Tests for that market. V on Tests reviews the row
+and rechecks the plan before opening Chrome Beta. The Chrome monitor
+now keeps coin, venue, strategy and Start live auto at the top. Its
+picker clears if the selected row disappears or the plan changes.
+Each strategy also has a button. Unavailable routes stay disabled.
+The separate live consent, one-entry limit, leverage and exits are
+unchanged. No live session was started with a real wallet.
+
+The installed terminal showed the button and opened the selected
+coin’s strategies. The 167 monitor tests, six adapter tests, Ruff,
+1,353 extension tests and 31 isolated browser checks passed. A repeat
+run exposed a stale Chrome worker timeout during fixture setup. A
+detached duplicate can now time out only when the identical worker
+has another attached session with isolation fully established. The
+original fixture stayed healthy past the timeout. Confirm
+the loaded Chrome picker after delivery and keep existing client
+sessions and the paper service independent.
+
+## Visible live auto launch
+
+Version: 981
+Delta: v980 to v981. Make live auto discoverable from market selection.
+
+The terminal hid the review action outside Tests. Chrome showed it inside
+the expanded strategy results. Expose the selected market and strategy at
+the start button in both clients and verify the existing live confirmation
+flow with fixtures only. Preserve trading settings and the paper service.
+
+## Verify monitor columns
+
+Version: 980
+Delta: v979 to v980. Terminal 2.4.0 and Chrome 0.68.0 support column controls.
+
+The terminal F editor and Chrome Filters combine column conditions with
+search in Markets, Tests and Activity. Header clicks reverse the order.
+Sorting preserves a visible selection across refreshes. Missing values
+sort last. Reset keeps search and venue. Only the clients change. Leave the
+2.3.0 service, ledger, strategy ranking and live confirmations intact.
+
+Passed 165 Python tests, six daily adapter tests, Ruff, 1,352 extension
+tests and 31 browser checks. Column interactions issued only status reads.
+The browser fixture covered 360 and 1280 pixel widths. No orders placed.
+After delivery, verify the launcher and loaded Chrome version and exercise
+the three tables against the running service without changing trading state.
+
+## Monitor columns
+
+Version: 979
+Delta: v978 to v979. Add display controls for the shared Jupiter monitor.
+
+Cover markets, strategy tests and events in the terminal and Chrome.
+Keep filters and sorting local to each view. Verify selected row identity,
+automatic refresh, empty results and live review without placing orders.
+
 ## Confirm a chosen strategy on Jupiter
 
 Version: 978

@@ -5,6 +5,7 @@ import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
+from dataclasses import replace
 from datetime import UTC, datetime
 from math import isfinite
 from subprocess import CalledProcessError
@@ -19,6 +20,9 @@ from textual.coordinate import Coordinate
 from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Input, Static
 
+from .columns import LABELS, NUMERIC, TableView, predicate
+
+UI_VERSION = "2.4.1"
 _AMBIGUOUS = {"GUM:BTC", "GUM:ETH", "GUM:SOL"}
 _ROUTE_NOTE = "Jupiter routes this ticker to JLP. Cannot launch this GUM contract."
 
@@ -113,7 +117,9 @@ class Confirm(ModalScreen[bool]):
     def compose(self) -> ComposeResult:
         with Vertical(id="confirm-box"):
             yield Static(
-                "Review live strategy" if self.review else "Confirm paper action",
+                "Start live auto · Review in Chrome"
+                if self.review
+                else "Confirm paper action",
                 id="confirm-title",
             )
             yield Static(self.description, markup=False)
@@ -136,17 +142,115 @@ class Confirm(ModalScreen[bool]):
         self.dismiss(event.button.id == "accept")
 
 
+class ColumnEditor(ModalScreen):
+    """Edit a copy of the view. Only Apply and Reset can change the table."""
+
+    AUTO_FOCUS = "#column-fields Button"
+    BINDINGS: ClassVar = [("escape", "dismiss", "Cancel")]
+    CSS = """
+    ColumnEditor { align: center middle; background: #030a12 74%; }
+    #column-box { width: 66; max-width: 98%; height: auto; max-height: 98%;
+                  background: #16273c; border: round #75d7d4; padding: 0 1; }
+    #column-title { text-style: bold; color: #7ae8d0; }
+    #column-hint { color: #c8e3f9; }
+    #column-fields { height: auto; max-height: 50vh; scrollbar-size: 1 1; }
+    #column-fields Horizontal { height: 1; }
+    #column-fields Button { width: 21; padding: 0 1; text-align: left; }
+    #column-fields Input { width: 1fr; height: 1; border: none; padding: 0 1; }
+    #column-error { color: #ffac9a; height: auto; }
+    #column-actions { height: 1; }
+    #column-actions Button { width: 1fr; min-width: 8; padding: 0; }
+    """
+
+    def __init__(self, page, view):
+        super().__init__()
+        self.labels = LABELS[page]
+        self.draft = replace(view)
+        self.page = page
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="column-box"):
+            yield Static(f"{self.page.title()} · Sort and filter", id="column-title")
+            yield Static(
+                "Labels sort. All filters must match.\n"
+                "Tab moves · Enter applies · Esc cancels",
+                id="column-hint",
+            )
+            with VerticalScroll(id="column-fields"):
+                for key, label in self.labels.items():
+                    with Horizontal():
+                        yield Button(self._heading(key), id=f"sort-{key}", compact=True)
+                        yield Input(
+                            self.draft.filters.get(key, ""),
+                            placeholder=self._hint(key),
+                            id=f"filter-{key}",
+                            tooltip=f"Filter {label}",
+                            compact=True,
+                            max_length=80,
+                        )
+            yield Static("", id="column-error", markup=False)
+            with Horizontal(id="column-actions"):
+                yield Button("Apply", id="apply-view", variant="primary", compact=True)
+                yield Button("Reset columns", id="reset-view", compact=True)
+                yield Button("Cancel", id="cancel-view", compact=True)
+
+    def _heading(self, key):
+        return f"{self.draft.arrow(key):1} {self.labels[key]}"
+
+    @staticmethod
+    def _hint(key):
+        if key in NUMERIC:
+            return "Number · = != < <= > >="
+        return {
+            "active": "Yes or no",
+            "signal": "Long, short or none",
+            "at": "YYYY-MM-DD HH:MM:SS",
+        }.get(key, "Contains…")
+
+    def _apply(self):
+        filters = {}
+        for key, label in self.labels.items():
+            widget = self.query_one(f"#filter-{key}", Input)
+            value = widget.value.strip()
+            if value:
+                try:
+                    predicate(key, value)
+                except ValueError as error:
+                    self.query_one("#column-error", Static).update(f"{label} · {error}")
+                    widget.focus()
+                    return
+                filters[key] = value
+        self.dismiss(replace(self.draft, filters=filters))
+
+    def on_input_submitted(self, event: Input.Submitted):
+        event.stop()
+        self._apply()
+
+    def on_button_pressed(self, event: Button.Pressed):
+        event.stop()
+        key = event.button.id
+        if key.startswith("sort-"):
+            self.draft.toggle(key.removeprefix("sort-"))
+            for field in self.labels:
+                self.query_one(f"#sort-{field}", Button).label = self._heading(field)
+        elif key == "apply-view":
+            self._apply()
+        else:
+            self.dismiss("reset" if key == "reset-view" else None)
+
+
 class MonitorApp(App):
     TITLE = "Jupiter paper monitor"
     ENABLE_COMMAND_PALETTE = False
     BINDINGS: ClassVar = [
         ("m", "page('markets')", "Markets"),
         ("t", "page('tests')", "Tests"),
-        ("v", "ask('review')", "Review live"),
+        ("v", "ask('review')", "Start live auto"),
         ("g", "page('events')", "Log"),
         ("slash", "search", "Filter"),
+        ("f", "columns", "Sort and filter"),
         ("escape", "back", "Back"),
-        ("a", "ask('auto')", "Auto"),
+        ("a", "ask('auto')", "Paper auto"),
         ("u", "ask('refresh')", "Update tests"),
         ("l", "ask('long')", "Long"),
         ("s", "ask('short')", "Short"),
@@ -165,6 +269,13 @@ class MonitorApp(App):
     #tabs Button { width: auto; min-width: 8; padding: 0 1; }
     #tabs Button.current { background: #367276; text-style: bold; }
     #tabs Input { width: 1fr; height: 1; border: none; padding: 0 1; }
+    #live-bar { height: 1; background: #362b20; }
+    #review { width: 19; padding: 0; text-style: bold; }
+    #review:disabled { opacity: 80%; }
+    #live-state { width: 1fr; height: 1; padding: 0 1; color: #ffe1a9; text-overflow: ellipsis; }
+    #view-bar { height: 1; }
+    #columns { width: 12; min-width: 12; padding: 0; background: #28555e; }
+    #view-state { width: 1fr; height: 1; padding: 0 1; color: #bde7ef; text-overflow: ellipsis; }
     #table { height: 1fr; min-height: 3; background: #0c1928; scrollbar-size: 1 1; }
     #table > .datatable--header { background: #1f354b; color: #c8e3f9; text-style: bold; }
     #table > .datatable--odd-row { background: #112134; }
@@ -180,6 +291,7 @@ class MonitorApp(App):
     #keys { height: 1; color: #9cb5cc; text-align: center; }
     Screen.small #tabs { margin: 0; }
     Screen.small #inspect { height: 2; }
+    Screen.narrow #tabs Button { min-width: 5; padding: 0; }
     Screen.narrow #buttons { grid-size: 6 2; grid-columns: 1fr; height: 2; }
     Screen.narrow #buttons Button { column-span: 2; }
     Screen.narrow #buttons #auto, Screen.narrow #buttons #refresh { column-span: 3; }
@@ -197,6 +309,7 @@ class MonitorApp(App):
         self._page = "markets"
         self._market = None
         self._search_terms = {}
+        self._views = {page: TableView.default(page) for page in LABELS}
         self._rows = []
         self._columns = ()
         self._cells = []
@@ -204,21 +317,33 @@ class MonitorApp(App):
         self._timer = None
 
     def compose(self) -> ComposeResult:
-        yield Static("JUPITER   /   PAPER     Connecting…", id="top", markup=False)
+        yield Static(
+            f"JUPITER / PAPER {UI_VERSION}   Connecting…", id="top", markup=False
+        )
         for name in ("totals", "holding", "progress"):
             yield Static("", id=name, markup=False)
         with Horizontal(id="tabs"):
             yield Button("M Markets", id="markets", classes="current", compact=True)
             yield Button("T Tests", id="tests", compact=True)
             yield Button("G Log", id="events", compact=True)
+            yield Input(placeholder="/ Filter", id="find", compact=True, max_length=80)
+        with Horizontal(id="live-bar"):
             yield Button(
-                "V Review live",
+                "V Start live auto",
                 id="review",
                 variant="warning",
                 compact=True,
                 disabled=True,
             )
-            yield Input(placeholder="/ Filter", id="find", compact=True, max_length=80)
+            yield Static("", id="live-state", markup=False)
+        with Horizontal(id="view-bar"):
+            yield Button(
+                "F Columns",
+                id="columns",
+                compact=True,
+                tooltip="Sort and filter columns. Click a table heading to sort directly.",
+            )
+            yield Static("", id="view-state", markup=False)
         yield DataTable(
             id="table", cursor_type="row", zebra_stripes=True, fixed_columns=1
         )
@@ -227,7 +352,7 @@ class MonitorApp(App):
         yield Static("Reading paper monitor…", id="notice", markup=False)
         with Grid(id="buttons"):
             for key, label in [
-                ("auto", "A Auto"),
+                ("auto", "A Paper auto"),
                 ("refresh", "U Update tests"),
                 ("long", "L Long"),
                 ("short", "S Short"),
@@ -253,12 +378,7 @@ class MonitorApp(App):
 
     def _resize(self):
         self.default_screen.set_class(self.size.height < 24, "small")
-        self.default_screen.set_class(self.size.width < 60, "narrow")
-        self.query_one("#keys", Static).update(
-            "/ Find   Esc Back   R Refresh   Q Quit"
-            if self.size.width < 68
-            else "↑↓ Select   Enter Tests   / Filter   Esc Back   R Refresh   Q Quit"
-        )
+        self.default_screen.set_class(self.size.width < 68, "narrow")
         self._draw()
 
     async def on_unmount(self):
@@ -356,8 +476,16 @@ class MonitorApp(App):
             status = "ONLINE" if online else "OFFLINE"
             auto = "ON" if d.get("auto") else "OFF"
             top.set_class(not online, "offline")
+            gap = " " if self.size.width < 60 else "   "
             top.update(
-                f"JUPITER / PAPER   {status}   Auto {auto}   {_stamp(d.get('updated'))} UTC"
+                gap.join(
+                    (
+                        f"JUPITER / PAPER {UI_VERSION}",
+                        status,
+                        f"Auto {auto}",
+                        f"{_stamp(d.get('updated'))} UTC",
+                    )
+                )
             )
             rows = d["markets"]
             total = sum(r.get("approved") or 0 for r in rows)
@@ -385,8 +513,8 @@ class MonitorApp(App):
             self.query_one("#progress", Static).update(state or "Tests idle")
         elif not self._busy:
             top.add_class("offline")
-            top.update("JUPITER / PAPER   OFFLINE   Retrying…")
-        self._draw_table()
+            top.update(f"JUPITER / PAPER {UI_VERSION}   OFFLINE   Retrying…")
+        self._draw_table(follow=True)
 
     def _market_row(self):
         return next(
@@ -398,21 +526,23 @@ class MonitorApp(App):
             None,
         )
 
-    def _draw_table(self):
+    def _draw_table(self, *, follow=False):
         market = self._market_row()
         data = self._snapshot
         width = self.size.width
+        view = self._views[self._page]
+        labels = LABELS[self._page]
         if self._page == "markets":
             source = data.get("markets", [])
-            headings = [("Market", 14), ("Mark", 11), ("Signal", 7)]
+            widths = [14, 11, 7]
             if width >= 51:
-                headings.append(("Best net", 10))
+                widths.append(10)
             if width >= 64:
-                headings.append(("Approved", 10))
+                widths.append(10)
             if width >= 80:
-                headings.append(("Status", 17 if width >= 108 else width - 65))
+                widths.append(17 if width >= 108 else width - 65)
             if width >= 108:
-                headings.append(("Best strategy", width - 84))
+                widths.append(width - 84)
 
             def cells(r):
                 return [
@@ -425,16 +555,8 @@ class MonitorApp(App):
                     r.get("leader") or "—",
                 ]
         elif self._page == "tests":
-            source = sorted(
-                (market or {}).get("details", []), key=lambda r: r["net"], reverse=True
-            )
-            headings = [
-                ("Strategy · " + str(self._market), max(13, width - 41)),
-                ("History ↓", 11),
-                ("Trades", 6),
-                ("Side", 5),
-                ("Signal", 6),
-            ]
+            source = (market or {}).get("details", [])
+            widths = [max(13, width - 42), 9, 7, 5, 7]
 
             def cells(r):
                 return [
@@ -442,34 +564,38 @@ class MonitorApp(App):
                     _net(r.get("net")),
                     str(r["trades"]),
                     r.get("side") or "—",
-                    "Yes" if r.get("active") else "—",
+                    "Yes" if r.get("active") else "No",
                 ]
         else:
             source = data.get("events", [])
-            headings = [
-                ("Time UTC", 14),
-                ("Event", 11),
-                ("Message", max(20, width - 33)),
-            ]
+            widths = [14, 11, max(20, width - 33)]
 
             def cells(r):
                 return [_stamp(r.get("at"), True), r["kind"], r["message"]]
 
-        term = self.search.value.strip().casefold()
-        rows = [
-            r
-            for r in source
-            if not term
-            or term
-            in " ".join(
-                str(v) for k, v in r.items() if k not in {"details", "live"}
-            ).casefold()
-        ]
+        headings = []
+        for (key, label), size in zip(labels.items(), widths, strict=False):
+            if key == "id" and size >= len(label) + len(str(self._market)) + 4:
+                label = f"{label} · {self._market}"
+            headings.append((key, view.arrow(key) + label, size))
+        rows = view.rows(source, self.search.value)
+        summary = [f"{len(rows)}/{len(source)} rows"]
+        if view.sort:
+            summary.append(f"{view.arrow(view.sort)} {labels[view.sort]}")
+        summary.extend(f"{labels[k]} {value}" for k, value in view.filters.items())
+        state = self.query_one("#view-state", Static)
+        state.update(" · ".join(summary))
+        state.tooltip = Text(" · ".join(summary))
         table = self.table
         previous = self._ids[table.cursor_row] if self._current() else None
         if self._page == "events":
             ids = [(r["at"], r["kind"], r["message"]) for r in rows]
-            if table.cursor_row == 0:
+            if (
+                follow
+                and view.sort == "at"
+                and view.descending
+                and table.cursor_row == 0
+            ):
                 previous = None  # Follow new events only when already at the top.
         else:
             key = "market" if self._page == "markets" else "id"
@@ -484,8 +610,8 @@ class MonitorApp(App):
         if headings != self._columns or ids != self._ids:
             table.clear(columns=True)
             self._columns = headings
-            for label, size in headings:
-                table.add_column(label, width=size)
+            for key, label, size in headings:
+                table.add_column(label, width=size, key=key)
             for row in next_cells:
                 table.add_row(*row)
             if previous in ids:
@@ -509,8 +635,8 @@ class MonitorApp(App):
         if self._page == "markets":
             self._market = row["market"] if row else None
         if not row:
-            if self.search.value:
-                text = "No matching rows · Esc clears the filter"
+            if self.search.value or self._views[self._page].filters:
+                text = "No matching rows · Esc clears filters"
             elif self._page == "tests" and (market := self._market_row()):
                 text = f"{self._market} · No results yet · {market['status']}"
             else:
@@ -538,11 +664,31 @@ class MonitorApp(App):
         if self._page == "markets":
             self.action_page("tests")
 
+    def on_data_table_header_selected(self, event: DataTable.HeaderSelected):
+        key = event.column_key.value
+        if key in LABELS[self._page]:
+            self._views[self._page].toggle(key)
+            self._draw_table()
+
+    def action_columns(self):
+        page = self._page
+
+        def finish(result):
+            if result == "reset":
+                self._views[page] = TableView.default(page)
+            elif result is not None:
+                self._views[page] = result
+            self._draw_table()
+            self.table.focus()
+
+        self.push_screen(ColumnEditor(page, self._views[page]), finish)
+
     def action_search(self):
         self.search.focus()
 
-    def on_input_changed(self):
-        self._draw_table()
+    def on_input_changed(self, event: Input.Changed):
+        if event.input is self.search:
+            self._draw_table()
 
     def on_input_submitted(self):
         self.table.focus()
@@ -550,6 +696,10 @@ class MonitorApp(App):
     def action_back(self):
         if self.search.value or self.search.has_focus:
             self.search.value = ""
+            self.table.focus()
+        elif self._views[self._page].filters:
+            self._views[self._page].filters.clear()
+            self._draw_table()
             self.table.focus()
         else:
             self.action_page("markets")
@@ -572,7 +722,66 @@ class MonitorApp(App):
                     break
         self.table.focus()
 
+    def _live_block(self):
+        """One explanation for the button, its shortcut and the pre-launch recheck."""
+        if self._page not in ("markets", "tests"):
+            return "Choose a market first"
+        if not self._available or not self._snapshot.get("online"):
+            return "Monitor offline"
+        if self._busy not in (None, "status") or self._queued:
+            return "Request in progress"
+        market = self._market_row()
+        if not market:
+            return "No market selected"
+        if self._market in _AMBIGUOUS:
+            return f"{self._market} routes to JLP"
+        if sum(m["market"] == self._market for m in self._snapshot["markets"]) != 1:
+            return "Duplicate market"
+        if market.get("tradable") is not True:
+            return f"Unavailable · {market['status']}"
+        if not market["details"]:
+            return "No strategies · U update tests"
+        if self._page == "markets":
+            # Navigation only. Never infer a strategy from the best return.
+            if not any(row.get("live") for row in market["details"]):
+                return "No live plans · U update tests"
+            return None
+        row = self._current()
+        if not row:
+            return "No match · Esc clears filters"
+        if not isinstance(row.get("id"), str) or not row["id"]:
+            return "Missing strategy ID"
+        if sum(item["id"] == row["id"] for item in market["details"]) != 1:
+            return "Duplicate strategy"
+        plan = row.get("live")
+        if not isinstance(plan, dict):
+            return "No live plan · Pick another row"
+        if not isinstance(plan.get("planId"), str) or not re.fullmatch(
+            "[0-9a-f]{32}", plan["planId"]
+        ):
+            return "Invalid live plan ID"
+        if plan.get("side") not in ("long", "short") or plan["side"] != row.get("side"):
+            return "Plan direction mismatch"
+        if not row.get("entry") or not row.get("exit"):
+            return "Incomplete entry or exit"
+        return None
+
     def _params(self, key):
+        if key == "review":
+            # A paper position and the presence of a signal are independent
+            # of reviewing a specific live plan. Markets can only navigate.
+            if self._page != "tests" or self._live_block():
+                return None
+            m, row = self._market_row(), self._current()
+            return {
+                "market": m["market"],
+                "leverage": m["leverage"],
+                "strategy": row["id"],
+                "planId": row["live"]["planId"],
+                "side": row["live"]["side"],
+                "entry": row["entry"],
+                "exit": row["exit"],
+            }
         d = self._snapshot
         if (
             not self._available
@@ -585,37 +794,6 @@ class MonitorApp(App):
             return {"action": "auto", "enabled": not d["auto"]}
         if key == "refresh" and not d.get("refreshing"):
             return {"action": "refresh"}
-        if key == "review" and self._page == "tests":
-            # A paper position and the presence of a signal are independent
-            # of reviewing a specific live plan.
-            m, row = self._market_row(), self._current()
-            plan = (row or {}).get("live")
-            if (
-                m
-                and m.get("market") not in _AMBIGUOUS
-                and m.get("tradable") is True
-                and isinstance(plan, dict)
-                and isinstance(plan.get("planId"), str)
-                and re.fullmatch("[0-9a-f]{32}", plan["planId"])
-                and plan.get("side") in ("long", "short")
-                and plan.get("side") == row.get("side")
-                and isinstance(row.get("id"), str)
-                and row["id"]
-                and row.get("entry")
-                and row.get("exit")
-                and sum(item["market"] == m["market"] for item in d["markets"]) == 1
-                and sum(item["id"] == row["id"] for item in m["details"]) == 1
-            ):
-                return {
-                    "market": m["market"],
-                    "leverage": m["leverage"],
-                    "strategy": row["id"],
-                    "planId": plan["planId"],
-                    "side": plan["side"],
-                    "entry": row["entry"],
-                    "exit": row["exit"],
-                }
-            return None
         if d.get("pending"):
             return None
         p = d.get("position")
@@ -634,28 +812,57 @@ class MonitorApp(App):
 
     def _controls(self):
         self.query_one("#auto", Button).label = (
-            "A Pause auto" if self._snapshot.get("auto") else "A Start auto"
+            "A Pause paper auto" if self._snapshot.get("auto") else "A Start paper auto"
         )
         for button in self.query("#buttons Button"):
             button.disabled = self._params(button.id) is None
         self.query_one("#tests", Button).disabled = not self._market_row()
+        self._live_controls()
+
+    def _live_controls(self):
+        if self._page == "tests":
+            keys = (
+                "↑↓ Choose a strategy · V Review · Esc Back · Q Quit"
+                if self.size.width < 84
+                else "↑↓ Choose a strategy   V Review live auto   / Filter   Esc Back   R Refresh   Q Quit"
+            )
+        else:
+            keys = (
+                "/ Find   Esc Back   R Refresh   Q Quit"
+                if self.size.width < 68
+                else "↑↓ Select   Enter Tests   / Filter   Esc Back   R Refresh   Q Quit"
+            )
+        self.query_one("#keys", Static).update(keys)
+        self.query_one("#live-bar").display = self._page != "events"
         review = self.query_one("#review", Button)
-        review.display = self._page == "tests"
-        review.disabled = self._params("review") is None
-        review.tooltip = (
-            _ROUTE_NOTE
-            if (self._market_row() or {}).get("market") in _AMBIGUOUS
-            else None
+        reason = self._live_block()
+        review.disabled = bool(reason)
+        if reason:
+            hint = reason
+        elif self._page == "markets":
+            hint = f"{self._market} · Choose a strategy"
+        else:
+            hint = f"{self._market} · {self._current()['id']}"
+            if len(hint) + 41 <= self.size.width:
+                hint += " · Review in Chrome"
+        state = self.query_one("#live-state", Static)
+        state.update(hint)
+        state.tooltip = review.tooltip = Text(
+            _ROUTE_NOTE if self._market in _AMBIGUOUS else hint
         )
 
     def action_ask(self, key):
+        if key == "review":
+            if self._live_block():
+                # The persistent bar explains blocks. Keep an in-flight request's notice.
+                if self._market in _AMBIGUOUS and not self._busy and not self._queued:
+                    self._notice(_ROUTE_NOTE)
+                return
+            if self._page == "markets":
+                self.action_page("tests")
+                return
         params = self._params(key)
         if not params:
-            if (
-                key == "review"
-                and (self._market_row() or {}).get("market") in _AMBIGUOUS
-            ):
-                self._notice(_ROUTE_NOTE)
             return
         if key == "review":
             title = (
@@ -709,6 +916,8 @@ class MonitorApp(App):
         key = event.button.id
         if key in ("markets", "tests", "events"):
             self.action_page(key)
+        elif key == "columns":
+            self.action_columns()
         elif key in ("long", "short", "close", "refresh", "auto", "review"):
             self.action_ask(key)
 
