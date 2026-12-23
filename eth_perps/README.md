@@ -1,6 +1,6 @@
 # Jupiter paper monitor
 
-Version 2.3.0 follows the three Jupiter JLP markets and discovers GUM and
+Service version 2.3.0 follows the three Jupiter JLP markets and discovers GUM and
 1000x listings every five minutes. The same ticker can have different
 contracts. The market name includes the venue. The December 22 check found
 3 JLP, 13 GUM and 11 Classic 1000x markets, including non-crypto listings.
@@ -13,6 +13,7 @@ running. The Chrome buttons need the SolTUI native host serving this checkout.
 | Key | Action |
 | --- | --- |
 | M, arrows, / | Browse markets and filter the current table |
+| F | Sort and filter columns on Markets, Tests or Log |
 | T or Enter | Inspect historical net, entries, exits and actual paper outcomes for the selected market |
 | V on Tests | Review the selected strategy and open its live confirmation in Chrome Beta |
 | G | Search the most recent 80 events |
@@ -30,6 +31,34 @@ position can be open at a time. Requests expire after 30 seconds. Repeated
 request IDs cannot create duplicate entries. The activity log records
 acceptance and the separate result. An unavailable quote prevents a fill.
 The paper service has no wallet, signing or funded order command.
+
+## Sort and filter the monitor
+
+In terminal 2.4.0 and Chrome 0.68.0, click a heading to sort. Click again
+to reverse. Numbers and dates start highest or newest first. Text starts
+at A. Market sorts by coin, then venue. Missing values stay at the end.
+
+In the terminal, press **F**, then use **Tab** to move between sort buttons
+and filter fields. Press **Enter** in a field to apply or **Esc** to cancel.
+In Chrome, choose **Filters** to show the fields. Use the **Sort** menu for
+details such as paper net or entry rules, even on narrow screens.
+
+To find profitable backtests with at least ten trades, enter `>0` for
+**History** (**Backtest** in Chrome) and `>=10` for **Trades**. Add
+`<0` for **Paper net** to see which of those strategies lost money in
+closed paper trades. This compares the underlying amounts before rounding.
+An absent open result stays unknown. Strategies with no closed paper trades
+have zero realized net.
+
+Text matches any part of a field regardless of case. Use `none` for markets
+without a signal, `yes` or `no` for active strategies, or part of a UTC
+timestamp in the log. A bare number means equal. Numeric fields also accept
+`=`, `!=`, `<`, `<=`, `>` and `>=`.
+
+Each table keeps its own view through refreshes until you close the client.
+**Reset columns** (**Reset** in Chrome) restores the table's default order
+and clears column filters. Search and venue stay as set. These controls
+only affect the display. The service still evaluates all markets.
 
 ## Run one selected strategy live
 

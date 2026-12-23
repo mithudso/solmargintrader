@@ -1,4 +1,5 @@
 import { extensionConnected, versionLabel } from '../core/page-runtime.js';
+import { columnView, stamp } from './monitor-columns.js';
 import { mountLive, reviewLink, routeIssue } from './monitor-live-controls.js';
 
 const COMMAND = 'paper.monitor';
@@ -11,8 +12,6 @@ const prices = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 8 });
 const usd = n => Number.isFinite(n) ? money.format(n) : '—';
 const price = n => Number.isFinite(n) && n > 0 ? '$' + prices.format(n) : '—';
 const tone = n => n > 0 ? 'up' : n < 0 ? 'down' : '';
-const stamp = s => Number.isSafeInteger(s) && s > 0 && s <= 8_640_000_000_000
-  ? new Date(s * 1000).toISOString().slice(0, 19).replace('T', ' ') : '—';
 const has = (s, query) => String(s).toLowerCase().includes(query.trim().toLowerCase());
 
 export function marketList(markets, venue, query, signals) {
@@ -87,12 +86,25 @@ function showPosition(pos) {
   set($('position-net'), pos ? 'Open P&L ' + usd(pos.net_usd) : '', tone(pos?.net_usd));
 }
 
-function strategyCard(row, d, available) {
-  const el = node('article'), heading = node('div'), net = node('strong');
-  set(net, 'Backtest ' + usd(d.net), tone(d.net));
-  heading.className = 'row';
-  heading.append(node('strong', d.id), net);
-  el.append(heading, node('p', [d.side, d.trades + ' trades', d.active && 'Active'].filter(Boolean).join(' · ')));
+function messageRow(message, columns) {
+  const tr = node('tr'), cell = tr.insertCell();
+  cell.colSpan = columns;
+  cell.append(node('p', message));
+  return tr;
+}
+
+function strategyRows(row, d, available) {
+  const summary = node('tr'), detail = node('tr'), el = detail.insertCell();
+  summary.dataset.strategy = d.id;
+  summary.insertCell().append(node('strong', d.id));
+  const net = summary.insertCell(), label = node('span', 'Backtest ');
+  label.className = 'visually-hidden';
+  net.append(label, usd(d.net));
+  net.dataset.tone = tone(d.net);
+  summary.insertCell().textContent = d.trades ?? '—';
+  summary.insertCell().textContent = d.side || '—';
+  summary.insertCell().textContent = d.active == null ? '—' : d.active ? 'Yes' : 'No';
+  el.colSpan = summary.cells.length;
   if (d.paper_trades > 0 || Number.isFinite(d.open_net)) {
     const forward = node('p');
     forward.className = 'forward';
@@ -115,10 +127,10 @@ function strategyCard(row, d, available) {
     review.setAttribute('aria-label', 'Review live ' + d.id + ' on ' + row.market);
     el.append(review);
   }
-  return el;
+  return [summary, detail];
 }
 
-function showDetail(row, state) {
+function showDetail(row, state, view) {
   $('details').hidden = !row;
   if (!row) return;
   $('coin').textContent = row.market;
@@ -136,22 +148,27 @@ function showDetail(row, state) {
     : !row.details.some(d => d.live) ? 'Waiting for tested live settings.' : '');
   $('live-availability').textContent = issue;
   const query = $('rule-search').value;
-  const focused = document.activeElement?.dataset?.liveRule;
-  const cards = row.details.filter(d => has(d.id, query)).sort((a, b) => (b.net ?? -Infinity) - (a.net ?? -Infinity))
-    .map(d => strategyCard(row, d, !issue));
-  $('results').replaceChildren(...(cards.length ? cards : [node('p', query ? 'No matching strategies.' : 'No completed strategy results for this market yet.')]));
-  if (focused) cards.find(card => card.querySelector('button')?.dataset.liveRule === focused)
-    ?.querySelector('button').focus({ preventScroll: true });
+  const focused = document.activeElement?.dataset;
+  const cards = view.apply(row.details.filter(d => has(d.id, query)), row.details.length)
+    .flatMap(d => strategyRows(row, d, !issue));
+  const empty = row.details.length ? 'No matching strategies.' : 'No completed strategy results for this market yet.';
+  $('results').replaceChildren(...(cards.length ? cards : [messageRow(empty, 5)]));
+  if (focused?.liveRule && focused.market === row.market) {
+    [...$('results').querySelectorAll('button')].find(button =>
+      button.dataset.liveRule === focused.liveRule && button.dataset.planId === focused.planId)?.focus({ preventScroll: true });
+  }
 }
 
-function showLog(events) {
+function showLog(events, view) {
   const query = $('log-search').value;
-  const rows = events.filter(e => has(e.kind + ' ' + e.message, query)).map(e => {
-    const li = node('li');
-    li.append(node('time', stamp(e.at).slice(5)), node('strong', e.kind), node('span', e.message));
-    return li;
+  const rows = view.apply(events.filter(e => has(e.kind + ' ' + e.message, query)), events.length).map(e => {
+    const tr = node('tr');
+    tr.insertCell().append(node('time', stamp(e.at)));
+    tr.insertCell().append(node('strong', e.kind));
+    tr.insertCell().append(node('span', e.message));
+    return tr;
   });
-  $('events').replaceChildren(...(rows.length ? rows : [node('li', query ? 'No matching events.' : 'No events yet.')]));
+  $('events').replaceChildren(...(rows.length ? rows : [messageRow(events.length ? 'No matching events.' : 'No events yet.', 3)]));
 }
 
 function mount() {
@@ -170,6 +187,9 @@ function mount() {
   if (['perps', '1000x'].includes(initial)) $('venue').value = initial;
 
   const current = () => state?.markets.find(row => row.market === selected);
+  const marketView = columnView('market', markets);
+  const testView = columnView('test', () => { if (state) showDetail(current(), state, testView); });
+  const logView = columnView('log', () => showLog(state?.events ?? [], logView));
   const intent = action => failed || stopped ? null : paperIntent(state, action, selected);
   const plan = action => {
     const payload = intent(action);
@@ -188,11 +208,12 @@ function mount() {
   // Reuse buttons so background polling cannot lose keyboard focus or scroll.
   function markets() {
     if (!state) return;
-    const list = marketList(state.markets, $('venue').value, $('search').value, $('signals').checked);
+    const list = marketView.apply(marketList(state.markets, $('venue').value, $('search').value, $('signals').checked));
     const rows = $('markets');
+    const focused = rows.contains(document.activeElement) ? document.activeElement : null;
     if (!list.some(row => row.market === selected)) {
       selected = list.find(row => row.market === state.position?.market)?.market ?? list[0]?.market;
-      $('results').scrollTop = 0;
+      testView.top();
     }
     const existing = new Map([...rows.rows].map(tr => [tr.dataset.market, tr]));
     for (const [i, row] of list.entries()) {
@@ -205,7 +226,7 @@ function mount() {
         button.addEventListener('click', () => {
           selected = row.market;
           $('rule-search').value = '';
-          $('results').scrollTop = 0;
+          testView.top();
           markets();
         });
         tr.insertCell().append(button);
@@ -219,10 +240,11 @@ function mount() {
       set(tr.cells[4], usd(row.net), tone(row.net));
     }
     while (rows.rows.length > list.length) rows.lastElementChild.remove();
+    if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
     $('showing').textContent = list.length + ' of ' + state.markets.length + ' markets · Choose a coin to see entry and exit rules.';
     $('empty').hidden = list.length > 0;
     $('empty').textContent = state.markets.length ? 'No matches. Change the filters to see other coins.' : 'No markets have loaded yet.';
-    showDetail(current(), state);
+    showDetail(current(), state, testView);
     controls();
   }
 
@@ -246,7 +268,7 @@ function mount() {
     $('total-tests').textContent = s.markets.reduce((sum, row) => sum + row.tests, 0);
     showPosition(s.position);
     markets();
-    showLog(s.events);
+    showLog(s.events, logView);
     live.check();
     if (link) {
       live.review(link);
@@ -332,11 +354,17 @@ function mount() {
   $('cancel').addEventListener('click', () => dismiss());
   dialog.addEventListener('cancel', () => { proposal = null; });
   $('sync').addEventListener('click', () => void update());
-  for (const id of ['venue', 'search', 'signals']) $(id).addEventListener('input', markets);
-  $('log-search').addEventListener('input', () => showLog(state?.events ?? []));
+  for (const id of ['venue', 'search', 'signals']) $(id).addEventListener('input', () => {
+    marketView.top();
+    markets();
+  });
+  $('log-search').addEventListener('input', () => {
+    logView.top();
+    showLog(state?.events ?? [], logView);
+  });
   $('rule-search').addEventListener('input', () => {
-    $('results').scrollTop = 0;
-    if (state) showDetail(current(), state);
+    testView.top();
+    if (state) showDetail(current(), state, testView);
   });
   document.addEventListener('visibilitychange', () => {
     clearTimeout(timer);

@@ -1,5 +1,31 @@
 # Work continuation
 
+## Verify monitor columns
+
+Version: 980
+Delta: v979 to v980. Terminal 2.4.0 and Chrome 0.68.0 support column controls.
+
+The terminal F editor and Chrome Filters combine column conditions with
+search in Markets, Tests and Activity. Header clicks reverse the order.
+Sorting preserves a visible selection across refreshes. Missing values
+sort last. Reset keeps search and venue. Only the clients change. Leave the
+2.3.0 service, ledger, strategy ranking and live confirmations intact.
+
+Passed 165 Python tests, six daily adapter tests, Ruff, 1,352 extension
+tests and 31 browser checks. Column interactions issued only status reads.
+The browser fixture covered 360 and 1280 pixel widths. No orders placed.
+After delivery, verify the launcher and loaded Chrome version and exercise
+the three tables against the running service without changing trading state.
+
+## Monitor columns
+
+Version: 979
+Delta: v978 to v979. Add display controls for the shared Jupiter monitor.
+
+Cover markets, strategy tests and events in the terminal and Chrome.
+Keep filters and sorting local to each view. Verify selected row identity,
+automatic refresh, empty results and live review without placing orders.
+
 ## Confirm a chosen strategy on Jupiter
 
 Version: 978

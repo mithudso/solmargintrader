@@ -11,8 +11,10 @@ from threading import Event, current_thread
 from unittest.mock import AsyncMock, Mock, patch
 from uuid import UUID
 
+from eth_perps.columns import TableView, predicate
+
 if find_spec("textual") is not None:
-    from eth_perps.tui import Confirm, MonitorApp, open_review
+    from eth_perps.tui import UI_VERSION, Confirm, MonitorApp, open_review
 
 
 def sample():
@@ -133,6 +135,43 @@ class FakeMonitor:
         return result
 
 
+class ColumnTests(unittest.TestCase):
+    def test_numeric_conditions_use_raw_values_and_exclude_missing(self):
+        for term in ("-0.004", "=-.004", "<0", "<= -0.004", ">=-.004", ">-1", "!=0"):
+            with self.subTest(term=term):
+                check = predicate("net", term)
+                self.assertTrue(check({"net": -0.004}))
+                for missing in (None, False, float("nan"), float("inf"), ""):
+                    self.assertFalse(check({"net": missing}))
+        self.assertFalse(predicate("net", "0")({"net": -0.004}))
+        for term in (">=", "1x", "abc", "==2", "NaN", "9" * 400):
+            with self.subTest(invalid=term), self.assertRaises(ValueError):
+                predicate("trades", term)
+
+    def test_fields_and_general_search_combine_without_mutating_source(self):
+        source = sample()["markets"]
+        source[2]["signal"] = None
+        original = deepcopy(source)
+        view = TableView(filters={"signal": "NoNE", "market": "gum:a", "tests": "2"})
+        self.assertEqual(view.rows(source, "Quote"), [source[2]])
+        self.assertEqual(view.rows(source, "Ready"), [])
+        view.filters = {"leader": "MOM", "approved": "=1", "status": "rEADY"}
+        view.toggle("net")
+        self.assertEqual(view.rows(source, ""), source[:2])
+        self.assertEqual(view.rows(source, "below EMA"), [])
+        self.assertEqual(source, original)
+
+    def test_strategy_fields_use_realized_defaults_and_missing_open_net(self):
+        rows = sample()["markets"][0]["details"]
+        view = TableView(
+            filters={"paper_net": "0", "active": "No", "paper_trades": "=0"}
+        )
+        self.assertEqual(view.rows(rows, ""), [rows[1]])
+        view.filters = {"entry": "ema", "active": "YES", "exit": "3%", "open_net": ">0"}
+        self.assertEqual(view.rows(rows, ""), [rows[0]])
+        self.assertFalse(predicate("open_net", "=0")(rows[1]))
+
+
 @unittest.skipUnless(find_spec("textual"), "Optional Textual dependency unavailable")
 class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
@@ -146,6 +185,111 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
     async def ready(self, pilot):
         await pilot.pause()
         await self.app.workers.wait_for_complete()
+
+    async def test_header_sort_is_numeric_stable_and_tracks_selection_on_refresh(self):
+        markets = self.api.state["markets"]
+        markets[1]["price"] = 90
+        async with self.app.run_test(size=(124, 32)) as pilot:
+            await self.ready(pilot)
+            self.assertIn(UI_VERSION, self.label("top"))
+            await pilot.press("down")
+            await pilot.click("#table", offset=(18, 0))
+            self.assertEqual(self.app._ids, ["JLP:BTC", "1000x:BTC", "GUM:ANT"])
+            self.assertIn("↓Mark", str(self.app.table.columns["price"].label))
+            await pilot.click("#table", offset=(18, 0))
+            self.assertEqual(self.app._ids, ["1000x:BTC", "JLP:BTC", "GUM:ANT"])
+            self.assertIn("↑ Mark", self.label("view-state"))
+            self.assertEqual(self.app.table.cursor_row, 0)
+            markets[1]["price"] = 50000
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertEqual(self.app.table.cursor_row, 1)
+            self.assertIn("1000x:BTC", self.label("detail"))
+            await pilot.click("#table", offset=(2, 0))
+            self.assertEqual(self.app._ids, ["GUM:ANT", "1000x:BTC", "JLP:BTC"])
+            await pilot.press("l")
+            self.assertIn("LONG 1000x:BTC", self.app.screen.description)
+            await pilot.press("escape")
+            self.assertEqual(self.api.writes, [])
+
+    async def test_column_editor_keyboard_apply_cancel_empty_filter_and_reset(self):
+        self.api.state["markets"][1]["price"] = 8
+        async with self.app.run_test(size=(52, 20)) as pilot:
+            await self.ready(pilot)
+            await pilot.press(
+                "f", "enter", "tab", "b", "t", "c", "tab", "tab", ">", "=", "enter"
+            )
+            self.assertIn(
+                "Use a number", str(self.app.screen.query_one("#column-error").content)
+            )
+            self.assertEqual(self.app.table.row_count, 3)
+            await pilot.press("1", "0", "enter")
+            self.assertEqual(self.app._ids, ["JLP:BTC"])
+            self.assertIn("1/3 rows · ↑ Market", self.label("view-state"))
+            self.assertIn("Mark >=10", self.label("view-state"))
+            await pilot.press("f", "enter", "escape")
+            self.assertIn("↑ Market", self.label("view-state"))
+            await pilot.press("slash", "g", "u", "m", "enter", "l")
+            self.assertEqual(self.app.table.row_count, 0)
+            self.assertTrue(self.app.query_one("#long").disabled)
+            self.assertIn("No matching rows", self.label("detail"))
+            await pilot.click("#columns")
+            await pilot.click("#reset-view")
+            self.assertEqual(self.app.search.value, "gum")
+            self.assertEqual(self.app._ids, ["GUM:ANT"])
+            self.assertEqual(self.label("view-state"), "1/3 rows")
+            await pilot.press("escape")
+            self.assertEqual(self.app._ids, ["JLP:BTC", "1000x:BTC", "GUM:ANT"])
+            self.assertEqual(self.label("view-state"), "3/3 rows")
+            self.assertEqual(self.app.search.value, "")
+            self.assertEqual(self.api.writes, [])
+
+    async def test_strategy_filters_keep_selected_live_review_and_stay_per_page(self):
+        rows = self.api.state["markets"][0]["details"]
+        rows[1]["live"] = {"planId": "a" * 32, "side": "long"}
+        async with self.app.run_test(size=(80, 24)) as pilot:
+            await self.ready(pilot)
+            await pilot.press("t", "down")
+            await pilot.click("#table", offset=(43, 0))
+            self.assertEqual(self.app.table.cursor_row, 0)
+            self.assertIn("↑ History", self.label("view-state"))
+            await pilot.press("f")
+            await pilot.click("#sort-paper_net")
+            await pilot.click("#filter-active")
+            await pilot.press("n", "o", "enter")
+            self.assertEqual(self.app._ids, ["Breakout"])
+            self.assertIn("↓ Paper net", self.label("view-state"))
+            await pilot.press("m")
+            self.assertEqual(self.app.table.row_count, 3)
+            await pilot.press("t", "r")
+            await self.ready(pilot)
+            self.assertEqual(self.app._ids, ["Breakout"])
+            await pilot.press("v")
+            self.assertIn("Breakout", self.app.screen.description)
+            await pilot.press("escape", "escape")
+            self.assertEqual(self.app.table.row_count, 2)
+            self.assertIn("Breakout", self.label("detail"))
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
+
+    async def test_log_utc_filter_and_header_sort_keep_selected_event(self):
+        events = self.api.state["events"]
+        events.insert(0, {"at": 180000, "kind": "exit", "message": "Closed"})
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("g")
+            await pilot.click("#table", offset=(2, 0))
+            self.assertEqual(self.app.table.cursor_row, 1)
+            self.assertIn("Closed", self.label("detail"))
+            await pilot.press("f")
+            await pilot.click("#filter-at")
+            await pilot.press(*"01-02 01:00", "enter")
+            self.assertEqual(self.app.table.row_count, 1)
+            self.assertIn("BTC short", self.label("detail"))
+            await pilot.press("escape")
+            await pilot.click("#table", offset=(18, 0))
+            self.assertIn("↑ Event", self.label("view-state"))
+            self.assertEqual(self.app.table.row_count, 2)
 
     async def test_review_selected_inactive_strategy_requires_consent_and_only_reads(
         self,

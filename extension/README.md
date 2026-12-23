@@ -7,6 +7,15 @@ hard risk rails, on its own tab, **dry-run by default** — it will not place an
 change the mode and type a confirmation. A historical report says the grid lagged buy-and-hold walk-forward on 9 of 9 coins;
 that result has not been reverified. Version 0.3.0 moved it off the front page.
 
+## Paper monitor columns (0.68.0)
+
+Click a heading in Markets, Strategy results or Activity log to sort.
+Click again to reverse. **Filters** combines per-column conditions with
+the existing search and venue controls. Try `>=10` trades and `>0` backtest
+net, then sort by **Paper net** to compare realized results.
+**Reset** clears the column settings for that table. Filters stay in the
+current tab and leave automatic trading and signal rankings unchanged.
+
 ## Live strategy review (0.67.0)
 
 Open **Paper monitor**, choose the venue and coin, and use **Review live**

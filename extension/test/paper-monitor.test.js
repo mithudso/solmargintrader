@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { marketList, paperIntent, requestPaper } from '../src/ui/paper-monitor.js';
+import { columnFilter, columnRows } from '../src/ui/monitor-columns.js';
 import { exclusiveSessions, signalReader } from '../src/bg/monitor-sessions.js';
 import { liveChoice, reviewLink, startArgs } from '../src/ui/monitor-live-controls.js';
 
@@ -12,6 +13,39 @@ const markets = [
 ];
 const state = { mode: 'paper', auto: false, online: true, refreshing: false, pending: false, position: null, markets, events: [] };
 const reply = result => ({ ok: true, result: { command: 'paper.monitor', ok: true, result, error: null } });
+
+test('sort raw values stably in both directions and keep unavailable observations last', () => {
+  const data = Object.freeze([null, 9, -0.001, 12, 9, NaN, 0].map((net, i) => Object.freeze({ i, net })));
+  const ids = desc => columnRows(data, 'net', desc).map(row => row.i);
+  assert.deepEqual(ids(true), [3, 1, 4, 6, 2, 0, 5]);
+  assert.deepEqual(ids(false), [2, 6, 1, 4, 3, 0, 5]);
+  assert.deepEqual(columnRows(data, '', false), data);
+  assert.deepEqual(columnRows(markets, 'market', false), [markets[2], markets[0], markets[1]]);
+});
+
+test('numeric filters validate comparisons and distinguish zero, negative, missing and invalid values', () => {
+  for (const term of ['>=', '==3', '--2', '3abc', 'Infinity', '2e3', '9'.repeat(400)]) {
+    assert.equal(columnFilter('tests', term), null);
+  }
+  const data = [null, -0.001, 0, 2.5, '2.5'].map(price => ({ price }));
+  for (const [term, expected] of [[' < 0 ', [-0.001]], ['<=-.001', [-0.001]], ['!=0', [-0.001, 2.5]],
+    ['=0', [0]], ['2.5', [2.5]], ['>0', [2.5]], ['>=+2.5', [2.5]]]) {
+    assert.deepEqual(data.filter(columnFilter('price', term)).map(r => r.price), expected);
+  }
+  assert.deepEqual(columnRows(data, '', false, [null]), []);
+  assert.ok(columnFilter('paper_trades', '0')({}));
+  assert.ok(!columnFilter('open_net', '0')({}));
+});
+
+test('stack column filters with market search and match strategy details and UTC timestamps', () => {
+  const source = marketList(markets, 'perps', 'pullback', false);
+  assert.deepEqual(columnRows(source, '', false, [columnFilter('signal', 'None'), columnFilter('venue', 'gu')]), [markets[1]]);
+  const rules = [{ active: false, trades: 20, entry: 'New high' }, { active: true, trades: 17, entry: 'New high' }];
+  const filters = [columnFilter('trades', '>=10'), columnFilter('entry', 'HIGH'), columnFilter('active', 'yes')];
+  assert.deepEqual(columnRows(rules, 'trades', true, filters), [rules[1]]);
+  assert.ok(columnFilter('at', '2026-01-01 00:01')({ at: 1767225660 }));
+  assert.ok(!columnFilter('at', '2026-01-01 00:01')({ at: 1767225600 }));
+});
 
 test('links identify one exact venue and plan and cannot supply authority or budget', () => {
   const planId = 'b'.repeat(32);

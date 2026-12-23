@@ -1,5 +1,12 @@
 # Prompt history
 
+## Monitor columns
+
+Version: 496
+Delta: v495 to v496. Sort and filter monitor columns.
+
+> Add column sorting and filtering
+
 ## Live strategy selection
 
 Version: 495

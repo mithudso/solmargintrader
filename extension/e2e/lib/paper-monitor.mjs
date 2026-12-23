@@ -13,11 +13,15 @@ function fixture() {
     mode: 'paper', version: 'fixture', online: true, auto: false, refreshing: false, pending: false, now, updated: now,
     trades: 3, net_usd: -1.23, drawdown_usd: 2.3, position: null,
     markets: [
-      { ...common, venue: 'JLP', symbol: 'BTC', market: 'JLP:BTC' },
+      { ...common, venue: 'JLP', symbol: 'BTC', market: 'JLP:BTC', price: 9.25 },
       { ...common, venue: 'GUM', symbol: 'NEAR', market: 'GUM:NEAR' },
       { ...common, venue: '1000x', symbol: 'BTC', market: '1000x:BTC', leverage: 500 },
     ],
-    events: [{ at: now, kind: 'test', message: '<b>Completed</b>' }],
+    events: [
+      { at: now, kind: 'test', message: '<b>Completed</b>' },
+      { at: now - 2, kind: 'quote', message: 'Quote recovered' },
+      { at: now - 4, kind: 'warning', message: 'Waiting for quote' },
+    ],
   };
   // Select a runner-up so substituting the leader would fail the test.
   for (const [i, market] of state.markets.entries()) {
@@ -27,7 +31,7 @@ function fixture() {
     market.tests = market.approved = 2;
     market.details = [
       { ...common.details[0], live: { ...live, planId: String(i).repeat(32) } },
-      { id: classic ? '1m.trend.long' : '60m.trend.long', side: 'long', net: 1, trades: 2, active: true,
+      { id: classic ? '1m.trend.long' : '60m.trend.long', side: 'long', net: 1, trades: 12, active: true,
         entry: '5-bar mean above 20', exit: classic ? 'SL 0.1% / TP 0.2% / 5m' : 'SL 3% / TP 6% / 1d',
         live: { ...live, planId: 'abc'[i].repeat(32) } },
     ];
@@ -68,7 +72,7 @@ export async function verifyPaperMonitor(browser) {
   const wait = async expr => assert.ok(await browser.waitFor(() => ev(expr).catch(() => false), 9_000), expr);
   const page = 'chrome-extension://' + browser.extensionId + '/src/ui/paper-monitor.html';
   const click = async id => {
-    const selector = JSON.stringify(id.startsWith('[') ? id : '#' + id);
+    const selector = JSON.stringify(id.startsWith('[') || id.startsWith('#') ? id : '#' + id);
     await wait(`document.querySelector(${selector})?.matches(':enabled') && document.querySelector(${selector}).getClientRects().length`);
     const point = await ev(`(() => {
       const el = document.querySelector(${selector});
@@ -80,6 +84,89 @@ export async function verifyPaperMonitor(browser) {
       await call('Input.dispatchMouseEvent', { type, button: 'left', clickCount: 1, ...point });
     }
   };
+  const typeSearch = async (selector, value) => {
+    const input = `document.querySelector('${selector}')`;
+    await wait(`${input}?.getClientRects().length`);
+    await ev(`${input}.focus(); ${input}.select()`);
+    await call('Input.insertText', { text: value });
+    assert.ok(await ev(`document.activeElement === ${input} && ${input}.value === ${JSON.stringify(value)}`));
+  };
+  const filter = (view, key, value) => typeSearch(`#${view}-table [data-filter="${key}"]`, value);
+  async function checkColumns() {
+    const markets = () => ev("[...document.querySelectorAll('#markets tr[data-market]')].map(r => r.dataset.market)");
+    const rules = () => ev("[...document.querySelectorAll('#results tr[data-strategy]')].map(r => r.dataset.strategy)");
+    const messages = () => ev("[...document.querySelectorAll('#events tr span')].map(s => s.textContent)");
+    const price = '#market-table [data-sort="price"]';
+    const direction = () => ev(`document.querySelector('${price}').closest('th').getAttribute('aria-sort')`);
+    const selected = () => ev("document.querySelector('#markets [aria-pressed=true]')?.closest('tr').dataset.market");
+    assert.equal(await selected(), 'JLP:BTC');
+    // Distinguish 9.25 from 120 by value and verify keyboard activation.
+    await ev(`document.querySelector('${price}').focus()`);
+    for (const type of ['keyDown', 'keyUp']) {
+      await call('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : '' });
+    }
+    assert.equal(await direction(), 'descending');
+    assert.deepEqual(await markets(), ['GUM:NEAR', 'JLP:BTC']);
+    assert.equal(await selected(), 'JLP:BTC');
+    await ev('paperState.markets[0].price = 153');
+    await click('sync');
+    await wait("document.querySelector('#markets tr')?.dataset.market === 'JLP:BTC'");
+    assert.equal(await selected(), 'JLP:BTC');
+    await click(price);
+    assert.equal(await direction(), 'ascending');
+    assert.deepEqual(await markets(), ['GUM:NEAR', 'JLP:BTC']);
+    await click('market-filters');
+    await filter('market', 'price', '>=');
+    assert.ok(await ev("document.activeElement.getAttribute('aria-invalid') === 'true'"));
+    assert.deepEqual(await markets(), []);
+    await filter('market', 'price', '>=130');
+    assert.deepEqual(await markets(), ['JLP:BTC']);
+    await filter('market', 'market', 'near');
+    assert.deepEqual(await markets(), []);
+    assert.ok(await ev("document.querySelector('#long').disabled && document.querySelector('#short').disabled"));
+    await filter('market', 'market', 'btc');
+    assert.deepEqual(await markets(), ['JLP:BTC']);
+    await typeSearch('#search', 'BTC');
+    await click('market-reset');
+    assert.equal(await ev("document.querySelector('#venue').value"), 'perps');
+    assert.equal(await ev("document.querySelector('#search').value"), 'BTC');
+    assert.deepEqual(await markets(), ['JLP:BTC']);
+    await ev("document.querySelector('#search').value = ''; document.querySelector('#search').dispatchEvent(new Event('input'))");
+    assert.deepEqual(await markets(), ['JLP:BTC', 'GUM:NEAR']);
+
+    await click('#test-table [data-sort="trades"]');
+    assert.deepEqual(await rules(), ['60m.trend.long', 'trend']);
+    await click('test-filters');
+    await filter('test', 'id', '60M');
+    assert.deepEqual(await rules(), ['60m.trend.long']);
+    await filter('test', 'trades', '<10');
+    assert.deepEqual(await rules(), []);
+    await filter('test', 'trades', '>=10');
+    assert.deepEqual(await rules(), ['60m.trend.long']);
+    await click('sync');
+    await wait("!document.querySelector('#sync').disabled");
+    assert.deepEqual(await rules(), ['60m.trend.long']);
+    assert.equal(await ev("document.querySelector('#results [data-live-rule]')?.dataset.market"), 'JLP:BTC');
+    await click('test-reset');
+    assert.deepEqual(await rules(), ['trend', '60m.trend.long']);
+    await ev("const order = document.querySelector('#test-table select'); order.value = 'paper_net'; order.dispatchEvent(new Event('change'))");
+    assert.deepEqual(await rules(), ['60m.trend.long', 'trend']);
+    await filter('test', 'paper_net', '<0');
+    assert.deepEqual(await rules(), ['trend']);
+    await click('test-reset');
+
+    await click('#log-table [data-sort="kind"]');
+    assert.deepEqual(await messages(), ['Quote recovered', '<b>Completed</b>', 'Waiting for quote']);
+    await click('log-filters');
+    await filter('log', 'message', 'QUOTE');
+    assert.deepEqual(await messages(), ['Quote recovered', 'Waiting for quote']);
+    await filter('log', 'kind', 'warn');
+    assert.deepEqual(await messages(), ['Waiting for quote']);
+    await click('log-reset');
+    assert.deepEqual(await messages(), ['<b>Completed</b>', 'Quote recovered', 'Waiting for quote']);
+    assert.ok(await ev("paperCalls.every(r => r.action === 'status') && liveCalls.every(r => r.action === 'status')"));
+    assert.ok(await ev("!document.querySelector('dialog[open]')"));
+  }
   const launchReview = async (market, strategy, planId) => {
     // A different fragment alone would keep the previous document alive.
     await call('Page.navigate', { url: 'about:blank' });
@@ -103,6 +190,7 @@ export async function verifyPaperMonitor(browser) {
     assert.equal(await ev("document.querySelector('#events span').textContent"), '<b>Completed</b>');
     assert.match(await ev("document.querySelector('#results').textContent"), /New high.*Trailing stop/);
     assert.match(await ev("document.querySelector('#results').textContent"), /Backtest \$2\.45.*Forward paper · 2 closed · Realized -\$0\.51 · Open \$0\.00/);
+    await checkColumns();
     await ev("for (const id of ['auto','long','refresh']) document.getElementById(id).click()");
     assert.equal(await ev("paperCalls.some(r => r.action !== 'status')"), false);
     await click('auto');
@@ -147,6 +235,9 @@ export async function verifyPaperMonitor(browser) {
     await ev('globalThis.hostDown = false; paperState.online = true');
     await click('sync');
     await wait("!document.getElementById('auto').disabled && document.getElementById('error').hidden");
+    for (const view of ['market', 'test', 'log']) {
+      if (!await ev(`document.querySelector('#${view}-table [data-filter]').getClientRects().length`)) await click(view + '-filters');
+    }
     for (const width of [1280, 360]) {
       await call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
       assert.ok(await ev('document.documentElement.scrollWidth <= innerWidth'), 'Horizontal overflow at ' + width);

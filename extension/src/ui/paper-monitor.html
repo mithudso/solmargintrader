@@ -76,11 +76,10 @@
             <label><input type="checkbox" id="signals"> Signals only</label>
           </div>
           <p id="showing"></p>
-          <div class="scroll" tabindex="0" role="region" aria-label="Market comparison">
-            <table>
-              <thead><tr><th>Market</th><th>Price</th><th>Signal</th><th>Tests</th><th>Best net</th></tr></thead>
-              <tbody id="markets"></tbody>
-            </table>
+          <div id="market-table">
+            <div class="scroll" tabindex="0" role="region" aria-label="Market comparison">
+              <table aria-label="Markets"><thead></thead><tbody id="markets"></tbody></table>
+            </div>
           </div>
           <p id="empty">Waiting for the market list…</p>
         </div>
@@ -100,17 +99,25 @@
           <p id="tested"></p>
           <input type="search" id="rule-search" aria-label="Filter this coin’s strategies" placeholder="Find a strategy on this coin">
           <p id="live-availability"></p>
-          <div id="results" tabindex="0" role="region" aria-label="Backtests by net USD"></div>
+          <div id="test-table">
+            <div class="scroll" tabindex="0" role="region" aria-label="Backtests and forward results">
+              <table aria-label="Strategies"><thead></thead><tbody id="results"></tbody></table>
+            </div>
+          </div>
         </section>
       </div>
     </section>
 
     <section class="card" id="activity" aria-labelledby="log-title">
       <div class="row heading">
-        <div><h2 id="log-title">Activity log</h2><p>All venues · newest first · UTC</p></div>
+        <div><h2 id="log-title">Activity log</h2><p>All venues · UTC</p></div>
         <input id="log-search" type="search" aria-label="Filter events" placeholder="Filter events">
       </div>
-      <ol id="events" tabindex="0"></ol>
+      <div id="log-table">
+        <div class="scroll" tabindex="0" role="region" aria-label="Activity history">
+          <table aria-label="Activity"><thead></thead><tbody id="events"></tbody></table>
+        </div>
+      </div>
     </section>
   </main>
   <footer class="row"><span>Paper results in USD · Live collateral in USDC · Times in UTC</span><span id="version"></span></footer>
