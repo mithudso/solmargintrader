@@ -220,12 +220,16 @@ def attach_plans(row, spec, test, snap, now):
     last = test["rows"][-1]
     daily = test.get("daily")
     records = {r["id"]: r for r in daily["strategies"]} if daily else {}
-    ready = bool(
-        row["tradable"]
-        and last.time + interval == now // interval * interval
+    market_wait = None
+    if not row["tradable"]:
+        market_wait = "market"
+    elif not (
+        last.time + interval == now // interval * interval
         and snap["at"] >= last.time + interval
-        and test["schedule"] == schedule(snap)
-    )
+    ):
+        market_wait = "bar"
+    elif test["schedule"] != schedule(snap):
+        market_wait = "terms"
     row["address"] = spec.get("address")
     if spec["venue"] == "1000x" and snap:
         for name in ("terms", "min_margin", "room", "feed"):
@@ -235,7 +239,7 @@ def attach_plans(row, spec, test, snap, now):
         name, side = d["id"], d["side"]
         if not d.get("entry"):
             continue
-        eligible = ready and d["active"]
+        wait = market_wait or (None if d["active"] else "signal")
         current = None
         if daily:
             record = records[name]
@@ -251,16 +255,19 @@ def attach_plans(row, spec, test, snap, now):
             }
             # The closed-bar flag includes the entry's direction, vote and
             # first-cross conditions. Recheck the price-dependent conditions.
-            if eligible:
-                eligible = abs(snap["price"] / last.close - 1) <= ranking.MAX_BASIS
-                if plan["entry"] == study.ENTRIES[4] or name == "rotation.breakout":
+            if wait is None:
+                within_basis = abs(snap["price"] / last.close - 1) <= ranking.MAX_BASIS
+                if not within_basis:
+                    wait = "basis"
+                elif plan["entry"] == study.ENTRIES[4] or name == "rotation.breakout":
                     prior = test["rows"][-21:-1]
                     beyond = (
                         snap["price"] > max(b.high for b in prior)
                         if side == "long"
                         else snap["price"] < min(b.low for b in prior)
                     )
-                    eligible = eligible and beyond
+                    if not beyond:
+                        wait = "breakout"
         else:
             limits = {**rules(spec), "on_flat": False}
         identity = [
@@ -284,9 +291,14 @@ def attach_plans(row, spec, test, snap, now):
             bar=last.time,
             current=current,
             since=records[name].get("since") if daily else None,
-            eligible=eligible,
+            eligible=wait is None,
             **limits,
         )
+        # These describe this observation only, outside the approved plan ID.
+        if wait:
+            d["live"]["entryWait"] = wait
+        if daily and d["active"]:
+            d["live"].update(entryClose=last.close, maxBasis=ranking.MAX_BASIS)
 
 
 def candidate(test, snap, now):

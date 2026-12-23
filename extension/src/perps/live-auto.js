@@ -5,7 +5,7 @@ import { perpsEntryBlock, perpsRuntimeReady, validatePerpsSession } from '../cor
 import { monitorMarket, readExitPrices, readSnapshot, readMinutes } from './market.js';
 import { MARKETS } from './model.js';
 import { closedIndicators, RULE_BY_ID, SYMBOLS } from './portfolio-signals.js';
-import { liveSignal, exitReason, matchesEntry, samePosition, monitorDeadline, monitorPlan } from './live-strategy.js';
+import { liveSignal, exitReason, matchesEntry, samePosition, monitorDeadline, monitorPlan, entryStatus } from './live-strategy.js';
 
 const KEY = 'perpsLiveCheckpoint';
 const DASHBOARD = 'src/perps/portfolio.html';
@@ -70,7 +70,9 @@ const hints = {
   existing_positions_and_orders: 'This coin has a position and the account has open orders.',
   existing_positions: 'This coin already has an open position.',
   open_orders: 'Jupiter shows open orders.',
-  positions_unverified: 'Keep the Jupiter Positions table visible. Widen the tab if it shows cards.',
+  positions_unverified: 'Jupiter has not shown a complete Positions table.',
+  compact_layout: 'Jupiter hides the table in narrow views. Undock DevTools or widen the Jupiter tab to 1440 pixels.',
+  account_read_failed: 'Jupiter could not load positions or orders. Check the selected Perps account.',
   orders_unverified: 'Waiting for the Jupiter open order count.',
   collateral_unavailable: 'Check available USDC on Jupiter.',
   page_changed: 'The Jupiter page changed.',
@@ -81,10 +83,12 @@ const hints = {
   dialog_open: 'A Jupiter dialog is open.',
   mode_not_market: 'The Jupiter form must be in Market mode.',
   side_mismatch: 'The order side does not match the dedicated tab.',
+  submit_unavailable: 'Jupiter did not show a verified 10× order quote and enabled trade button.',
+  side_disabled: 'Jupiter disabled the selected side.',
   other_position: 'Multiple positions are listed for the selected coin.',
 };
 
-export function createPerpsAuto({ runtime, tabs, storage, configStore, monitorSignal,
+export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, monitorSignal,
   now = Date.now, uuid = () => crypto.randomUUID(), snapshot = readSnapshot, exitPrices = readExitPrices, minutes = readMinutes }) {
   let current, pending, stopping, last = OFF;
   const active = s => current === s && !s.cancelled;
@@ -197,10 +201,42 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore, monitorSi
     };
     await save(s);
     if (!active(s)) return;
-    const tab = await tabs.create({ active: true, windowId: source.windowId,
-      url: 'https://jup.ag/perps/long/USDC-' + symbol });
-    if (!Number.isInteger(tab.id) || tab.id === s.source) throw new Error('Invalid Jupiter tab.');
+    const url = 'https://jup.ag/perps/long/USDC-' + symbol;
+    const tab = await tabs.create({ active: true, windowId: source.windowId, url });
+    if (!Number.isInteger(tab?.id) || tab.id === s.source) throw new Error('Invalid Jupiter tab.');
     s.tab = tab.id;
+  }
+
+  // The next tick verifies the page again after each layout change. Nothing
+  // here touches the monitor window or changes zoom for the Jupiter site.
+  async function fitTable(s, width) {
+    if (s.fitTried || !Number.isInteger(width) || width <= 0 || width >= 1440) return false;
+    const dedicated = tab => active(s) && tab.id === s.tab && tab.status === 'complete' && !tab.pendingUrl &&
+      (!tab.url || tab.url === 'https://jup.ag/perps/long/USDC-' + s.symbol);
+    try {
+      const zoom = await tabs.getZoom(s.tab);
+      const fit = Math.floor(zoom * width / 1460 * 100) / 100;
+      // Chrome can omit tab.url. The token-bound reader just verified
+      // the route and must verify it again after any layout change.
+      if (!Number.isFinite(fit) || fit >= zoom || !dedicated(await tabs.get(s.tab))) return false;
+      // Move the existing bound tab at most once if fitting it in place
+      // would make the wallet and order details too small to review.
+      if (fit < 0.75) {
+        if (s.moved || !windows?.create) return false;
+        s.moved = true;
+        await windows.create({ tabId: s.tab, focused: true, state: 'maximized' });
+        return true;
+      }
+      s.fitTried = true;
+      await tabs.setZoomSettings(s.tab, { mode: 'automatic', scope: 'per-tab' });
+      const settings = await tabs.getZoomSettings(s.tab);
+      if (settings.scope !== 'per-tab' || !dedicated(await tabs.get(s.tab))) return false;
+      await tabs.setZoom(s.tab, fit);
+      return true;
+    } catch {
+      // The layout hint stays visible if Chrome or its zoom policy refuses.
+      return false;
+    }
   }
 
   async function press(s, action, reason, price, side, until) {
@@ -225,6 +261,14 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore, monitorSi
       s.grant = null;
     }
     if (!active(s)) return;
+    // A definite refusal before this worker released the one-use permit
+    // cannot have clicked. Lost replies and all post-permit failures stay locked.
+    if (action === 'open' && !authorizedClick && result?.ok === false && result.clicked === undefined &&
+        typeof result.reason === 'string' && Object.hasOwn(hints, result.reason)) {
+      s.intent = null;
+      s.used--;
+      return finish(s, hints[result.reason] + ' No order was submitted.', { stopCode: result.reason });
+    }
     if (!authorizedClick || result?.ok !== true || result.clicked !== true) {
       return finish(s, 'No confirmed response to the ' + action + ' request. No retry.');
     }
@@ -349,7 +393,8 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore, monitorSi
     if (signal.planId !== planId) return finish(s, 'The selected plan changed. Review it again before trading.');
     const plan = monitorPlan(s, signal);
     if (!plan) {
-      s.message = 'Waiting for the selected strategy to signal on a tradable market.';
+      s.message = signal.eligible === true && signal.tradable !== false
+        ? 'Waiting for verified entry and exit settings.' : entryStatus(signal);
       return;
     }
     const reason = perpsEntryBlock(s, account, quote, contract, signal.side, now());
@@ -372,11 +417,17 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore, monitorSi
     if (at - s.lastTick < 3000 || !await authorized(s)) return;
     s.lastTick = at;
     if (!s.bound) {
-      if (at - s.started > 60000) return finish(s, 'Jupiter did not finish loading.');
+      if (at - s.started > 60000) return finish(s, s.needsFocus
+        ? 'The Jupiter tab did not receive focus. Keep it in front during startup.' : 'Jupiter did not finish loading.');
       const tab = await tabs.get(s.tab);
       if (!active(s) || tab.status !== 'complete' || tab.pendingUrl) return;
       const result = await page(s, 'bind');
       if (!active(s)) return;
+      if (result?.reason === 'focus_required' && result.ok === false) {
+        s.needsFocus = true;
+        s.message = 'Bring the dedicated Jupiter tab to the front to finish startup. No new entries.';
+        return;
+      }
       if (result?.ok !== true || result.bound !== true) return finish(s, 'Cannot bind the dedicated Jupiter tab.');
       s.bound = true;
     }
@@ -390,6 +441,10 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore, monitorSi
       s.flatAt = null;
       const stopCode = Object.hasOwn(hints, account?.reason) ? account.reason : 'account_unavailable';
       const why = hints[stopCode] ?? 'Jupiter account unavailable.';
+      if (s.phase === 'starting' && stopCode === 'compact_layout' && await fitTable(s, account.width)) {
+        s.message = 'Fitting the Positions table in the dedicated Jupiter tab. Checking the account again.';
+        return;
+      }
       if (s.phase === 'starting' && ['existing_positions_and_orders', 'existing_positions', 'open_orders'].includes(account?.reason)) {
         const problems = [];
         if (stopCode !== 'open_orders') problems.push('A position is already open for ' + s.symbol + '.');

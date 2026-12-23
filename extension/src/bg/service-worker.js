@@ -108,7 +108,7 @@ const jupiterScalpWindows = chrome.storage?.session && chrome.windows?.onRemoved
 const ticketRelay = chrome.storage?.session && chrome.tabs?.create
   ? createTicketRelay({ runtime: chrome.runtime, storage: chrome.storage.session, tabs: chrome.tabs }) : null;
 const liveDeps = chrome.storage?.local && chrome.tabs?.create && chrome.runtime?.getContexts
-  ? { runtime: chrome.runtime, storage: chrome.storage.local, tabs: chrome.tabs, configStore,
+  ? { runtime: chrome.runtime, storage: chrome.storage.local, tabs: chrome.tabs, windows: chrome.windows, configStore,
     monitorSignal: signalReader(nativeTransport) } : null;
 const sessions = exclusiveSessions(chrome.storage?.local, liveDeps && createPerpsAuto(liveDeps),
   liveDeps && createClassicAuto(liveDeps));

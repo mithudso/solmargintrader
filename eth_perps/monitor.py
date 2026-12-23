@@ -11,6 +11,9 @@ from contextlib import closing, contextmanager
 from . import bars, console, ledger, market, rotation, venues
 from . import monitor_study as study
 
+# The service can add status fields without changing portfolio or plan identity.
+MONITOR_VERSION = "2.3.1"
+
 
 @contextmanager
 def owner(path):
@@ -484,12 +487,12 @@ def serve(path):
     with owner(path), closing(console.connect(path, True)) as db:
         with db:
             rotation._load(db)
-            console.setup(db, rotation.VERSION)
+            console.setup(db, MONITOR_VERSION)
             console.event(
                 db,
                 int(time.time()),
                 "start",
-                f"Jupiter paper monitor {rotation.VERSION}",
+                f"Jupiter paper monitor {MONITOR_VERSION}",
             )
         with ThreadPoolExecutor(max_workers=8, thread_name_prefix="paper") as pool:
             board = Board(pool)

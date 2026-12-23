@@ -1,5 +1,17 @@
 # Prompt history
 
+## JUP Live auto account errors
+
+Version: 499
+Delta: v498 to v499. Diagnose the failed JUP start.
+
+> It doesn't start any new orders. And I get these errors in the conole:
+
+The attached console trace showed repeated 400 Bad Request responses
+for GUM trading account positions and orders, plus Phantom registration
+and chart deprecation warnings. Account identifiers and duplicate stack
+frames are omitted.
+
 ## Coin-specific position checks
 
 Version: 498
