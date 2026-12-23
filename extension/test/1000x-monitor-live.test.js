@@ -57,16 +57,20 @@ function fixture() {
   table.querySelectorAll = key => key === 'thead th' ? headings.map(h => node(h)) : v.rows;
   const close = v.close = node('Close');
   close.onclick = () => v.actions.push('close');
-  v.fill = (side = 'Short', margin = '$10.00 USDC', size = '$5,000.00') => {
+  v.fill = (side = 'Short', margin = '$10.00 USDC', size = '$5,000.00', symbol = 'ETH') => {
     const row = node(), position = node(), status = node(), direction = node('500× ' + side);
+    const coin = node(symbol + ' #1'), action = symbol === 'ETH' ? close : node('Close');
+    if (action !== close) action.onclick = () => v.actions.push('wrong close ' + symbol);
     direction.nextElementSibling = node('Classic');
-    position.querySelector = () => node('ETH #1');
-    position.querySelectorAll = () => [direction];
-    status.querySelectorAll = () => [close];
+    position.querySelector = key => key === 'strong' ? coin : null;
+    position.querySelectorAll = key => key === 'strong' ? [coin] : [direction];
+    status.querySelectorAll = () => [action];
     row.children = [position, node(), node('$100.00 / $100.01'), node('$100.17'), node(size), node(margin), node('12s'), status];
     v.rows.push(row);
     tab.textContent = 'Positions (' + v.rows.length + ')';
+    return row;
   };
+  v.addCoin = (coin, side) => v.fill(side, undefined, undefined, coin);
   v.flat = () => { v.rows.length = 0; tab.textContent = 'Positions (0)'; };
   const document = {
     ...node(), visibilityState: 'visible', hasFocus: () => true, createElement: () => node(), body: node(),
@@ -95,6 +99,7 @@ function fixture() {
   const context = { window, chrome, location, Date: { now: () => v.now }, document, Event, setTimeout: fn => fn(),
     setInterval(fn) { v.heartbeat = fn; }, clearInterval() {} };
   for (const script of scripts) runInNewContext(script, context);
+  v.account = symbol => context.__smt1000xBridge.liveAccount(document, symbol);
   const tabs = {
     get: async id => id === 2 ? { url: monitor.url, active: true } : { url: venue.url, status: 'complete' },
     async create(args) { v.created = args; return { id: 3 }; },
@@ -172,6 +177,76 @@ test('Classic selects one exact strategy, verifies the fill, waits for unlock an
   assert.equal(v.signals.length, 1);
 });
 
+test('Classic opens and closes ETH alone while other coins remain open or change during each permit', async () => {
+  const v = fixture();
+  v.addCoin('BTC'); // Same side, size, leverage, collateral and entry as ETH.
+  v.addCoin('SOL', 'Long');
+  await v.start();
+  v.afterPermit = () => v.addCoin('NEAR');
+  assert.equal((await v.tick()).phase, 'opening');
+  assert.equal((await v.tick()).phase, 'opening');
+  const eth = v.fill();
+  assert.equal((await v.tick()).phase, 'holding');
+  v.price = 99.7;
+  v.afterPermit = () => v.rows.reverse();
+  assert.equal((await v.tick(18000)).phase, 'closing');
+  assert.deepEqual(v.actions, [['short', '10', 'true'], 'close']);
+  assert.equal(v.rows.shift(), eth);
+  v.tab.textContent = 'Positions (3)';
+  assert.equal((await v.tick()).phase, 'closing');
+  assert.equal((await v.tick()).phase, 'stopped');
+  assert.deepEqual(v.permits, [['submit', true], ['close', true]]);
+  assert.deepEqual(v.actions, [['short', '10', 'true'], 'close']);
+});
+
+test('Classic refuses the selected coin on either side, including a position arriving during submit', async () => {
+  for (const side of ['Long', 'Short']) {
+    const v = fixture();
+    v.addCoin('BTC');
+    v.fill(side);
+    await v.start();
+    const result = await v.tick();
+    assert.equal(result.phase, 'stopped');
+    assert.match(result.message, /already open for the selected coin/);
+    assert.deepEqual(v.signals, []);
+    assert.deepEqual(v.actions, []);
+
+    const race = fixture();
+    race.addCoin('BTC');
+    await race.start();
+    race.afterPermit = () => race.fill(side);
+    assert.equal((await race.tick()).phase, 'blocked');
+    assert.deepEqual(race.actions, []);
+  }
+});
+
+test('Classic identifies GOLD and OIL by catalog symbol, and never infers absence from an incomplete list', async () => {
+  const v = fixture();
+  v.addCoin('GOLD');
+  v.addCoin('OIL');
+  assert.equal(v.account('XAU').position.coin, 'XAU');
+  assert.equal(v.account('WTI').position.coin, 'WTI');
+  assert.equal(v.account('ETH').position, null);
+  assert.equal(v.account().reason, 'positions_unverified');
+  for (const corrupt of [
+    f => { f.tab.textContent = 'Positions (2)'; },
+    f => { f.rows[0].attrs['aria-busy'] = 'true'; },
+    f => { f.rows[0].children[0].querySelector('strong').textContent = '???'; },
+    f => { f.rows[0].children[0].querySelector('strong').isConnected = false; },
+    f => {
+      const position = f.rows[0].children[0], find = position.querySelectorAll;
+      position.querySelectorAll = key => key === 'strong' ? [...find(key), f.tab] : find(key);
+    },
+  ]) {
+    const f = fixture();
+    f.addCoin('BTC');
+    corrupt(f);
+    await f.start();
+    assert.match((await f.tick()).message, /complete table/);
+    assert.deepEqual(f.actions, []);
+  }
+});
+
 test('Classic rejects untrusted callers, mirrors and malformed grants before opening a tab', async () => {
   const v = fixture();
   for (const change of [{ url: venue.url }, { frameId: 1 }, { documentId: null }, { id: 'other' }]) {
@@ -209,7 +284,7 @@ test('Classic refuses incomplete positions, token changes, stale bars, changed f
   }
 });
 
-test('Classic rechecks checkpoint, owner, controls, wallet and flatness immediately before the press', async () => {
+test('Classic rechecks checkpoint, owner, controls, wallet and selected coin immediately before the press', async () => {
   for (const [when, change] of [
     ['beforePermit', v => v.data.classicLiveCheckpoint.used = 0], ['beforePermit', v => v.present = false],
     ['beforePermit', v => v.data.runtime.stopGeneration++], ['afterPermit', v => v.data.limits.killSwitch = true],

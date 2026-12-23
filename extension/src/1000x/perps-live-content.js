@@ -117,10 +117,10 @@
     wallet_changed: 'The verified wallet control changed.',
     wallet_unverified: 'Cannot read the wallet button at the top of this Jupiter tab.',
     wallet_ambiguous: 'Multiple wallet controls are visible. Check the account in this tab.',
-    existing_positions_and_orders: 'This account has positions and open orders.',
-    existing_positions: 'This account has open positions.',
+    existing_positions_and_orders: 'This coin has a position and the account has open orders.',
+    existing_positions: 'This coin already has an open position.',
     positions_unverified: 'Keep the Positions table visible. Widen the Jupiter tab if it shows cards.',
-    other_position: 'Another position is open.',
+    other_position: 'Multiple positions are listed for this coin.',
     open_orders: 'Open orders exist.',
     orders_unverified: 'Waiting for the open order count.',
     collateral_unavailable: 'Check available USDC.',
@@ -140,10 +140,10 @@
     if (!wallet && view && ['existing_positions_and_orders', 'existing_positions', 'open_orders'].includes(reason)) {
       const count = (n, noun) => n ? n + ' ' + noun + (n === 1 ? '' : 's') : noun + 's';
       const items = [];
-      if (reason !== 'open_orders') items.push(count(view.positions, 'position'));
+      if (reason !== 'open_orders') items.push(count(view.positions, symbol + ' position'));
       if (reason !== 'existing_positions') items.push(count(view.orders, 'open order'));
       startupBlock = symbol + ' live auto did not start. Jupiter showed ' + items.join(' and ') +
-        '. Start requires zero positions and zero open orders across this account. No order was submitted.';
+        '. No order was submitted.';
       status.textContent = startupBlock;
       return refuse(reason);
     }

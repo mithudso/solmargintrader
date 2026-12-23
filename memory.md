@@ -1,5 +1,32 @@
 # Work continuation
 
+## Verify Live auto with other coins open
+
+Version: 984
+Delta: v983 to v984. Extension 0.69.0 permits positions on other coins.
+
+Perps and 1000x Classic validate the Positions list, then check the
+selected coin at entry, fill, exit and close reconciliation. Either side
+of that coin blocks a second entry. Other positions remain untouched.
+The single active session limit and Perps open-order check still apply.
+Paper trading and funded authorization limits are unchanged.
+
+All 1,359 extension tests and 31 general Chrome checks passed. The
+isolated Perps browser test opened and closed SOL with BTC still open,
+blocked an existing HYPE short and waited on a partial table. The
+Classic tests covered simultaneous positions, aliases and a new
+same-coin position appearing before submission. No funded orders were
+placed. Verify the installed Chrome version after merging.
+
+## Coin-specific position checks
+
+Version: 983
+Delta: v982 to v983. Scope Jupiter live position checks to the chosen coin.
+
+Trace entry, fill and close checks in Perps and Classic. Preserve the
+existing order, wallet, sizing and confirmation checks. Verify with
+isolated fixtures and leave funded positions untouched.
+
 ## Verify live auto controls
 
 Version: 982

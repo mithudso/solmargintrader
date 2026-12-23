@@ -67,8 +67,8 @@ const hints = {
   wallet_unverified: 'Cannot read the wallet button in the new Jupiter tab. If connected, keep the account label visible.',
   wallet_ambiguous: 'Multiple wallet controls are visible in the new Jupiter tab. Check the selected account.',
   wallet_changed: 'The connected Jupiter wallet changed.',
-  existing_positions_and_orders: 'Jupiter shows both positions and open orders.',
-  existing_positions: 'Jupiter shows open positions.',
+  existing_positions_and_orders: 'This coin has a position and the account has open orders.',
+  existing_positions: 'This coin already has an open position.',
   open_orders: 'Jupiter shows open orders.',
   positions_unverified: 'Keep the Jupiter Positions table visible. Widen the tab if it shows cards.',
   orders_unverified: 'Waiting for the Jupiter open order count.',
@@ -81,7 +81,7 @@ const hints = {
   dialog_open: 'A Jupiter dialog is open.',
   mode_not_market: 'The Jupiter form must be in Market mode.',
   side_mismatch: 'The order side does not match the dedicated tab.',
-  other_position: 'Another position is open on the account.',
+  other_position: 'Multiple positions are listed for the selected coin.',
 };
 
 export function createPerpsAuto({ runtime, tabs, storage, configStore, monitorSignal,
@@ -391,7 +391,10 @@ export function createPerpsAuto({ runtime, tabs, storage, configStore, monitorSi
       const stopCode = Object.hasOwn(hints, account?.reason) ? account.reason : 'account_unavailable';
       const why = hints[stopCode] ?? 'Jupiter account unavailable.';
       if (s.phase === 'starting' && ['existing_positions_and_orders', 'existing_positions', 'open_orders'].includes(account?.reason)) {
-        return finish(s, why + ' Start requires zero positions and zero open orders across this account. Nothing was changed.', { stopCode });
+        const problems = [];
+        if (stopCode !== 'open_orders') problems.push('A position is already open for ' + s.symbol + '.');
+        if (stopCode !== 'existing_positions') problems.push(hints.open_orders);
+        return finish(s, problems.join(' ') + ' Nothing was changed.', { stopCode });
       }
       if (s.wallet && ['wallet_unverified', 'wallet_disconnected', 'wallet_ambiguous', 'wallet_changed', 'page_changed'].includes(account?.reason) ||
           at - (s.lastAccount ?? s.started) > 60000) return finish(s, why, { stopCode });

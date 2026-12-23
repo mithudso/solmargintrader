@@ -61,7 +61,7 @@
     const identity = accounts.walletState(document);
     if (!identity.wallet) return refuse(identity.reason);
     if (wallet && wallet !== identity.wallet) return refuse('wallet_changed');
-    const view = page.liveAccount(document);
+    const view = page.liveAccount(document, symbol);
     if (view.reason) return refuse(view.reason);
     if (!submitted && view.position !== null) return refuse('existing_positions');
     if (view.position && (view.position.coin !== symbol || view.position.side !== side ||
@@ -72,6 +72,8 @@
   }
 
   const hints = {
+    existing_positions: 'A position is already open for this coin.',
+    other_position: 'Check for multiple or changed positions on this coin.',
     wallet_disconnected: 'Connect your wallet in this tab.',
     wallet_unverified: 'Keep your wallet button visible in the Jupiter header.',
     wallet_ambiguous: 'Check the connected account.',

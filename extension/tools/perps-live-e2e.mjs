@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * An isolated extension profile drives a synthetic SOL position through the
- * real worker and content script. Every HTTP request is intercepted, even
+ * The real worker and content script manage a synthetic SOL position
+ * alongside an existing BTC position. Every HTTP request is intercepted, even
  * the first navigation of the new tab. No wallet, signer or venue service.
  */
 import assert from 'node:assert/strict';
@@ -13,15 +13,29 @@ const venue = 'https://jup.ag/perps/long/USDC-SOL';
 const occupiedVenue = 'https://jup.ag/perps/long/USDC-HYPE';
 const api = 'https://perps-api.jup.ag/v1/';
 const feed = api + 'pyth/fixed_rate%40200ms/';
-const fixture = `<!doctype html><html><body>
+// Deliberately match the side, price and size of the future SOL position.
+// A first-row or price-only close would hit the existing position.
+const position = (coin, side = 'Long') => `
+  <div class="perps-position-table-row" id="row-${coin}">
+    <div><button>${coin}</button><span>${side} 10x</span></div>
+    <div>$10.00</div>
+    <div>$100.00 / <span id="mark-${coin}">$100.00</span></div>
+    <div>${side === 'Long' ? '$90.50' : '$109.50'}</div>
+    <div><span>$100.00</span><span>1 ${coin}</span></div>
+    <div>$10.00</div><div>-- / --</div>
+    <div><button id="quick-${coin}" aria-label="Quick close ${coin}">Quick close</button></div>
+  </div>`;
+
+function fixture({ rows = [position('BTC')], count = rows.length, orders = 0 } = {}) {
+  return `<!doctype html><html><body>
 <header><button type="button">
   <img alt="Jupiter Wallet" width="30" height="30" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">
   <div><span><span translate="no">8H…Pz</span></span></div>
 </button></header>
-<button id="positions" role="tab" aria-selected="true">Positions (0)</button>
-<button role="tab" aria-selected="false">Open Orders (0)</button>
+<button id="positions" role="tab" aria-selected="true">Positions (${count})</button>
+<button role="tab" aria-selected="false">Open Orders (${orders})</button>
 <button type="button" id="all">Close All</button>
-<section id="list">No positions</section>
+<section id="list">${rows.join('') || 'Loading positions'}</section>
 <form>
   <button type="button" role="radio" aria-label="Long" aria-checked="true">Long/Buy</button>
   <button type="button" role="radio" aria-label="Short" aria-checked="false">Short/Sell</button>
@@ -34,17 +48,7 @@ const fixture = `<!doctype html><html><body>
   <label><input type="checkbox">Add TP/SL</label>
   <button type="button" id="action" disabled>Long/Buy</button>
 </form>
-<template id="position">
-  <div class="perps-position-table-row">
-    <div><button>SOL</button><span>Long 10x</span></div>
-    <div>$10.00</div>
-    <div>$100.00 / <span id="mark">$100.00</span></div>
-    <div>$90.50</div>
-    <div><span>$100.00</span><span>1 SOL</span></div>
-    <div>$10.00</div><div>-- / --</div>
-    <div><button id="quick" aria-label="Quick close SOL">Quick close</button></div>
-  </div>
-</template>
+<template id="position">${position('SOL')}</template>
 <dialog role="dialog" id="question">
   <h2>Close Entire Position?</h2><p>This will send an order to close your SOL position.</p>
   <button id="yes">Confirm</button><button>Dismiss</button>
@@ -69,21 +73,22 @@ const fixture = `<!doctype html><html><body>
     const id = event.target.id;
     if (id === 'action') {
       audit.push([id, Number(byId('amount').value), Number(byId('leverage').value)]);
-      byId('positions').textContent = 'Positions (1)';
-      byId('list').replaceChildren(byId('position').content.cloneNode(true));
+      byId('positions').textContent = 'Positions (2)';
+      byId('list').append(byId('position').content.cloneNode(true));
     } else {
       audit.push(id);
-      if (id === 'quick') byId('question').showModal();
+      if (id === 'quick-SOL') byId('question').showModal();
       if (id === 'yes') {
         byId('question').close();
-        byId('positions').textContent = 'Positions (0)';
-        byId('list').textContent = 'No positions';
+        byId('positions').textContent = 'Positions (1)';
+        byId('row-SOL').remove();
       }
     }
   });
 </script></body></html>`;
+}
 
-let mark = 99, pages = 0, histories = 0, isolation;
+let mark = 99, pages = 0, histories = 0, isolation, occupiedPage;
 const errors = [];
 function response(url) {
   if (url === api + 'pool-info?mint=So11111111111111111111111111111111111111112') {
@@ -110,9 +115,7 @@ function intercept({ method, params, sessionId }, client) {
   if (method !== 'Fetch.requestPaused') return;
   const { requestId, request, resourceType } = params;
   const document = request.method === 'GET' && [venue, occupiedVenue].includes(request.url) && resourceType === 'Document';
-  const html = request.url === occupiedVenue
-    ? fixture.replace('Positions (0)', 'Positions (3)').replace('Open Orders (0)', 'Open Orders (1)').replace('No positions', 'Loading positions')
-    : fixture;
+  const html = document && (request.url === occupiedVenue ? occupiedPage : fixture());
   if (document) pages++;
   if (request.method !== 'GET') errors.push('Unexpected HTTP method ' + request.method);
   const data = request.method === 'GET' && !document && response(request.url);
@@ -211,6 +214,9 @@ try {
   assert.equal(tabs.length, 1);
   const page = await browser.attach(tabs[0].targetId);
   const audit = () => browser.evaluate(page, 'window.audit');
+  const positions = () => browser.evaluate(page, '[...document.querySelectorAll("#list .perps-position-table-row")].map(row => row.id)');
+  const btc = await browser.evaluate(page, 'document.getElementById("row-BTC").outerHTML');
+  assert.deepEqual(await positions(), ['row-BTC']);
   assert.deepEqual(await audit(), [], 'start must wait for a signal');
   assert.ok(await browser.evaluate(page, '!!document.querySelector("#smt-perps-live")?.shadowRoot?.querySelector("button")'));
 
@@ -220,13 +226,14 @@ try {
   assert.ok(await view(`byId('live-current').textContent.includes('SOL · Price Channel · 10m · 3% / 1.5%') &&
     byId('live-current').textContent.includes('1/2') && byId('live-profile').disabled`));
   assert.deepEqual(await audit(), [['action', 10, 10]]);
+  assert.deepEqual(await positions(), ['row-BTC', 'row-SOL']);
   assert.equal(await browser.evaluate(page, 'document.getElementById("action").innerText'), 'Long/Buy 1 SOL\n≈ $100.00');
   assert.equal(await browser.evaluate(page, 'document.getElementById("leverage").getAttribute("aria-valuetext")'), '10x');
   await edit('profile-market', 'BTC');
   assert.ok(await view(`byId('detail-name').textContent.startsWith('BTC') &&
     byId('live-current').textContent.startsWith('SOL') && byId('live-profile').disabled`),
     'browsing another profile cannot retarget the session');
-  await browser.evaluate(page, 'document.getElementById("mark").textContent = "$104.00"');
+  await browser.evaluate(page, 'document.getElementById("mark-SOL").textContent = "$104.00"');
   mark = 104; // Beyond the 3% target, still a long signal.
   assert.ok(await browser.waitFor(() => browser.evaluate(page, 'window.audit.includes("yes")'), 25000),
     'expected the exact position close and its confirmation');
@@ -234,36 +241,63 @@ try {
   // straddles a ten-minute boundary and both directions become eligible again.
   mark = 99;
   await waitPhase('waiting');
-  assert.deepEqual(await audit(), [['action', 10, 10], 'quick', 'yes']);
+  assert.deepEqual(await audit(), [['action', 10, 10], 'quick-SOL', 'yes']);
+  assert.deepEqual(await positions(), ['row-BTC']);
+  assert.equal(await browser.evaluate(page, 'document.getElementById("row-BTC").outerHTML'), btc);
   await browser.call('Target.activateTarget', { targetId });
   assert.ok(await browser.waitFor(() => view('document.hasFocus()')));
   await click('live-stop');
   await waitPhase('stopped');
-  assert.deepEqual(await audit(), [['action', 10, 10], 'quick', 'yes']);
+  assert.deepEqual(await audit(), [['action', 10, 10], 'quick-SOL', 'yes']);
   assert.equal(pages, 1);
   assert.ok(await view(`byId('portfolio-status').textContent === 'Off' && !byId('ticket').open`));
-  // A different account state in a new dedicated tab. Inspect the banner
-  // after the worker's final stop, not just the provisional account read.
-  await click('hype-live');
-  await edit('live-collateral', '10');
-  await click('live-check');
-  await click('live-start');
-  const occupied = await browser.waitFor(async () => (await browser.targets()).find(t => t.type === 'page' && t.url === occupiedVenue));
-  assert.ok(occupied, 'missing second dedicated tab');
-  const blocked = await browser.attach(occupied.targetId);
-  await waitPhase('stopped');
-  assert.ok(await browser.waitFor(() => browser.evaluate(blocked,
-    'document.querySelector("#smt-perps-live")?.shadowRoot?.querySelector("button")?.disabled === true')));
-  const warning = await browser.evaluate(blocked, 'document.querySelector("#smt-perps-live").shadowRoot.querySelector("[role=status]").textContent');
-  assert.match(warning, /HYPE live auto did not start.*3 positions and 1 open order\..*across this account.*No order was submitted/);
-  assert.match(await view(`byId('live-message').textContent`), /zero positions and zero open orders across this account/);
-  assert.deepEqual(await browser.evaluate(blocked, 'window.audit'), []);
-  assert.equal(pages, 2);
+  async function startHype(options) {
+    occupiedPage = fixture(options);
+    const prior = new Set((await browser.targets()).map(t => t.targetId));
+    await browser.call('Target.activateTarget', { targetId });
+    assert.ok(await browser.waitFor(() => view('document.hasFocus() && !byId("hype-live").disabled')));
+    await click('hype-live');
+    await edit('live-collateral', '10');
+    await click('live-check');
+    await click('live-start');
+    const next = await browser.waitFor(async () => (await browser.targets())
+      .find(t => t.type === 'page' && t.url === occupiedVenue && !prior.has(t.targetId)));
+    assert.ok(next, 'missing dedicated HYPE tab');
+    return browser.attach(next.targetId);
+  }
+
+  const notice = session => browser.evaluate(session,
+    'document.querySelector("#smt-perps-live")?.shadowRoot?.querySelector("[role=status]")?.textContent');
+  async function checkVeto(session, reason, dashboardReason) {
+    await waitPhase('stopped');
+    // The local explanation must survive the worker's final stop.
+    assert.ok(await browser.waitFor(() => browser.evaluate(session,
+      'document.querySelector("#smt-perps-live")?.shadowRoot?.querySelector("button")?.disabled === true')));
+    assert.equal(await notice(session), 'HYPE live auto did not start. Jupiter showed ' + reason + '. No order was submitted.');
+    assert.match(await view(`byId('live-message').textContent`), dashboardReason);
+    assert.deepEqual(await browser.evaluate(session, 'window.audit'), []);
+  }
+
+  // A count of two and just one visible, unrelated row cannot prove HYPE is flat.
+  // When the second position appears, its opposite side must also block entry.
+  const incomplete = await startHype({ count: 2 });
+  assert.ok(await browser.waitFor(async () => /Keep the Positions table visible/.test(await notice(incomplete)), 20000));
+  assert.equal(await phase(), 'starting');
+  assert.deepEqual(await browser.evaluate(incomplete, 'window.audit'), []);
+  await browser.evaluate(incomplete,
+    `document.getElementById('list').insertAdjacentHTML('beforeend', ${JSON.stringify(position('HYPE', 'Short'))})`);
+  await checkVeto(incomplete, '1 HYPE position', /A position is already open for HYPE\..*Nothing was changed\./);
+
+  // Open orders remain account-wide, including during position hydration.
+  for (const options of [{ orders: 1 }, { rows: [], count: 3, orders: 1 }]) {
+    await checkVeto(await startHype(options), '1 open order', /Jupiter shows open orders\..*Nothing was changed\./);
+  }
+  assert.equal(pages, 4);
   assert.ok(await dryGrid());
   isolation.assertHealthy();
   assert.deepEqual(errors, []);
   console.log(browser.version, '· selected SOL 10m channel · consent reset · no entry on launch',
-    '· one 10 USDC × 10 long · one 3% target exit · stopped · HYPE account veto retained · isolated fixtures only');
+    '· one 10 USDC × 10 long · SOL target exit preserved BTC · partial list, HYPE short and open orders blocked · isolated fixtures only');
 } finally {
   await browser.close();
 }

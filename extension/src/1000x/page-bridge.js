@@ -109,17 +109,18 @@
       const cells = [...tr.children];
       const at = key => found.index[key] >= 0 ? cells[found.index[key]] : null;
       const position = at('position');
+      const coin = position?.querySelector('strong');
       const sides = position ? [...position.querySelectorAll('span')].filter(span => /^[\d.,\s]+×\s*(Long|Short)$/.test(clean(span.textContent))) : [];
       const side = sides[0];
       const buttons = at('status') ? [...at('status').querySelectorAll('button')] : [];
-      if (strict && (!visible(tr) || sides.length !== 1 ||
+      if (strict && (!visible(tr) || !visible(coin) || position.querySelectorAll('strong').length !== 1 || sides.length !== 1 ||
           buttons.filter(b => /^(Close$|Close in |Closing|Closed ·|Finalizing|Approve)/.test(clean(b.textContent))).length > 1)) {
         return { recognized: false };
       }
       // Stacked spans carry no whitespace between them; join their texts for display.
       const spaced = cell => cell && cell.children.length ? [...cell.children].map(child => child.textContent).join(' ') : cell?.textContent;
       const parsed = parseRow({
-        coinText: position?.querySelector('strong')?.textContent, sideText: side?.textContent,
+        coinText: coin?.textContent, sideText: side?.textContent,
         modeText: side?.nextElementSibling?.textContent,
         entryMarkText: at('entryMark')?.textContent, bustText: at('bust')?.textContent,
         sizeText: at('size')?.textContent, collateralText: spaced(at('collateral')), valueText: spaced(at('value')),
@@ -391,9 +392,10 @@
   const visible = node => Boolean(node?.isConnected && node.getClientRects().length &&
     node.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false);
 
-  // Live unattended entries require positive evidence of an empty account.
-  // A missing or partial table, busy row or conflicting tab count is unknown.
-  function liveAccount(doc) {
+  // Verify the complete list before narrowing to this grant's coin. The tab
+  // count covers all markets, including positions this grant must never touch.
+  function liveAccount(doc, symbol) {
+    if (typeof symbol !== 'string' || !/^[A-Z][A-Z0-9]{0,11}$/.test(symbol)) return { reason: 'positions_unverified' };
     const tab = positionsTab(doc), parts = formParts(doc);
     if ([...doc.querySelectorAll('[role="dialog"], [role="alertdialog"], dialog[open]')].some(visible)) return { reason: 'dialog_open' };
     if (!visible(tab) || tab.getAttribute('aria-selected') === 'false' || tab.getAttribute('aria-busy') === 'true') {
@@ -403,8 +405,9 @@
     if (!list.recognized || list.pending || list.problems.length || list.entries.length !== positionsCount(tab)) {
       return { reason: 'positions_unverified' };
     }
-    if (list.entries.length > 1) return { reason: 'other_position' };
-    const entry = list.entries[0];
+    const matches = list.entries.filter(({ row }) => row.coin === (DISPLAY[symbol] ?? symbol));
+    if (matches.length > 1) return { reason: 'other_position' };
+    const entry = matches[0];
     if (entry?.row.close.state === 'ready' && !visible(entry.buttons[entry.row.close.index])) return { reason: 'positions_unverified' };
     if (!parts || parts.mode !== 'Classic' || !visible(parts.input) || !visible(parts.long) || !visible(parts.short) ||
         ['long', 'short'].some(side => parts.buttons.filter(b => b.getAttribute('data-side') === side).length !== 1 ||

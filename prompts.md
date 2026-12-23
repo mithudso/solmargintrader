@@ -1,5 +1,12 @@
 # Prompt history
 
+## Coin-specific position checks
+
+Version: 498
+Delta: v497 to v498. Allow a new trade when only other coins have positions.
+
+> Stop requiring no open positions to open a new position, if the open position is in a different coin. Allow new positions if their are no open positions for a chosen coin.
+
 ## Visible live auto launch
 
 Version: 497

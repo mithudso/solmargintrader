@@ -1,6 +1,6 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.65.2 · Recognizes the compact Jupiter wallet button and explains account conflicts at startup.
+Extension 0.69.0 · Live auto checks positions on the selected coin.
 
 Open the [SOL JupUSD route](https://jup.ag/perps/long/JupUSD-SOL) with the unpacked SolMarginTrader extension. The floating **Perps paper** panel follows the market and side in the URL. It opens on the ETH, BTC, ZEC and HYPE routes too. The window can be dragged, resized or collapsed. Each market starts with $1,000 of virtual equity. Chrome restores the paper accounts from local IndexedDB.
 
@@ -123,8 +123,9 @@ effect on a live session.
    fees apply. You can lose the full collateral plus fees.
 4. Check the authorization and confirm **Start live auto**. Keep the dashboard
    and the new Jupiter tab open and Chrome awake. Check the connected account.
-   Start with no open positions or orders. Leave the market form and Positions
-   view available to the session. Watch for wallet approval prompts.
+   Start with no position on the selected coin and no open Perps orders on the
+   account. Other coins can stay open. Keep the market form and Positions
+   table visible and watch for wallet approval prompts.
 
 **Where to connect.** Use the wallet button at the top right of the Jupiter
 tab opened by **Start live auto**. For HYPE this is https://jup.ag/perps/long/USDC-HYPE
@@ -139,14 +140,15 @@ binding. Check the account before starting. Opening the compact wallet menu
 during a session stops automation. Keep the dedicated tab open.
 
 **Starting** means the account checks are still running. **Waiting** means
-the session is looking for a fresh signal. Positive Positions or Open Orders
-counts anywhere on that Perps account stop startup, including other markets.
-The dedicated tab keeps the reason visible after the stop, including unambiguous
-counts at startup. The counts describe that attempt and do not update afterward.
-The extension leaves those trades alone. A fresh start requires a new review
-and confirmation. An empty count alone cannot authorize an order. Keep the
-Positions table visible for monitoring. If Jupiter shows cards, widen the tab
-or zoom out until the table appears.
+the session is looking for a fresh signal. A long or short on the selected
+coin stops startup. For example, you can start SOL with BTC open. The
+session tracks and closes only its own SOL position. Any open Perps order
+on the account still blocks entry. The dedicated tab keeps the reason for
+a stop visible. A fresh start requires a new review and confirmation.
+
+The extension checks that it can identify every position and that any displayed
+count matches the rows. It waits if the table is incomplete. If Jupiter shows
+cards, widen the tab or zoom out until the table appears.
 
 One session can trade a single profile on SOL, ETH, BTC, HYPE or ZEC. Each
 market offers 32 rules on 10- or 15-minute bars. The worker needs 32 complete
@@ -160,7 +162,7 @@ An opposite signal closes the observed position. Profiles marked **3% / 1.5%**
 also monitor a 3% favorable or 1.5% adverse price move from the listed entry.
 **Signal** profiles have no fixed price stop. The browser monitors exits and
 can miss a move or fill at a worse price. No protective orders rest at the
-venue. A reversal requires two observations of a flat account, a still-valid
+venue. A reversal requires two reads showing no position on that coin, a still-valid
 signal and another authorized entry. Channel and ATR triggers must still be
 crossed when reopening. A protective exit consumes the trigger observed at the
 exit, even if the price retraces during confirmation. Older or duplicate quotes
