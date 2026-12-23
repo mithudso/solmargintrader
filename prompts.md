@@ -1,5 +1,12 @@
 # Prompt history
 
+## Visible live auto launch
+
+Version: 497
+Delta: v496 to v497. Expose live automation for a selected coin and strategy.
+
+> There's still no button to initiate live auto trades for a specifici strategy/coin.
+
 ## Monitor columns
 
 Version: 496

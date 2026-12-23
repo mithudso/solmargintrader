@@ -92,6 +92,27 @@ export async function verifyPaperMonitor(browser) {
     assert.ok(await ev(`document.activeElement === ${input} && ${input}.value === ${JSON.stringify(value)}`));
   };
   const filter = (view, key, value) => typeSearch(`#${view}-table [data-filter="${key}"]`, value);
+  const liveOptions = field => ev(`[...document.querySelector('#live-${field}').options].map(o => o.value).filter(Boolean)`);
+  const liveSelection = () => ev(`[document.querySelector('#live-market').value,
+    document.querySelector('#live-strategy').value, document.querySelector('#live-launch').disabled]`);
+  const chooseLive = async (field, value) => {
+    const select = `document.querySelector('#live-${field}')`;
+    await wait(`!${select}.disabled && Boolean(${select}.querySelector('option[value="${value}"]:enabled'))`);
+    await ev(`${select}.value = ${JSON.stringify(value)}; ${select}.dispatchEvent(new Event('change', { bubbles: true }))`);
+  };
+  async function checkLiveLaunch(market, rule) {
+    await chooseLive('strategy', rule);
+    assert.deepEqual(await liveSelection(), [market, rule, false]);
+    await ev("document.querySelector('#live-launch').click()");
+    assert.ok(await ev("!document.querySelector('#live-review').open"));
+    await click('live-launch');
+    await wait("document.querySelector('#live-review').open");
+    assert.equal(await ev("document.querySelector('#live-title').textContent"), market + ' · ' + rule);
+    assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
+    await click('live-cancel');
+    await wait("!document.querySelector('#live-review').open");
+    assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));
+  }
   async function checkColumns() {
     const markets = () => ev("[...document.querySelectorAll('#markets tr[data-market]')].map(r => r.dataset.market)");
     const rules = () => ev("[...document.querySelectorAll('#results tr[data-strategy]')].map(r => r.dataset.strategy)");
@@ -100,6 +121,10 @@ export async function verifyPaperMonitor(browser) {
     const direction = () => ev(`document.querySelector('${price}').closest('th').getAttribute('aria-sort')`);
     const selected = () => ev("document.querySelector('#markets [aria-pressed=true]')?.closest('tr').dataset.market");
     assert.equal(await selected(), 'JLP:BTC');
+    assert.ok(await ev("['market','strategy','launch'].every(id => document.querySelector('#live-' + id).getClientRects().length)"));
+    assert.match(await ev("document.querySelector('#live-launch').innerText"), /Start live auto/i);
+    assert.deepEqual(await liveOptions('market'), ['JLP:BTC', 'GUM:NEAR']);
+    assert.deepEqual(await liveSelection(), ['JLP:BTC', '', true]);
     // Distinguish 9.25 from 120 by value and verify keyboard activation.
     await ev(`document.querySelector('${price}').focus()`);
     for (const type of ['keyDown', 'keyUp']) {
@@ -121,6 +146,7 @@ export async function verifyPaperMonitor(browser) {
     assert.deepEqual(await markets(), []);
     await filter('market', 'price', '>=130');
     assert.deepEqual(await markets(), ['JLP:BTC']);
+    assert.deepEqual(await liveOptions('market'), ['JLP:BTC']);
     await filter('market', 'market', 'near');
     assert.deepEqual(await markets(), []);
     assert.ok(await ev("document.querySelector('#long').disabled && document.querySelector('#short').disabled"));
@@ -134,15 +160,21 @@ export async function verifyPaperMonitor(browser) {
     await ev("document.querySelector('#search').value = ''; document.querySelector('#search').dispatchEvent(new Event('input'))");
     assert.deepEqual(await markets(), ['JLP:BTC', 'GUM:NEAR']);
 
+    await chooseLive('strategy', '60m.trend.long');
+    assert.deepEqual(await liveSelection(), ['JLP:BTC', '60m.trend.long', false]);
     await click('#test-table [data-sort="trades"]');
     assert.deepEqual(await rules(), ['60m.trend.long', 'trend']);
+    assert.deepEqual(await liveSelection(), ['JLP:BTC', '60m.trend.long', false]);
     await click('test-filters');
     await filter('test', 'id', '60M');
     assert.deepEqual(await rules(), ['60m.trend.long']);
     await filter('test', 'trades', '<10');
     assert.deepEqual(await rules(), []);
+    assert.deepEqual(await liveSelection(), ['JLP:BTC', '', true]);
     await filter('test', 'trades', '>=10');
     assert.deepEqual(await rules(), ['60m.trend.long']);
+    assert.deepEqual(await liveOptions('strategy'), ['60m.trend.long']);
+    assert.deepEqual(await liveSelection(), ['JLP:BTC', '', true]);
     await click('sync');
     await wait("!document.querySelector('#sync').disabled");
     assert.deepEqual(await rules(), ['60m.trend.long']);
@@ -154,6 +186,12 @@ export async function verifyPaperMonitor(browser) {
     await filter('test', 'paper_net', '<0');
     assert.deepEqual(await rules(), ['trend']);
     await click('test-reset');
+
+    // Both Perps markets have this rule. Switching markets must still clear the choice.
+    await chooseLive('strategy', '60m.trend.long');
+    await chooseLive('market', 'GUM:NEAR');
+    assert.deepEqual(await liveSelection(), ['GUM:NEAR', '', true]);
+    await checkLiveLaunch('GUM:NEAR', '60m.trend.long');
 
     await click('#log-table [data-sort="kind"]');
     assert.deepEqual(await messages(), ['Quote recovered', '<b>Completed</b>', 'Waiting for quote']);
@@ -202,6 +240,9 @@ export async function verifyPaperMonitor(browser) {
     await wait("document.getElementById('refresh').disabled && !paperState.auto && paperState.refreshing");
     await ev("document.getElementById('venue').value = '1000x'; document.getElementById('venue').dispatchEvent(new Event('input'))");
     await wait("document.querySelector('#coin').textContent === '1000x:BTC'");
+    assert.deepEqual(await liveOptions('market'), ['1000x:BTC']);
+    assert.deepEqual(await liveSelection(), ['1000x:BTC', '', true]);
+    await checkLiveLaunch('1000x:BTC', '1m.trend.long');
     await click('long');
     await click('cancel');
     await click('short');
@@ -262,6 +303,7 @@ export async function verifyPaperMonitor(browser) {
       assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
       const button = `[data-live-rule="${rule}"]`;
       assert.deepEqual(await ev(`({ ...document.querySelector('${button}').dataset })`), { market, liveRule: rule, planId });
+      assert.match(await ev(`document.querySelector('${button}').innerText`), /Start live auto/i);
       await click('live-consent');
       await wait("!document.querySelector('#live-start').disabled");
       await editCollateral('9');
@@ -303,8 +345,11 @@ export async function verifyPaperMonitor(browser) {
     await wait("document.querySelector('#live-review').open");
     await click('live-consent');
     await wait("!document.querySelector('#live-start').disabled");
+    // An updated plan under the same name must also clear the picker on the next poll.
+    assert.equal(await ev("document.querySelector('#live-strategy').value"), '1m.trend.long');
     await ev("paperState.markets[2].details[1].live.planId = 'd'.repeat(32)");
     await wait("!document.querySelector('#live-review').open && /changed/i.test(document.querySelector('#live-notice').textContent)");
+    assert.deepEqual(await liveSelection(), ['1000x:BTC', '', true]);
     assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
     assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));
   } finally {

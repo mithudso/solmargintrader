@@ -50,6 +50,21 @@ export function startArgs(choice, collateral) {
 const duration = s => s % 86400 === 0 ? s / 86400 + 'd' : s % 3600 === 0 ? s / 3600 + 'h' : s / 60 + 'm';
 const percent = fraction => Number((100 * fraction).toFixed(4)) + '%';
 
+// Don't replace focused selectors on every status poll. The public strategy
+// name alone must never transfer a choice to a new plan or another contract.
+function choices(select, items, selected) {
+  const options = select.options;
+  if (options.length !== items.length || items.some(([value, text, disabled], i) =>
+    options[i].value !== value || options[i].textContent !== text || options[i].disabled !== Boolean(disabled))) {
+    select.replaceChildren(...items.map(([value, text, disabled]) => {
+      const option = new Option(text, value);
+      option.disabled = Boolean(disabled);
+      return option;
+    }));
+  }
+  if (select.value !== selected) select.value = selected;
+}
+
 export function mountLive(snapshot) {
   const dialog = $('review'), consent = $('consent'), amount = $('collateral');
   const channels = new Map();
@@ -58,6 +73,50 @@ export function mountLive(snapshot) {
   const available = () => types.every(t => idle(channels.get(t)?.state) && !channels.get(t).pending);
   const notice = text => { $('notice').textContent = text; };
   const resolve = c => liveChoice(snapshot(), c.market, c.rule, c.planId);
+  const coin = $('market'), strategy = $('strategy'), launch = $('launch');
+  let picked = null, blocked = '', plans = new Map();
+
+  function markets(list, market) {
+    choices(coin, list.length ? list.map(m => [m.market, m.market]) : [['', 'No markets']], market || '');
+    coin.disabled = !list.length;
+  }
+
+  function picker(row, options, issue) {
+    plans = new Map();
+    const items = [['', 'Choose a strategy']];
+    for (const { rule: d, problem } of options) {
+      if (!problem) plans.set(d.id, { market: row.market, rule: d.id, planId: d.live.planId });
+      items.push([d.id, d.id + ' · ' + (d.side || '—') + (problem ? ' · unavailable' : ''), !!problem]);
+    }
+    const previous = picked && plans.get(picked.rule);
+    if (!previous || previous.market !== picked.market || previous.planId !== picked.planId) picked = null;
+    blocked = issue || (!options.length ? 'No matching strategies. Check the filters under Strategy results.'
+      : !plans.size ? 'No live plans in these results. Check the strategy filters or update tests.' : '');
+    choices(strategy, items, picked?.rule || '');
+    strategy.disabled = !plans.size;
+    showLaunch();
+  }
+
+  function showLaunch() {
+    const problem = !snapshot() ? 'Waiting for current monitor data.' : blocked ||
+      (active() ? 'A live session is already running or needs review.'
+        : !available() ? 'Checking live session status…' : '');
+    launch.disabled = Boolean(problem) || !picked;
+    const text = problem || (picked ? picked.market + ' · ' + picked.rule + ' · Review the order before confirming.'
+      : 'Choose a strategy to review. The lists follow the filters below.');
+    const help = 'Real funds · ' + text;
+    if ($('help').textContent !== help) $('help').textContent = help;
+  }
+
+  strategy.onchange = () => {
+    picked = plans.get(strategy.value) || null;
+    showLaunch();
+  };
+  launch.onclick = event => {
+    if (!event.isTrusted || event.detail > 1 || launch.disabled || !picked ||
+        picked.market !== coin.value || picked.rule !== strategy.value) return;
+    review(picked);
+  };
 
   function dismiss(message) {
     choice = recovery = agreed = null;
@@ -92,10 +151,11 @@ export function mountLive(snapshot) {
       : phase === 'unknown' ? 'Status unavailable. Check Jupiter before trading.'
       : s?.recovery && !s.market ? 'Reconcile in the Perps dashboard.'
       : s?.owner === false && !idle(s) ? 'Managed in another tab. ' + s.message
-      : s?.message || 'Choose a coin, then Review live beside a strategy. Paper Auto runs separately.';
+      : s?.message || 'Paper Auto runs separately.';
     const text = [...description, message].filter(Boolean).join(' · ');
     if ($('status').textContent !== text) $('status').textContent = text;
-    if (dialog.open && choice && active()) dismiss('A session is already active. Check Live strategy.');
+    showLaunch();
+    if (dialog.open && choice && active()) dismiss('A session is already active. Check Live auto.');
     if (dialog.open && recovery && (s?.id !== recovery.id || !s.recovery)) dismiss(stale);
     validate();
   }
@@ -107,8 +167,14 @@ export function mountLive(snapshot) {
       const row = snapshot()?.markets.find(m => m.market === target.market);
       return notice((row && routeIssue(row)) || stale);
     }
-    if (active()) return dismiss('A live session already exists. Check Live strategy.');
+    if (active()) return dismiss('A live session already exists. Check Live auto.');
     const { market, rule, entry, side, interval, hold, stop, target: take, onFlat, leverage } = choice;
+    const visible = plans.get(rule);
+    if (visible?.market === market && visible.planId === choice.planId) {
+      picked = visible;
+      strategy.value = rule;
+      showLaunch();
+    }
     notice('');
     $('title').textContent = market + ' · ' + rule;
     $('terms').textContent = [side.toUpperCase(), duration(interval) + ' bars', entry,
@@ -119,7 +185,7 @@ export function mountLive(snapshot) {
       'Check the connected wallet in Jupiter. Keep both tabs open through exit. The wallet may prompt. Stops can slip or fail. Stopping automation leaves positions open.';
     $('ack').textContent = 'I authorize one real ' + side + ' on ' + market + ' with these settings and its automated exit.';
     $('order').hidden = false;
-    $('start').textContent = 'Start live strategy';
+    $('start').textContent = 'Confirm and start live auto';
     amount.value = '10';
     consent.checked = false;
     agreed = null;
@@ -202,7 +268,8 @@ export function mountLive(snapshot) {
   window.addEventListener('pagehide', () => { clearInterval(timer); dismiss(); });
   window.addEventListener('pageshow', event => { if (event.persisted) connect(); });
   connect();
-  return { review, check() {
+  return { review, markets, picker, check() {
+    showLaunch();
     if (dialog.open && choice && JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) dismiss(stale);
   } };
 }

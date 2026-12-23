@@ -253,11 +253,13 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             await pilot.click("#table", offset=(43, 0))
             self.assertEqual(self.app.table.cursor_row, 0)
             self.assertIn("↑ History", self.label("view-state"))
+            self.assertIn("JLP:BTC · Breakout", self.label("live-state"))
             await pilot.press("f")
             await pilot.click("#sort-paper_net")
             await pilot.click("#filter-active")
             await pilot.press("n", "o", "enter")
             self.assertEqual(self.app._ids, ["Breakout"])
+            self.assertIn("JLP:BTC · Breakout", self.label("live-state"))
             self.assertIn("↓ Paper net", self.label("view-state"))
             await pilot.press("m")
             self.assertEqual(self.app.table.row_count, 3)
@@ -291,7 +293,7 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("↑ Event", self.label("view-state"))
             self.assertEqual(self.app.table.row_count, 2)
 
-    async def test_review_selected_inactive_strategy_requires_consent_and_only_reads(
+    async def test_start_live_auto_clicks_select_a_nonleader_require_consent_and_only_read(
         self,
     ):
         self.api.state["position"] = position()
@@ -300,8 +302,20 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
         async with self.app.run_test(size=(52, 20)) as pilot:
             await self.ready(pilot)
             button = self.app.query_one("#review")
-            self.assertFalse(button.display)
-            await pilot.press("down", "t", "down")
+            self.assertEqual(str(button.label), "V Start live auto")
+            self.assertTrue(button.display)
+            self.assertGreaterEqual(button.content_size.width, len("V Start live auto"))
+            self.assertIn("paper auto", str(self.app.query_one("#auto").label))
+            await pilot.press("down")
+            self.assertIn("1000x:BTC · Choose a strategy", self.label("live-state"))
+            self.assertTrue(await pilot.click("#review"))
+            self.assertEqual(self.app._page, "tests")
+            self.assertIn("Choose a strategy", self.label("keys"))
+            self.assertTrue(button.disabled)
+            self.assertIn("No live plan", self.label("live-state"))
+            self.review.assert_not_awaited()
+            await pilot.click("#table", offset=(2, 2))
+            self.assertIn("1000x:BTC · Breakout", self.label("live-state"))
             self.assertTrue(button.display)
             self.assertLessEqual(button.region.right, 52)
             self.assertFalse(button.disabled)
@@ -327,14 +341,56 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("Chrome Beta", self.label("notice"))
             self.assertEqual(self.api.writes, [])
 
+    async def test_live_shortcut_chooses_strategy_before_confirmation(self):
+        market = self.api.state["markets"][0]
+        market["details"][0]["live"] = {"planId": "a" * 32, "side": "short"}
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("v")
+            self.assertEqual(self.app._page, "tests")
+            self.assertIs(self.app.screen, self.app.default_screen)
+            self.assertIn("JLP:BTC · Momentum", self.label("live-state"))
+            await pilot.press("v")
+            self.assertIn("SHORT 10× · Momentum", self.app.screen.description)
+            await pilot.press("escape", "slash", "z", "z", "enter", "v")
+            self.assertTrue(self.app.query_one("#review").disabled)
+            self.assertIn("No match", self.label("live-state"))
+            self.assertIs(self.app.screen, self.app.default_screen)
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
+
+    async def test_no_live_plan_untradable_and_offline_explain_disabled_button(self):
+        async with self.app.run_test(size=(52, 20)) as pilot:
+            await self.ready(pilot)
+            button = self.app.query_one("#review")
+            self.assertTrue(button.disabled)
+            self.assertIn("No live plans", self.label("live-state"))
+            await pilot.press("down", "down")
+            self.assertIn("Awaiting quote", self.label("live-state"))
+            self.assertTrue(button.disabled)
+            await pilot.click("#review")
+            self.assertEqual(self.app._page, "markets")
+            self.api.state["online"] = False
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertIn("Monitor offline", self.label("live-state"))
+            self.assertTrue(button.disabled)
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
+
     async def test_ambiguous_ticker_cannot_redirect_to_jlp(self):
         market = self.api.state["markets"][0]
         market.update(venue="GUM", market="GUM:BTC")
         market["details"][0]["live"] = {"planId": "a" * 32, "side": "short"}
         async with self.app.run_test() as pilot:
             await self.ready(pilot)
+            self.assertTrue(self.app.query_one("#review").disabled)
+            self.assertIn("GUM:BTC routes to JLP", self.label("live-state"))
+            await pilot.press("v")
+            self.assertEqual(self.app._page, "markets")
             await pilot.press("t", "v")
             self.assertTrue(self.app.query_one("#review").disabled)
+            self.assertIn("GUM:BTC routes to JLP", self.label("live-state"))
             self.assertIn("routes this ticker", self.label("notice"))
             self.review.assert_not_awaited()
 
@@ -559,6 +615,7 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             await pilot.click("#accept")
             await self.ready(pilot)
             self.assertIn("Auto OFF", self.label("top"))
+            self.assertIn("Start paper auto", str(self.app.query_one("#auto").label))
             await pilot.press("a", "y")
             await pilot.click("#refresh")
             await pilot.press("y")

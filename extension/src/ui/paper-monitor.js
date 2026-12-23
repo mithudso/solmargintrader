@@ -1,6 +1,6 @@
 import { extensionConnected, versionLabel } from '../core/page-runtime.js';
 import { columnView, stamp } from './monitor-columns.js';
-import { mountLive, reviewLink, routeIssue } from './monitor-live-controls.js';
+import { liveChoice, mountLive, reviewLink, routeIssue } from './monitor-live-controls.js';
 
 const COMMAND = 'paper.monitor';
 const POLL_MS = 4_000;
@@ -93,7 +93,7 @@ function messageRow(message, columns) {
   return tr;
 }
 
-function strategyRows(row, d, available) {
+function strategyRows(row, d, issue) {
   const summary = node('tr'), detail = node('tr'), el = detail.insertCell();
   summary.dataset.strategy = d.id;
   summary.insertCell().append(node('strong', d.id));
@@ -118,21 +118,25 @@ function strategyRows(row, d, available) {
     line.append(node('b', label + ' '), text || '—');
     el.append(line);
   }
-  if (available && d.live) {
-    const review = node('button', 'Review live');
-    review.className = 'review';
+  const review = node('button', 'Start live auto');
+  review.className = 'review';
+  review.disabled = Boolean(issue);
+  review.setAttribute('aria-label', 'Start live auto for ' + d.id + ' on ' + row.market);
+  el.append(review);
+  if (issue) {
+    review.title = issue;
+    if (!d.live) el.append(node('small', issue));
+  } else {
     review.dataset.liveRule = d.id;
     review.dataset.market = row.market;
     review.dataset.planId = d.live.planId;
-    review.setAttribute('aria-label', 'Review live ' + d.id + ' on ' + row.market);
-    el.append(review);
   }
   return [summary, detail];
 }
 
-function showDetail(row, state, view) {
+function showDetail(row, state, view, picker) {
   $('details').hidden = !row;
-  if (!row) return;
+  if (!row) return picker(null, [], 'No matching markets. Check the market filters below.');
   $('coin').textContent = row.market;
   $('quote').textContent = price(row.price) + ' · ' + stamp(row.at) + ' UTC';
   set($('signal'), row.signal || 'No signal', row.signal === 'long' ? 'up' : row.signal === 'short' ? 'down' : '');
@@ -144,13 +148,18 @@ function showDetail(row, state, view) {
   $('leader').textContent = row.leader ? 'Best historical net · ' + row.leader + ' · ' + usd(row.net) : 'No leader yet';
   $('tested').textContent = row.approved + ' approved of ' + row.tests + ' tests · ' +
     (row.tested_at ? stamp(row.tested_at) + ' UTC' : 'Awaiting update');
-  const issue = routeIssue(row) || (!state.online || !row.tradable ? 'Live review requires an online monitor and a tradable market.'
+  const issue = routeIssue(row) || (!state.online || !row.tradable ? 'Live auto requires an online monitor and a tradable market.'
     : !row.details.some(d => d.live) ? 'Waiting for tested live settings.' : '');
   $('live-availability').textContent = issue;
   const query = $('rule-search').value;
   const focused = document.activeElement?.dataset;
-  const cards = view.apply(row.details.filter(d => has(d.id, query)), row.details.length)
-    .flatMap(d => strategyRows(row, d, !issue));
+  const rules = view.apply(row.details.filter(d => has(d.id, query)), row.details.length);
+  const options = rules.map(d => ({
+    rule: d, problem: issue || (liveChoice(state, row.market, d.id, d.live?.planId)
+      ? '' : 'This strategy has no usable live plan. Choose another strategy.'),
+  }));
+  picker(row, options, issue);
+  const cards = options.flatMap(({ rule, problem }) => strategyRows(row, rule, problem));
   const empty = row.details.length ? 'No matching strategies.' : 'No completed strategy results for this market yet.';
   $('results').replaceChildren(...(cards.length ? cards : [messageRow(empty, 5)]));
   if (focused?.liveRule && focused.market === row.market) {
@@ -188,8 +197,19 @@ function mount() {
 
   const current = () => state?.markets.find(row => row.market === selected);
   const marketView = columnView('market', markets);
-  const testView = columnView('test', () => { if (state) showDetail(current(), state, testView); });
+  const testView = columnView('test', detail);
   const logView = columnView('log', () => showLog(state?.events ?? [], logView));
+  function detail() {
+    if (state) showDetail(current(), state, testView, live.picker);
+  }
+
+  function selectMarket(market) {
+    selected = market;
+    $('rule-search').value = '';
+    testView.top();
+    markets();
+  }
+  $('live-market').addEventListener('change', event => selectMarket(event.target.value));
   const intent = action => failed || stopped ? null : paperIntent(state, action, selected);
   const plan = action => {
     const payload = intent(action);
@@ -223,12 +243,7 @@ function mount() {
         tr.dataset.market = row.market;
         const button = node('button', row.symbol);
         button.append(node('span', row.venue));
-        button.addEventListener('click', () => {
-          selected = row.market;
-          $('rule-search').value = '';
-          testView.top();
-          markets();
-        });
+        button.addEventListener('click', () => selectMarket(row.market));
         tr.insertCell().append(button);
         for (let j = 0; j < 4; j++) tr.insertCell();
       }
@@ -244,7 +259,8 @@ function mount() {
     $('showing').textContent = list.length + ' of ' + state.markets.length + ' markets · Choose a coin to see entry and exit rules.';
     $('empty').hidden = list.length > 0;
     $('empty').textContent = state.markets.length ? 'No matches. Change the filters to see other coins.' : 'No markets have loaded yet.';
-    showDetail(current(), state, testView);
+    live.markets(list, selected);
+    detail();
     controls();
   }
 
@@ -364,7 +380,7 @@ function mount() {
   });
   $('rule-search').addEventListener('input', () => {
     testView.top();
-    if (state) showDetail(current(), state, testView);
+    detail();
   });
   document.addEventListener('visibilitychange', () => {
     clearTimeout(timer);

@@ -15,7 +15,7 @@ running. The Chrome buttons need the SolTUI native host serving this checkout.
 | M, arrows, / | Browse markets and filter the current table |
 | F | Sort and filter columns on Markets, Tests or Log |
 | T or Enter | Inspect historical net, entries, exits and actual paper outcomes for the selected market |
-| V on Tests | Review the selected strategy and open its live confirmation in Chrome Beta |
+| V or Start live auto | Choose a strategy on Markets, then review the highlighted strategy on Tests |
 | G | Search the most recent 80 events |
 | A | Switch automatic paper entries on or off across all venues |
 | U | Refresh the catalog and rerun tests on every market |
@@ -34,7 +34,7 @@ The paper service has no wallet, signing or funded order command.
 
 ## Sort and filter the monitor
 
-In terminal 2.4.0 and Chrome 0.68.0, click a heading to sort. Click again
+In terminal 2.4.1 and Chrome 0.68.1, click a heading to sort. Click again
 to reverse. Numbers and dates start highest or newest first. Text starts
 at A. Market sorts by coin, then venue. Missing values stay at the end.
 
@@ -62,17 +62,22 @@ only affect the display. The service still evaluates all markets.
 
 ## Run one selected strategy live
 
-Open **Paper monitor** in Chrome, choose a venue and coin, then find the
-strategy under **Strategy results** and choose **Review live**. In the
-macOS terminal, select a market, press **T**, highlight a test and press
-**V**. Confirm the review to open Chrome Beta. Set the terminal launcher's
+In Chrome, open **Paper monitor**. In the **Live auto** panel at the top,
+choose **Coin and venue**, choose **Strategy**, then click **Start live auto**.
+The same button appears on each strategy result. The menus follow the
+table filters. Switching markets, filtering out the strategy or receiving
+a changed plan clears the selection.
+
+In the terminal, highlight a coin and click **V Start live auto** to see
+its strategies. Highlight the exact strategy and press **V** again.
+Confirm the review to open Chrome Beta. Set the terminal launcher's
 `JUPMONITOR_EXTENSION_ID` to the ID of the installed extension. The link
 identifies only the market, strategy and tested plan. Opening it never
 authorizes an order.
 
 Check direction, trigger, leverage, price stop, target, holding limit and
 any lost-direction exit. Enter collateral, check the real-funds consent
-box and choose **Start live strategy**. Editing collateral clears consent.
+box and choose **Confirm and start live auto**. Editing collateral clears consent.
 The dedicated Jupiter tab must show one connected wallet, the correct
 market and order form, and no conflicting order or position. The wallet
 may prompt for approval. Check the live status in the monitor.
@@ -80,7 +85,7 @@ may prompt for approval. Check the live status in the monitor.
 * One entry can occur within 24 hours, including immediately on an eligible
   closed bar. A new ranking cannot switch the selected trade. A changed
   plan before entry requires a new review. There is no profit cutoff for
-  explicit selection. Rows without a tested plan have no launch control.
+  explicit selection. Rows without a tested plan show a disabled button.
 * Perps uses 10× with up to 10 USDC collateral. The GUM listings for BTC,
   ETH and SOL share Jupiter routes with JLP and cannot be targeted separately.
   Other contracts must meet current venue limits.

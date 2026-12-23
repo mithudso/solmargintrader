@@ -1,5 +1,38 @@
 # Work continuation
 
+## Verify live auto controls
+
+Version: 982
+Delta: v981 to v982. Terminal 2.4.1 and Chrome 0.68.1 expose Start live auto.
+
+V on Markets opens Tests for that market. V on Tests reviews the row
+and rechecks the plan before opening Chrome Beta. The Chrome monitor
+now keeps coin, venue, strategy and Start live auto at the top. Its
+picker clears if the selected row disappears or the plan changes.
+Each strategy also has a button. Unavailable routes stay disabled.
+The separate live consent, one-entry limit, leverage and exits are
+unchanged. No live session was started with a real wallet.
+
+The installed terminal showed the button and opened the selected
+coin’s strategies. The 167 monitor tests, six adapter tests, Ruff,
+1,353 extension tests and 31 isolated browser checks passed. A repeat
+run exposed a stale Chrome worker timeout during fixture setup. A
+detached duplicate can now time out only when the identical worker
+has another attached session with isolation fully established. The
+original fixture stayed healthy past the timeout. Confirm
+the loaded Chrome picker after delivery and keep existing client
+sessions and the paper service independent.
+
+## Visible live auto launch
+
+Version: 981
+Delta: v980 to v981. Make live auto discoverable from market selection.
+
+The terminal hid the review action outside Tests. Chrome showed it inside
+the expanded strategy results. Expose the selected market and strategy at
+the start button in both clients and verify the existing live confirmation
+flow with fixtures only. Preserve trading settings and the paper service.
+
 ## Verify monitor columns
 
 Version: 980

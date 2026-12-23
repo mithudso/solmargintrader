@@ -21,6 +21,24 @@
   </header>
   <main>
     <p id="error" role="alert" hidden></p>
+    <section class="card live" id="live-panel" aria-labelledby="live-label">
+      <div class="row heading">
+        <div>
+          <h2 id="live-label">Live auto <span id="live-phase" class="tag">Checking</span></h2>
+          <p id="live-status" role="status">Checking for a session…</p>
+        </div>
+        <button id="live-stop" hidden>Stop live automation</button>
+        <button id="live-clear" hidden>Review interrupted session</button>
+      </div>
+      <div class="live-picker">
+        <label>Coin and venue<select id="live-market" disabled></select></label>
+        <label>Strategy<select id="live-strategy" disabled></select></label>
+        <button id="live-launch" disabled aria-describedby="live-help">Start live auto</button>
+      </div>
+      <p id="live-help">Real funds · Review and confirm before trading.</p>
+      <p id="live-notice" role="alert"></p>
+    </section>
+
     <section class="card account" aria-label="Shared paper account">
       <div class="row heading">
         <div>
@@ -46,18 +64,6 @@
       </div>
       <p id="pending" role="status" hidden>Paper request pending. New trade and close controls will unlock after it settles.</p>
       <p id="receipt" role="status"></p>
-    </section>
-
-    <section class="card live" id="live-panel" aria-labelledby="live-label">
-      <div class="row heading">
-        <div>
-          <h2 id="live-label">Live strategy <span id="live-phase" class="tag">Checking</span></h2>
-          <p id="live-status" role="status">Checking for a session…</p>
-          <p id="live-notice" role="alert"></p>
-        </div>
-        <button id="live-stop" hidden>Stop live automation</button>
-        <button id="live-clear" hidden>Review interrupted session</button>
-      </div>
     </section>
 
     <section class="card" aria-labelledby="markets-title">
@@ -137,7 +143,7 @@
     </div>
     <p id="live-risk"></p>
     <label class="consent"><input id="live-consent" type="checkbox" autocomplete="off"><span id="live-ack"></span></label>
-    <div class="row"><button id="live-cancel" autofocus>Cancel</button><button id="live-start" disabled>Start live strategy</button></div>
+    <div class="row"><button id="live-cancel" autofocus>Cancel</button><button id="live-start" disabled>Confirm and start live auto</button></div>
   </dialog>
 </body>
 </html>

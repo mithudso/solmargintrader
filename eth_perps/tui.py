@@ -22,7 +22,7 @@ from textual.widgets import Button, DataTable, Input, Static
 
 from .columns import LABELS, NUMERIC, TableView, predicate
 
-UI_VERSION = "2.4.0"
+UI_VERSION = "2.4.1"
 _AMBIGUOUS = {"GUM:BTC", "GUM:ETH", "GUM:SOL"}
 _ROUTE_NOTE = "Jupiter routes this ticker to JLP. Cannot launch this GUM contract."
 
@@ -117,7 +117,9 @@ class Confirm(ModalScreen[bool]):
     def compose(self) -> ComposeResult:
         with Vertical(id="confirm-box"):
             yield Static(
-                "Review live strategy" if self.review else "Confirm paper action",
+                "Start live auto · Review in Chrome"
+                if self.review
+                else "Confirm paper action",
                 id="confirm-title",
             )
             yield Static(self.description, markup=False)
@@ -243,12 +245,12 @@ class MonitorApp(App):
     BINDINGS: ClassVar = [
         ("m", "page('markets')", "Markets"),
         ("t", "page('tests')", "Tests"),
-        ("v", "ask('review')", "Review live"),
+        ("v", "ask('review')", "Start live auto"),
         ("g", "page('events')", "Log"),
         ("slash", "search", "Filter"),
         ("f", "columns", "Sort and filter"),
         ("escape", "back", "Back"),
-        ("a", "ask('auto')", "Auto"),
+        ("a", "ask('auto')", "Paper auto"),
         ("u", "ask('refresh')", "Update tests"),
         ("l", "ask('long')", "Long"),
         ("s", "ask('short')", "Short"),
@@ -267,6 +269,10 @@ class MonitorApp(App):
     #tabs Button { width: auto; min-width: 8; padding: 0 1; }
     #tabs Button.current { background: #367276; text-style: bold; }
     #tabs Input { width: 1fr; height: 1; border: none; padding: 0 1; }
+    #live-bar { height: 1; background: #362b20; }
+    #review { width: 19; padding: 0; text-style: bold; }
+    #review:disabled { opacity: 80%; }
+    #live-state { width: 1fr; height: 1; padding: 0 1; color: #ffe1a9; text-overflow: ellipsis; }
     #view-bar { height: 1; }
     #columns { width: 12; min-width: 12; padding: 0; background: #28555e; }
     #view-state { width: 1fr; height: 1; padding: 0 1; color: #bde7ef; text-overflow: ellipsis; }
@@ -320,14 +326,16 @@ class MonitorApp(App):
             yield Button("M Markets", id="markets", classes="current", compact=True)
             yield Button("T Tests", id="tests", compact=True)
             yield Button("G Log", id="events", compact=True)
+            yield Input(placeholder="/ Filter", id="find", compact=True, max_length=80)
+        with Horizontal(id="live-bar"):
             yield Button(
-                "V Review live",
+                "V Start live auto",
                 id="review",
                 variant="warning",
                 compact=True,
                 disabled=True,
             )
-            yield Input(placeholder="/ Filter", id="find", compact=True, max_length=80)
+            yield Static("", id="live-state", markup=False)
         with Horizontal(id="view-bar"):
             yield Button(
                 "F Columns",
@@ -344,7 +352,7 @@ class MonitorApp(App):
         yield Static("Reading paper monitor…", id="notice", markup=False)
         with Grid(id="buttons"):
             for key, label in [
-                ("auto", "A Auto"),
+                ("auto", "A Paper auto"),
                 ("refresh", "U Update tests"),
                 ("long", "L Long"),
                 ("short", "S Short"),
@@ -370,12 +378,7 @@ class MonitorApp(App):
 
     def _resize(self):
         self.default_screen.set_class(self.size.height < 24, "small")
-        self.default_screen.set_class(self.size.width < 60, "narrow")
-        self.query_one("#keys", Static).update(
-            "/ Find   Esc Back   R Refresh   Q Quit"
-            if self.size.width < 68
-            else "↑↓ Select   Enter Tests   / Filter   Esc Back   R Refresh   Q Quit"
-        )
+        self.default_screen.set_class(self.size.width < 68, "narrow")
         self._draw()
 
     async def on_unmount(self):
@@ -719,7 +722,66 @@ class MonitorApp(App):
                     break
         self.table.focus()
 
+    def _live_block(self):
+        """One explanation for the button, its shortcut and the pre-launch recheck."""
+        if self._page not in ("markets", "tests"):
+            return "Choose a market first"
+        if not self._available or not self._snapshot.get("online"):
+            return "Monitor offline"
+        if self._busy not in (None, "status") or self._queued:
+            return "Request in progress"
+        market = self._market_row()
+        if not market:
+            return "No market selected"
+        if self._market in _AMBIGUOUS:
+            return f"{self._market} routes to JLP"
+        if sum(m["market"] == self._market for m in self._snapshot["markets"]) != 1:
+            return "Duplicate market"
+        if market.get("tradable") is not True:
+            return f"Unavailable · {market['status']}"
+        if not market["details"]:
+            return "No strategies · U update tests"
+        if self._page == "markets":
+            # Navigation only. Never infer a strategy from the best return.
+            if not any(row.get("live") for row in market["details"]):
+                return "No live plans · U update tests"
+            return None
+        row = self._current()
+        if not row:
+            return "No match · Esc clears filters"
+        if not isinstance(row.get("id"), str) or not row["id"]:
+            return "Missing strategy ID"
+        if sum(item["id"] == row["id"] for item in market["details"]) != 1:
+            return "Duplicate strategy"
+        plan = row.get("live")
+        if not isinstance(plan, dict):
+            return "No live plan · Pick another row"
+        if not isinstance(plan.get("planId"), str) or not re.fullmatch(
+            "[0-9a-f]{32}", plan["planId"]
+        ):
+            return "Invalid live plan ID"
+        if plan.get("side") not in ("long", "short") or plan["side"] != row.get("side"):
+            return "Plan direction mismatch"
+        if not row.get("entry") or not row.get("exit"):
+            return "Incomplete entry or exit"
+        return None
+
     def _params(self, key):
+        if key == "review":
+            # A paper position and the presence of a signal are independent
+            # of reviewing a specific live plan. Markets can only navigate.
+            if self._page != "tests" or self._live_block():
+                return None
+            m, row = self._market_row(), self._current()
+            return {
+                "market": m["market"],
+                "leverage": m["leverage"],
+                "strategy": row["id"],
+                "planId": row["live"]["planId"],
+                "side": row["live"]["side"],
+                "entry": row["entry"],
+                "exit": row["exit"],
+            }
         d = self._snapshot
         if (
             not self._available
@@ -732,37 +794,6 @@ class MonitorApp(App):
             return {"action": "auto", "enabled": not d["auto"]}
         if key == "refresh" and not d.get("refreshing"):
             return {"action": "refresh"}
-        if key == "review" and self._page == "tests":
-            # A paper position and the presence of a signal are independent
-            # of reviewing a specific live plan.
-            m, row = self._market_row(), self._current()
-            plan = (row or {}).get("live")
-            if (
-                m
-                and m.get("market") not in _AMBIGUOUS
-                and m.get("tradable") is True
-                and isinstance(plan, dict)
-                and isinstance(plan.get("planId"), str)
-                and re.fullmatch("[0-9a-f]{32}", plan["planId"])
-                and plan.get("side") in ("long", "short")
-                and plan.get("side") == row.get("side")
-                and isinstance(row.get("id"), str)
-                and row["id"]
-                and row.get("entry")
-                and row.get("exit")
-                and sum(item["market"] == m["market"] for item in d["markets"]) == 1
-                and sum(item["id"] == row["id"] for item in m["details"]) == 1
-            ):
-                return {
-                    "market": m["market"],
-                    "leverage": m["leverage"],
-                    "strategy": row["id"],
-                    "planId": plan["planId"],
-                    "side": plan["side"],
-                    "entry": row["entry"],
-                    "exit": row["exit"],
-                }
-            return None
         if d.get("pending"):
             return None
         p = d.get("position")
@@ -781,28 +812,57 @@ class MonitorApp(App):
 
     def _controls(self):
         self.query_one("#auto", Button).label = (
-            "A Pause auto" if self._snapshot.get("auto") else "A Start auto"
+            "A Pause paper auto" if self._snapshot.get("auto") else "A Start paper auto"
         )
         for button in self.query("#buttons Button"):
             button.disabled = self._params(button.id) is None
         self.query_one("#tests", Button).disabled = not self._market_row()
+        self._live_controls()
+
+    def _live_controls(self):
+        if self._page == "tests":
+            keys = (
+                "↑↓ Choose a strategy · V Review · Esc Back · Q Quit"
+                if self.size.width < 84
+                else "↑↓ Choose a strategy   V Review live auto   / Filter   Esc Back   R Refresh   Q Quit"
+            )
+        else:
+            keys = (
+                "/ Find   Esc Back   R Refresh   Q Quit"
+                if self.size.width < 68
+                else "↑↓ Select   Enter Tests   / Filter   Esc Back   R Refresh   Q Quit"
+            )
+        self.query_one("#keys", Static).update(keys)
+        self.query_one("#live-bar").display = self._page != "events"
         review = self.query_one("#review", Button)
-        review.display = self._page == "tests"
-        review.disabled = self._params("review") is None
-        review.tooltip = (
-            _ROUTE_NOTE
-            if (self._market_row() or {}).get("market") in _AMBIGUOUS
-            else None
+        reason = self._live_block()
+        review.disabled = bool(reason)
+        if reason:
+            hint = reason
+        elif self._page == "markets":
+            hint = f"{self._market} · Choose a strategy"
+        else:
+            hint = f"{self._market} · {self._current()['id']}"
+            if len(hint) + 41 <= self.size.width:
+                hint += " · Review in Chrome"
+        state = self.query_one("#live-state", Static)
+        state.update(hint)
+        state.tooltip = review.tooltip = Text(
+            _ROUTE_NOTE if self._market in _AMBIGUOUS else hint
         )
 
     def action_ask(self, key):
+        if key == "review":
+            if self._live_block():
+                # The persistent bar explains blocks. Keep an in-flight request's notice.
+                if self._market in _AMBIGUOUS and not self._busy and not self._queued:
+                    self._notice(_ROUTE_NOTE)
+                return
+            if self._page == "markets":
+                self.action_page("tests")
+                return
         params = self._params(key)
         if not params:
-            if (
-                key == "review"
-                and (self._market_row() or {}).get("market") in _AMBIGUOUS
-            ):
-                self._notice(_ROUTE_NOTE)
             return
         if key == "review":
             title = (

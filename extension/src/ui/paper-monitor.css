@@ -112,6 +112,15 @@ dialog::backdrop { background: #020910bf; }
 dialog p { margin: 12px 0 20px; font-size: 15px; }
 dialog .row { justify-content: flex-end; }
 .card.live { border-left: 3px solid var(--gold); }
+.live-picker { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(180px, 3fr) auto; gap: 12px; align-items: end; margin: 14px 0 8px; }
+.live-picker label { font-size: 13px; color: var(--muted); min-width: 0; }
+.live-picker select { width: 100%; display: block; margin-top: 4px; font-size: 14px; color: var(--text); }
+#live-launch { background: var(--gold); color: #30230e; border-color: var(--gold); }
+#live-help { overflow-wrap: anywhere; }
+.review + small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .live-picker { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
 .live button, #live-review .label, #live-risk, #live-notice, #live-availability, .review { color: var(--gold); }
 .review { margin-top: 8px; min-height: 34px; padding: 5px 10px; }
 #rule-search { width: 100%; margin: 10px 0 2px; }
