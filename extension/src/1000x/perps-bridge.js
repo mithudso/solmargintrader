@@ -88,20 +88,25 @@
       // An empty list is trusted only when the page says it is empty or still loading.
       const text = clean((detailed ? doc.body?.innerText : undefined) ?? doc.body?.textContent ?? '');
       if (/Loading positions/.test(text)) return { recognized: true, entries: [], pending: 1, problems: [] };
-      if (/No positions/.test(text)) return { recognized: true, entries: [], pending: 0, problems: [] };
+      if (/No positions/.test(text) || (detailed && /\bNo open positions\b/i.test(text))) {
+        return { recognized: true, entries: [], pending: 0, problems: [] };
+      }
       return { recognized: false, reason: 'positions_table_not_found', entries: [] };
     }
     const entries = [], problems = [];
     for (const row of rows) {
       const cells = [...(row.children ?? [])];
       if (cells.length !== 8) { problems.push('row_unreadable'); continue; }
-      const buttons = all(cells[0], 'button'), symbol = buttons[0];
+      const buttons = all(cells[0], 'button').filter(node => clean(node.textContent)), symbol = buttons[0];
       if (detailed && (row.getAttribute?.('aria-busy') === 'true' || !visible(symbol) || buttons.length !== 1)) {
         problems.push('row_unreadable');
         continue;
       }
       const coinText = clean(symbol?.textContent);
-      const quick = all(cells[7], 'button').filter(button => button.getAttribute('aria-label') === `Quick close ${coinText}`);
+      const quick = all(cells[7], 'button').filter(button => {
+        const label = button.getAttribute('aria-label');
+        return label === `Quick close ${coinText}` || label === `Quick close ${coinText} position`;
+      });
       const parsed = parseRow({
         coinText, badgeText: clean(cells[0].textContent).slice(coinText.length), valueText: cells[1].textContent, entryMarkText: cells[2].textContent,
         liquidationText: cells[3].textContent, sizeText: cells[4].textContent, collateralText: cells[5].textContent,
@@ -521,9 +526,18 @@
     return { reason, positions: matches?.length, orders: count };
   }
 
+  // A page can still render its empty placeholder or a cached row while
+  // reporting a failed account read. A failed read cannot establish absence.
+  function accountReadFailed(doc) {
+    const text = clean(doc.body?.innerText ?? doc.body?.textContent);
+    return /\btrading account not found\b/i.test(text) ||
+      /\b(?:failed to|unable to|could not|error) (?:load|loading|fetch|fetching|retrieve|retrieving) (?:your )?(?:open )?(?:orders|positions)\b/i.test(text);
+  }
+
   function inspectLive(doc, symbol, confirming = false, starting = false) {
     const { wallet, reason } = walletState(doc);
     if (reason) return { reason };
+    if (accountReadFailed(doc)) return { reason: 'account_read_failed' };
     const matches = positionsFor(doc, symbol, true);
     const conflict = starting && startupConflict(doc, matches);
     if (conflict) return conflict;
@@ -581,22 +595,25 @@
       clean(orders.innerText) === 'Open Orders' && orders.isConnected && positions.isConnected;
     if (!unchanged()) return refused;
     orders.click();
-    let consecutive = 0;
+    let consecutive = 0, failed = false;
     const selected = () => orders.getAttribute('aria-selected') === 'true' && positions.getAttribute('aria-selected') === 'false';
     for (let i = 0; i < 12 && consecutive < 2; i++) {
       await sleep(100);
       if (!unchanged()) return refused;
+      if (accountReadFailed(doc)) { failed = true; break; }
       consecutive = selected() && emptyOrders(doc, orders) ? consecutive + 1 : 0;
     }
     if (!selected()) return refused;
     const checkedAt = Date.now();
     positions.click();
+    if (failed) return { reason: 'account_read_failed' };
     if (consecutive < 2) return refused;
     for (let i = 0; i < 12; i++) {
       await sleep(100);
       if (!unchanged()) return refused;
       const next = inspectLive(doc, symbol);
       if (next.reason === 'positions_unverified') continue;
+      if (next.reason === 'account_read_failed') return next;
       if (!sameAccount(before, next)) return refused;
       return { ...next, checkedAt };
     }

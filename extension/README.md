@@ -16,11 +16,13 @@ net, then sort by **Paper net** to compare realized results.
 **Reset** clears the column settings for that table. Filters stay in the
 current tab and leave automatic trading and signal rankings unchanged.
 
-## Live auto (0.69.0)
+## Live auto (0.69.1)
 
 Open **Paper monitor** and choose the coin, venue and strategy at the top.
 **Start live auto** opens the review for this selection. The same button
 appears on each strategy result. The menus follow the current filters.
+The live picker and review show when an entry is waiting for a signal,
+updated data, a breakout or a price within the tested range.
 The terminal opens this same review. Only an explicit
 **Confirm and start live auto** in Chrome authorizes the chosen plan. One entry
 can use up to 10 USDC collateral within 24 hours. Perps uses 10× and
@@ -40,7 +42,7 @@ direction and managed exits, and saves paper positions, trade history and
 learning in Chrome's local database. The [Perps guide](../docs/JUPITER-PERPS-PAPER.md)
 covers the controls, separate JLP and GUM terms and replay evidence.
 
-### Perps 10× (0.69.0)
+### Perps 10× (0.69.1)
 
 **HYPE Auto · 10× paper** in the popup opens the
 [HYPE controls](../docs/JUPITER-PERPS-PAPER.md#hype-auto). Select a rule,
@@ -67,6 +69,8 @@ check the total and confirm. The new Jupiter tab uses the wallet shown in
 its top-right button, including the compact Jupiter Wallet address. A connected
 account needs no second login. A position on the selected coin or any open
 Perps order on the account stops startup. Keep the Jupiter tab and dashboard open.
+If Jupiter hides the table, the extension can move its dedicated tab into
+a maximized window and adjust that tab's zoom during startup.
 Stopping, reloading or losing the browser can leave
 a funded position unmanaged. The banner shows the UTC cutoff for new entries.
 Paper accounts stay separate.

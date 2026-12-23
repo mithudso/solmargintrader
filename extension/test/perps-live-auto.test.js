@@ -54,14 +54,18 @@ function setup(overrides = {}) {
     },
     tabs: {
       onRemoved: { addListener(callback) { f.removeTab = callback; } },
-      get: async id => ({ id, active: true, windowId: 7, status: 'complete', url: f.url ?? url }),
+      get: async id => ({ id, active: true, windowId: 7, status: 'complete', url: id === 9 ? f.tabUrl : f.url ?? url }),
       create: async arg => { tabs.push(arg); return { id: 9 }; },
+      getZoom: async () => 1,
+      setZoomSettings: async (id, opts) => { f.scope = [id, opts]; },
+      getZoomSettings: async () => ({ scope: f.zoomScope ?? 'per-tab' }),
+      setZoom: async (id, value) => { (f.zoom ??= []).push([id, value]); },
       async sendMessage(tab, msg, options) {
         assert.equal(tab, 9);
         assert.deepEqual(options, { frameId: 0 });
         assert.equal(msg.type, 'perpsLiveSession');
         actions.push(msg.action);
-        if (msg.action === 'bind') return { ok: true, bound: true };
+        if (msg.action === 'bind') return f.binding ?? { ok: true, bound: true };
         if (msg.action === 'read') return f.read ?? structuredClone(f.account);
         if (msg.action === 'stop') {
           f.stopCode = msg.stopCode;
@@ -71,6 +75,7 @@ function setup(overrides = {}) {
           action: 'permit', stage, id: msg.permit, ...args,
         }, source).then(r => r.permitted);
         if (f.hook) await f.hook(grant);
+        if (f.refusal) return { ok: false, reason: f.refusal };
         const stage = msg.action === 'open' ? 'submit' : 'quick';
         if (!await grant(stage)) return { ok: false, reason: 'session_stopped' };
         f.duplicatePermit = await grant(stage);
@@ -183,6 +188,78 @@ test('the monitor can arm only one reviewed 10× entry of at most 10 USDC, tied 
   await assert.rejects(f.send(clear), /reconciliation/);
   assert.equal((await f.send(clear, monitor)).phase, 'off');
   assert.equal(f.presses.length, 1);
+});
+
+test('a compact monitor gets a separate wide window, fits only its own tab and requires a fresh account read', async () => {
+  const opened = [];
+  const f = monitorSetup({}, { windows: { create: async opts => { opened.push(opts); return { tabs: [{ id: 9 }] }; } } });
+  await f.startMonitor();
+  assert.equal(f.tabs.length, 1);
+  f.binding = { ok: false, reason: 'focus_required' };
+  assert.match((await f.advance()).message, /to the front/);
+  assert.deepEqual(f.actions, ['bind']);
+  f.binding = null;
+  f.read = { ok: false, reason: 'compact_layout', width: 627 };
+  assert.match((await f.advance()).message, /Fitting the Positions table/);
+  assert.deepEqual(opened, [{ tabId: 9, focused: true, state: 'maximized' }]);
+  f.read = { ok: false, reason: 'compact_layout', width: 1280 };
+  assert.match((await f.advance()).message, /Fitting the Positions table/);
+  assert.deepEqual(f.scope, [9, { mode: 'automatic', scope: 'per-tab' }]);
+  assert.match((await f.advance()).message, /Undock DevTools/);
+  assert.deepEqual(f.zoom, [[9, 0.87]]);
+  assert.deepEqual(f.presses, []);
+  f.read = null;
+  assert.equal((await f.advance()).phase, 'opening');
+  assert.equal(f.presses.length, 1);
+});
+
+test('failed account checks and unsupported tab zoom never change site zoom or authorize an entry', async () => {
+  for (const [reason, url] of [['account_read_failed'], ['compact_layout'], ['compact_layout', 'https://jup.ag/perps/long/USDC-ETH']]) {
+    const f = monitorSetup();
+    await f.startMonitor();
+    f.tabUrl = url;
+    f.zoomScope = url ? 'per-tab' : 'per-origin';
+    f.read = { ok: false, reason, width: 1280 };
+    const result = await f.advance();
+    assert.match(result.message, /No new entries/);
+    assert.equal(f.zoom, undefined);
+    assert.equal(result.used, 0);
+    assert.deepEqual(f.presses, []);
+  }
+});
+
+test('JUP Hamming signal explains a missed price window and trades only on a fresh eligible read', async () => {
+  const market = 'GUM:JUP', address = 'a'.repeat(44), rule = 'tv.moving_average_hamming';
+  const f = monitorSetup({ market, address, id: rule, eligible: false, entryWait: 'basis',
+    interval: 86400, bar: t - t % 86400 - 86400, entryClose: 100, maxBasis: 0.01 });
+  f.terms = gumTerms('JUP', gumCatalog('JUP', address), { symbol: 'JUP', rateBps1h: 0, fundingUpdateTimestamp: t }, t, market).terms;
+  await f.startMonitor({ market, symbol: 'JUP', rule });
+  const wait = await f.advance(102);
+  assert.equal(wait.phase, 'waiting');
+  assert.match(wait.message, /within 1%.*\$99 to \$101/);
+  assert.equal(wait.used, 0);
+  assert.deepEqual(f.presses, []);
+  f.signal.eligible = true;
+  delete f.signal.entryWait;
+  assert.equal((await f.advance(100)).phase, 'opening');
+  assert.equal(f.presses.length, 1);
+  assert.equal(f.presses[0].msg.symbol, 'JUP');
+});
+
+test('known pre-permit refusal spends no entry, while a refusal after a permit stays locked', async () => {
+  for (const permitted of [false, true]) {
+    const f = monitorSetup();
+    f.refusal = 'submit_unavailable';
+    if (permitted) f.hook = grant => grant('submit');
+    await f.startMonitor();
+    const result = await f.advance();
+    assert.equal(result.used, Number(permitted));
+    assert.equal(result.phase, permitted ? 'blocked' : 'stopped');
+    assert.equal(result.recovery, permitted);
+    assert.match(result.message, permitted ? /No retry/ : /quote.*No order was submitted/);
+    assert.equal(Boolean(f.data.perpsLiveCheckpoint), permitted);
+    assert.deepEqual(f.presses, []);
+  }
 });
 
 test('missing, stale, invalid, ineligible or substituted monitor readings have no fallback', async () => {

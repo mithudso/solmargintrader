@@ -23,11 +23,12 @@ const position = (coin, side = 'Long') => `
     <div>${side === 'Long' ? '$90.50' : '$109.50'}</div>
     <div><span>$100.00</span><span>1 ${coin}</span></div>
     <div>$10.00</div><div>-- / --</div>
-    <div><button id="quick-${coin}" aria-label="Quick close ${coin}">Quick close</button></div>
+    <div><button id="quick-${coin}" aria-label="Quick close ${coin} position">Quick close</button></div>
   </div>`;
 
-function fixture({ rows = [position('BTC')], count = rows.length, orders = 0 } = {}) {
+function fixture({ rows = [position('BTC')], count = rows.length, orders = 0, responsive = false } = {}) {
   return `<!doctype html><html><body>
+${responsive ? '<style>@media(max-width:1439px){.perps-position-table-row{display:none}}</style>' : ''}
 <header><button type="button">
   <img alt="Jupiter Wallet" width="30" height="30" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">
   <div><span><span translate="no">8H…Pz</span></span></div>
@@ -115,7 +116,7 @@ function intercept({ method, params, sessionId }, client) {
   if (method !== 'Fetch.requestPaused') return;
   const { requestId, request, resourceType } = params;
   const document = request.method === 'GET' && [venue, occupiedVenue].includes(request.url) && resourceType === 'Document';
-  const html = document && (request.url === occupiedVenue ? occupiedPage : fixture());
+  const html = document && (request.url === occupiedVenue ? occupiedPage : fixture({ responsive: true }));
   if (document) pages++;
   if (request.method !== 'GET') errors.push('Unexpected HTTP method ' + request.method);
   const data = request.method === 'GET' && !document && response(request.url);
@@ -208,11 +209,24 @@ try {
   assert.ok(await view(`byId('live-dialog').open`), 'synthetic start must not launch a session');
   assert.equal(pages, 0);
   await click('live-start');
+  // Simulate a laptop display where Jupiter shows only cards, even after
+  // maximizing. The extension must reveal the real table in this tab alone.
+  const dedicated = await browser.waitFor(async () => (await browser.targets()).find(t => t.type === 'page' && t.url === venue));
+  assert.ok(dedicated);
+  const sourceWindow = await browser.call('Browser.getWindowForTarget', { targetId });
+  const destination = () => browser.call('Browser.getWindowForTarget', { targetId: dedicated.targetId });
+  const moved = await browser.waitFor(async () => (await destination()).windowId !== sourceWindow.windowId, 15000);
+  assert.ok(moved, 'the narrow venue tab should move to its own window');
+  const { windowId } = await destination();
+  await browser.call('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal' } });
+  await browser.call('Browser.setWindowBounds', { windowId, bounds: { width: 1280, height: 900 } });
   await waitPhase('waiting');
   assert.ok(await browser.waitFor(() => histories > 0), 'no history read');
   const tabs = (await browser.targets()).filter(t => t.type === 'page' && t.url === venue);
   assert.equal(tabs.length, 1);
   const page = await browser.attach(tabs[0].targetId);
+  assert.ok(await browser.evaluate(page, 'innerWidth >= 1440 && document.getElementById("row-BTC").checkVisibility()'));
+  assert.equal(await view('chrome.tabs.getCurrent().then(tab => chrome.tabs.getZoom(tab.id))'), 1);
   const audit = () => browser.evaluate(page, 'window.audit');
   const positions = () => browser.evaluate(page, '[...document.querySelectorAll("#list .perps-position-table-row")].map(row => row.id)');
   const btc = await browser.evaluate(page, 'document.getElementById("row-BTC").outerHTML');
@@ -271,8 +285,10 @@ try {
   async function checkVeto(session, reason, dashboardReason) {
     await waitPhase('stopped');
     // The local explanation must survive the worker's final stop.
-    assert.ok(await browser.waitFor(() => browser.evaluate(session,
-      'document.querySelector("#smt-perps-live")?.shadowRoot?.querySelector("button")?.disabled === true')));
+    const stopped = await browser.waitFor(() => browser.evaluate(session,
+      'document.querySelector("#smt-perps-live")?.shadowRoot?.querySelector("button")?.disabled === true'));
+    assert.ok(stopped, 'Expected venue stop. ' + await notice(session) + ' · ' + await view(`byId('live-message').textContent`) +
+      ' · ' + await browser.evaluate(session, '[document.hasFocus(),document.visibilityState,innerWidth,document.readyState].join(" ")'));
     assert.equal(await notice(session), 'HYPE live auto did not start. Jupiter showed ' + reason + '. No order was submitted.');
     assert.match(await view(`byId('live-message').textContent`), dashboardReason);
     assert.deepEqual(await browser.evaluate(session, 'window.audit'), []);
@@ -281,7 +297,7 @@ try {
   // A count of two and just one visible, unrelated row cannot prove HYPE is flat.
   // When the second position appears, its opposite side must also block entry.
   const incomplete = await startHype({ count: 2 });
-  assert.ok(await browser.waitFor(async () => /Keep the Positions table visible/.test(await notice(incomplete)), 20000));
+  assert.ok(await browser.waitFor(async () => /complete Positions table/.test(await notice(incomplete)), 20000));
   assert.equal(await phase(), 'starting');
   assert.deepEqual(await browser.evaluate(incomplete, 'window.audit'), []);
   await browser.evaluate(incomplete,
@@ -296,7 +312,7 @@ try {
   assert.ok(await dryGrid());
   isolation.assertHealthy();
   assert.deepEqual(errors, []);
-  console.log(browser.version, '· selected SOL 10m channel · consent reset · no entry on launch',
+  console.log(browser.version, '· selected SOL 10m channel · narrow table recovered · consent reset · no entry on launch',
     '· one 10 USDC × 10 long · SOL target exit preserved BTC · partial list, HYPE short and open orders blocked · isolated fixtures only');
 } finally {
   await browser.close();

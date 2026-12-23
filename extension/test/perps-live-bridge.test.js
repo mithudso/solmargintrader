@@ -142,7 +142,7 @@ function venue(symbol = 'SOL') {
     assert.deepEqual(await send('bind'), { ok: true, bound: true });
     assert.deepEqual(await send('read'), { ok: true, wallet, position: null, balance: 255, side: 'long' });
   }
-  return Object.assign(v, { input, range, account, accounts, positions, orders, market, balance, extra, submit, dialogs,
+  return Object.assign(v, { window, input, range, account, accounts, positions, orders, market, balance, extra, submit, dialogs,
     banners, location, listeners, doc, send, ready, addPosition, bridge: context.__smtPerpsBridge,
     open: args => send('open', { wallet, collateral: '10.00', reference: 100, side: 'long', permit, generation: 0, ...args }),
     close: position => send('close', { wallet, position, permit, generation: 0 }) });
@@ -163,7 +163,7 @@ test('only a fresh worker request can bind one visible dedicated USDC page witho
   }
   v.location.href = saved;
   v.focused = false;
-  assert.equal((await v.send('bind')).ok, false);
+  assert.deepEqual(await v.send('bind'), { ok: false, reason: 'focus_required' });
   v.focused = true;
   v.account.hidden = true;
   assert.equal((await v.send('bind')).bound, true);
@@ -388,6 +388,41 @@ test('a replaced compact wallet control or a changed label during authorization 
     assert.equal(checked, true);
     assert.deepEqual(v.actions, []);
   }
+});
+
+test('a hidden table at phone width cannot imply a flat account, and a fresh wide read can recover', async () => {
+  const v = venue('JUP');
+  v.addPosition('ETH', 'Short');
+  const row = v.doc.querySelectorAll('.perps-position-table-row')[0];
+  row.checkVisibility = () => v.window.innerWidth >= 1440;
+  v.window.innerWidth = 627;
+  await v.send('bind');
+  assert.deepEqual(await v.send('read'), { ok: false, reason: 'compact_layout', width: 627 });
+  assert.equal((await v.open()).ok, false);
+  assert.deepEqual(v.actions, []);
+  v.window.innerWidth = 1680;
+  const account = await v.send('read');
+  assert.equal(account.ok, true);
+  assert.equal(account.position, null);
+});
+
+test('account errors override cached positions and empty placeholders including errors while checking orders', async () => {
+  for (const message of ['Trading account not found', 'Failed to fetch positions', 'Error loading open orders']) {
+    const v = venue('JUP');
+    await v.ready();
+    v.doc.body.innerText = message + '. No positions';
+    assert.equal((await v.send('read')).reason, 'account_read_failed');
+    v.addPosition('ETH');
+    assert.equal((await v.send('read')).reason, 'account_read_failed');
+    assert.equal((await v.open()).ok, false);
+    assert.deepEqual(v.actions, []);
+  }
+  const v = venue('JUP');
+  bareOrders(v);
+  await v.send('bind');
+  v.wait = () => { v.doc.body.innerText = 'Unable to load orders. No orders'; };
+  assert.equal((await v.send('read')).reason, 'account_read_failed');
+  assert.deepEqual(v.actions, []);
 });
 
 test('live reads require an unambiguous wallet, complete venue state and available USDC controls', async () => {

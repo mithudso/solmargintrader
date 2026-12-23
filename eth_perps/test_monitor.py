@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from concurrent.futures import Future
+from math import nextafter
 from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
@@ -121,6 +122,9 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(signal["address"], YOLO["address"])
         self.assertEqual(signal["terms"], classic()["terms"])
         self.assertTrue(signal["eligible"])
+        self.assertNotIn("entryWait", signal)
+        self.assertNotIn("entryClose", signal)
+        self.assertNotIn("maxBasis", signal)
         self.assertEqual(signal["hold"], 300)
         self.assertEqual(signal["side"], "short")
         self.assertEqual(before, self.get())
@@ -138,6 +142,7 @@ class MonitorTests(unittest.TestCase):
         rule.update(net=100, active=False)
         self.board.publish(self.db, START, 1)
         self.assertFalse(self.get(request)["eligible"])
+        self.assertEqual(self.get(request)["entryWait"], "signal")
         self.assertEqual(self.get(request)["planId"], signal["planId"])
         rule.update(side="long")
         self.board.publish(self.db, START, 1)
@@ -180,18 +185,80 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(
             (signal["hold"], signal["on_flat"], signal["current"]), (259200, True, 1)
         )
-        for change in (
-            {"price": rows[-2].high},
-            {"price": tagged["price"] * 1.02},
-            {"long_borrow_bps": 100},
+        for change, reason in (
+            ({"price": rows[-2].high}, "breakout"),
+            ({"price": tagged["price"] * 1.02}, "basis"),
+            ({"price": tagged["price"] * 0.98}, "basis"),
+            ({"long_borrow_bps": 100}, "terms"),
         ):
             self.board.quotes[KEY] = {**tagged, **change}
             self.board.publish(self.db, START, 1)
             self.assertFalse(self.get(request)["eligible"])
+            self.assertEqual(self.get(request)["entryWait"], reason)
             self.assertEqual(self.get(request)["planId"], signal["planId"])
         record["best"]["days"] = 6
         self.board.publish(self.db, START, 1)
         self.assertNotEqual(self.get(request)["planId"], signal["planId"])
+
+    def test_jup_daily_entry_wait_follows_the_selected_plan(self):
+        spec = venues._spec("GUM", "JUP", address="A" * 32)
+        key = spec["market"]
+        _, rows, _, snap = fixture("JUP")
+        tagged = dict(snap, **venues._identity(spec), tradable=True)
+        name = "tv.moving_average_hamming"
+        record = dict(example(name), alias=None, current=1)
+        record["best"].update(
+            entry="New direction alone", stop=0.03, target=0.253, days=24, on_flat=False
+        )
+        data = dict(daily_result(record), schedule=study.schedule(tagged))
+        with (
+            patch.object(study.suite, "history", return_value={"JUP": rows}),
+            patch.object(study.selection, "_studies", return_value={"JUP": data}),
+        ):
+            self.board.tests = study.daily(False)
+        self.board.catalog = {key: spec}
+        request = {"action": "signal", "market": key, "strategy": name}
+        close = rows[-1].close
+        plan_id = None
+        # Preserve the existing ratio test at the rounded boundary. Check
+        # the nearest representable mark just inside and just outside too.
+        for edge in (close * 0.99, close * 1.01):
+            outside = 0 if edge < close else 2 * close
+            for price, eligible in (
+                (nextafter(edge, close), True),
+                (edge, abs(edge / close - 1) <= 0.01),
+                (nextafter(edge, outside), False),
+            ):
+                self.board.quotes[key] = dict(tagged, price=price)
+                self.board.publish(self.db, START, 1)
+                signal = self.get(request)
+                plan_id = plan_id or signal["planId"]
+                self.assertEqual(signal["planId"], plan_id)
+                self.assertEqual(signal["entryClose"], close)
+                self.assertEqual(signal["maxBasis"], 0.01)
+                self.assertIs(signal["eligible"], eligible)
+                if eligible:
+                    self.assertNotIn("entryWait", signal)
+                else:
+                    self.assertEqual(signal["entryWait"], "basis")
+        self.board.tests[key]["details"][0]["active"] = False
+        self.board.publish(self.db, START, 1)
+        inactive = self.get(request)
+        self.assertFalse(inactive["eligible"])
+        self.assertEqual(inactive["entryWait"], "signal")
+        self.assertEqual(inactive["planId"], plan_id)
+        self.assertNotIn("entryClose", inactive)
+        self.assertNotIn("maxBasis", inactive)
+
+    def test_market_and_bar_wait_before_signal_checks(self):
+        test = result(classic())
+        test["details"][0].update(entry="Trend", active=False)
+        for ready, snap in ((False, None), (True, classic())):
+            row = {"tradable": ready, "market": YOLO["market"]}
+            study.attach_plans(row, YOLO, test, snap, START + 60)
+            plan = row["details"][0]["live"]
+            self.assertFalse(plan["eligible"])
+            self.assertEqual(plan["entryWait"], "bar" if ready else "market")
 
     def test_validate_before_writing_and_replay_duplicate(self):
         before = self.get()["events"]

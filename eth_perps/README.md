@@ -1,6 +1,6 @@
 # Jupiter paper monitor
 
-Service version 2.3.0 follows the three Jupiter JLP markets and discovers GUM and
+Service version 2.3.1 follows the three Jupiter JLP markets and discovers GUM and
 1000x listings every five minutes. The same ticker can have different
 contracts. The market name includes the venue. The December 22 check found
 3 JLP, 13 GUM and 11 Classic 1000x markets, including non-crypto listings.
@@ -83,6 +83,13 @@ market and order form, and a complete Positions table. On either venue,
 a long or short already open for the selected coin blocks entry. Other coins
 can stay open. Perps also checks for open orders across the account.
 The wallet may prompt for approval. Check the live status in the monitor.
+
+The Chrome picker and order review show the selected strategy's current
+entry check. A long or short direction can remain active while the mark is
+outside the tested price range. For daily rules this range extends 1% on
+either side of the signal close. Live auto waits for an eligible reading
+within the session. A new bar may change the signal or the range. A
+stopped session requires a fresh review.
 
 * One entry can occur within 24 hours, including immediately on an eligible
   closed bar. A new ranking cannot switch the selected trade. A changed

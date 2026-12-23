@@ -2,6 +2,30 @@
  * always measures from the confirmed venue entry, never a simulated fill. */
 import { breakoutDirection, instruction } from './portfolio-core.js';
 
+// Display the selected rule's current checks, independent of paper rankings.
+// Only monitorPlan and the final permit can authorize an entry.
+export function entryStatus(signal) {
+  if (signal?.tradable === false) return 'Waiting for a tradable market.';
+  if (signal?.eligible === true) return 'Entry signal active. Jupiter account and market checks still apply.';
+  switch (signal?.entryWait) {
+    case 'market': return 'Waiting for a tradable market.';
+    case 'bar': return 'Waiting for the latest closed candle.';
+    case 'terms': return 'Waiting for updated venue terms.';
+    case 'signal': return 'Waiting for this strategy’s entry signal.';
+    case 'breakout': return 'Waiting for the price to cross the breakout level again.';
+    case 'basis': {
+      const { entryClose: close, maxBasis: limit } = signal;
+      if (!(Number.isFinite(close) && close > 0 && Number.isFinite(limit) && limit > 0 && limit < 1)) {
+        return 'Waiting for the mark to return to the strategy’s entry range.';
+      }
+      const price = n => '$' + Number(n.toPrecision(7));
+      return 'Waiting for the mark to return within ' + Number((limit * 100).toFixed(4)) +
+        '% of the signal close. Entry range ≈ ' + price(close * (1 - limit)) + ' to ' + price(close * (1 + limit)) + '.';
+    }
+    default: return 'Waiting for the selected strategy to signal on a tradable market.';
+  }
+}
+
 // The monitor timestamps bars at their open. A signal from the last closed
 // bar can act only inside the very next bar, with a current native quote.
 // Match the source monitor's 12 second maximum quote age.

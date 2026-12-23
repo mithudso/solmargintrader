@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { marketList, paperIntent, requestPaper } from '../src/ui/paper-monitor.js';
 import { columnFilter, columnRows } from '../src/ui/monitor-columns.js';
 import { exclusiveSessions, signalReader } from '../src/bg/monitor-sessions.js';
-import { liveChoice, reviewLink, startArgs } from '../src/ui/monitor-live-controls.js';
+import { liveChoice, mountLive, reviewLink, startArgs } from '../src/ui/monitor-live-controls.js';
 
 const markets = [
   { market: 'JLP:BTC', venue: 'JLP', tradable: true, leverage: 10, signal: 'long', details: [{ id: 'breakout' }] },
@@ -67,6 +67,65 @@ test('links identify one exact venue and plan and cannot supply authority or bud
   for (const value of ['1e1', '-1', '0', '10.01', 10, '1.234', '']) assert.equal(startArgs(selected, value), null);
   assert.equal(startArgs({ ...selected, leverage: 500 }, '4.99'), null);
   assert.deepEqual(startArgs(selected, '9.50'), { ...link, symbol: 'BTC', collateral: '9.50', confirmed: true, entries: 1 });
+});
+
+test('picker and open review follow the selected entry range without changing the grant or starting a session', async t => {
+  const calls = [], fields = {};
+  const field = id => fields[id] ??= {
+    options: [], replaceChildren(...items) { this.options = items; },
+    showModal() { this.open = true; }, close() { this.open = false; },
+  };
+  const mocks = {
+    window: { addEventListener() {} },
+    document: { getElementById: id => field(id.slice('live-'.length)) },
+    Option: class { constructor(text, value) { this.textContent = text; this.value = value; } },
+    chrome: { runtime: { id: 'fixture', sendMessage: async m => {
+      calls.push(m.action);
+      return { ok: true, result: { phase: 'off' } };
+    } } },
+  };
+  for (const [key, value] of Object.entries(mocks)) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, key);
+    t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key]);
+    globalThis[key] = value;
+  }
+  t.mock.method(globalThis, 'setInterval', () => 0);
+  const plan = { planId: 'a'.repeat(32), side: 'long', interval: 86400, hold: 86400, stop: 0.03, target: 0.06, on_flat: false };
+  const row = { ...markets[1], market: 'GUM:JUP', symbol: 'JUP', at: Math.floor(Date.now() / 1000), details: [
+    { id: 'leader', side: 'long', live: { ...plan, planId: 'b'.repeat(32), eligible: true } },
+    { id: 'hamming', side: 'long', live: { ...plan, eligible: false, entryWait: 'basis', entryClose: 0.2, maxBasis: 0.01 } },
+  ] };
+  const ui = mountLive(() => ({ ...state, markets: [row] }));
+  await new Promise(resolve => setImmediate(resolve));
+  const refresh = () => {
+    ui.picker(row, row.details.map(rule => ({ rule })), '');
+    ui.check();
+  };
+  ui.markets([row], row.market);
+  refresh();
+  field('strategy').value = 'hamming';
+  field('strategy').onchange();
+  field('launch').onclick({ isTrusted: true, detail: 1 });
+  const status = expected => {
+    assert.equal(field('review').open, true);
+    assert.equal(field('strategy').value, 'hamming');
+    for (const id of ['help', 'risk']) assert.match(field(id).textContent, expected);
+  };
+  status(/within 1%.*\$0\.198 to \$0\.202/);
+  field('consent').checked = true;
+  field('consent').onchange({ isTrusted: true });
+  row.details[1].live = { ...plan, eligible: true };
+  refresh();
+  status(/Entry signal active/);
+  assert.equal(field('start').disabled, false);
+  row.at -= 13;
+  refresh();
+  status(/fresh monitor quote/);
+  row.details[1].live.planId = 'c'.repeat(32);
+  refresh();
+  assert.equal(field('review').open, false);
+  assert.equal(field('consent').checked, false);
+  assert.deepEqual(calls, ['status', 'status']);
 });
 
 test('native signal lookup is observation only and computes loss against the held direction', async () => {

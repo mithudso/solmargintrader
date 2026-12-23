@@ -1,5 +1,39 @@
 # Work continuation
 
+## JUP startup and strategy readiness
+
+Version: 986
+Delta: v985 to v986. Chrome 0.69.1 and paper service 2.3.1.
+
+The JUP monitor stopped on an unavailable Positions table. With the same
+account, a wide Jupiter page exposed the unrelated position and empty
+orders list. Jupiter also polled two GUM account IDs with both 400 and
+200 responses. A 400 on a read is not a rejected order. The daily
+Hamming long was outside the tested 1% entry range when inspected.
+
+Startup now waits for focus, can move or fit just the dedicated tab, and
+requires a new account read. Visible account errors block entry. Verified
+pre-permit refusals use no entry. Uncertain submissions stay locked. The
+monitor reports per-rule eligibility and the price window without changing
+the plan identity, entry rules, limits or persisted paper portfolio.
+
+Local checks passed for the paper service, SolTUI adapter, extension,
+isolated Chrome monitor, narrow-screen Perps lifecycle and ticket flow.
+After merge verify the loaded extension and replace the paper service
+archive without initializing the ledger. No real order was requested
+or sent. A stopped session needs a fresh review.
+
+## JUP startup investigation
+
+Version: 985
+Delta: v984 to v985. Investigate the JUP session stop in extension 0.69.0.
+
+The monitor reported that the Positions table was unavailable. The JUP
+tab showed one unrelated ETH position in a card. The GUM orders and
+positions endpoints also returned “Trading account not found” to a
+read-only check. Distinguish the two issues, test with simulated orders
+and preserve the account checks. No funded action requested.
+
 ## Verify Live auto with other coins open
 
 Version: 984

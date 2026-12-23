@@ -119,7 +119,9 @@
     wallet_ambiguous: 'Multiple wallet controls are visible. Check the account in this tab.',
     existing_positions_and_orders: 'This coin has a position and the account has open orders.',
     existing_positions: 'This coin already has an open position.',
-    positions_unverified: 'Keep the Positions table visible. Widen the Jupiter tab if it shows cards.',
+    positions_unverified: 'Jupiter has not shown a complete Positions table.',
+    compact_layout: 'Jupiter hides the table in narrow views. Undock DevTools or widen this tab to 1440 pixels.',
+    account_read_failed: 'Jupiter could not load positions or orders. Check the selected Perps account.',
     other_position: 'Multiple positions are listed for this coin.',
     open_orders: 'Open orders exist.',
     orders_unverified: 'Waiting for the open order count.',
@@ -128,6 +130,8 @@
     dialog_open: 'A Jupiter dialog is open.',
     mode_not_market: 'The order form is not in Market mode.',
     side_mismatch: 'The order side does not match the tab.',
+    submit_unavailable: 'Jupiter did not show a verified 10× quote and enabled trade button.',
+    side_disabled: 'Jupiter disabled the selected side.',
     extra_options: 'Extra order options are selected.',
     invalid_form: 'The amount or leverage controls are unavailable.',
     order_form_not_found: 'The order form is unavailable.',
@@ -156,7 +160,17 @@
     verified = false;
     const view = await reservation.read(symbol, valid, !wallet);
     if (!valid()) return refuse('page_changed');
-    if (view.reason) return accountIssue(view.reason, view);
+    if (view.reason) {
+      // Below Jupiter's desktop breakpoint the same account uses cards,
+      // hides order headings and can replace the whole form with "Trade".
+      const width = window.innerWidth;
+      const hiddenRows = view.reason === 'positions_unverified' &&
+        ![...document.querySelectorAll('.perps-position-table-row')].some(row => row.checkVisibility?.({ visibilityProperty: true }));
+      if (width > 0 && width < 1440 && (hiddenRows || ['orders_unverified', 'order_form_not_found'].includes(view.reason))) {
+        return { ...accountIssue('compact_layout'), width };
+      }
+      return accountIssue(view.reason, view);
+    }
     if (wallet && view.wallet !== wallet) {
       stop(true, 'wallet_changed');
       return refuse('wallet_changed');
@@ -192,8 +206,8 @@
     if (!bridge || stopped || startupBlock || !fresh()) return refuse('session_unavailable');
     if (action === 'bind') {
       if (token || typeof message.token !== 'string' || !/^[A-Za-z0-9_-]{16,160}$/.test(message.token)
-          || !route() || message.symbol !== route()[2] || document.visibilityState !== 'visible'
-          || !document.hasFocus() || !document.body) return refuse('bind_refused');
+          || !route() || message.symbol !== route()[2] || !document.body) return refuse('bind_refused');
+      if (document.visibilityState !== 'visible' || !document.hasFocus()) return refuse('focus_required');
       reservation = bridge.reserveLive(document);
       if (!reservation) return refuse('page_busy');
       token = message.token;
@@ -264,7 +278,7 @@
         verified = false;
         return { ok: true, clicked: true };
       }
-      stop(false, 'request_unverified');
+      stop(false, Object.hasOwn(accountHints, result.reason) ? result.reason : 'request_unverified');
       return refuse(result.reason || 'press_unverified');
     } finally {
       busy = false;

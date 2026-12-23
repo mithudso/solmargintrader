@@ -1,6 +1,6 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.69.0 · Live auto checks positions on the selected coin.
+Extension 0.69.1 · Live auto fits the Jupiter table and checks positions on the selected coin.
 
 Open the [SOL JupUSD route](https://jup.ag/perps/long/JupUSD-SOL) with the unpacked SolMarginTrader extension. The floating **Perps paper** panel follows the market and side in the URL. It opens on the ETH, BTC, ZEC and HYPE routes too. The window can be dragged, resized or collapsed. Each market starts with $1,000 of virtual equity. Chrome restores the paper accounts from local IndexedDB.
 
@@ -147,8 +147,19 @@ on the account still blocks entry. The dedicated tab keeps the reason for
 a stop visible. A fresh start requires a new review and confirmation.
 
 The extension checks that it can identify every position and that any displayed
-count matches the rows. It waits if the table is incomplete. If Jupiter shows
-cards, widen the tab or zoom out until the table appears.
+count matches the rows. On narrow screens Jupiter replaces the table with
+cards and can hide the form. Keep the Jupiter tab in front during startup.
+Live auto can move it to a maximized window if the view is too small.
+If necessary it adjusts zoom once for the dedicated tab
+and checks the account again. If cards persist, undock DevTools or widen
+the Jupiter view to 1440 pixels.
+
+Jupiter can poll several GUM trading accounts in the same tab. A 400
+response for one of them does not establish that an order was rejected
+or that no positions exist. Check the live status for the reason. Visible
+account errors or an incomplete list prevent entry. A refusal before
+the extension authorizes a click uses no entry. An uncertain submission
+requires reconciliation and never triggers an automatic retry.
 
 One session can trade a single profile on SOL, ETH, BTC, HYPE or ZEC. Each
 market offers 32 rules on 10- or 15-minute bars. The worker needs 32 complete

@@ -1,4 +1,5 @@
 import { entryWindow, liveSession } from '../perps/live-controls.js';
+import { entryStatus } from '../perps/live-strategy.js';
 import { monitorMarket } from '../perps/market.js';
 import { call } from './ui-kit.js';
 import { extensionConnected } from '../core/page-runtime.js';
@@ -97,15 +98,27 @@ export function mountLive(snapshot) {
     showLaunch();
   }
 
+  // Eligibility changes with the mark. Keep it out of the plan identity and
+  // the start request, and read the exact strategy again on every refresh.
+  function readiness(target) {
+    const row = snapshot()?.markets.find(m => m.market === target.market);
+    const d = row?.details.find(d => d.id === target.rule && d.live?.planId === target.planId);
+    if (!d) return stale;
+    const age = Math.floor(Date.now() / 1000) - row.at;
+    if (!Number.isSafeInteger(row.at) || age < 0 || age > 12) return 'Waiting for a fresh monitor quote.';
+    return entryStatus(d.live);
+  }
+
   function showLaunch() {
     const problem = !snapshot() ? 'Waiting for current monitor data.' : blocked ||
       (active() ? 'A live session is already running or needs review.'
         : !available() ? 'Checking live session status…' : '');
     launch.disabled = Boolean(problem) || !picked;
-    const text = problem || (picked ? picked.market + ' · ' + picked.rule + ' · Review the order before confirming.'
+    const text = problem || (picked ? picked.market + ' · ' + picked.rule + ' · ' + readiness(picked)
       : 'Choose a strategy to review. The lists follow the filters below.');
     const help = 'Real funds · ' + text;
     if ($('help').textContent !== help) $('help').textContent = help;
+    if (dialog.open && choice) reviewRisk();
   }
 
   strategy.onchange = () => {
@@ -160,6 +173,16 @@ export function mountLive(snapshot) {
     validate();
   }
 
+  function reviewRisk() {
+    const { leverage, symbol } = choice;
+    const text = readiness(choice) + ' One entry within 24 hours. A current signal can trade immediately. ' +
+      (leverage === 500 ? 'Classic locks exits for 15 seconds. A small move can liquidate the full stake. ' : '') +
+      'An existing long or short on ' + symbol + ' blocks entry. Positions in other coins can stay open. ' +
+      (leverage === 500 ? '' : 'Open orders anywhere on this Perps account block entry. ') +
+      'Check the connected wallet in Jupiter. Keep both tabs open through exit. The wallet may prompt. Stops can slip or fail. Stopping automation leaves positions open.';
+    if ($('risk').textContent !== text) $('risk').textContent = text;
+  }
+
   function review(target) {
     if (dialog.open) return;
     choice = resolve(target);
@@ -168,7 +191,7 @@ export function mountLive(snapshot) {
       return notice((row && routeIssue(row)) || stale);
     }
     if (active()) return dismiss('A live session already exists. Check Live auto.');
-    const { market, rule, entry, side, interval, hold, stop, target: take, onFlat, leverage } = choice;
+    const { market, rule, entry, side, interval, hold, stop, target: take, onFlat } = choice;
     const visible = plans.get(rule);
     if (visible?.market === market && visible.planId === choice.planId) {
       picked = visible;
@@ -180,11 +203,7 @@ export function mountLive(snapshot) {
     $('terms').textContent = [side.toUpperCase(), duration(interval) + ' bars', entry,
       'Stop ' + percent(stop), 'Target ' + percent(take), 'Exit after ' + duration(hold),
       onFlat && 'Exit on lost direction'].filter(Boolean).join(' · ');
-    $('risk').textContent = 'One entry within 24 hours. A current signal can trade immediately. ' +
-      (leverage === 500 ? 'Classic locks exits for 15 seconds. A small move can liquidate the full stake. ' : '') +
-      'An existing long or short on ' + choice.symbol + ' blocks entry. Positions in other coins can stay open. ' +
-      (leverage === 500 ? '' : 'Open orders anywhere on this Perps account block entry. ') +
-      'Check the connected wallet in Jupiter. Keep both tabs open through exit. The wallet may prompt. Stops can slip or fail. Stopping automation leaves positions open.';
+    reviewRisk();
     $('ack').textContent = 'I authorize one real ' + side + ' on ' + market + ' with these settings and its automated exit.';
     $('order').hidden = false;
     $('start').textContent = 'Confirm and start live auto';
