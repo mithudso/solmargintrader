@@ -19,6 +19,8 @@ the plan again before you can authorize it. **Esc** cancels the review.
 When a contract or price feed changes, the monitor discards the earlier
 quotes and test results for that listing. Intraday replays skip entries
 whose next opening candle is missing. Existing paper history stays intact.
+The count of tested markets uses open listings. Closed and paused listings
+stay visible for pricing and resume testing when the catalog reopens them.
 
 | Key | Action |
 | --- | --- |

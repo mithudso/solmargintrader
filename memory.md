@@ -1,5 +1,17 @@
 # Work continuation
 
+## Closed markets in JupMonitor
+
+Version: 989
+Delta: v988 to v989. Complete the 2.3.2 service update with catalog status checks.
+
+The public catalog marked 1000x ANT and NVDA closed even though both had
+720 minute bars available. The monitor kept scheduling studies that require
+an open market. Count closed markets separately and retain pricing.
+Test closure, late replies, refresh completion and reopening. Recheck
+the installed coverage after the catalog refresh. Keep the automatic
+paper setting and position. No funded changes.
+
 ## JupMonitor and Perps optimizer delivery
 
 Version: 988

@@ -13,6 +13,7 @@ Delta: Initial review of terminal 2.4.2, paper service 2.3.2 and extension 0.69.
 | Wait for a slow status read | A later poll could invalidate every outstanding result. | The board lets one read finish. Heartbeats and Stop can take priority. Tests resolve requests out of order. |
 | Watch an open paper trade | Missing marks made equity look like the realized balance. | Equity and open profit or loss become unavailable until a fresh mark arrives. The side, position and realized result remain visible. The browser fixture drops and restores the price. |
 | Refresh the market list | A reused ticker could keep the previous contract's data. | Quotes, studies and late replies are discarded for a replaced contract or feed. Independent checks permuted the completion order of catalog, study and quote jobs on two venues. |
+| Check test coverage | Closed listings appeared as data failures and retried every 30 seconds. | The summary counts open markets separately and keeps closed listings visible for pricing. Tests cover closure during a pending study, manual refresh and reopening. |
 | Compare historical entries | An intraday signal could fill after its next bar went missing. Exact range endpoints could disagree between replay and ranking. | One-minute and hourly fixtures require an adjacent bar. The existing 1% range includes both boundaries. Tests check the nearest representable values outside the range. |
 
 ## Cost of refreshing

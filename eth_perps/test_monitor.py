@@ -512,6 +512,53 @@ class MonitorTests(unittest.TestCase):
             monitor.fresh(other, dict(classic(), feed=3, address="B" * 32), START)
         )
 
+    def test_closed_market_keeps_quotes_without_retrying_until_reopen(self):
+        key = YOLO["market"]
+        closed = dict(YOLO, status="closed", tradable=False)
+        b = self.board
+        b.tests[key] = result(classic())
+        b.errors[key] = "ValueError"
+        old = b.jobs[key] = Future()
+        b.refresh(1)
+        b._catalog({key: closed})
+        b.due["catalog"] = START + 300
+        old.set_result(result(classic()))
+        with patch.object(b, "submit") as submit:
+            b.update(self.db)
+            submit.assert_called_once_with("quotes", venues.quotes, {key: closed})
+            b.quotes[key] = dict(classic(), tradable=False)
+            b.publish(self.db, START, 1)
+            view = self.get()
+            self.assertFalse(view["refreshing"])
+            self.assertIn("1 closed", view["progress"])
+            self.assertNotIn("retrying", view["progress"])
+            row = view["markets"][0]
+            self.assertEqual(row["price"], 2000)
+            self.assertEqual(row["status"], "closed")
+            self.assertFalse(row["tradable"])
+            self.assertEqual(row["details"], [])
+            b._catalog({key: YOLO})
+            b.update(self.db)
+            submit.assert_called_with(key, study.intraday, YOLO)
+
+    def test_inactive_daily_contract_does_not_count_as_a_data_failure(self):
+        b = self.board
+        b.errors["daily"] = "ValueError"
+        b.refresh(1)
+        b._catalog({KEY: dict(SPEC, status="inactive", tradable=False)})
+        b.due["catalog"] = START + 300
+        with patch.object(b, "submit") as submit:
+            b.update(self.db)
+            submit.assert_called_once_with("quotes", venues.quotes, b.catalog)
+        view = self.get()
+        self.assertIn("1 inactive", view["progress"])
+        self.assertNotIn("retrying", view["progress"])
+        self.assertFalse(view["refreshing"])
+        b._catalog({KEY: SPEC})
+        with patch.object(b, "submit") as submit:
+            b.update(self.db)
+            submit.assert_called_with("daily", study.daily, True)
+
     def test_pending_lookup_excludes_completed_request_history(self):
         with self.db:
             self.db.executemany(

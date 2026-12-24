@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 
@@ -300,6 +301,10 @@ class Board:
         self.due["catalog"] = 0
         self.changed = True
 
+    def open_markets(self):
+        # Closed listings can still supply marks for an existing position.
+        return {k for k, spec in self.catalog.items() if spec["tradable"]}
+
     def _catalog(self, result):
         if not result:
             raise ValueError("empty catalog")
@@ -309,6 +314,7 @@ class Board:
             key
             for key, spec in self.catalog.items()
             if key not in result
+            or spec["tradable"] != result[key]["tradable"]
             or venues._identity(spec) != venues._identity(result[key])
         }
         for key in retired:
@@ -316,7 +322,7 @@ class Board:
             self.quotes.pop(key, None)
             self.errors.pop(key, None)
             self.due.pop(key, None)
-            if key not in result:
+            if key not in result or not result[key]["tradable"]:
                 self.waiting.discard(key)
             if key in self.jobs:
                 self.rerun.add(key)
@@ -328,9 +334,11 @@ class Board:
             if "daily" in self.jobs:
                 self.rerun.add("daily")
         self.catalog = result
+        if not self.open_markets() & study.DAILY:
+            self.errors.pop("daily", None)
         self.due["quotes"] = 0
         if "catalog" in self.waiting:
-            self.waiting = set(result)
+            self.waiting = self.open_markets()
             # A refresh must include a new evaluation even when another
             # scheduled evaluation was already in flight.
             self.rerun.update(self.jobs)
@@ -348,12 +356,13 @@ class Board:
             self.awaiting_quotes = False
             self.due[key] = now + 4
         elif key == "daily":
+            active = self.open_markets() & study.DAILY
             for name in study.DAILY:
-                if name in result and name in self.catalog:
+                if name in result and name in active:
                     self.tests[name] = result[name]
                 else:
                     self.tests.pop(name, None)
-            retry = bool((study.DAILY & self.catalog.keys()) - result.keys())
+            retry = bool(active - result.keys())
             self.due[key] = min(
                 now + (60 if retry else 1200), (now // bars.DAY + 1) * bars.DAY
             )
@@ -414,7 +423,7 @@ class Board:
         ):
             self.submit("quotes", venues.quotes, self.catalog)
         if (
-            self.catalog.keys() & study.DAILY
+            self.open_markets() & study.DAILY
             and "daily" not in self.jobs
             and now >= self.due.get("daily", 0)
         ):
@@ -426,7 +435,8 @@ class Board:
             self.force_daily = False
         for key, spec in self.catalog.items():
             if (
-                key not in study.DAILY
+                spec["tradable"]
+                and key not in study.DAILY
                 and key not in self.jobs
                 and now >= self.due.get(key, 0)
             ):
@@ -447,7 +457,9 @@ class Board:
             row, _ = inspect_market(
                 spec, self.tests.get(k), self.quotes.get(k), state, now
             )
-            if k in self.errors or ("daily" in self.errors and k in study.DAILY):
+            if spec["tradable"] and (
+                k in self.errors or ("daily" in self.errors and k in study.DAILY)
+            ):
                 row["status"] = "Test data unavailable · retrying"
             elif (
                 k in study.DAILY
@@ -470,7 +482,13 @@ class Board:
                 else f"Updating tests · {len(self.waiting)} markets remaining"
             )
         else:
-            progress = f"{sum(r['tests'] for r in rows)} tests · {sum(r['approved'] for r in rows)} profitable · {sum(bool(r['tests']) for r in rows)}/{len(rows)} markets tested"
+            inactive = Counter(
+                spec["status"] for spec in self.catalog.values() if not spec["tradable"]
+            )
+            total = len(rows) - sum(inactive.values())
+            progress = f"{sum(r['tests'] for r in rows)} tests · {sum(r['approved'] for r in rows)} profitable · {sum(bool(r['tests']) for r in rows)}/{total} markets tested"
+            for status, count in sorted(inactive.items()):
+                progress += f" · {count} {status}"
         if self.errors:
             progress += f" · retrying {len(self.errors)} data reads"
         with db:

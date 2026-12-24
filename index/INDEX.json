@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-24T14:12:47+00:00",
+  "generatedAt": "2026-12-24T14:21:16+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "5211dd1",
+  "commit": "d815044",
   "counts": {
     "files": 9060,
-    "bytes": 444821475,
+    "bytes": 444825290,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1719,
@@ -64885,9 +64885,9 @@
       "title": "JupMonitor and Jupiter Perps review",
       "summary": "Version: 1.0.0 Delta: Initial review of terminal 2.4.2, paper service 2.3.2 and extension 0.69.2. In a synthetic Chrome run with 208 strategy rows, eight quote-only updates",
       "summarySource": "opening-prose",
-      "bytes": 4018,
-      "lines": 51,
-      "sha1": "6cd17f01a2d8e6a5ef7f1b6641ed6c2ab8686c43",
+      "bytes": 4282,
+      "lines": 52,
+      "sha1": "2c02153a913f7846637baedebcf7c58505492a2e",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -70944,9 +70944,9 @@
       "title": "Jupiter paper monitor",
       "summary": "Service version 2.3.2 follows the three Jupiter JLP markets and discovers GUM and 1000x listings every five minutes. The same ticker can have different contracts. The market name includes the venue. The December 22 check found",
       "summarySource": "opening-prose",
-      "bytes": 23828,
-      "lines": 421,
-      "sha1": "38f5dfb270ce4029597c42c2fa17a8de04f95c48",
+      "bytes": 23978,
+      "lines": 423,
+      "sha1": "6ce374bd844b4744a2bac429342b8e6cb41a7570",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -71332,9 +71332,9 @@
       "title": "The service can add status fields without changing portfolio or plan identity.",
       "summary": "Single writer for the shared paper portfolio. No wallet or order transport.",
       "summarySource": "docstring",
-      "bytes": 19709,
-      "lines": 531,
-      "sha1": "2154688319cbb782d09b83f20b32a95bbf1b737f",
+      "bytes": 20518,
+      "lines": 549,
+      "sha1": "7019b5eb11626cab30ae1c2c689cc58d51b3582d",
       "symbols": [
         "MONITOR_VERSION",
         "owner()",
@@ -71349,6 +71349,7 @@
         "serve()"
       ],
       "imports": [
+        "collections",
         "concurrent",
         "contextlib",
         "fcntl",
@@ -71928,9 +71929,9 @@
       "title": "test_monitor",
       "summary": "Paper monitor integration against a disposable ledger and synthetic marks.",
       "summarySource": "docstring",
-      "bytes": 26011,
-      "lines": 612,
-      "sha1": "c7a77085c6990107045bb6d944bb6b8cae5d3dc9",
+      "bytes": 28069,
+      "lines": 659,
+      "sha1": "6eeab6d260c8d2d0d0ea82b8fc600c159e4d227e",
       "symbols": [
         "SPEC",
         "KEY",
@@ -87382,11 +87383,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 988 Delta: v987 to v988. Terminal 2.4.2, service 2.3.2 and extension 0.69.2. The monitor now invalidates replaced feeds, skips gap entries and uses",
+      "summary": "Version: 989 Delta: v988 to v989. Complete the 2.3.2 service update with catalog status checks. The public catalog marked 1000x ANT and NVDA closed even though both had",
       "summarySource": "opening-prose",
-      "bytes": 1226189,
-      "lines": 7548,
-      "sha1": "16cdb9d08c4d3a054ffd0ae074d3096f08334745",
+      "bytes": 1226723,
+      "lines": 7560,
+      "sha1": "7e40de982d552b80c117ba3adec08b52ce24f961",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -275535,5 +275536,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "c97b621952344ce47f5644f32a7cccb097858a3a55ece061628ac47dbffc5624"
+  "textSha256": "e9b518f1e4d42282e4451cd614bdca14fc6c527b8fcc28701d722579ec05cc8f"
 }
