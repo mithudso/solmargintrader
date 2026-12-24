@@ -64,6 +64,41 @@ function fixture() {
   return { renders, requests, send };
 }
 
+test('slow status replies still render and never delay a heartbeat or Stop', async () => {
+  const { renders, requests, send } = fixture();
+  const first = send('status');
+  for (let i = 0; i < 6; i++) await send('status');
+  assert.equal(requests.length, 1);
+  requests[0].resolve({ phase: 'off' });
+  await first;
+  assert.deepEqual(renders.at(-1), { pending: '', state: { phase: 'off' } });
+
+  const late = send('status');
+  const tick = send('tick');
+  requests[1].resolve({ phase: 'off' });
+  await late;
+  await send('status');
+  await send('tick');
+  assert.equal(renders.length, 1);
+  const stop = send('stop');
+  assert.deepEqual(requests.map(r => r.args.action), ['status', 'status', 'tick', 'stop']);
+  requests[3].resolve({ phase: 'stopped' });
+  await stop;
+  const refresh = send('tick');
+  requests[2].resolve({ phase: 'holding' });
+  await tick;
+  assert.equal(renders.at(-1).state.phase, 'stopped');
+  await send('tick');
+  assert.equal(requests.length, 5);
+  requests[4].reject(new Error('Unavailable'));
+  await refresh;
+  assert.equal(renders.at(-1).state, null);
+  const recovered = send('status');
+  requests[5].resolve({ phase: 'off' });
+  await recovered;
+  assert.equal(renders.at(-1).state.phase, 'off');
+});
+
 test('one click starts once, Stop preempts a pending start and late replies cannot unlock controls', async () => {
   const { renders, requests, send } = fixture();
   await send('start');

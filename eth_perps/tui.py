@@ -9,6 +9,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from math import isfinite
 from subprocess import CalledProcessError
+from time import time
 from typing import ClassVar
 from urllib.parse import urlencode
 from uuid import uuid4
@@ -21,8 +22,9 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Input, Static
 
 from .columns import LABELS, NUMERIC, TableView, predicate
+from .market import MAX_AGE
 
-UI_VERSION = "2.4.1"
+UI_VERSION = "2.4.2"
 _AMBIGUOUS = {"GUM:BTC", "GUM:ETH", "GUM:SOL"}
 _ROUTE_NOTE = "Jupiter routes this ticker to JLP. Cannot launch this GUM contract."
 
@@ -96,16 +98,106 @@ def _net(value):
     return Text(f"${value:+,.2f}", style=color)
 
 
+def _entry_status(plan, at, now):
+    """Explain the service observation without deciding whether to trade."""
+    if type(at) is not int or at <= 0 or not 0 <= now - at < MAX_AGE:
+        return "Waiting for a fresh monitor quote"
+    bar, interval = plan.get("bar"), plan.get("interval")
+    if (
+        type(bar) is not int
+        or bar <= 0
+        or type(interval) is not int
+        or interval not in (60, 3600, 86400)
+        or bar % interval
+        or not bar + interval <= at <= now < bar + 2 * interval
+    ):
+        return "Waiting for the latest closed candle"
+    if plan.get("eligible") is True:
+        return "Signal eligible · Chrome still checks Jupiter"
+    reason = plan.get("entryWait")
+    if reason == "basis":
+        close, limit = plan.get("entryClose"), plan.get("maxBasis")
+        if (
+            type(close) in (float, int)
+            and isfinite(close)
+            and close > 0
+            and type(limit) in (float, int)
+            and 0 < limit < 1
+        ):
+            return f"Waiting for mark ≈ ${close * (1 - limit):.7g} to ${close * (1 + limit):.7g}"
+        return "Waiting for mark in entry range"
+    return {
+        "market": "Waiting for a tradable market",
+        "bar": "Waiting for the latest closed candle",
+        "terms": "Waiting for updated venue terms",
+        "breakout": "Waiting for price to cross the breakout level again",
+    }.get(str(reason), "Waiting for a strategy signal")
+
+
+def _validate_snapshot(data):
+    """Reject partial refreshes before replacing the last usable table."""
+    if (
+        not isinstance(data, dict)
+        or data.get("mode") != "paper"
+        or not isinstance(data.get("markets"), list)
+    ):
+        raise ValueError("Invalid paper monitor response")
+    fields = {"position", "trades", "net_usd", "drawdown_usd"}
+    flags = ("auto", "online", "pending", "refreshing")
+    if not fields.issubset(data) or any(
+        type(data.get(key)) is not bool for key in flags
+    ):
+        raise ValueError("Incomplete paper monitor response")
+    position = data["position"]
+    if position is not None and (
+        not isinstance(position, dict)
+        or position.get("side") not in ("long", "short")
+        or not {
+            "market",
+            "strategy",
+            "opened",
+            "entry",
+            "leverage",
+            "collateral_usd",
+            "size_usd",
+            "exit",
+        }.issubset(position)
+    ):
+        raise ValueError("Incomplete paper position")
+    events = data.get("events", [])
+    if not isinstance(events, list) or any(
+        not isinstance(event, dict) or not {"at", "kind", "message"}.issubset(event)
+        for event in events
+    ):
+        raise ValueError("Incomplete paper log")
+    for market in data["markets"]:
+        if (
+            not isinstance(market, dict)
+            or not {"market", "leverage", "status"}.issubset(market)
+            or type(market.get("tradable")) is not bool
+            or type(market.get("approved")) is not int
+            or type(market.get("tests")) is not int
+            or not isinstance(market.get("details"), list)
+            or any(
+                not isinstance(row, dict) or "id" not in row or "trades" not in row
+                for row in market["details"]
+            )
+        ):
+            raise ValueError("Incomplete paper market or strategy results")
+
+
 class Confirm(ModalScreen[bool]):
     """An explicit second step. Never default to a write on Enter."""
 
     BINDINGS: ClassVar = [("escape,n", "cancel", "Cancel"), ("y", "accept", "Confirm")]
+    AUTO_FOCUS = "#cancel"
     CSS = """
     Confirm { align: center middle; background: #030a12 74%; }
-    #confirm-box { width: 60; max-width: 96%; height: auto; padding: 1 2;
+    #confirm-box { width: 60; max-width: 96%; height: auto; padding: 0 1;
                    background: #16273c; border: round #75d7d4; }
     #confirm-title { text-style: bold; color: #7ae8d0; }
-    #confirm-box Horizontal { height: 3; align-horizontal: right; margin-top: 1; }
+    #confirm-copy { height: auto; max-height: 60vh; scrollbar-size: 1 1; }
+    #confirm-box Horizontal { height: 1; align-horizontal: right; margin-top: 1; }
     #confirm-box Button { margin-left: 1; min-width: 12; }
     """
 
@@ -122,13 +214,15 @@ class Confirm(ModalScreen[bool]):
                 else "Confirm paper action",
                 id="confirm-title",
             )
-            yield Static(self.description, markup=False)
+            with VerticalScroll(id="confirm-copy"):
+                yield Static(self.description, markup=False)
             with Horizontal():
-                yield Button("N  Cancel", id="cancel")
+                yield Button("N  Cancel", id="cancel", compact=True)
                 yield Button(
                     "Y  Open Chrome" if self.review else "Y  Confirm",
                     variant="primary",
                     id="accept",
+                    compact=True,
                 )
 
     def action_accept(self):
@@ -262,9 +356,10 @@ class MonitorApp(App):
     Screen { background: #0a1320; color: #e8f0fc; }
     #top { color: #85eadc; background: #152c41; text-style: bold; padding: 0 1; }
     #top.offline { color: #ffc194; }
+    #summary { height: auto; scrollbar-size: 1 1; }
     #totals, #holding, #progress, #notice { padding: 0 1; }
-    #holding { color: #f2d596; max-height: 4; }
-    #progress { color: #b5cce0; max-height: 2; }
+    #holding { color: #f2d596; }
+    #progress { color: #b5cce0; }
     #tabs { height: 1; margin: 1 0 0 0; }
     #tabs Button { width: auto; min-width: 8; padding: 0 1; }
     #tabs Button.current { background: #367276; text-style: bold; }
@@ -272,16 +367,18 @@ class MonitorApp(App):
     #live-bar { height: 1; background: #362b20; }
     #review { width: 19; padding: 0; text-style: bold; }
     #review:disabled { opacity: 80%; }
-    #live-state { width: 1fr; height: 1; padding: 0 1; color: #ffe1a9; text-overflow: ellipsis; }
+    #live-state { width: 1fr; height: 1; padding: 0 1; color: #ffe1a9;
+                  text-wrap: nowrap; text-overflow: ellipsis; }
     #view-bar { height: 1; }
     #columns { width: 12; min-width: 12; padding: 0; background: #28555e; }
-    #view-state { width: 1fr; height: 1; padding: 0 1; color: #bde7ef; text-overflow: ellipsis; }
+    #view-state { width: 1fr; height: 1; padding: 0 1; color: #bde7ef;
+                  text-wrap: nowrap; text-overflow: ellipsis; }
     #table { height: 1fr; min-height: 3; background: #0c1928; scrollbar-size: 1 1; }
     #table > .datatable--header { background: #1f354b; color: #c8e3f9; text-style: bold; }
     #table > .datatable--odd-row { background: #112134; }
     #table > .datatable--cursor { background: #245370; color: #ffffff; text-style: bold; }
     #table:focus > .datatable--cursor { background: #245370; }
-    #inspect { height: 4; border-left: thick #64bebe; padding: 0 1; background: #102339;
+    #inspect { height: 5; border-left: thick #64bebe; padding: 0 1; background: #102339;
                scrollbar-size: 1 1; }
     #notice { height: auto; max-height: 2; color: #9eead5; }
     #notice.problem { color: #ffac9a; }
@@ -308,6 +405,8 @@ class MonitorApp(App):
         self._snapshot = {}
         self._page = "markets"
         self._market = None
+        self._last_test = None
+        self._detail_key = None
         self._search_terms = {}
         self._views = {page: TableView.default(page) for page in LABELS}
         self._rows = []
@@ -320,8 +419,9 @@ class MonitorApp(App):
         yield Static(
             f"JUPITER / PAPER {UI_VERSION}   Connecting…", id="top", markup=False
         )
-        for name in ("totals", "holding", "progress"):
-            yield Static("", id=name, markup=False)
+        with VerticalScroll(id="summary"):
+            for name in ("totals", "holding", "progress"):
+                yield Static("", id=name, markup=False)
         with Horizontal(id="tabs"):
             yield Button("M Markets", id="markets", classes="current", compact=True)
             yield Button("T Tests", id="tests", compact=True)
@@ -377,8 +477,15 @@ class MonitorApp(App):
             self.call_after_refresh(self._resize)
 
     def _resize(self):
-        self.default_screen.set_class(self.size.height < 24, "small")
+        small = self.size.height < 24
+        self.default_screen.set_class(small, "small")
         self.default_screen.set_class(self.size.width < 68, "narrow")
+        # Keep at least a header and two selectable rows above every action.
+        # Long holdings and refresh reports scroll within their own area.
+        reserve = 15 if small else 19
+        self.query_one("#summary").styles.max_height = max(
+            2, self.size.height - reserve
+        )
         self._draw()
 
     async def on_unmount(self):
@@ -412,18 +519,7 @@ class MonitorApp(App):
             data = await asyncio.get_running_loop().run_in_executor(
                 self._pool, self._request, params
             )
-            if (
-                not isinstance(data, dict)
-                or data.get("mode") != "paper"
-                or not isinstance(data.get("markets"), list)
-            ):
-                raise ValueError("Invalid paper monitor response")
-            fields = {"position", "trades", "net_usd", "drawdown_usd"}
-            flags = ("auto", "online", "pending", "refreshing")
-            if not fields.issubset(data) or any(
-                type(data.get(key)) is not bool for key in flags
-            ):
-                raise ValueError("Incomplete paper monitor response")
+            _validate_snapshot(data)
         except (ValueError, OSError, RuntimeError) as exc:
             reason = (
                 str(exc) if isinstance(exc, ValueError) else "Paper monitor unavailable"
@@ -556,7 +652,11 @@ class MonitorApp(App):
                 ]
         elif self._page == "tests":
             source = (market or {}).get("details", [])
-            widths = [max(13, width - 42), 9, 7, 5, 7]
+            widths = (
+                [max(13, width - 42), 9, 7, 5, 7]
+                if width >= 52
+                else [max(10, width - 29), 9, 6, 5]
+            )
 
             def cells(r):
                 return [
@@ -634,6 +734,14 @@ class MonitorApp(App):
         row = self._current()
         if self._page == "markets":
             self._market = row["market"] if row else None
+        key = (
+            self._page,
+            self._market,
+            self._ids[self.table.cursor_row] if row else None,
+        )
+        if key != self._detail_key:
+            self.query_one("#inspect").scroll_home(animate=False)
+            self._detail_key = key
         if not row:
             if self.search.value or self._views[self._page].filters:
                 text = "No matching rows · Esc clears filters"
@@ -649,6 +757,8 @@ class MonitorApp(App):
             )
         elif self._page == "tests":
             text = f"{self._market} · {row['id']} · History {_net(row.get('net')).plain}\nEntry  {row.get('entry') or '—'}\nExit   {row.get('exit') or '—'}"
+            if isinstance(row.get("live"), dict) and not self._live_block():
+                text = f"{_entry_status(row['live'], self._market_row().get('at'), time())}\n{text}"
             text += f"\nPaper · {row.get('paper_trades', 0)} closed · {_net(row.get('paper_net', 0)).plain} realized"
             if row.get("open_net") is not None:
                 text += f" · {_net(row['open_net']).plain} open"
@@ -707,19 +817,21 @@ class MonitorApp(App):
     def action_page(self, page):
         if page == "tests" and not self._market_row():
             return
+        if self._page == "tests":
+            row = self._current()
+            self._last_test = (self._market, row["id"]) if row else None
         self._search_terms[self._page] = self.search.value
         self._page = page
         self.search.value = self._search_terms.get(page, "")
         for button in self.query("#tabs Button"):
             button.set_class(button.id == page, "current")
-        selected = self._market
+        selected = self._market if page == "markets" else None
+        if page == "tests" and self._last_test and self._last_test[0] == self._market:
+            selected = self._last_test[1]
         self._draw_table()
-        if page == "markets" and selected:
-            for i, item in enumerate(self._rows):
-                if item["market"] == selected:
-                    self.table.move_cursor(row=i, animate=False)
-                    self._detail()
-                    break
+        if selected and selected in self._ids:
+            self.table.move_cursor(row=self._ids.index(selected), animate=False)
+            self._detail()
         self.table.focus()
 
     def _live_block(self):
@@ -822,7 +934,9 @@ class MonitorApp(App):
     def _live_controls(self):
         if self._page == "tests":
             keys = (
-                "↑↓ Choose a strategy · V Review · Esc Back · Q Quit"
+                "↑↓ Select   V Review   Esc Back   Q Quit"
+                if self.size.width < 51
+                else "↑↓ Choose a strategy · V Review · Esc Back · Q Quit"
                 if self.size.width < 84
                 else "↑↓ Choose a strategy   V Review live auto   / Filter   Esc Back   R Refresh   Q Quit"
             )
@@ -867,8 +981,9 @@ class MonitorApp(App):
         if key == "review":
             title = (
                 f"{params['market']} · {params['side'].upper()} {params['leverage']}× · {params['strategy']}\n"
+                f"At review open · {_entry_status(self._current()['live'], self._market_row().get('at'), time())}\n"
                 f"Entry  {params['entry']}\nExit   {params['exit']}\n\n"
-                "The terminal sends no orders. Live trading uses real funds and requires separate confirmation in Chrome Beta."
+                "Chrome Beta needs separate confirmation for real funds. No orders from the terminal."
             )
         elif key in ("long", "short"):
             m = self._market_row()

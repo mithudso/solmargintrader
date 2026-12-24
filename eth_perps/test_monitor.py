@@ -220,13 +220,12 @@ class MonitorTests(unittest.TestCase):
         request = {"action": "signal", "market": key, "strategy": name}
         close = rows[-1].close
         plan_id = None
-        # Preserve the existing ratio test at the rounded boundary. Check
-        # the nearest representable mark just inside and just outside too.
+        # Replay, ranking and the selected strategy include both endpoints.
         for edge in (close * 0.99, close * 1.01):
             outside = 0 if edge < close else 2 * close
             for price, eligible in (
                 (nextafter(edge, close), True),
-                (edge, abs(edge / close - 1) <= 0.01),
+                (edge, True),
                 (nextafter(edge, outside), False),
             ):
                 self.board.quotes[key] = dict(tagged, price=price)
@@ -237,6 +236,7 @@ class MonitorTests(unittest.TestCase):
                 self.assertEqual(signal["entryClose"], close)
                 self.assertEqual(signal["maxBasis"], 0.01)
                 self.assertIs(signal["eligible"], eligible)
+                self.assertEqual(self.get()["markets"][0]["signal"] == "long", eligible)
                 if eligible:
                     self.assertNotIn("entryWait", signal)
                 else:
@@ -472,11 +472,106 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(self.quote.call_count, 3)
         row = bars.Bar(START, 2000, 2006, 1999, 2006, 0)
         self.assertEqual(
-            study._replay(YOLO, dict(classic(), feed=1), [row], 60, [0], "long"), (0, 0)
+            study._replay(
+                YOLO,
+                dict(classic(), feed=1),
+                [row._replace(time=START - 60), row],
+                60,
+                [1],
+                "long",
+            ),
+            (0, 0),
         )
         self.assertIsNone(
             study.candidate(result(classic()), classic(60), START + 60)[0]
         )
+
+    def test_catalog_change_invalidates_old_feed_and_inflight_tests(self):
+        key = YOLO["market"]
+        b = self.board
+        b.tests[key] = result(classic())
+        b.tests[key]["details"][0]["entry"] = "Trend"
+        other = dict(YOLO, address="B" * 32, feed=3)
+        for mismatch in (dict(YOLO, address=other["address"]), dict(YOLO, feed=3)):
+            self.assertFalse(monitor.fresh(mismatch, classic(), START))
+        b.catalog[key] = other
+        b.publish(self.db, START, 1)
+        row = next(m for m in self.get()["markets"] if m["market"] == key)
+        self.assertFalse(row["tradable"])
+        self.assertIsNone(row["price"])
+        self.assertNotIn("feed", row)
+        self.assertFalse(row["details"][0]["live"]["eligible"])
+        b.catalog[key] = YOLO
+        b.jobs = {key: Future(), "quotes": Future()}
+        b._catalog({KEY: SPEC, key: other})
+        self.assertNotIn(key, b.tests)
+        self.assertNotIn(key, b.quotes)
+        self.assertIn(KEY, b.quotes)
+        self.assertEqual(b.rerun, {key, "quotes"})
+        self.assertTrue(
+            monitor.fresh(other, dict(classic(), feed=3, address="B" * 32), START)
+        )
+
+    def test_closed_market_keeps_quotes_without_retrying_until_reopen(self):
+        key = YOLO["market"]
+        closed = dict(YOLO, status="closed", tradable=False)
+        b = self.board
+        b.tests[key] = result(classic())
+        b.errors[key] = "ValueError"
+        old = b.jobs[key] = Future()
+        b.refresh(1)
+        b._catalog({key: closed})
+        b.due["catalog"] = START + 300
+        old.set_result(result(classic()))
+        with patch.object(b, "submit") as submit:
+            b.update(self.db)
+            submit.assert_called_once_with("quotes", venues.quotes, {key: closed})
+            b.quotes[key] = dict(classic(), tradable=False)
+            b.publish(self.db, START, 1)
+            view = self.get()
+            self.assertFalse(view["refreshing"])
+            self.assertIn("1 closed", view["progress"])
+            self.assertNotIn("retrying", view["progress"])
+            row = view["markets"][0]
+            self.assertEqual(row["price"], 2000)
+            self.assertEqual(row["status"], "closed")
+            self.assertFalse(row["tradable"])
+            self.assertEqual(row["details"], [])
+            b._catalog({key: YOLO})
+            b.update(self.db)
+            submit.assert_called_with(key, study.intraday, YOLO)
+
+    def test_inactive_daily_contract_does_not_count_as_a_data_failure(self):
+        b = self.board
+        b.errors["daily"] = "ValueError"
+        b.refresh(1)
+        b._catalog({KEY: dict(SPEC, status="inactive", tradable=False)})
+        b.due["catalog"] = START + 300
+        with patch.object(b, "submit") as submit:
+            b.update(self.db)
+            submit.assert_called_once_with("quotes", venues.quotes, b.catalog)
+        view = self.get()
+        self.assertIn("1 inactive", view["progress"])
+        self.assertNotIn("retrying", view["progress"])
+        self.assertFalse(view["refreshing"])
+        b._catalog({KEY: SPEC})
+        with patch.object(b, "submit") as submit:
+            b.update(self.db)
+            submit.assert_called_with("daily", study.daily, True)
+
+    def test_pending_lookup_excludes_completed_request_history(self):
+        with self.db:
+            self.db.executemany(
+                "INSERT INTO paper_actions VALUES (?, ?, ?, ?)",
+                ((str(i), START, "{}", "done") for i in range(1000)),
+            )
+        self.assertIsNone(monitor.pending(self.db))
+        trade = command("trade", market=KEY, side="short")
+        self.assertTrue(self.get(trade)["pending"])
+        self.assertEqual(monitor.pending(self.db)["id"], trade["request_id"])
+        self.tick()
+        self.assertFalse(self.get(trade)["pending"])
+        self.assertIsNone(monitor.pending(self.db))
 
     def test_refresh_all_keeps_held_marking_and_progress(self):
         self.get(command("trade", market=KEY, side="short"))
@@ -520,6 +615,35 @@ class MonitorTests(unittest.TestCase):
         self.assertIsNot(old, pool.tasks[venues.quotes])
         pool.tasks[venues.quotes].set_result(self.board.quotes)
         self.assertTrue(b.update(self.db))
+
+    def test_intraday_signal_cannot_skip_a_missing_entry_bar(self):
+        for step, spec, snap in ((60, YOLO, classic()), (3600, SPEC, jlp())):
+            for gap in (0, 3600):
+                with self.subTest(step=step, gap=gap):
+                    rows = [
+                        bars.Bar(
+                            START + i * step + (gap if i >= 22 else 0),
+                            2000,
+                            2001,
+                            1999,
+                            2000,
+                            0,
+                        )
+                        for i in range(47)
+                    ]
+                    # The next close fills the target without another breakout.
+                    rows[21] = rows[21]._replace(high=2131, close=2003)
+                    rows[22] = rows[22]._replace(high=2130, close=2130)
+                    self.quote.return_value = snap
+                    with patch.object(venues, "history", return_value=(rows, step)):
+                        tested = study.intraday(spec)
+                    breakout = next(
+                        d
+                        for d in tested["details"]
+                        if d["id"].endswith("breakout.long")
+                    )
+                    self.assertEqual(breakout["trades"], 0 if gap else 1)
+                    self.assertEqual(breakout["net"] > 0, not gap)
 
     def test_intraday_next_open_and_closed_trades_only(self):
         rows = [bars.Bar(START + i * 60, 2000, 2001, 1999, 2000, 0) for i in range(30)]

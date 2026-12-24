@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T22:36:12+00:00",
+  "generatedAt": "2026-12-24T14:23:57+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4702,
+      "matchingFiles": 4703,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 205
+          "hits": 207
         },
         {
           "path": "research/results/btc_filter.json",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1861,
+      "matchingFiles": 1862,
       "shown": 30,
       "files": [
         {
@@ -911,11 +911,11 @@
           "hits": 74
         },
         {
-          "path": "llms-executable.txt",
-          "hits": 66
+          "path": "memory.md",
+          "hits": 67
         },
         {
-          "path": "memory.md",
+          "path": "llms-executable.txt",
           "hits": 66
         },
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1852,
+      "matchingFiles": 1853,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 840
+          "hits": 847
         },
         {
           "path": "llms-filemap.txt",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 360
+          "hits": 363
         },
         {
           "path": "website/src/journal-data.json",
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 708,
+      "matchingFiles": 709,
       "shown": 30,
       "files": [
         {

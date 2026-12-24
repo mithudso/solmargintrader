@@ -38,7 +38,7 @@ h2 .tag { margin-left: 6px; }
 [data-tone="warn"], #pending { color: var(--gold); }
 #connection::before { content: ""; display: inline-block; margin-right: 7px; width: 8px; height: 8px; background: currentColor; border-radius: 50%; }
 button, select, input[type=search] {
-  border: 1px solid #50647c; border-radius: 8px; background: #1a2c40;
+  border: 1px solid #728aa5; border-radius: 8px; background: #1a2c40;
   color: inherit; font: inherit; padding: 8px 12px; min-height: 38px; min-width: 0; max-width: 100%;
 }
 input[type=search], select { background: #0d1926; }
@@ -142,4 +142,24 @@ dialog .row { justify-content: flex-end; }
   td { font-size: 12px; padding: 8px 6px; }
   th { font-size: 10px; }
   .metrics { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Give long rule names a full line while retaining sortable headers. */
+#test-table, #log-table, #market-table { container-type: inline-size; }
+@container (max-width: 440px) {
+  .scroll { scroll-padding-top: 84px; }
+  table, thead, tbody { display: block; }
+  thead { position: sticky; top: 0; z-index: 1; }
+  th { position: static; font-size: 10px; letter-spacing: 0; }
+  th button { padding: 4px 1px; white-space: normal; }
+  :is(th, td) { overflow-wrap: anywhere; white-space: normal; }
+  td, #results [data-strategy] td { padding-inline: 3px; }
+  tr { display: grid; grid-template-columns: 1.35fr 1fr .85fr .9fr; }
+  tr > :first-child { grid-column: 1 / -1; }
+  #markets button { display: flex; gap: 8px; align-items: center; width: 100%; }
+  #markets td:first-child { border-bottom: 0; }
+  #log-table tr { grid-template-columns: 1.4fr 1fr; }
+  #log-table tr > :first-child { grid-column: auto; }
+  #log-table tr > :last-child { grid-column: 1 / -1; }
+  #events td:not(:last-child) { padding-bottom: 0; border-bottom: 0; }
 }

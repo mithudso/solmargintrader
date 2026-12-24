@@ -20,6 +20,13 @@ ENTRY_VOTES = {
 }
 
 
+def within_basis(price, close):
+    """Use the same inclusive price endpoints in the replay and both monitors."""
+    return 0 < close < math.inf and close * (1 - MAX_BASIS) <= price <= close * (
+        1 + MAX_BASIS
+    )
+
+
 def _ema(values, length):
     result = [values[0]]
     for value in values[1:]:
@@ -123,7 +130,7 @@ def assess(symbol, rows, signal, snap, now, excluded=()):
         needs_breakout and row["breakout_atr"] <= 0
     ):
         row["reason"] = "weak confirmation"
-    elif abs(snap["price"] / row["close"] - 1) > MAX_BASIS:
+    elif not within_basis(snap["price"], row["close"]):
         row["reason"] = "mark differs from signal by more than 1%"
     elif (
         needs_breakout

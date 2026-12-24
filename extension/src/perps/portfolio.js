@@ -196,6 +196,8 @@ function mountProfiles(study, selectHype) {
     compare(row);
     ticket(row);
     live.select(row);
+    $('jump-profile').hidden = !row;
+    $('jump-profile').textContent = row ? 'View ' + row.symbol + ' profile #' + row.rank + ' and trade controls ↓' : '';
     const setup = $('hype-profile');
     setup.hidden = setup.disabled = row?.symbol !== 'HYPE';
     if (row?.symbol === 'HYPE') {
@@ -231,7 +233,10 @@ function mountProfiles(study, selectHype) {
     $('profile-detail').hidden = !page.length;
     if (!page.length) {
       inspect(null);
-      $('profile-rows').replaceChildren(empty('No matching profiles. Try a different market or indicator.', 5));
+      const message = market.value === 'unavailable'
+        ? 'This market has no profiles here. Choose a market above or check Paper monitor for other contracts.'
+        : 'No matching profiles. Try a different market or indicator.';
+      $('profile-rows').replaceChildren(empty(message, 5));
       return;
     }
     $('profile-rows').replaceChildren(...page.map(row => {
@@ -253,14 +258,14 @@ function mountProfiles(study, selectHype) {
   $('previous').onclick = () => { offset -= size; render(); };
   $('next').onclick = () => { offset += size; render(); };
   function openMarket() {
-    const match = /^#profiles-([A-Z]+)$/.exec(location.hash);
-    if (!match || !rows.some(row => row.symbol === match[1])) return false;
-    market.value = match[1];
+    if (!location.hash.startsWith('#profiles-')) return false;
+    // A stale link must never offer a different market as its fallback trade.
+    const symbol = location.hash.slice('#profiles-'.length);
+    market.value = rows.some(row => row.symbol === symbol) ? symbol : 'unavailable';
     family.value = scope.value = '';
     filter();
     market.focus({ preventScroll: true });
     $('profiles').scrollIntoView({ block: 'start' });
-    $('live-profile').scrollIntoView({ block: 'nearest' });
     return true;
   }
   if (!openMarket()) filter();
@@ -361,7 +366,12 @@ function renderBots(state, showProfile, now) {
   if (!rows.length) body.append(empty(state ? 'No bots match this filter.' : 'Start the paper run to see forward results.', 9));
 }
 
+let renderedJournal;
 function renderJournal(recent) {
+  // Unlike the moving quotes, up to 250 closed trades stay identical on
+  // most polls. Keep the table and a reader's text selection intact.
+  const signature = JSON.stringify(recent);
+  if (renderedJournal === signature) return;
   $('trade-count').textContent = recent.length + ' of up to 250 recent exits';
   renderLedger($('trade-rows'), recent.slice().reverse().map(t => el('tr', {},
     cell(utc(t.time, true)),
@@ -369,6 +379,7 @@ function renderJournal(recent) {
     cell(side(t.direction)), cell(usd(t.entry)), cell(usd(t.price)), cell(t.reason),
     cell(usd(t.fees)), cell(usd(t.carry)), value(t.pnl))));
   if (!recent.length) $('trade-rows').append(empty('No closed paper positions yet.', 9));
+  renderedJournal = signature;
 }
 
 function renderForward(state, now, showProfile) {

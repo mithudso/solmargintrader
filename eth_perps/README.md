@@ -1,6 +1,6 @@
 # Jupiter paper monitor
 
-Service version 2.3.1 follows the three Jupiter JLP markets and discovers GUM and
+Service version 2.3.2 follows the three Jupiter JLP markets and discovers GUM and
 1000x listings every five minutes. The same ticker can have different
 contracts. The market name includes the venue. The December 22 check found
 3 JLP, 13 GUM and 11 Classic 1000x markets, including non-crypto listings.
@@ -9,6 +9,18 @@ Run `python3 -B -m eth_perps.rotation tui` with Textual installed. Chrome
 offers **Paper monitor** from Perps, 1000x and the toolbar. Both clients
 share one local paper account. Closing either client leaves the service
 running. The Chrome buttons need the SolTUI native host serving this checkout.
+
+In **Tests**, highlight a strategy to see whether a signal can enter now.
+An active signal can still be waiting for a fresh quote, another closed
+candle or a return to the displayed price range. Press **V** to review
+the selection. The dialog shows conditions when it opened. Chrome checks
+the plan again before you can authorize it. **Esc** cancels the review.
+
+When a contract or price feed changes, the monitor discards the earlier
+quotes and test results for that listing. Intraday replays skip entries
+whose next opening candle is missing. Existing paper history stays intact.
+The count of tested markets uses open listings. Closed and paused listings
+stay visible for pricing and resume testing when the catalog reopens them.
 
 | Key | Action |
 | --- | --- |
@@ -34,7 +46,7 @@ The paper service has no wallet, signing or funded order command.
 
 ## Sort and filter the monitor
 
-In terminal 2.4.1 and Chrome 0.68.1, click a heading to sort. Click again
+In terminal 2.4.2 and Chrome 0.69.2, click a heading to sort. Click again
 to reverse. Numbers and dates start highest or newest first. Text starts
 at A. Market sorts by coin, then venue. Missing values stay at the end.
 

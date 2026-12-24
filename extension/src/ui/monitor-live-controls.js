@@ -19,20 +19,49 @@ export function liveChoice(state, market, rule, planId) {
   if (state?.mode !== 'paper' || state.online !== true) return null;
   const rows = state.markets.filter(m => m.market === market);
   if (rows.length !== 1) return null;
-  const row = rows[0], classic = row.venue === '1000x';
+  const row = rows[0], matches = row.details.filter(d => d.id === rule);
+  if (matches.length !== 1 || matches[0].live?.planId !== planId) return null;
+  return choiceFor(row, matches[0]);
+}
+
+function choiceFor(row, d) {
+  const { market } = row, classic = row.venue === '1000x';
   if (routeIssue(row) || row.market !== row.venue + ':' + row.symbol ||
       row.tradable !== true || row.leverage !== (classic ? 500 : 10)) return null;
-  const matches = row.details.filter(d => d.id === rule);
-  if (matches.length !== 1) return null;
-  const d = matches[0], plan = d.live;
-  if (!plan || !/^[a-f0-9]{32}$/.test(plan.planId) || plan.planId !== planId ||
+  const plan = d.live;
+  if (!plan || typeof plan.planId !== 'string' || !/^[a-f0-9]{32}$/.test(plan.planId) ||
       !['long', 'short'].includes(d.side) || plan.side !== d.side ||
       !(classic ? plan.interval === 60 : [3600, 86400].includes(plan.interval)) ||
       !Number.isSafeInteger(plan.hold) || plan.hold <= 0 || typeof plan.on_flat !== 'boolean' ||
       ![plan.stop, plan.target].every(n => n > 0 && n < 1 && Number.isFinite(n))) return null;
   return { type: classic ? types[1] : types[0], market, symbol: row.symbol, leverage: row.leverage,
-    rule, planId, entry: d.entry, side: d.side, stop: plan.stop, target: plan.target,
+    rule: d.id, planId: plan.planId, entry: d.entry, side: d.side, stop: plan.stop, target: plan.target,
     hold: plan.hold, onFlat: plan.on_flat, interval: plan.interval };
+}
+
+// Check duplicates against the full snapshot even when a filter hides one.
+// Click and confirmation still resolve the exact plan independently.
+export function reviewOptions(state, row, rules, issue) {
+  const unique = state.markets.filter(m => m.market === row.market).length === 1;
+  const counts = new Map();
+  for (const d of row.details) counts.set(d.id, (counts.get(d.id) || 0) + 1);
+  return rules.map(rule => ({
+    rule, problem: issue || (state.mode === 'paper' && state.online === true && unique &&
+      counts.get(rule.id) === 1 && choiceFor(row, rule)
+      ? '' : 'This strategy has no usable live plan. Choose another strategy.'),
+  }));
+}
+
+// Both venues expire the observation at the first of the quote deadline
+// and the end of the candle following the signal. This is display only.
+export function entryReadiness(at, plan, now = Date.now()) {
+  if (!Number.isSafeInteger(at) || at <= 0 || at * 1000 > now || now >= (at + 12) * 1000)
+    return 'Waiting for a fresh monitor quote.';
+  const { interval, bar } = plan;
+  if (![60, 3600, 86400].includes(interval) || !Number.isSafeInteger(bar) || bar <= 0 ||
+      bar % interval || at < bar + interval || now >= (bar + 2 * interval) * 1000)
+    return 'Waiting for the latest closed candle.';
+  return entryStatus(plan);
 }
 
 export function reviewLink(hash) {
@@ -104,14 +133,13 @@ export function mountLive(snapshot) {
     const row = snapshot()?.markets.find(m => m.market === target.market);
     const d = row?.details.find(d => d.id === target.rule && d.live?.planId === target.planId);
     if (!d) return stale;
-    const age = Math.floor(Date.now() / 1000) - row.at;
-    if (!Number.isSafeInteger(row.at) || age < 0 || age > 12) return 'Waiting for a fresh monitor quote.';
-    return entryStatus(d.live);
+    return entryReadiness(row.at, d.live);
   }
 
   function showLaunch() {
     const problem = !snapshot() ? 'Waiting for current monitor data.' : blocked ||
       (active() ? 'A live session is already running or needs review.'
+        : [...channels.values()].some(c => c.state === null) ? 'Live status unavailable. Check Jupiter while the monitor reconnects.'
         : !available() ? 'Checking live session status…' : '');
     launch.disabled = Boolean(problem) || !picked;
     const text = problem || (picked ? picked.market + ' · ' + picked.rule + ' · ' + readiness(picked)
