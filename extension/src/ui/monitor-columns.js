@@ -10,9 +10,14 @@ const tables = {
     extra: { paper_trades: 'Paper trades', paper_net: 'Paper net', open_net: 'Open net', entry: 'Entry', exit: 'Exit' },
     initial: 'net',
   },
+  opportunity: {
+    columns: { market: 'Coin', phase: 'Status', id: 'Strategy', side: 'Side', score: 'Score %', winRate: 'Wins %', trades: 'Trades', net: 'Net USD' },
+    extra: { venue: 'Venue', entry: 'Entry', exit: 'Exit', reason: 'Reason' },
+    initial: '',
+  },
   log: { columns: { at: 'Time UTC', kind: 'Event', message: 'Message' }, initial: 'at' },
 };
-const numeric = new Set(['price', 'tests', 'approved', 'net', 'trades', 'paper_trades', 'paper_net', 'open_net']);
+const numeric = new Set(['score', 'winRate', 'price', 'tests', 'approved', 'net', 'trades', 'paper_trades', 'paper_net', 'open_net']);
 const defaultDesc = key => numeric.has(key) || key === 'at';
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 export const stamp = s => Number.isSafeInteger(s) && s > 0 && s <= 8_640_000_000_000

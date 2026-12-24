@@ -32,6 +32,19 @@ LABELS = {
         "entry": "Entry",
         "exit": "Exit",
     },
+    "opportunities": {
+        "market": "Market",
+        "state": "State",
+        "side": "Side",
+        "id": "Strategy",
+        "net": "Net USD",
+        "trades": "Trades",
+        "win_pct": "Win %",
+        "score_pct": "Wilson",
+        "entry": "Entry",
+        "exit": "Exit",
+        "reason": "Reason",
+    },
     "events": {"at": "Time UTC", "kind": "Event", "message": "Message"},
 }
 NUMERIC = {
@@ -43,6 +56,8 @@ NUMERIC = {
     "paper_trades",
     "paper_net",
     "open_net",
+    "win_pct",
+    "score_pct",
 }
 _COMPARE = {
     "=": operator.eq,

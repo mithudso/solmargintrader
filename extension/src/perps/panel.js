@@ -530,6 +530,15 @@ function loadPaperSettings(row, notional) {
   return true;
 }
 
+$('strategy-activity').addEventListener('click', async () => {
+  try {
+    const params = new URLSearchParams({ market: asset, preset: selection()?.id ?? '' });
+    await chrome.tabs.create({ url: chrome.runtime.getURL('src/perps/activity.html#' + params) });
+  } catch {
+    $('status').textContent = 'Could not open Strategy activity. Refresh this Jupiter tab to reconnect.';
+  }
+});
+
 if (market) {
   if (asset === 'HYPE') {
     $('portfolio-open').textContent = 'HYPE Auto · 10× paper ↗';

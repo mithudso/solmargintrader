@@ -275,7 +275,12 @@ def _signal(desk, params, now):
         "min_margin",
         "feed",
     )
-    return {**{k: row[k] for k in fields if k in row}, **plan, "id": params["strategy"]}
+    return {
+        **{k: row[k] for k in fields if k in row},
+        **plan,
+        "id": params["strategy"],
+        "entry": details[0]["entry"],
+    }
 
 
 def request(params, *, path=DB):

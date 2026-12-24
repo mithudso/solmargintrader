@@ -240,6 +240,18 @@
     if (canDetach) void changeWindow('status');
   }
 
+  // Newly listed Perps contracts may have no paper workbench. Give
+  // them the read-only entry point without attaching any order controls.
+  function mountActivity() {
+    host = document.createElement('aside');
+    host.id = 'smt-perps-activity';
+    host.style.cssText = 'all:initial;position:fixed;bottom:12px;left:12px;z-index:2147483600;' +
+      'background:#142f34;color:#effaf6;border-radius:6px;font:600 14px/1.4 system-ui';
+    host.attachShadow({ mode: 'open' }).append(globalThis.__smtPerpsActivityButton());
+    document.documentElement.append(host);
+    fitMovedPanel = onWindowClosed = null;
+  }
+
   function route() {
     if (!connected()) return suspend();
     const url = new URL(location.href);
@@ -250,6 +262,8 @@
     } else {
       const match = /^\/perps\/(long|short)\/(JupUSD-(SOL|ETH|BTC|ZEC|HYPE)|USDC-(ZEC|HYPE))\/?$/.exec(url.pathname);
       if (match) target = { kind: 'perps', symbol: match[3] ?? match[4], side: match[1] };
+      else if (/^\/perps(?:\/|$)/.test(url.pathname) && globalThis.__smtPerpsActivityButton &&
+          !document.getElementById('smt-perps-live')) target = { kind: 'activity' };
     }
     const next = target ? JSON.stringify(target) : '';
     if (host?.isConnected && key === next) return;
@@ -263,7 +277,8 @@
     }
     host?.remove(); host = frame = null;
     key = next;
-    mount(target);
+    if (target.kind === 'activity') mountActivity();
+    else mount(target);
   }
   let timer;
   const resume = () => {
@@ -392,7 +407,7 @@
   });
   resume();
   window.addEventListener('resize', () => {
-    if (host?.isConnected) fitMovedPanel();
+    if (host?.isConnected) fitMovedPanel?.();
   });
   window.addEventListener('popstate', route);
   // A back/forward-cache restore resumes the same document without reinjecting

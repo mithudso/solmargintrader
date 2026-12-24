@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { opportunityRows } from '../src/ui/paper-monitor-opportunities.js';
 import { marketList, paperIntent, requestPaper } from '../src/ui/paper-monitor.js';
 import { columnFilter, columnRows } from '../src/ui/monitor-columns.js';
 import { exclusiveSessions, signalReader } from '../src/bg/monitor-sessions.js';
@@ -98,7 +99,7 @@ test('quote timeout and candle rollover expire the displayed entry for every mon
 test('picker and open review follow the selected entry range without changing the grant or starting a session', async t => {
   const calls = [], fields = {};
   const field = id => fields[id] ??= {
-    options: [], replaceChildren(...items) { this.options = items; },
+    dataset: {}, options: [], replaceChildren(...items) { this.options = items; },
     showModal() { this.open = true; }, close() { this.open = false; },
   };
   const mocks = {
@@ -292,4 +293,49 @@ test('invalidated contexts, missing hosts and malformed replies fail closed with
   await assert.rejects(requestPaper({ action: 'status' }, () => ({ ok: true, result: {
     command: 'paper.monitor', ok: false, error: { code: 'paper_monitor', message: 'Monitor is offline.' },
   } })), /Monitor is offline/);
+});
+
+test('opportunities rank active profitable rules across venues, including non-leaders, independently of market selection', () => {
+  const at = 1767225600;
+  const candidate = (id, net, score) => ({ id, side: 'short', net, score, active: true, trades: 20, wins: 13,
+    live: { eligible: true, side: 'short', interval: 3600, bar: at - 3600 } });
+  const waiting = candidate('wait', 99, 0.9);
+  Object.assign(waiting.live, { eligible: false, entryWait: 'basis' });
+  const classic = candidate('fast', 2, 0.6);
+  Object.assign(classic.live, { interval: 60, bar: at - 60 });
+  const input = { ...state, markets: [
+    { ...markets[1], at, leader: 'idle', details: [candidate('second', 5, 0.3), candidate('first', 8, 0.3),
+      candidate('loss', -1, 0.8), candidate('flat', 0, 1), { ...candidate('idle', 10, 1), active: false },
+      { ...candidate('untested', 1, 0.9), trades: 0 }, waiting, { ...candidate('older', 25), wins: undefined }] },
+    { ...markets[2], at, price: 100, tradable: true, details: [classic] },
+  ] };
+  const rows = opportunityRows(input, at * 1000);
+  assert.deepEqual(rows.map(r => r.id), ['fast', 'first', 'second', 'older', 'wait']);
+  assert.equal(rows[0].market, '1000x:BTC');
+  assert.equal(rows[0].score, 60);
+  assert.equal(rows[0].winRate, 65);
+  assert.equal(rows[3].score, null);
+  assert.equal(rows[3].winRate, null);
+  assert.equal(rows[4].phase, 'Waiting');
+  assert.match(rows[4].reason, /entry range/);
+  assert.deepEqual(columnRows(rows, 'score', false, [columnFilter('winRate', '>=65'), columnFilter('score', '>=60')])
+    .map(r => r.id), ['fast', 'wait']);
+  assert.ok(opportunityRows({ ...input, online: false }, at * 1000).every(r => r.phase === 'Stale'));
+});
+
+test('opportunities expire independently of polling and stay separate from waiting or unavailable plans', () => {
+  const at = 1767225600;
+  for (const interval of [60, 3600, 86400]) {
+    const live = { eligible: true, side: 'long', interval, bar: at - interval };
+    const get = (now, changes = {}, plan = live) => opportunityRows({ ...state, markets: [
+      { ...markets[0], at, ...changes, details: [{ id: 'test', active: true, net: 1, trades: 1, side: 'long', live: plan }] },
+    ] }, now)[0];
+    assert.equal(get(at * 1000 + 11999).phase, 'Ready now');
+    assert.equal(get(at * 1000 + 12000).phase, 'Stale');
+    assert.equal(get((at + interval) * 1000, { at: at + interval - 1 }).phase, 'Stale');
+    assert.equal(get(at * 1000, { tradable: false }).phase, 'Waiting');
+    assert.equal(get(at * 1000, { price: null }).phase, 'Stale');
+    assert.equal(get(at * 1000, {}, null).phase, 'Stale');
+    assert.equal(get(at * 1000, {}, { ...live, side: 'short' }).phase, 'Stale');
+  }
 });

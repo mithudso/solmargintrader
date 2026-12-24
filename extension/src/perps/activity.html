@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Strategy activity · Jupiter Perps</title>
+  <link rel="stylesheet" href="portfolio.css">
+  <script type="module" src="activity.js"></script>
+</head>
+<body class="activity">
+  <header>
+    <div class="frame row">
+      <div><h1>Strategy activity</h1>Jupiter Perps · Read only</div>
+      <nav aria-label="Trading tools">
+        <a href="../ui/paper-monitor.html#opportunities" target="_blank" rel="noopener">Opportunities ↗</a>
+        <a href="portfolio.html" target="_blank" rel="noopener">Perps dashboard ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main class="frame">
+    <section class="panel" aria-labelledby="strategy">
+      <div class="row"><p class="kicker">Live auto · 10×</p><strong id="phase">Connecting</strong></div>
+      <h2 id="strategy">Checking for a session…</h2>
+      <p id="decision" role="status" aria-atomic="true"></p>
+      <p class="warn" id="delayed" role="alert"></p>
+      <dl id="checks"></dl>
+      <p id="criteria"></p>
+      <p id="limits"></p>
+    </section>
+    <section class="panel" aria-labelledby="history-title" id="history" hidden>
+      <h2 id="history-title">Decision history</h2>
+      <p>Latest changes first · Up to 40 in this worker session. Check fills on Jupiter.</p>
+      <ol id="events"></ol>
+    </section>
+    <section class="panel" aria-labelledby="selected" id="selection" hidden>
+      <p class="kicker" id="source"></p>
+      <h2 id="selected"></h2>
+      <p id="description"></p>
+      <div id="paper"></div>
+    </section>
+    <footer>This page reads status every two seconds. Keep the original monitor or dashboard and dedicated Jupiter tab open for live automation.</footer>
+  </main>
+</body>
+</html>

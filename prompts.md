@@ -1,5 +1,19 @@
 # Prompt history
 
+## Cross-market openings and strategy activity
+
+Version: 505
+Delta: v504 to v505. Extend the optimizer pass to two new views.
+
+> Add a button on the perp page to bring up a page showing the strategy, its decisions and what it's doing.  Also in the jupmonitor pages have a page specifically looking for coins that have one of the profitable strategy openings. Instead of trying to focus on what a specific coin is going to do , instead this page is focused on identifying known behaviors amongst the tracked coins. So this page would identify if any of the coins is displaying activity with a high likelihood of a profitable next trade.
+
+## JupMonitor and Perps after the dialog fix
+
+Version: 504
+Delta: v503 to v504. Repeat the optimizer review from Chrome 0.69.4.
+
+> Run all the deep optimizers on teh jupmonitor and perp page.
+
 ## BNB live auto session
 
 Version: 503

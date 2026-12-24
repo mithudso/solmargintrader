@@ -54,6 +54,9 @@ export function perpsEntryBlock(session, account, quote, market, side, nowMs) {
   } else {
     if (market.venue !== 'GUM' || ![terms.maxQty, terms.firstTierCap, terms.maxOrder, terms.minOrder,
       terms.stepSize, terms.liquidationBps].every(positive)) return 'Waiting for GUM market limits.';
+    if (typeof terms.address !== 'string' || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(terms.address)) {
+      return 'Waiting for Jupiter to identify the GUM contract for exit monitoring.';
+    }
     const units = Math.floor(notional / price / terms.stepSize) * terms.stepSize;
     if (!positive(units) || units > terms.maxQty || units * price < terms.minOrder ||
         notional > terms.maxOrder || notional >= terms.firstTierCap) return 'Collateral does not fit the venue order limits.';

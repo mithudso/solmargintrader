@@ -69,6 +69,26 @@
     }
   }
 
+  function activityButton() {
+    const activity = document.createElement('button');
+    activity.type = 'button';
+    activity.textContent = 'Strategy activity ↗';
+    activity.style.cssText = 'padding:10px;border:1px solid #ffcf79;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer';
+    activity.addEventListener('click', async event => {
+      if (!event.isTrusted || activity.disabled) return;
+      activity.disabled = true;
+      try {
+        const reply = await chrome.runtime.sendMessage({ type: 'perpsLiveAuto', action: 'activity' });
+        if (!reply?.result?.opened) throw new Error();
+        activity.textContent = 'Strategy activity ↗';
+      } catch { activity.textContent = 'Retry activity ↗'; }
+      finally { activity.disabled = false; }
+    });
+    return activity;
+  }
+  // Shared with the route host in this extension's isolated world.
+  globalThis.__smtPerpsActivityButton = activityButton;
+
   function banner() {
     host = document.createElement('aside');
     host.id = 'smt-perps-live';
@@ -85,7 +105,11 @@
     button.textContent = 'Stop live auto';
     button.style.cssText = 'flex:none;padding:10px;border:0;border-radius:6px;background:#fff3d4;color:#641818;font:inherit;cursor:pointer';
     button.addEventListener('click', () => stop(true, 'user'));
-    box.append(status, button);
+    const activity = activityButton();
+    box.style.flexWrap = 'wrap';
+    status.style.flex = '1 1 180px';
+    status.style.overflowWrap = 'anywhere';
+    box.append(status, button, activity);
     root.append(box);
     document.body.append(host);
   }

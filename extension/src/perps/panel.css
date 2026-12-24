@@ -1,6 +1,6 @@
 :root{font:13px system-ui,sans-serif;color-scheme:dark;background:#101723;color:#e7edf8}
 *{box-sizing:border-box}
-body{margin:0;padding:12px;line-height:1.35}
+body{font:inherit;margin:0;padding:12px;line-height:1.35}
 #portfolio-open{color:#0e2634;background:#85ead5;font-weight:650}
 #live-profiles-open{color:#40240d;background:#ffcf79;font-weight:650}
 header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}

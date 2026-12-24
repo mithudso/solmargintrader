@@ -40,6 +40,42 @@ test('missing storage, synchronous throws and rejected writes share a catchable 
   assert.deepEqual(await readLocal('setting'), { setting: true });
 });
 
+test('ordinary BNB Perps pages have a standalone activity button until a live banner takes over', () => {
+  const source = readFileSync(new URL('../src/1000x/content.js', import.meta.url), 'utf8');
+  const listeners = {}, nodes = [], button = {};
+  const location = { href: 'https://jup.ag/perps/short/USDC-BNB?view=chart' };
+  let banner = null;
+  const document = {
+    documentElement: { append(node) { node.isConnected = true; nodes.push(node); } },
+    getElementById: id => id === 'smt-perps-live' && banner,
+    createElement: tag => {
+      assert.equal(tag, 'aside');
+      return { style: {}, attachShadow() { return { append: child => { this.child = child; } }; },
+        remove() { this.isConnected = false; nodes.splice(nodes.indexOf(this), 1); } };
+    },
+  };
+  runInNewContext(source, {
+    URL, location, document, __smtPerpsActivityButton: () => button,
+    window: { addEventListener(name, callback) { listeners[name] = callback; } },
+    chrome: { runtime: { id: 'fixture', getManifest: () => ({ version: '1' }), onMessage: { addListener() {} } } },
+    setInterval: callback => { listeners.route = callback; return 1; }, clearInterval() {},
+  });
+  listeners.resize();
+  listeners.route();
+  assert.equal(nodes.length, 1);
+  assert.equal(nodes[0].child, button);
+  banner = {};
+  listeners.route();
+  assert.equal(nodes.length, 0);
+  banner = null;
+  location.href = 'https://jup.ag/perps';
+  listeners.route();
+  assert.equal(nodes.length, 1);
+  location.href = 'https://jup.ag/swap';
+  listeners.route();
+  assert.equal(nodes.length, 0);
+});
+
 test('a stale Jupiter content script stops routing and cannot remount on pageshow', () => {
   const source = readFileSync(new URL('../src/1000x/content.js', import.meta.url), 'utf8');
   const listeners = {}, cleared = [], timers = [];

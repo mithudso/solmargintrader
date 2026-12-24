@@ -13,7 +13,8 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: auto; max-width: 1360px; padding: 28px clamp(12px, 3vw, 36px); }
+/* Chrome extension pages otherwise reduce body text to 75% of the root. */
+body { font: inherit; margin: auto; max-width: 1360px; padding: 28px clamp(12px, 3vw, 36px); }
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 h1, h2, h3, p, dl, dd { margin: 0; }
 h1, h2, h3 { line-height: 1.25; letter-spacing: -.02em; }
@@ -162,4 +163,31 @@ dialog .row { justify-content: flex-end; }
   #log-table tr > :first-child { grid-column: auto; }
   #log-table tr > :last-child { grid-column: 1 / -1; }
   #events td:not(:last-child) { padding-bottom: 0; border-bottom: 0; }
+}
+
+.pages { border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.pages a { min-height: 40px; padding: 9px 10px; text-decoration: none; color: var(--muted); font-weight: 650; }
+.pages a[aria-current] { color: var(--mint); border-bottom: 3px solid; }
+.pages a:hover { color: var(--text); }
+.opportunity-view main > section:not(#opportunities, #live-panel[data-active=true]),
+.opportunity-view #live-panel :is(.live-picker, #live-help) { display: none; }
+#opportunity-count { margin: 14px 0; font-weight: 650; color: var(--mint); }
+#opportunity-search { flex: 1 1 230px; }
+#opportunity-table { container-type: inline-size; margin-bottom: 12px; }
+#opportunity-table :is(td, th):nth-child(-n+4) { text-align: left; }
+#opportunity-table td:nth-child(3), #opportunity-table td[colspan] { white-space: normal; overflow-wrap: anywhere; }
+#opportunity-rows button { white-space: normal; overflow-wrap: anywhere; }
+#opportunity-rows tr:has([aria-expanded=true]), #opportunity-rows td[colspan] { background: #18373e; }
+#opportunity-rows b { color: var(--text); }
+#opportunity-rows [aria-expanded=true] { border-color: var(--mint); }
+@container (max-width: 820px) {
+  #opportunity-table :is(table, tbody) { display: block; }
+  /* The same sort options are always available in the toolbar. */
+  #opportunity-table thead { display: none; }
+  #opportunity-table tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #opportunity-table td { padding: 6px 3px; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+  #opportunity-table td:nth-child(-n+4) { grid-column: span 2; border-bottom: 0; align-self: center; }
+  #opportunity-table td:is(:nth-child(2), :nth-child(4), :last-child:not([colspan])) { text-align: right; }
+  #opportunity-table td[colspan] { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
+  #opportunity-table td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 11px; }
 }

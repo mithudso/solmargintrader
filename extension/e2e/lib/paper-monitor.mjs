@@ -31,7 +31,7 @@ function fixture() {
     market.tests = market.approved = 2;
     market.details = [
       { ...common.details[0], live: { ...live, planId: String(i).repeat(32) } },
-      { id: classic ? '1m.trend.long' : '60m.trend.long', side: 'long', net: 1, trades: 12, active: true,
+      { id: classic ? '1m.trend.long' : '60m.trend.long', side: 'long', net: 1, trades: 12, active: true, wins: 9, score: 0.468,
         entry: '5-bar mean above 20', exit: classic ? 'SL 0.1% / TP 0.2% / 5m' : 'SL 3% / TP 6% / 1d',
         live: { ...live, planId: 'abc'[i].repeat(32) } },
     ];
@@ -116,6 +116,36 @@ export async function verifyPaperMonitor(browser) {
     await wait("!document.querySelector('#live-review').open");
     assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));
   }
+  async function checkOpportunities() {
+    await ev("document.querySelector('#opportunities-link').click()");
+    await wait("document.querySelectorAll('#opportunity-rows button').length === 6");
+    assert.ok(await ev("location.hash === '#opportunities' && !document.querySelector('#live-launch').getClientRects().length"));
+    assert.match(await ev("document.querySelector('#opportunity-rows tr').textContent"), /trend.long.*46.8%.*75.0%/);
+    await typeSearch('#opportunity-search', '1000x');
+    assert.equal(await ev("document.querySelectorAll('#opportunity-rows button').length"), 2);
+    await click('opportunity-filters');
+    await filter('opportunity', 'winRate', '>=70');
+    await wait("document.querySelectorAll('#opportunity-rows button').length === 1");
+    await click('#opportunity-rows button');
+    assert.match(await ev("document.querySelector('#opportunity-rows').textContent"), /1m.trend.long.*5-bar mean.*SL 0.1%/);
+    await ev("globalThis.inspected = document.querySelector('#opportunity-rows button'); paperState.markets[2].price = 120.1");
+    await click('sync');
+    await wait("!document.querySelector('#sync').disabled");
+    assert.ok(await ev("document.querySelector('#opportunity-clock') && inspected.isConnected"));
+    for (const width of [1280, 960, 600, 360, 320]) {
+      await call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+      assert.ok(await ev('document.documentElement.scrollWidth <= innerWidth && document.querySelector("#opportunity-table .scroll").scrollWidth <= document.querySelector("#opportunity-table .scroll").clientWidth'), 'Opportunity overflow at ' + width);
+    }
+    await call('Emulation.clearDeviceMetricsOverride');
+    await ev('globalThis.hostDown = true');
+    await click('sync');
+    await wait("document.querySelector('#opportunity-rows').textContent.includes('Stale')");
+    assert.ok(await ev("paperCalls.every(r => r.action === 'status') && liveCalls.every(r => r.action === 'status')"));
+    await ev("globalThis.hostDown = false; paperState.markets[2].price = 120; document.querySelector('#monitor-link').click()");
+    await click('sync');
+    await wait("document.querySelector('#error').hidden && document.querySelector('#markets button').getClientRects().length");
+    assert.equal(await ev("document.querySelector('#venue').value"), 'perps');
+  }
   async function checkColumns() {
     const markets = () => ev("[...document.querySelectorAll('#markets tr[data-market]')].map(r => r.dataset.market)");
     const rules = () => ev("[...document.querySelectorAll('#results tr[data-strategy]')].map(r => r.dataset.strategy)");
@@ -138,7 +168,8 @@ export async function verifyPaperMonitor(browser) {
     assert.equal(await selected(), 'JLP:BTC');
     await ev(`globalThis.firstReview = document.querySelector('#results button');
       globalThis.firstEvent = document.querySelector('#events tr');
-      paperState.markets[0].price = 153`);
+      paperState.markets[0].price = 153;
+      paperState.markets[0].details[0].live.current = -1`);
     await click('sync');
     await wait("document.querySelector('#markets tr')?.dataset.market === 'JLP:BTC'");
     assert.equal(await selected(), 'JLP:BTC');
@@ -238,6 +269,7 @@ export async function verifyPaperMonitor(browser) {
     assert.equal(await ev("document.querySelector('#events span').textContent"), '<b>Completed</b>');
     assert.match(await ev("document.querySelector('#results').textContent"), /New high.*Trailing stop/);
     assert.match(await ev("document.querySelector('#results').textContent"), /Backtest \$2\.45.*Forward paper · 2 closed · Realized -\$0\.51 · Open \$0\.00/);
+    await checkOpportunities();
     await checkColumns();
     await ev("for (const id of ['auto','long','refresh']) document.getElementById(id).click()");
     assert.equal(await ev("paperCalls.some(r => r.action !== 'status')"), false);
@@ -361,6 +393,8 @@ export async function verifyPaperMonitor(browser) {
       assert.ok(await ev("liveCalls.every(m => m.action === 'status')"), 'Review, cancel and synthetic clicks cannot start a session');
       await click('live-start');
       await wait("/waiting/i.test(document.querySelector('#live-status').textContent)");
+      assert.ok(await ev("document.querySelector('#live-launch').disabled && !document.querySelector('#results button:enabled')"));
+      assert.match(await ev("document.querySelector('#live-availability').textContent"), /live session/i);
       const id = 'fixture-' + type;
       await wait("liveCalls.some(m => m.action === 'tick')");
       assert.deepEqual(await ev("liveCalls.find(m => m.action === 'tick')"), { type, action: 'tick', id });
@@ -369,6 +403,8 @@ export async function verifyPaperMonitor(browser) {
       if (hash) assert.deepEqual(Object.fromEntries(new URLSearchParams(hash)), { market, strategy: rule, planId });
       await click('live-stop');
       await wait("/stopped/i.test(document.querySelector('#live-status').textContent)");
+      assert.match(await ev("document.querySelector('#live-status').textContent"), /0\/1 entries used/);
+      assert.ok(await ev("!document.querySelector('#live-launch').disabled && !!document.querySelector('#results button:enabled')"));
       assert.deepEqual(await ev("liveCalls.filter(m => !['status', 'tick'].includes(m.action))"), [
         { type, action: 'start', symbol: market.split(':')[1], market, rule, planId, entries: 1, collateral: '10', confirmed: true },
         { type, action: 'stop', id },

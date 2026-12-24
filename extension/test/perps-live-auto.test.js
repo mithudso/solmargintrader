@@ -21,6 +21,74 @@ const row = { coin: 'SOL', side: 'long', entry: 100, entryText: '$100.00', mark:
 const settings = () => ({ stopGeneration: 3, killSwitch: false });
 const monitor = { ...sender, url: 'chrome-extension://example/src/ui/paper-monitor.html#market=JLP%3ASOL', documentId: 'monitor' };
 const selected = { ...start, market: 'JLP:SOL', rule: 'tv.signal', planId: 'a'.repeat(32) };
+const observer = { ...sender, documentId: 'activity', tab: { id: 11 }, url: url.replace('portfolio.html', 'activity.html#market=BTC') };
+
+test('strategy activity observes the bound profile without a heartbeat, new grant or account data', async () => {
+  const f = setup();
+  const read = () => f.send({ action: 'status' }, observer);
+  assert.equal((await read()).phase, 'off');
+  await f.holdLong();
+  const before = structuredClone([f.data, f.actions, f.presses]);
+  const live = await read();
+  assert.equal(live.symbol, 'SOL');
+  assert.equal(live.rule, start.rule);
+  assert.deepEqual(live.position, { side: 'long', entry: 100, opened: (t + 10) * 1000 });
+  assert.deepEqual([live.upper, live.lower, live.tp, live.sl], [100, 98, 3, 1.5]);
+  assert.ok(live.events.some(e => e.phase === 'opening' && e.message.includes('long')));
+  assert.ok(!JSON.stringify(live).includes(f.account.wallet));
+  for (const key of ['id', 'owner', 'token', 'intent', 'grant', 'account', 'planId', 'document']) assert.ok(!(key in live));
+  assert.ok(!('events' in f.data.perpsLiveCheckpoint));
+  for (const action of ['start', 'tick', 'clear', 'stop']) await assert.rejects(f.send({ ...start, action }, observer));
+  for (const from of [venue, { ...observer, frameId: 2 }, { ...observer, url: observer.url.replace('activity', 'activity2') }])
+    await assert.rejects(f.send({ action: 'status' }, from));
+  assert.deepEqual([f.data, f.actions, f.presses], before);
+  await f.tick(104);
+  assert.ok((await read()).events.some(e => e.phase === 'closing' && e.message.includes('take profit')));
+  await f.send({ action: 'stop' });
+  assert.equal((await read()).events.at(-1).phase, 'blocked');
+  f.restart();
+  assert.equal((await read()).phase, 'blocked');
+  assert.equal((await read()).events, undefined);
+});
+
+test('monitor activity records the selected conditions, missing signal and bounded history', async () => {
+  const f = monitorSetup({ entry: 'First cross', eligible: false, entryWait: 'signal' });
+  await f.startMonitor();
+  for (let i = 0; i < 45; i++) {
+    f.disconnected = i % 2 === 1;
+    await f.advance();
+  }
+  const s = await f.send({ action: 'status' }, observer);
+  assert.deepEqual([s.market, s.rule, s.entry, s.side, s.hold, s.sl, s.tp],
+    [selected.market, selected.rule, 'First cross', 'long', 86400, 3, 6]);
+  assert.equal(s.events.length, 40);
+  assert.match(s.events.at(-1).message, /entry signal/);
+  assert.match(s.events.at(-2).message, /current monitor/);
+  assert.equal(f.presses.length, 0);
+});
+
+test('venue activity button opens only the read-only page without starting a session', async () => {
+  const f = setup();
+  assert.deepEqual(await f.send({ action: 'activity' }, venue), { opened: true });
+  assert.equal(f.tabs[0].url, url.replace('portfolio.html', 'activity.html'));
+  assert.equal((await f.send({ action: 'status' })).phase, 'off');
+  assert.deepEqual(f.actions, []);
+});
+
+test('an old entry signal cannot describe an ongoing hold after an outage or when only price and time govern exits', async () => {
+  for (const on_flat of [true, false]) {
+    const f = monitorSetup({ on_flat });
+    await f.startMonitor();
+    await f.advance();
+    f.account.position = { ...row };
+    f.disconnected = true;
+    await f.advance();
+    const s = await f.send({ action: 'status' }, observer);
+    assert.equal(s.phase, 'holding');
+    assert.equal(s.signalAt, t + 5);
+    assert.match(s.signal, on_flat ? /Signal unavailable/ : /price and time exits only/);
+  }
+});
 
 function monitorSetup(patch = {}, overrides = {}) {
   const f = setup(overrides);
@@ -106,7 +174,7 @@ function setup(overrides = {}) {
       await f.delay;
       return { at: f.time / 1000, ...f.signal };
     },
-    exitPrices: async () => ({ mark: { time: f.time / 1000, price: f.price } }),
+    exitPrices: async () => ({ mark: { time: f.markTime ?? f.time / 1000, price: f.price } }),
     snapshot: async (asset, abort, market) => {
       f.requested = { asset, market };
       await f.hold;
@@ -443,8 +511,8 @@ test('monitor GUM routes require unique matching market keys, exact addresses, s
   }
 });
 
-for (const market of ['JLP:SOL', 'GUM:NEAR']) {
-  test(market + ' requires terms to enter and protects exits on its pinned mark alone', async context => {
+for (const [market, dashboard] of [['JLP:SOL', false], ['GUM:NEAR', false], ['JLP:SOL', true], ['GUM:HYPE', true]]) {
+  test(market + (dashboard ? ' dashboard' : ' monitor') + ' requires terms to enter and protects exits on its pinned mark alone', async context => {
     const symbol = market.split(':')[1], pool = market === 'JLP:SOL';
     const address = pool ? null : 'a'.repeat(44);
     const f = monitorSetup({ market, address, hold: 60 }, { snapshot: readSnapshot, exitPrices: readExitPrices });
@@ -467,17 +535,24 @@ for (const market of ['JLP:SOL', 'GUM:NEAR']) {
       }] });
       if (url.endsWith('/markets')) {
         const data = gumCatalog(symbol, changed ? 'b'.repeat(44) : address);
-        Object.assign(data[0], { timestamp, markPrice: f.price });
+        Object.assign(data[0], { timestamp, markPrice: f.price, makerFeeBps: 1 });
         return Response.json(data);
       }
       throw new Error('Unexpected mock endpoint.');
     });
-    await f.startMonitor({ market, symbol });
+    if (dashboard) {
+      f.document = sender.documentId;
+      f.url = url;
+      f.advance = price => f.tick(price ?? 100);
+      await f.send({ ...start, symbol });
+    } else await f.startMonitor({ market, symbol });
     assert.equal((await f.advance()).phase, 'waiting');
     assert.deepEqual(f.presses, []);
     termsDown = false;
+    if (dashboard) assert.equal((await f.advance(99)).phase, 'waiting');
     assert.equal((await f.advance()).phase, 'opening');
-    assert.equal(termReads, 2);
+    const expected = dashboard ? 3 : 2;
+    assert.equal(termReads, expected);
     f.account.position = { ...row, coin: symbol };
     termsDown = changed = true;
     assert.equal((await f.advance(95)).phase, 'holding');
@@ -487,7 +562,7 @@ for (const market of ['JLP:SOL', 'GUM:NEAR']) {
     stale = false;
     assert.equal((await f.advance(pool ? 95 : 107)).phase, 'closing');
     assert.equal(f.presses[1].checkpoint.intent.reason, pool ? 'stop loss' : 'take profit');
-    assert.equal(termReads, 2);
+    assert.equal(termReads, expected);
   });
 }
 
@@ -509,6 +584,25 @@ test('JLP remembers the first post-fill stop or target after a price recovery an
     assert.equal(f.presses[1].checkpoint.intent.reason, reason);
     assert.equal(f.presses[1].checkpoint.intent.price, 100);
   }
+});
+
+test('dashboard ignores a pre-order mark and still protects a confirmed position when a stop retraces between checks', async () => {
+  let points;
+  const f = setup({ exitPrices: async () => ({ points, mark: points.at(-1) }) });
+  await f.prime();
+  f.markTime = t + 8;
+  assert.equal((await f.tick(100)).phase, 'opening');
+  f.account.position = { ...row };
+  points = [{ time: t + 9, price: 96 }];
+  f.markTime = t + 9;
+  assert.equal((await f.tick(96)).phase, 'holding');
+  f.markTime = null;
+  points = [{ time: t + 12, price: 96 }, { time: t + 16, price: 99 }];
+  assert.equal((await f.tick(99)).phase, 'holding');
+  points = [{ time: t + 21, price: 97 }, { time: t + 22, price: 105 }, { time: t + 24, price: 99 }];
+  assert.equal((await f.tick(99)).phase, 'closing');
+  assert.equal(f.presses[1].checkpoint.intent.reason, 'stop loss');
+  assert.equal(f.presses[1].checkpoint.intent.price, 99);
 });
 
 test('startup distinguishes a connection prompt from unreadable or conflicting wallet labels and stops on loss', async () => {
@@ -911,9 +1005,9 @@ test('entry rails reject missing fees, terms, margin, account and stale prices w
   for (const patch of [{balance: 9}, {balance: NaN}, {wallet: 'b'}, {position: undefined}]) assert.ok(check({ ...a, ...patch }, q));
   for (const patch of [{ time:t-21 }, { price:0 }, { time: t+6 }]) assert.ok(check(a, { ...q, mark: { ...q.mark, ...patch } }));
   assert.ok(check(a, q, MARKETS.SOL, s.started + 86400000));
-  const gum = { ...MARKETS.HYPE, carryBps:-1, baseBps:3.5, liquidationBps:75, maintenanceBps:100,
+  const gum = { ...MARKETS.HYPE, address: 'a'.repeat(44), carryBps:-1, baseBps:3.5, liquidationBps:75, maintenanceBps:100,
     minOrder:5, maxOrder:1500, maxQty:10, firstTierCap:10000, stepSize:0.1 };
   assert.equal(check(a, { ...q, short:gum }, MARKETS.HYPE), null);
-  for (const patch of [{maxQty:0.3},{maxOrder:50},{stepSize:0},{minOrder:110},{firstTierCap:90}])
+  for (const patch of [{address:null},{address:'HYPE'},{maxQty:0.3},{maxOrder:50},{stepSize:0},{minOrder:110},{firstTierCap:90}])
     assert.ok(check(a, { ...q, short:{ ...gum, ...patch } }, MARKETS.HYPE));
 });

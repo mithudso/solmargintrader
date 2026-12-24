@@ -190,12 +190,21 @@ function mountProfiles(study, selectHype) {
 
   const compare = mountComparison(rows), ticket = mountTicket();
   const live = mountLiveControls({ rows, showProfile });
+  const activity = $('strategy-activity');
+  activity.addEventListener('click', async () => {
+    try {
+      await chrome.tabs.create({ url: chrome.runtime.getURL('src/perps/activity.html' + (activity.dataset.selection ?? '')) });
+    } catch {
+      activity.textContent = 'Retry strategy activity ↗';
+    }
+  });
   const size = 5;
   let offset = 0, filtered;
   function inspect(row) {
     compare(row);
     ticket(row);
     live.select(row);
+    activity.dataset.selection = row ? '#' + new URLSearchParams({ market: row.symbol, rule: row.rule }) : '';
     $('jump-profile').hidden = !row;
     $('jump-profile').textContent = row ? 'View ' + row.symbol + ' profile #' + row.rank + ' and trade controls ↓' : '';
     const setup = $('hype-profile');

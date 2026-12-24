@@ -19,6 +19,10 @@
       <a href="#activity">Activity ↓</a>
     </div>
   </header>
+  <nav class="row pages" aria-label="Monitor views">
+    <a href="#monitor" id="monitor-link" aria-current="page">Monitor</a>
+    <a href="#opportunities" id="opportunities-link">Opportunities</a>
+  </nav>
   <main>
     <p id="error" role="alert" hidden></p>
     <section class="card live" id="live-panel" aria-labelledby="live-label">
@@ -27,6 +31,7 @@
           <h2 id="live-label">Live auto <span id="live-phase" class="tag">Checking</span></h2>
           <p id="live-status" role="status">Checking for a session…</p>
         </div>
+        <a href="../perps/activity.html" target="_blank" rel="noopener">Perps strategy activity ↗</a>
         <button id="live-stop" hidden>Stop live automation</button>
         <button id="live-clear" hidden>Review interrupted session</button>
       </div>
@@ -37,6 +42,29 @@
       </div>
       <p id="live-help">Real funds · Review and confirm before trading.</p>
       <p id="live-notice" role="alert"></p>
+    </section>
+
+    <section class="card" id="opportunities" aria-labelledby="opportunity-title" hidden>
+      <div class="row heading">
+        <h2 id="opportunity-title">Opportunities</h2>
+        <span class="tag">Read only</span>
+      </div>
+      <p>Across all venues, these strategies matched the last closed candle and made money after costs in backtests.</p>
+      <p id="opportunity-count" role="status">Waiting for monitor data…</p>
+      <div class="row filters">
+        <select id="opportunity-phase" aria-label="Filter opportunities by status">
+          <option value="">All statuses</option><option>Ready now</option><option>Waiting</option><option>Stale</option>
+        </select>
+        <input type="search" id="opportunity-search" aria-label="Search opportunities" placeholder="Coin, venue, strategy or side">
+      </div>
+      <div id="opportunity-table">
+        <div class="scroll" tabindex="0" role="region" aria-label="Matches across markets">
+          <table aria-label="Opportunities"><thead></thead><tbody id="opportunity-rows"></tbody></table>
+        </div>
+      </div>
+      <p id="opportunity-empty" hidden></p>
+      <p>Choose a coin to inspect the entry and exit. Ready now means the monitor’s entry conditions match. Jupiter account checks still apply.</p>
+      <p>Default order groups by status, then ranks by score and historical net. Score is the lower end of the 95% Wilson interval for the historical win rate. A dash means unavailable. Past results cannot predict the next trade.</p>
     </section>
 
     <section class="card account" aria-label="Shared paper account">
@@ -105,7 +133,7 @@
           <p id="tested"></p>
           <p>Active means the last closed candle matched the rule. Select a strategy in Live auto to check its entry conditions.</p>
           <input type="search" id="rule-search" aria-label="Filter this coin’s strategies" placeholder="Find a strategy on this coin">
-          <p id="live-availability"></p>
+          <p id="live-availability" role="status"></p>
           <div id="test-table">
             <div class="scroll" tabindex="0" role="region" aria-label="Backtests and forward results">
               <table aria-label="Strategies"><thead></thead><tbody id="results"></tbody></table>

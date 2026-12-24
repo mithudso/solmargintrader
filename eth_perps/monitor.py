@@ -13,7 +13,7 @@ from . import bars, console, ledger, market, rotation, venues
 from . import monitor_study as study
 
 # The service can add status fields without changing portfolio or plan identity.
-MONITOR_VERSION = "2.3.3"
+MONITOR_VERSION = "2.3.4"
 
 
 @contextmanager
@@ -164,7 +164,9 @@ def advance(state, manual):
 
 
 def pending(db):
-    return db.execute("SELECT * FROM paper_actions WHERE result IS NULL").fetchone()
+    return db.execute(
+        "SELECT id,created,payload FROM paper_actions WHERE result IS NULL"
+    ).fetchone()
 
 
 def control(db):
@@ -257,12 +259,25 @@ def transact(db, catalog, quotes, tests, *, allow_auto):
                 if reason == "manual":
                     reason = None
                 response = "Request expired. Review the position before trying again."
+            elif (
+                reason == "manual"
+                and not 0 <= now - state["position"]["at"] < market.MAX_AGE
+            ):
+                # A delayed write must not fill a manual close at an expired
+                # mark. Independent stops and liquidations still settle.
+                reason = None
+                response = "No close. Fresh mark unavailable."
             db.execute(
                 "UPDATE paper_actions SET result=? WHERE id=?", (response, action["id"])
             )
             console.event(db, now, "result", response)
         elif entry and (
-            not enabled or generation != latest or completed != latest or pending(db)
+            not enabled
+            or generation != latest
+            or completed != latest
+            or db.execute(
+                "SELECT 1 FROM paper_actions WHERE result IS NULL LIMIT 1"
+            ).fetchone()
         ):
             entry = None
         if reason:
@@ -320,6 +335,8 @@ class Board:
     def refresh(self, requested):
         self.generation = requested
         self.waiting = {"catalog"}
+        if "catalog" in self.jobs:
+            self.rerun.add("catalog")
         self.due["catalog"] = 0
         self.changed = True
 
@@ -361,6 +378,9 @@ class Board:
         self.due["quotes"] = 0
         if "catalog" in self.waiting:
             self.waiting = self.open_markets()
+            # Keep old prices visible, but only rank the refreshed universe
+            # after a quote round has started and finished for that catalog.
+            self.awaiting_quotes = True
             # A refresh must include a new evaluation even when another
             # scheduled evaluation was already in flight.
             self.rerun.update(self.jobs)
@@ -513,6 +533,18 @@ class Board:
                 progress += f" · {count} {status}"
         if self.errors:
             progress += f" · retrying {len(self.errors)} data reads"
+        # This service owns the portfolio. Encode the large result and scan
+        # before locking out controls, then commit both snapshots together.
+        state["markets"] = [r["market"] for r in rows]
+        state["scan"] = {
+            "at": now,
+            "reason": progress,
+            "markets": [
+                {k: v for k, v in row.items() if k != "details"} for row in rows
+            ],
+        }
+        markets = rotation._json(rows)
+        portfolio = rotation._json(state)
         with db:
             db.execute("BEGIN IMMEDIATE")
             if self.reported_errors != self.errors:
@@ -525,25 +557,15 @@ class Board:
                     "data",
                     "Retrying " + summary if summary else "Public data reads recovered",
                 )
-                self.reported_errors = self.errors.copy()
             if not self.waiting and completed < self.generation:
                 completed = self.generation
                 console.event(db, now, "tests", progress)
             db.execute(
                 "UPDATE monitor SET markets=?,progress=?,completed=?,heartbeat=?",
-                (rotation._json(rows), progress, completed, now),
+                (markets, progress, completed, now),
             )
-            state["markets"] = [r["market"] for r in rows]
-            state["scan"] = {
-                "at": now,
-                "reason": progress,
-                "markets": [
-                    {k: v for k, v in row.items() if k != "details"} for row in rows
-                ],
-            }
-            db.execute(
-                "UPDATE portfolio SET data=? WHERE id=1", (rotation._json(state),)
-            )
+            db.execute("UPDATE portfolio SET data=? WHERE id=1", (portfolio,))
+        self.reported_errors = self.errors.copy()
         self.changed = False
         self.last_publish = now
 
