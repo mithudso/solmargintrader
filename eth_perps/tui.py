@@ -24,7 +24,9 @@ from textual.widgets import Button, DataTable, Input, Static
 from .columns import LABELS, NUMERIC, TableView, predicate
 from .market import MAX_AGE
 
-UI_VERSION = "2.4.2"
+UI_VERSION = "2.4.3"
+_CLASSIC_LIVE_HOLD_S = 300
+_CLASSIC_HOLD_NOTE = "Paper only · Classic live requires a 300s hold"
 _AMBIGUOUS = {"GUM:BTC", "GUM:ETH", "GUM:SOL"}
 _ROUTE_NOTE = "Jupiter routes this ticker to JLP. Cannot launch this GUM contract."
 
@@ -134,6 +136,17 @@ def _entry_status(plan, at, now):
     }.get(str(reason), "Waiting for a strategy signal")
 
 
+def _classic_paper_only(market, plan):
+    """The Chrome Classic guard only implements a five-minute exit."""
+    if not market["market"].startswith("1000x:"):
+        return False
+    terms = market.get("terms")
+    limit = terms.get("max_hold_s") if isinstance(terms, dict) else None
+    return plan.get("hold") != _CLASSIC_LIVE_HOLD_S or (
+        limit is not None and (type(limit) is not int or limit < _CLASSIC_LIVE_HOLD_S)
+    )
+
+
 def _validate_snapshot(data):
     """Reject partial refreshes before replacing the last usable table."""
     if (
@@ -152,10 +165,10 @@ def _validate_snapshot(data):
     if position is not None and (
         not isinstance(position, dict)
         or position.get("side") not in ("long", "short")
+        or not isinstance(position.get("market"), str)
+        or type(position.get("opened")) is not int
         or not {
-            "market",
             "strategy",
-            "opened",
             "entry",
             "leverage",
             "collateral_usd",
@@ -173,13 +186,19 @@ def _validate_snapshot(data):
     for market in data["markets"]:
         if (
             not isinstance(market, dict)
-            or not {"market", "leverage", "status"}.issubset(market)
+            or not isinstance(market.get("market"), str)
+            or not market["market"].strip()
+            or not isinstance(market.get("status"), str)
+            or type(market.get("leverage")) not in (int, float)
+            or not 0 < market["leverage"] < float("inf")
             or type(market.get("tradable")) is not bool
             or type(market.get("approved")) is not int
             or type(market.get("tests")) is not int
             or not isinstance(market.get("details"), list)
             or any(
-                not isinstance(row, dict) or "id" not in row or "trades" not in row
+                not isinstance(row, dict)
+                or not isinstance(row.get("id"), str)
+                or type(row.get("trades")) is not int
                 for row in market["details"]
             )
         ):
@@ -403,6 +422,7 @@ class MonitorApp(App):
         self._queued = None
         self._available = False
         self._snapshot = {}
+        self._market_index = {}
         self._page = "markets"
         self._market = None
         self._last_test = None
@@ -503,7 +523,12 @@ class MonitorApp(App):
         label.update(message)
 
     def action_reload(self):
-        if not self._busy and not self._queued and self.screen is self.default_screen:
+        if self.screen is not self.default_screen:
+            return
+        if self._page == "tests":
+            # Quote and candle validity expire even while a read is outstanding.
+            self._detail()
+        if not self._busy and not self._queued:
             self._submit({"action": "status"})
 
     def _submit(self, params):
@@ -511,9 +536,11 @@ class MonitorApp(App):
         if self._busy != "status":
             self._notice("Sending paper request…")
             self._controls()
-        self.run_worker(self._receive(params), name="paper-command")
+        # A poll already in flight when Y was pressed may have read old terms.
+        checking = self._queued is not None
+        self.run_worker(self._receive(params, checking=checking), name="paper-command")
 
-    async def _receive(self, params):
+    async def _receive(self, params, *, checking):
         writing = params["action"] != "status"
         try:
             data = await asyncio.get_running_loop().run_in_executor(
@@ -536,12 +563,17 @@ class MonitorApp(App):
                 self._notice(data.get("message") or "Paper monitor connected")
             self._available = True
             self._snapshot = data
+            # Keep duplicate rows visible but never choose one by source order.
+            self._market_index = {}
+            for row in data["markets"]:
+                key = row["market"]
+                self._market_index[key] = None if key in self._market_index else row
         finally:
             self._busy = None
         self._draw()
         if self._queued:
             command, self._queued = self._queued, None
-            self._send_confirmed(*command, checked=True)
+            self._send_confirmed(*command, checked=checking)
 
     async def _launch_review(self, params):
         try:
@@ -562,7 +594,7 @@ class MonitorApp(App):
                 or "Review in Chrome Beta · Starting live trading requires confirmation there.",
                 bool(message),
             )
-            self._controls()
+            self._detail()
 
     def _draw(self):
         d = self._snapshot
@@ -613,14 +645,7 @@ class MonitorApp(App):
         self._draw_table(follow=True)
 
     def _market_row(self):
-        return next(
-            (
-                m
-                for m in self._snapshot.get("markets", [])
-                if m["market"] == self._market
-            ),
-            None,
-        )
+        return self._market_index.get(self._market)
 
     def _draw_table(self, *, follow=False):
         market = self._market_row()
@@ -844,20 +869,29 @@ class MonitorApp(App):
             return "Request in progress"
         market = self._market_row()
         if not market:
+            if self._market in self._market_index:
+                return "Duplicate market"
             return "No market selected"
         if self._market in _AMBIGUOUS:
             return f"{self._market} routes to JLP"
-        if sum(m["market"] == self._market for m in self._snapshot["markets"]) != 1:
-            return "Duplicate market"
         if market.get("tradable") is not True:
             return f"Unavailable · {market['status']}"
+        # Chrome's existing live review only supports these two profiles.
+        expected = 500 if self._market.startswith("1000x:") else 10
+        if market["leverage"] != expected:
+            return f"Paper only · Live review requires {expected}×"
         if not market["details"]:
             return "No strategies · U update tests"
         if self._page == "markets":
             # Navigation only. Never infer a strategy from the best return.
-            if not any(row.get("live") for row in market["details"]):
-                return "No live plans · U update tests"
-            return None
+            reason = "No live plans · U update tests"
+            for row in market["details"]:
+                plan = row.get("live")
+                if isinstance(plan, dict):
+                    if not _classic_paper_only(market, plan):
+                        return None
+                    reason = _CLASSIC_HOLD_NOTE
+            return reason
         row = self._current()
         if not row:
             return "No match · Esc clears filters"
@@ -868,6 +902,8 @@ class MonitorApp(App):
         plan = row.get("live")
         if not isinstance(plan, dict):
             return "No live plan · Pick another row"
+        if _classic_paper_only(market, plan):
+            return _CLASSIC_HOLD_NOTE
         if not isinstance(plan.get("planId"), str) or not re.fullmatch(
             "[0-9a-f]{32}", plan["planId"]
         ):
@@ -920,6 +956,15 @@ class MonitorApp(App):
             and m.get("tradable")
         ):
             return {"action": "trade", "market": m["market"], "side": key}
+        return None
+
+    def _confirmation_terms(self, key):
+        """Bind the displayed contract and position without changing the wire format."""
+        if key in ("long", "short", "review"):
+            market = self._market_row()
+            return market["leverage"], market.get("address"), market.get("feed")
+        if key == "close":
+            return self._snapshot["position"]["side"]
         return None
 
     def _controls(self):
@@ -978,6 +1023,7 @@ class MonitorApp(App):
         params = self._params(key)
         if not params:
             return
+        terms = self._confirmation_terms(key)
         if key == "review":
             title = (
                 f"{params['market']} · {params['side'].upper()} {params['leverage']}× · {params['strategy']}\n"
@@ -1003,22 +1049,22 @@ class MonitorApp(App):
 
         def finish(confirmed):
             if confirmed:
-                self._send_confirmed(key, params)
+                self._send_confirmed(key, params, terms)
             else:
                 self._notice("Cancelled · No request sent")
 
         self.push_screen(Confirm(title, review=key == "review"), finish)
 
-    def _send_confirmed(self, key, params, *, checked=False):
-        if self._busy == "status" or (key == "review" and not checked):
-            self._queued = key, params
+    def _send_confirmed(self, key, params, terms, *, checked=False):
+        if not checked:
+            self._queued = key, params, terms
             self._notice("Waiting for current monitor state…")
             if not self._busy:
                 self._submit({"action": "status"})
             self._controls()
-        elif self._params(key) != params:
+        elif self._params(key) != params or self._confirmation_terms(key) != terms:
             self._notice("Monitor changed · Review and confirm again", True)
-            self._controls()
+            self._detail()
         elif key == "review":
             self._busy = "review"
             self._notice("Opening review in Chrome Beta…")

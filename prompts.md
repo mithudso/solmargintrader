@@ -1,5 +1,12 @@
 # Prompt history
 
+## JupMonitor and Perps follow-up
+
+Version: 501
+Delta: v500 to v501. Run a second pass on the merged release.
+
+> Run all the deep optimizers on teh jupmonitor and perp page.
+
 ## Optimize JupMonitor and Perps
 
 Version: 500

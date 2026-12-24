@@ -1,6 +1,7 @@
 """Paper monitor integration against a disposable ledger and synthetic marks."""
 
 import json
+import runpy
 import tempfile
 import unittest
 from concurrent.futures import Future
@@ -158,6 +159,12 @@ class MonitorTests(unittest.TestCase):
         request = {"action": "signal", "market": YOLO["market"], "strategy": "trend"}
         self.board.publish(self.db, START, 1)
         self.assertTrue(self.get(request)["eligible"])
+        self.clock.return_value = START + 11
+        self.assertTrue(self.get(request)["eligible"])
+        self.clock.return_value = START + 12
+        with self.assertRaises(console.Refusal):
+            self.get(request)
+        self.assertFalse(monitor.fresh(YOLO, classic(), START + 12))
         self.clock.return_value = START + 13
         with self.assertRaises(console.Refusal):
             self.get(request)
@@ -368,6 +375,73 @@ class MonitorTests(unittest.TestCase):
         self.tick()
         self.quote.assert_called_once()
 
+    def test_auto_rechecks_bar_and_quote_expiry_at_commit(self):
+        key = YOLO["market"]
+        self.board.tests[key] = result(classic())
+        original = monitor._open
+
+        def delayed_open(*args):
+            position = original(*args)
+            self.clock.return_value += delay
+            return position
+
+        for second, delay in ((0, 12), (59, 1)):
+            with self.subTest(second=second):
+                self.clock.return_value = START + second
+                self.quote.return_value = self.board.quotes[key] = classic(second)
+                with patch.object(
+                    monitor, "_open", side_effect=delayed_open
+                ) as opening:
+                    self.tick()
+                    opening.assert_called_once()
+                state = rotation._load(self.db)
+                self.assertIsNone(state["position"])
+                self.assertNotIn(key, state["used"])
+
+    def test_queued_manual_trade_never_follows_replacement_listing(self):
+        key = YOLO["market"]
+        for change in ({"address": "B" * 32}, {"feed": 3}):
+            with self.subTest(change=change):
+                trade = command("trade", market=key, side="short")
+                self.assertTrue(self.get(trade)["pending"])
+                self.board._catalog({key: dict(YOLO, **change)})
+                self.quote.return_value = dict(classic(), **change)
+                self.tick()
+                replay = self.get(trade)
+                self.assertFalse(replay["pending"])
+                self.assertIsNone(replay["position"])
+                self.assertIn("No entry", replay["message"])
+                with self.assertRaises(console.Refusal):
+                    self.get(dict(trade, side="long"))
+        self.quote.assert_not_called()
+
+    def test_manual_trade_fetches_a_new_price_even_if_snapshot_has_aged(self):
+        api = runpy.run_path(console.__file__)
+        self.assertEqual(api["MAX_AGE"], rotation.market.MAX_AGE)
+        self.clock.return_value = START + 12
+        for age, expected in ((12, False), (0, True)):
+            with self.subTest(age=age):
+                api["request"](
+                    command("trade", market=KEY, side="long"), path=self.path
+                )
+                self.quote.return_value = jlp(12 - age, 2010)
+                self.tick()
+                self.assertEqual(bool(self.get()["position"]), expected)
+
+    def test_legacy_unbound_request_is_consumed_without_an_entry(self):
+        order = command("trade", market=YOLO["market"], side="short")
+        with self.db:
+            self.db.execute(
+                "INSERT INTO paper_actions VALUES (?, ?, ?, NULL)",
+                (order["request_id"], START, json.dumps(order, sort_keys=True)),
+            )
+        self.tick()
+        self.quote.assert_not_called()
+        replay = self.get(order)
+        self.assertFalse(replay["pending"])
+        self.assertIsNone(replay["position"])
+        self.assertIn("No entry", replay["message"])
+
     def test_best_active_net_hold_liquidation_and_forward_results(self):
         self.board.tests = {
             KEY: result(jlp(), 0.1),
@@ -462,6 +536,8 @@ class MonitorTests(unittest.TestCase):
         self.assertGreater(closed["net_usd"], 0)
 
     def test_reject_mismatched_feed_or_market_and_expired_quotes(self):
+        for price in (True, None, float("inf"), float("nan"), 0):
+            self.assertFalse(monitor.fresh(YOLO, classic(price=price), START))
         for snap in (dict(classic(), feed=1), jlp(), classic(-15)):
             with self.subTest(snap=snap):
                 self.get(command("trade", market=YOLO["market"], side="long"))
@@ -656,3 +732,75 @@ class MonitorTests(unittest.TestCase):
             tested = study.intraday(YOLO)
         self.assertEqual(len(tested["details"]), 8)
         self.assertTrue(any(r["active"] for r in tested["details"]))
+
+    def test_intraday_gap_fills_before_later_extremes_for_both_sides(self):
+        bar = bars.Bar(START, 2000, 2000, 2000, 2000, 0)
+        for side, sign in (("long", 1), ("short", -1)):
+            p = venues.open_position(YOLO, side, classic())
+            for move in (6, -2.5, 0):
+                with self.subTest(side=side, move=move):
+                    price = 2000 + sign * move
+                    rows = [
+                        bar._replace(time=START - 60),
+                        bar,
+                        bars.Bar(START + 60, price, 2100, 1900, 2000, 0),
+                    ]
+                    # A neutral open leaves the intrabar order unknown.
+                    expected = (
+                        venues.mark(YOLO, p, classic(60, price))["net_usd"]
+                        if move
+                        else -10
+                    )
+                    self.assertEqual(
+                        study._replay(YOLO, classic(), rows, 60, [1], side),
+                        (expected, 1),
+                    )
+
+    def test_legacy_classic_holding_keeps_its_shorter_venue_limit(self):
+        key = YOLO["market"]
+        snap = classic()
+        snap["terms"]["max_hold_s"] = 60
+        held = monitor._open(YOLO, snap, "short", START)
+        held["rules"]["hold"] = 300  # Older ledgers stored the strategy default.
+        state = rotation._load(self.db)
+        state.update(position=held, used={key: held["signal_bar"]})
+        with self.db:
+            self.db.execute("UPDATE portfolio SET data=?", (json.dumps(state),))
+            console.setup(self.db, monitor.MONITOR_VERSION)
+        self.clock.return_value = START + 30
+        self.quote.return_value = classic(30)
+        self.assertFalse(self.tick())
+        self.assertTrue(self.get()["position"]["exit"].endswith("1m"))
+        self.clock.return_value = START + 60
+        self.quote.return_value = classic(60)
+        self.assertTrue(self.tick())
+        self.assertEqual(rotation._load(self.db)["last_exit"]["reason"], "time")
+
+    def test_classic_shorter_venue_limit_governs_replay_signal_and_restart(self):
+        key = YOLO["market"]
+        snap = classic()
+        snap["terms"]["max_hold_s"] = 60
+        bar = bars.Bar(START, 2000, 2000, 2000, 2000, 0)
+        rows = [
+            bar._replace(time=START - 60),
+            bar,
+            bar._replace(time=START + 60, low=1994, close=1994),
+        ]
+        self.assertEqual(study._replay(YOLO, snap, rows, 60, [1], "short"), (-0.5, 1))
+        self.board.quotes[key] = self.quote.return_value = snap
+        test = self.board.tests[key] = result(snap)
+        test["details"][0].update(entry="Trend")
+        self.board.publish(self.db, START, 1)
+        signal = self.get({"action": "signal", "market": key, "strategy": "trend"})
+        self.assertEqual(signal["hold"], 60)
+        self.tick()
+        with self.db:
+            console.setup(self.db, monitor.MONITOR_VERSION)
+        self.assertTrue(self.get()["position"]["exit"].endswith("1m"))
+        self.clock.return_value += 60
+        self.quote.return_value = classic(60)  # A later increase cannot extend it.
+        self.assertTrue(self.tick())
+        self.assertEqual(rotation._load(self.db)["last_exit"]["reason"], "time")
+        # The 90s price cannot be inferred from the full second minute.
+        snap["terms"]["max_hold_s"] = 90
+        self.assertEqual(study._replay(YOLO, snap, rows, 60, [1], "short"), (0, 0))

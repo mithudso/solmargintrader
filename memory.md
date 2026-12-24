@@ -1,5 +1,34 @@
 # Work continuation
 
+## JupMonitor and Perps follow-up checks
+
+Version: 992
+Delta: v991 to v992. Terminal 2.4.3, monitor 2.3.3 and Chrome 0.69.3.
+
+Confirmed actions recheck the displayed selection. The worker pins queued
+paper requests to listings and checks the signal clock at commit. Replay
+respects venue holding limits and known opening gaps. The board binds
+Close to the visible position and expires stale Volty signals. Repeated
+signal reads skip the unrelated portfolio and manual writes decode the
+market list once. The standalone SolTUI command remains package independent.
+
+Passed 191 monitor tests, 11 bridge tests, 1,368 extension tests, six
+daily checks, lint, type checks, 31 browser checks, both Perps browser
+fixtures and the offline fee simulation. No funded orders or strategy
+retuning. Finish generated checks and the backtester, merge after CI,
+then compare the package, running paper service and loaded extension with
+the reviewed tree. Preserve the local paper ledger and user Auto setting.
+
+## Second JupMonitor and Perps review
+
+Version: 991
+Delta: v990 to v991. Start at 3f59d52 with the first update installed.
+
+Check client refresh, selection and feedback in the terminal and Chrome.
+Exercise paper accounting, delayed data and Perps interactions with isolated
+fixtures. Preserve current paper state and live authorization settings.
+Verify the installed versions after delivery.
+
 ## CI checks for compact Perps and emergency stop
 
 Version: 990

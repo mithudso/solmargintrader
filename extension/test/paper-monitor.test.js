@@ -10,8 +10,11 @@ const markets = [
   { market: 'JLP:BTC', venue: 'JLP', tradable: true, leverage: 10, signal: 'long', details: [{ id: 'breakout' }] },
   { market: 'GUM:NEAR', venue: 'GUM', tradable: true, leverage: 10, signal: null, details: [{ id: 'pullback' }] },
   { market: '1000x:BTC', venue: '1000x', tradable: false, leverage: 1000, signal: null, details: [] },
-];
-const state = { mode: 'paper', auto: false, online: true, refreshing: false, pending: false, position: null, markets, events: [] };
+].map(m => ({ ...m, symbol: m.market.split(':')[1], tests: m.details.length, approved: 0,
+  price: m.tradable ? 10 : null, at: m.tradable ? 123 : null,
+  details: m.details.map(d => ({ ...d, entry: 'Cross', exit: 'Stop', side: 'long', active: false, net: 0, trades: 0 })) }));
+const state = { mode: 'paper', auto: false, online: true, refreshing: false, pending: false, position: null, markets, events: [],
+  version: 'fixture', now: 124, updated: 123, net_usd: 0, drawdown_usd: 0, trades: 0 };
 const reply = result => ({ ok: true, result: { command: 'paper.monitor', ok: true, result, error: null } });
 
 test('sort raw values stably in both directions and keep unavailable observations last', () => {
@@ -68,6 +71,11 @@ test('links identify one exact venue and plan and cannot supply authority or bud
   assert.equal(pick({ ...row, tradable: false }), null);
   assert.equal(pick({ ...row, symbol: undefined }), null);
   assert.equal(pick({ ...row, symbol: 'ETH' }), null);
+  const classic = hold => ({ ...markets[2], tradable: true, leverage: 500,
+    details: [{ ...d, live: { ...live, interval: 60, hold } }] });
+  assert.equal(pick(classic(300))?.leverage, 500);
+  assert.equal(pick(classic(60)), null);
+  assert.equal(pick({ ...classic(300), terms: { max_hold_s: 60 } }), null);
   for (const value of ['1e1', '-1', '0', '10.01', 10, '1.234', '']) assert.equal(startArgs(selected, value), null);
   assert.equal(startArgs({ ...selected, leverage: 500 }, '4.99'), null);
   assert.deepEqual(startArgs(selected, '9.50'), { ...link, symbol: 'BTC', collateral: '9.50', confirmed: true, entries: 1 });
@@ -229,6 +237,7 @@ test('offline and non-paper states prevent all changes, while pending trades onl
 test('orders require tradability and a single empty slot, and close is pinned to the original position without requiring a quote', () => {
   assert.equal(paperIntent(state, 'long', '1000x:BTC'), null);
   assert.equal(paperIntent(state, 'short', 'GUM:UNKNOWN'), null);
+  assert.equal(paperIntent({ ...state, markets: [...markets, markets[0]] }, 'long', 'JLP:BTC'), null);
   assert.equal(paperIntent(state, 'close'), null);
   assert.equal(paperIntent(state, 'live', 'GUM:NEAR'), null);
   const open = opened => ({ ...state, position: { market: 'GUM:NEAR', price: null, opened } });
@@ -264,6 +273,14 @@ test('status and confirmed writes preserve the exact nested SolTUI wire format a
 });
 
 test('invalidated contexts, missing hosts and malformed replies fail closed without retrying or exposing diagnostics', async () => {
+  for (const partial of [
+    { net_usd: undefined }, { trades: -1 }, { position: { market: 'JLP:BTC', opened: 123 } },
+    { markets: [...markets, markets[0]] }, { events: [{ kind: 'result' }] },
+    ...[{ price: -1 }, { at: null }, { market: 'GUM:BTC' }, { leverage: '10' },
+      { details: [] }, { details: [{ id: 'breakout' }] }].map(change => ({ markets: [{ ...markets[0], ...change }] })),
+  ]) {
+    await assert.rejects(requestPaper({ action: 'status' }, () => reply({ ...state, ...partial })), /Invalid paper monitor response/);
+  }
   for (const send of [() => { throw new Error('Extension context invalidated.'); },
     async () => { throw new Error('private diagnostics'); }, () => undefined, () => ({ ok: false, error: 'private diagnostics' }),
     () => reply({ ...state, mode: 'live' }), () => reply({ ...state, pending: undefined }), () => reply({ ...state, position: {} })]) {

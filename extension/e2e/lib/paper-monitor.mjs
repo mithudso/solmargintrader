@@ -57,6 +57,9 @@ function fixture() {
     if (message.type !== 'soltuiCall' || message.command !== 'paper.monitor' || !request) throw new Error('Unexpected command');
     calls.push(request);
     if (globalThis.hostDown) throw new Error('Extension context invalidated.');
+    if (request.action === 'status' && globalThis.delayStatus) {
+      await new Promise(resolve => { globalThis.releaseStatus = resolve; });
+    }
     if (request.action === 'auto') state.auto = request.enabled;
     if (request.action === 'refresh') state.refreshing = true;
     if (request.action === 'trade' || request.action === 'close') state.pending = true;
@@ -251,11 +254,23 @@ export async function verifyPaperMonitor(browser) {
     assert.deepEqual(await liveSelection(), ['1000x:BTC', '', true]);
     await checkLiveLaunch('1000x:BTC', '1m.trend.long');
     await click('long');
+    // Confirm with a replaced listing before the next background poll.
+    await ev("paperState.markets[2].feed = 3");
+    await click('confirm');
+    await wait("!document.querySelector('dialog').open && document.querySelector('#receipt').textContent.includes('changed')");
+    assert.ok(await ev("!paperCalls.some(r => r.action === 'trade')"));
+    await click('long');
+    await ev('globalThis.delayStatus = true');
+    await click('confirm');
+    await wait("!!globalThis.releaseStatus");
     await click('cancel');
+    await ev('globalThis.delayStatus = false; releaseStatus()');
+    await wait("!document.querySelector('#sync').disabled");
+    assert.ok(await ev("!paperCalls.some(r => r.action === 'trade')"));
     await click('short');
     await click('confirm');
     await wait("!document.getElementById('pending').hidden && document.getElementById('long').disabled && document.getElementById('short').disabled");
-    await ev("Object.assign(paperState, {pending:false, position:{market:'1000x:BTC', side:'short', opened:1797778800, leverage:500, entry:120, price:null, collateral_usd:10, size_usd:5000, strategy:'trend', exit:'stop'}})");
+    await ev("Object.assign(paperState, {pending:false, position:{market:'1000x:BTC', side:'short', opened:1797778800, leverage:500, entry:120, price:null, net_usd:null, collateral_usd:10, size_usd:5000, strategy:'trend', exit:'stop'}})");
     await ev("paperState.events.unshift({at:paperState.now, kind:'result', message:'Opened paper position'})");
     await click('sync');
     await wait("document.getElementById('receipt').textContent.includes('Opened paper position')");
@@ -280,6 +295,11 @@ export async function verifyPaperMonitor(browser) {
     await ev('paperState.online = true');
     await click('sync');
     await wait("Boolean(document.querySelector('#results [data-live-rule]:enabled'))");
+    await ev('delete paperState.trades');
+    await click('sync');
+    await wait("document.querySelector('#error').textContent.includes('Invalid paper monitor response')");
+    assert.ok(await ev("document.querySelector('#trades').textContent === '3' && document.querySelector('#close').disabled && !document.querySelector('#results button:enabled')"));
+    await ev('paperState.trades = 3');
     await ev('globalThis.hostDown = true');
     await click('sync');
     await wait("document.getElementById('connection').textContent === 'Disconnected'");

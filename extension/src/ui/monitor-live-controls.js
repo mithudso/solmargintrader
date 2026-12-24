@@ -31,7 +31,8 @@ function choiceFor(row, d) {
   const plan = d.live;
   if (!plan || typeof plan.planId !== 'string' || !/^[a-f0-9]{32}$/.test(plan.planId) ||
       !['long', 'short'].includes(d.side) || plan.side !== d.side ||
-      !(classic ? plan.interval === 60 : [3600, 86400].includes(plan.interval)) ||
+      !(classic ? plan.interval === 60 && plan.hold === 300 && (row.terms?.max_hold_s ?? 300) >= 300
+        : [3600, 86400].includes(plan.interval)) ||
       !Number.isSafeInteger(plan.hold) || plan.hold <= 0 || typeof plan.on_flat !== 'boolean' ||
       ![plan.stop, plan.target].every(n => n > 0 && n < 1 && Number.isFinite(n))) return null;
   return { type: classic ? types[1] : types[0], market, symbol: row.symbol, leverage: row.leverage,

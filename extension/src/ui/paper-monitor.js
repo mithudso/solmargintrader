@@ -33,15 +33,37 @@ export function paperIntent(state, action, market) {
     return pos?.market && Number.isSafeInteger(pos.opened) ? { action, market: pos.market, opened: pos.opened } : null;
   }
   if (pos !== null || !['long', 'short'].includes(action)) return null;
-  const row = state.markets.find(m => m.market === market);
-  return row?.tradable === true && row.leverage > 0 ? { action: 'trade', market, side: action } : null;
+  const rows = state.markets.filter(m => m.market === market);
+  return rows.length === 1 && rows[0].tradable === true && positive(rows[0].leverage)
+    ? { action: 'trade', market, side: action } : null;
+}
+
+const count = n => Number.isSafeInteger(n) && n >= 0;
+const positive = n => Number.isFinite(n) && n > 0;
+const named = value => typeof value === 'string' && value.trim().length > 0;
+
+function validMarket(m) {
+  return named(m?.symbol) && named(m.venue) && m.market === m.venue + ':' + m.symbol &&
+    typeof m.tradable === 'boolean' && (!m.tradable || positive(m.leverage)) &&
+    (m.price === null && m.at === null && !m.tradable || positive(m.price) && count(m.at) && m.at > 0) &&
+    count(m.approved) && Array.isArray(m.details) && m.tests === m.details.length && m.approved <= m.tests &&
+    m.details.every(d => named(d?.id) && Number.isFinite(d.net) && count(d.trades) &&
+      named(d.entry) && named(d.exit) && named(d.side) && typeof d.active === 'boolean');
+}
+
+function validPosition(p) {
+  return p === null || (named(p?.market) && count(p.opened) && ['long', 'short'].includes(p.side) &&
+    named(p.strategy) && named(p.exit) && [p.entry, p.leverage, p.collateral_usd, p.size_usd].every(positive) &&
+    (p.price === null || positive(p.price)) && (p.net_usd === null || Number.isFinite(p.net_usd)));
 }
 
 function validSnapshot(s) {
   return s?.mode === 'paper' && ['auto', 'online', 'pending', 'refreshing'].every(key => typeof s[key] === 'boolean') &&
-    Array.isArray(s.markets) && s.markets.every(m => typeof m?.market === 'string' && Array.isArray(m.details) && m.details.every(d => d?.id != null)) &&
-    Array.isArray(s.events) && s.events.every(e => typeof e?.kind === 'string') &&
-    (s.position === null || (typeof s.position?.market === 'string' && Number.isSafeInteger(s.position.opened)));
+    named(s.version) && count(s.now) && count(s.updated) && count(s.trades) &&
+    Number.isFinite(s.net_usd) && Number.isFinite(s.drawdown_usd) && validPosition(s.position) &&
+    Array.isArray(s.markets) && s.markets.every(validMarket) &&
+    new Set(s.markets.map(m => m.market)).size === s.markets.length &&
+    Array.isArray(s.events) && s.events.every(e => named(e?.kind) && count(e.at) && typeof e.message === 'string');
 }
 
 export async function requestPaper(intent, send = msg => chrome.runtime.sendMessage(msg)) {
@@ -232,7 +254,11 @@ function mount() {
   const plan = action => {
     const payload = intent(action);
     if (!payload) return null;
-    return { action, payload, leverage: payload.action === 'trade' ? current().leverage : null };
+    if (payload.action === 'trade') {
+      const { leverage, address, feed } = current();
+      return { action, payload, leverage, address, feed };
+    }
+    return { action, payload, side: action === 'close' ? state.position.side : null };
   };
 
   function controls() {
@@ -311,26 +337,41 @@ function mount() {
     if (proposal && JSON.stringify(plan(proposal.action)) !== JSON.stringify(proposal)) dismiss(STALE);
   }
 
-  async function update(payload = { action: 'status' }) {
+  function accept(next) {
+    if (!extensionConnected()) throw new Error(RELOAD);
+    if (state?.pending && !next.pending) {
+      const result = next.events.find(event => event.kind === 'result' && event.at >= state.now);
+      $('receipt').textContent = result ? 'Latest paper result · ' + result.message
+        : 'Paper request processed. Check the activity log for its outcome.';
+    }
+    state = next;
+    failed = false;
+    display();
+  }
+
+  async function update(payload = { action: 'status' }, approval = null) {
     if (stopped || busy) return;
     clearTimeout(timer);
+    const focused = document.activeElement;
     busy = true;
     controls();
-    const writing = payload.action !== 'status';
-    if (writing) $('receipt').textContent = 'Submitting paper request…';
+    let writing = false;
     try {
       if (!extensionConnected()) throw new Error(RELOAD);
-      const next = await requestPaper(payload);
-      if (stopped) return;
-      if (!extensionConnected()) throw new Error(RELOAD);
-      if (state?.pending && !next.pending) {
-        const result = next.events.find(event => event.kind === 'result' && event.at >= state.now);
-        $('receipt').textContent = result ? 'Latest paper result · ' + result.message
-          : 'Paper request processed. Check the activity log for its outcome.';
+      if (approval) {
+        // Only a read begun after the click can revalidate the reviewed terms.
+        // display() withdraws a changed proposal. Escape and hiding the tab
+        // can also withdraw it while the native host is responding.
+        const latest = await requestPaper({ action: 'status' });
+        if (stopped) return;
+        accept(latest);
+        if (proposal !== approval || !dialog.open || document.hidden) return;
+        dismiss();
       }
-      state = next;
-      failed = false;
-      display();
+      writing = payload.action !== 'status';
+      if (writing) $('receipt').textContent = 'Submitting paper request…';
+      const next = await requestPaper(payload);
+      if (!stopped) accept(next);
     } catch (err) {
       if (stopped) return;
       failed = true;
@@ -345,6 +386,8 @@ function mount() {
     } finally {
       busy = false;
       controls();
+      if (!stopped && payload.action === 'status' && document.activeElement === document.body &&
+          focused?.matches('button:enabled')) focused.focus({ preventScroll: true });
       if (!stopped && !document.hidden) timer = setTimeout(update, POLL_MS);
     }
   }
@@ -383,8 +426,7 @@ function mount() {
     if (!event.isTrusted || busy || !proposal || !dialog.open) return;
     const next = plan(proposal.action);
     if (!next || JSON.stringify(next) !== JSON.stringify(proposal)) return dismiss(STALE);
-    dismiss();
-    void update(next.payload);
+    void update(next.payload, proposal);
   });
   $('cancel').addEventListener('click', () => dismiss());
   dialog.addEventListener('cancel', () => { proposal = null; });

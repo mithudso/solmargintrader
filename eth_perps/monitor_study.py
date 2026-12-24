@@ -17,9 +17,10 @@ PATTERNS = {
 }
 
 
-def rules(spec):
+def rules(spec, terms=None):
     if spec["venue"] == "1000x":
-        return {"stop": 0.001, "target": 0.002, "hold": 300}
+        hold = min(300, terms["max_hold_s"]) if terms else 300
+        return {"stop": 0.001, "target": 0.002, "hold": hold}
     return {"stop": 0.03, "target": 0.06, "hold": 86400}
 
 
@@ -34,8 +35,10 @@ def valid_position(p):
         == (500 if spec["venue"] == "1000x" else 10)
         and p["side"] in ("long", "short")
         and 0 < p["collateral_usd"] <= market.COLLATERAL
-        and p["rules"] == rules(spec)
         and venues.valid_position(spec, p)
+        # Older entries saved the five-minute rule and applied the venue
+        # limit only while marking. Preserve those positions on restart.
+        and p["rules"] in (rules(spec), rules(spec, spec.get("terms")))
     )
 
 
@@ -123,7 +126,7 @@ def _patterns(rows):
 
 def _replay(spec, snap, rows, interval, starts, side):
     """Enter at the next open. Count only completed non-overlapping trades."""
-    limits = rules(spec)
+    limits = rules(spec, snap.get("terms"))
     sign = 1 if side == "long" else -1
     next_free = 0
     results = []
@@ -147,6 +150,21 @@ def _replay(spec, snap, rows, interval, starts, side):
                 next_free = j
                 break  # never carry a hypothetical trade across a data gap
             end = b.time + interval
+            if j > start and (
+                sign * (b.open - stop) <= 0 or sign * (b.open - target) >= 0
+            ):
+                # The open precedes both extremes, including liquidation.
+                opening = venues.mark(
+                    spec, p, dict(snap, at=b.time, price=b.open, samples=[])
+                )
+                results.append(opening["net_usd"])
+                next_free = j + 1
+                break
+            if end - first.time > limits["hold"]:
+                # A cap inside this bar has no observable exit price. Never
+                # use a later close, high or low to score the missing fill.
+                next_free = j + 1
+                break
             adverse, favourable = (b.low, b.high) if sign == 1 else (b.high, b.low)
             worst = venues.mark(spec, p, dict(snap, at=end, price=adverse, samples=[]))
             # Unknown intrabar order: liquidation and adverse moves first.
@@ -157,7 +175,7 @@ def _replay(spec, snap, rows, interval, starts, side):
                 next_free = j + 1
                 break
             if sign * (adverse - stop) <= 0:
-                price = min((b.open, stop), key=lambda x: sign * x)
+                price = stop
             elif sign * ((b.close if restricted else favourable) - target) >= 0:
                 price = target
             elif end - first.time >= limits["hold"]:
@@ -188,6 +206,7 @@ def intraday(spec):
     if not patterns or patterns[-1][0] != len(rows) - 1:
         raise ValueError("missing recent bars")
     details = []
+    exit_text = console.exit_text({"rules": rules(spec, snap.get("terms"))})
     for name, condition in PATTERNS.items():
         for side, sign in (("long", 1), ("short", -1)):
             starts = [i + 1 for i, v in patterns if v[name] == sign]
@@ -200,7 +219,7 @@ def intraday(spec):
                     "trades": n,
                     "active": bool(starts and starts[-1] == len(rows)),
                     "entry": condition,
-                    "exit": console.exit_text({"rules": rules(spec)}),
+                    "exit": exit_text,
                 }
             )
     return {
@@ -270,7 +289,7 @@ def attach_plans(row, spec, test, snap, now):
                     if not beyond:
                         wait = "breakout"
         else:
-            limits = {**rules(spec), "on_flat": False}
+            limits = {**rules(spec, test["schedule"].get("terms")), "on_flat": False}
         identity = [
             suite.VERSION,
             row["market"],
