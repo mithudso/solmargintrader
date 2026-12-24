@@ -1,6 +1,6 @@
 import { extensionConnected, versionLabel } from '../core/page-runtime.js';
 import { columnView, stamp } from './monitor-columns.js';
-import { liveChoice, mountLive, reviewLink, routeIssue } from './monitor-live-controls.js';
+import { mountLive, reviewLink, reviewOptions, routeIssue } from './monitor-live-controls.js';
 
 const COMMAND = 'paper.monitor';
 const POLL_MS = 4_000;
@@ -134,7 +134,20 @@ function strategyRows(row, d, issue) {
   return [summary, detail];
 }
 
-function showDetail(row, state, view, picker) {
+// A quote refresh usually changes no displayed results. Keep the actual
+// buttons connected through pointer-down, focus and open review dialogs.
+function tableRenderer(id) {
+  const body = $(id);
+  let previous;
+  return (data, build) => {
+    const key = JSON.stringify(data);
+    if (key === previous) return;
+    body.replaceChildren(...build());
+    previous = key;
+  };
+}
+
+function showDetail(row, state, view, picker, renderResults) {
   $('details').hidden = !row;
   if (!row) return picker(null, [], 'No matching markets. Check the market filters below.');
   $('coin').textContent = row.market;
@@ -154,30 +167,31 @@ function showDetail(row, state, view, picker) {
   const query = $('rule-search').value;
   const focused = document.activeElement?.dataset;
   const rules = view.apply(row.details.filter(d => has(d.id, query)), row.details.length);
-  const options = rules.map(d => ({
-    rule: d, problem: issue || (liveChoice(state, row.market, d.id, d.live?.planId)
-      ? '' : 'This strategy has no usable live plan. Choose another strategy.'),
-  }));
+  const options = reviewOptions(state, row, rules, issue);
   picker(row, options, issue);
-  const cards = options.flatMap(({ rule, problem }) => strategyRows(row, rule, problem));
-  const empty = row.details.length ? 'No matching strategies.' : 'No completed strategy results for this market yet.';
-  $('results').replaceChildren(...(cards.length ? cards : [messageRow(empty, 5)]));
-  if (focused?.liveRule && focused.market === row.market) {
+  renderResults([row.market, row.details.length, options], () => {
+    if (options.length) return options.flatMap(({ rule, problem }) => strategyRows(row, rule, problem));
+    return [messageRow(row.details.length ? 'No matching strategies.' : 'No completed strategy results for this market yet.', 5)];
+  });
+  if (focused?.liveRule && focused.market === row.market && document.activeElement?.dataset !== focused) {
     [...$('results').querySelectorAll('button')].find(button =>
       button.dataset.liveRule === focused.liveRule && button.dataset.planId === focused.planId)?.focus({ preventScroll: true });
   }
 }
 
-function showLog(events, view) {
+function showLog(events, view, renderLog) {
   const query = $('log-search').value;
-  const rows = view.apply(events.filter(e => has(e.kind + ' ' + e.message, query)), events.length).map(e => {
-    const tr = node('tr');
-    tr.insertCell().append(node('time', stamp(e.at)));
-    tr.insertCell().append(node('strong', e.kind));
-    tr.insertCell().append(node('span', e.message));
-    return tr;
+  const rows = view.apply(events.filter(e => has(e.kind + ' ' + e.message, query)), events.length);
+  renderLog([events.length, rows], () => {
+    if (!rows.length) return [messageRow(events.length ? 'No matching events.' : 'No events yet.', 3)];
+    return rows.map(e => {
+      const tr = node('tr');
+      tr.insertCell().append(node('time', stamp(e.at)));
+      tr.insertCell().append(node('strong', e.kind));
+      tr.insertCell().append(node('span', e.message));
+      return tr;
+    });
   });
-  $('events').replaceChildren(...(rows.length ? rows : [messageRow(events.length ? 'No matching events.' : 'No events yet.', 3)]));
 }
 
 function mount() {
@@ -198,9 +212,13 @@ function mount() {
   const current = () => state?.markets.find(row => row.market === selected);
   const marketView = columnView('market', markets);
   const testView = columnView('test', detail);
-  const logView = columnView('log', () => showLog(state?.events ?? [], logView));
+  const renderResults = tableRenderer('results'), renderLog = tableRenderer('events');
+  const logView = columnView('log', log);
+  function log() {
+    showLog(state?.events ?? [], logView, renderLog);
+  }
   function detail() {
-    if (state) showDetail(current(), state, testView, live.picker);
+    if (state) showDetail(current(), failed || stopped ? { ...state, online: false } : state, testView, live.picker, renderResults);
   }
 
   function selectMarket(market) {
@@ -284,7 +302,7 @@ function mount() {
     $('total-tests').textContent = s.markets.reduce((sum, row) => sum + row.tests, 0);
     showPosition(s.position);
     markets();
-    showLog(s.events, logView);
+    log();
     live.check();
     if (link) {
       live.review(link);
@@ -317,6 +335,7 @@ function mount() {
       if (stopped) return;
       failed = true;
       live.check();
+      detail();
       if (!extensionConnected()) stopped = true;
       if (proposal) dismiss();
       if (writing) $('receipt').textContent = 'Request unconfirmed. Check the activity log before retrying.';
@@ -376,7 +395,7 @@ function mount() {
   });
   $('log-search').addEventListener('input', () => {
     logView.top();
-    showLog(state?.events ?? [], logView);
+    log();
   });
   $('rule-search').addEventListener('input', () => {
     testView.top();

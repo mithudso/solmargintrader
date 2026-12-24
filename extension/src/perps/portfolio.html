@@ -23,7 +23,7 @@
       </nav>
       <div class="row buttons">
         <button id="trade-top" class="quiet" disabled>Manual live trade</button>
-        <button id="live-top" class="real" aria-haspopup="dialog" disabled>Start live auto</button>
+        <button id="live-top" class="real" aria-haspopup="dialog" aria-describedby="live-selection" disabled>Start live auto</button>
       </div>
     </div>
   </header>
@@ -36,7 +36,8 @@
           <span id="live-window"></span>
           <p id="live-message"></p>
         </div>
-        <button id="live-stop" hidden disabled title="Stop all automation. Manage any open trade or request on Jupiter.">Stop live auto</button>
+        <a id="live-selection" href="#profiles" hidden>Choose a profile</a>
+        <button id="live-stop" hidden disabled title="Stop this live session. Manage any open trade or request on Jupiter.">Stop live auto</button>
       </div>
       <div id="live-recovery" hidden>
         <p class="warning">Verify the wallet, orders, open positions and pending requests on Jupiter.
@@ -170,7 +171,7 @@
       <div class="row heading">
         <div><p class="kicker">Historical replay</p><h2 id="profile-title">Strategy profiles</h2></div>
         <div class="row filters">
-          <label>Market<select id="profile-market"><option value="">All markets</option></select></label>
+          <label>Market<select id="profile-market"><option value="">All markets</option><option value="unavailable" disabled hidden>Unavailable</option></select></label>
           <label>Indicator<select id="profile-family"><option value="">All indicators</option></select></label>
           <label>Selected for<select id="profile-role"><option value="">All profiles</option>
             <option value="auto">Auto</option><option value="bot">Paper bots</option>
@@ -178,7 +179,8 @@
         </div>
       </div>
       <p id="dates"></p>
-      <p>Choose a profile to review its live auto settings. Your paper bot settings stay separate.</p>
+      <p>Choose a profile, then select <strong>Start live auto</strong> to review it. Paper bots run separately.
+        <a id="jump-profile" href="#detail-name" hidden>Selected profile ↓</a></p>
       <div class="profile-layout">
         <div class="panel">
           <div class="scroll" tabindex="0" role="region" aria-label="Ranked strategies">
@@ -201,7 +203,7 @@
         <article id="profile-detail" class="panel" aria-labelledby="detail-name">
           <p class="kicker" id="detail-family"></p>
           <h3 id="detail-name" tabindex="-1" aria-live="polite">Loading profiles…</h3>
-          <button id="hype-profile" hidden disabled>Set up HYPE Auto</button>
+          <button id="hype-profile" hidden disabled>Set up HYPE paper bot</button>
           <div class="buttons row">
             <button id="live-profile" class="real" aria-haspopup="dialog" disabled>Start live auto</button>
             <button id="trade-profile" class="quiet" disabled>Prepare live trade</button>

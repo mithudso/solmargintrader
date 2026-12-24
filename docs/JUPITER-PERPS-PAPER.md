@@ -1,6 +1,17 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.69.1 · Live auto fits the Jupiter table and checks positions on the selected coin.
+Extension 0.69.2 · Live auto fits the Jupiter table and checks positions on the selected coin.
+
+The board shows the selected coin and strategy above the live controls.
+Use **Change profile** to return to the selection. If a saved link points
+to an unavailable market, choose an available market or open Paper monitor.
+Slow status reads can finish while the board stays responsive to Stop.
+
+With an open paper position, **Equity** includes estimated open profit or
+loss. When the mark expires, the panel shows a dash for both estimates,
+keeps realized results visible and waits for a fresh mark. The same
+refresh restores fee information and the price-dependent paper controls.
+The side label distinguishes an open short from a long preview.
 
 Open the [SOL JupUSD route](https://jup.ag/perps/long/JupUSD-SOL) with the unpacked SolMarginTrader extension. The floating **Perps paper** panel follows the market and side in the URL. It opens on the ETH, BTC, ZEC and HYPE routes too. The window can be dragged, resized or collapsed. Each market starts with $1,000 of virtual equity. Chrome restores the paper accounts from local IndexedDB.
 

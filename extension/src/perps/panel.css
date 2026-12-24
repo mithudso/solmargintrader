@@ -12,17 +12,19 @@ section,details{border:1px solid #29374f;border-radius:6px;padding:7px;margin-to
 .fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px}
 label{display:flex;flex-direction:column;gap:3px;color:#c7d3e5;font-size:11px}
 .wide{grid-column:span 2}
-input,select,button{min-width:0;max-width:100%;border:1px solid #46536c;border-radius:4px;background:#1b273c;color:#edf4ff;padding:4px}
+input,select,button{min-width:0;max-width:100%;border:1px solid #7388a6;border-radius:4px;background:#1b273c;color:#edf4ff;padding:4px}
 button{padding:5px 9px;cursor:pointer}
 button:disabled{cursor:default;opacity:.48}
 :focus-visible{outline:2px solid #86d5ec;outline-offset:2px}
 summary{cursor:pointer;color:#c7d3e5}.muted,#source{color:#a8b7cb;font-size:11px}
 #status,#warning,#chart-status[data-stale="true"]{min-height:1em;color:#ffcb83}
-dl{margin:0 0 6px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+dl{margin:0 0 6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,106px),1fr));gap:6px 8px;overflow-wrap:anywhere}
+#risk-side:empty{display:none}
+#performance{font-variant-numeric:tabular-nums}
 dt{color:#a8b7cb;font-size:10px} dd{font-variant-numeric:tabular-nums;margin:1px 0;font-weight:650}
 .actions{display:flex;flex-wrap:wrap;gap:6px}
 ol{padding:0 0 0 22px;margin:4px 0}
-@media(max-width:450px){.fields,dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 [hidden]{display:none}
 .section-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -32,6 +34,7 @@ h2{font-size:14px;margin:4px 0 6px}
 .position-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #29374f}
 .position-row p{margin:2px 0}
 .position-row strong{font-size:12px}
+@media(max-width:520px){.position-row{grid-template-columns:minmax(0,1fr)}}
 .up{color:#61dbac}.down{color:#f69b9b}
 dialog{width:min(490px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;color:inherit;background:#101723;border:1px solid #46536c;border-radius:8px;padding:12px}
 dialog::backdrop{background:#070d18b8}

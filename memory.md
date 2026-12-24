@@ -1,5 +1,35 @@
 # Work continuation
 
+## JupMonitor and Perps optimizer delivery
+
+Version: 988
+Delta: v987 to v988. Terminal 2.4.2, service 2.3.2 and extension 0.69.2.
+
+The monitor now invalidates replaced feeds, skips gap entries and uses
+consistent inclusive price limits. Pending checks use a partial SQLite
+index. The terminal preserves selection and shows the entry wait reason.
+Chrome keeps unchanged rows, coalesces slow status reads, locks unavailable
+profiles and withholds stale paper estimates. Trading limits are unchanged.
+
+Local checks covered 177 Python monitor cases, 11 SolTUI cases, six daily
+rule tests, 1368 extension tests and 31 Chrome checks. The isolated Perps
+tests covered profile selection, review, simulated entry, exit and mark
+recovery. One concurrent run missed a simulated HYPE tab. The isolated
+rerun passed. Added an active-tab check and diagnostics for that fixture.
+No funded orders. Complete delivery by checking the regenerated indexes,
+backtester and CI, then verify the merged versions in Chrome Beta and
+the installed paper service and launcher. Preserve the paper database.
+
+## JupMonitor and Perps optimizer review
+
+Version: 987
+Delta: v986 to v987. Start from terminal 2.4.1 and extension 0.69.1.
+
+Check market selection, refreshes, paper results, keyboard access and live
+review across the terminal, Chrome monitor and Perps board. Verify fixes
+in isolated fixtures and check the installed versions after delivery.
+Keep paper data, live consent, trading rules and risk limits intact.
+
 ## JUP startup and strategy readiness
 
 Version: 986

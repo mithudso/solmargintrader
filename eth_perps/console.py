@@ -43,6 +43,10 @@ def setup(db, version):
         auto INTEGER, requested INTEGER, completed INTEGER, progress TEXT, markets TEXT)""")
     db.execute("""CREATE TABLE IF NOT EXISTS paper_actions (
         id TEXT PRIMARY KEY, created INTEGER, payload TEXT, result TEXT)""")
+    # Retain completed actions for idempotency without scanning their history
+    # each second. The pending set contains at most one paper trade or close.
+    db.execute("""CREATE INDEX IF NOT EXISTS paper_pending
+        ON paper_actions(created) WHERE result IS NULL""")
     db.execute("INSERT OR IGNORE INTO monitor VALUES(1,?,0,1,0,0,'','[]')", (version,))
     state = json.loads(
         db.execute("SELECT data FROM portfolio WHERE id=1").fetchone()[0]

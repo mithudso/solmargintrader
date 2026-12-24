@@ -89,13 +89,14 @@ ${responsive ? '<style>@media(max-width:1439px){.perps-position-table-row{displa
 </script></body></html>`;
 }
 
-let mark = 99, pages = 0, histories = 0, isolation, occupiedPage;
+let mark = 99, pages = 0, histories = 0, isolation, occupiedPage, workbench = false;
 const errors = [];
 function response(url) {
   if (url === api + 'pool-info?mint=So11111111111111111111111111111111111111112') {
     return { openFeePercent: 0.06, maxPriceImpactFeePercent: 0.5, longBorrowRatePercent: 0.002, shortBorrowRatePercent: 0.004 };
   }
   if (url.startsWith(feed + 'prices?feedId=6&')) {
+    if (mark === null) return null;
     return { data: [{ price_feed_id: 6, feed_update_timestamp: (Date.now() - 1000) * 1000, price: mark * 100, exponent: -2 }] };
   }
   if (url.startsWith(feed + 'history?')) {
@@ -103,7 +104,7 @@ function response(url) {
     const from = Number(params.get('from')), to = Number(params.get('to'));
     const count = (to - from) / 60;
     if (params.get('symbol') !== 'SOLUSD' || params.get('resolution') !== '1' ||
-        count !== 32 * 10) return null;
+        (workbench ? !Number.isInteger(count) || count <= 0 || count > 720 : count !== 32 * 10)) return null;
     histories++;
     const fill = n => Array(count).fill(n);
     return { s:'ok', t:Array.from({ length:count }, (_, i) => from + i * 60), o:fill(99), h:fill(99.5), l:fill(98.5), c:fill(99) };
@@ -183,6 +184,23 @@ try {
     byId('live-profile')?.disabled === false && byId('portfolio-status').textContent === 'Off' && document.hasFocus()`)),
     'dashboard unavailable');
   assert.ok(await browser.waitFor(dryGrid), 'install must initialize runtime, limits and the disarmed grid');
+  const compact = { width: 367, height: 670, mobile: false, deviceScaleFactor: 1 };
+  await browser.call('Emulation.setDeviceMetricsOverride', compact, dashboard);
+  await view("location.hash = 'profiles-MISSING'");
+  assert.ok(await browser.waitFor(() => view(`byId('live-top').disabled && byId('trade-top').disabled &&
+    byId('profile-detail').hidden && byId('profile-rows').innerText.includes('no profiles')`)),
+    'unsupported market must show the reason instead of a trade for another coin');
+  await view("location.hash = 'profiles-SOL'");
+  assert.ok(await browser.waitFor(() => view(`document.activeElement === byId('profile-market') &&
+    document.activeElement.getBoundingClientRect().top >= 0 && byId('profile-market').value === 'SOL' &&
+    byId('jump-profile').checkVisibility() && byId('live-selection').textContent.includes(byId('detail-name').textContent)`)),
+    'the market selector and route to the selected profile must remain visible on narrow screens');
+  await view("byId('jump-profile').click()");
+  assert.ok(await browser.waitFor(() => view(`document.activeElement === byId('detail-name') &&
+    byId('detail-name').getBoundingClientRect().top > 0 &&
+    byId('live-profile').getBoundingClientRect().bottom <= innerHeight`)), 'profile link must reveal the selected controls');
+  await view("history.replaceState(null, '', location.pathname)");
+  await browser.call('Emulation.clearDeviceMetricsOverride', {}, dashboard);
   await edit('hype-rule', 'macd-900-flip');
   await click('hype-live');
   assert.equal(await view(`byId('live-title').textContent`), 'HYPE · MACD · 15m · Signal');
@@ -236,6 +254,7 @@ try {
 
   mark = 100; // Break the closed channel high.
   await waitPhase('holding');
+  assert.ok(await view(`byId('live-selection').hidden && !byId('live-stop').hidden`));
   assert.ok(await dryGrid(), 'a live Perps session cannot arm the grid');
   assert.ok(await view(`byId('live-current').textContent.includes('SOL · Price Channel · 10m · 3% / 1.5%') &&
     byId('live-current').textContent.includes('1/2') && byId('live-profile').disabled`));
@@ -269,14 +288,23 @@ try {
     occupiedPage = fixture(options);
     const prior = new Set((await browser.targets()).map(t => t.targetId));
     await browser.call('Target.activateTarget', { targetId });
-    assert.ok(await browser.waitFor(() => view('document.hasFocus() && !byId("hype-live").disabled')));
+    assert.ok(await browser.waitFor(() => view(`chrome.tabs.getCurrent().then(tab =>
+      tab.active && !tab.pendingUrl && document.hasFocus() && !document.hidden && !byId('hype-live').disabled)`)),
+    'HYPE review requires the visible, active dashboard');
     await click('hype-live');
     await edit('live-collateral', '10');
     await click('live-check');
     await click('live-start');
+    assert.ok(await view(`!byId('live-dialog').open`), 'HYPE confirmation did not close the review');
     const next = await browser.waitFor(async () => (await browser.targets())
       .find(t => t.type === 'page' && t.url === occupiedVenue && !prior.has(t.targetId)));
-    assert.ok(next, 'missing dedicated HYPE tab');
+    if (!next) {
+      const status = await view(`[byId('live-phase').dataset.phase, byId('live-message').textContent,
+        document.visibilityState, document.hasFocus()]`);
+      const targets = (await browser.targets()).filter(t => !prior.has(t.targetId))
+        .map(t => [t.type, t.url === occupiedVenue, t.url === 'about:blank']);
+      assert.fail('Missing dedicated HYPE tab ' + JSON.stringify({ status, pages, targets }));
+    }
     return browser.attach(next.targetId);
   }
 
@@ -310,10 +338,39 @@ try {
   }
   assert.equal(pages, 4);
   assert.ok(await dryGrid());
+  // The paper workbench must distinguish marked equity from realized balance.
+  // Drop the SOL mark after a paper fill and then restore it on the same book.
+  workbench = true;
+  const paper = await browser.call('Target.createTarget', {
+    url: 'chrome-extension://' + browser.extensionId + '/src/perps/panel.html#market=SOL',
+  });
+  const panel = await browser.attach(paper.targetId);
+  const read = expr => browser.evaluate(panel, `(() => {
+    const byId = id => document.getElementById(id);
+    return ${expr};
+  })()`);
+  await browser.call('Emulation.setDeviceMetricsOverride', { ...compact, width: 320 }, panel);
+  assert.ok(await browser.waitFor(() => read("byId('open')?.disabled === false")));
+  await read("byId('open').click()");
+  assert.ok(await browser.waitFor(() => read("!byId('close').disabled && byId('performance').innerText.includes('Open P&L $')")));
+  assert.ok(await read(`document.body.scrollWidth === innerWidth &&
+    byId('positions').querySelector('.actions').getBoundingClientRect().top >=
+    byId('positions').querySelector('strong').getBoundingClientRect().bottom`));
+  mark = null;
+  await read("document.dispatchEvent(new Event('visibilitychange'))");
+  assert.ok(await browser.waitFor(() => read(`byId('close').disabled &&
+    byId('performance').innerText.includes('Equity — · Open P&L —') && byId('fees').textContent.includes('fresh mark')`), 12000));
+  mark = 99;
+  await read("document.dispatchEvent(new Event('visibilitychange'))");
+  assert.ok(await browser.waitFor(() => read(`!byId('close').disabled &&
+    byId('performance').innerText.includes('Open P&L $') && byId('positions').children.length === 1`), 12000));
+  await browser.call('Target.closeTarget', { targetId: paper.targetId });
+  assert.equal(pages, 4);
   isolation.assertHealthy();
   assert.deepEqual(errors, []);
   console.log(browser.version, '· selected SOL 10m channel · narrow table recovered · consent reset · no entry on launch',
-    '· one 10 USDC × 10 long · SOL target exit preserved BTC · partial list, HYPE short and open orders blocked · isolated fixtures only');
+    '· one 10 USDC × 10 long · SOL target exit preserved BTC · partial list, HYPE short and open orders blocked',
+    '· compact market focus · stale link blocked · missing paper mark and recovery · isolated fixtures only');
 } finally {
   await browser.close();
 }

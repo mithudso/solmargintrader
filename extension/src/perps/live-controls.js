@@ -44,15 +44,18 @@ export function liveLimits(collateral, entries) {
 // Stop must always preempt a slow start or tick. An older response cannot
 // unlock the page or replace the newer state after a control action.
 export function liveSession({ request, render }) {
-  let revision = 0, pending = '', ticking = false, state;
+  let revision = 0, pending = '', reading = '', state;
   async function send(action, args = {}) {
     const tick = action === 'tick';
     const write = !tick && action !== 'status';
-    if (tick && ticking || pending && !(pending === 'start' && action === 'stop')) return;
+    // A status poll slower than the timer must still get to render. A heartbeat
+    // can replace a passive read, while a control action always takes priority.
+    if (!write && reading && (!tick || reading === 'tick')) return;
+    if (pending && !(pending === 'start' && action === 'stop')) return;
     if (action === 'start' && !canStart(state)) return;
     if (action === 'clear' && (!state?.recovery || !state.id || state.id !== args.id)) return;
     const current = ++revision;
-    if (tick) ticking = true;
+    reading = write ? '' : action;
     if (write) {
       pending = action;
       render(state, pending);
@@ -64,8 +67,8 @@ export function liveSession({ request, render }) {
       // Requests may have reached Jupiter. Do not guess about a failed reply.
       if (current === revision) state = null;
     } finally {
-      if (tick) ticking = false;
       if (current === revision) {
+        reading = '';
         pending = '';
         render(state, pending);
       }
@@ -88,6 +91,7 @@ export function mountLiveControls({ rows, showProfile }) {
   function buttons() {
     top.disabled = profile.disabled = !available || !selection;
     hype.disabled = !available;
+    field('selection').hidden = !available;
   }
   function render(state, pending) {
     const recovery = state?.recovery === true;
@@ -113,7 +117,7 @@ export function mountLiveControls({ rows, showProfile }) {
     update('message', busy ? '' : !state
       ? 'Cannot confirm live status. Check Jupiter before taking further action.'
       : (elsewhere ? 'Manage this session in ' + where + '. ' : '') +
-        (state.message || (idle ? 'Select a strategy profile to review a live session.' : '')));
+        (state.message || (idle ? 'Starting live auto opens a review before you authorize trades.' : '')));
     stop.hidden = !active || elsewhere;
     stop.disabled = !active || elsewhere || pending === 'stop';
     const nextId = recovery && !pending && !elsewhere ? state.id : null;
@@ -200,6 +204,7 @@ export function mountLiveControls({ rows, showProfile }) {
     select(row) {
       if (dialog.open) dialog.close();
       selection = row;
+      update('selection', row ? 'Change profile · ' + describe(row) : 'Choose a profile');
       top.textContent = profile.textContent = row ? 'Start live auto · ' + row.symbol : 'Start live auto';
       top.title = profile.title = row ? 'Review real trades for ' + describe(row) : 'Choose a profile first';
       buttons();

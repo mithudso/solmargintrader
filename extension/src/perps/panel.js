@@ -7,7 +7,7 @@ import { PAPER_CAPITAL } from './replay.js';
 import { aggregateMinutes, INTERVALS, isDirectional, RISK_PRESETS, TV_PRESETS, workbenchPresets } from './strategies.js';
 import {
   beginPanelPaper as beginPaper, closePaper, freshQuote, managePaper, observePanelPaper as observePaper,
-  resumeZecAuto, startZecAuto, stopPaperEntries, zecAutoActive,
+  QUOTE_MAX_AGE, resumeZecAuto, startZecAuto, stopPaperEntries, zecAutoActive,
 } from './workbench.js';
 import { causalEntryFeatures, openWorkbenchStore, paperMarketKey } from './workbench-store.js';
 import { mountVoltyStatus } from './volty-status.js';
@@ -46,6 +46,7 @@ let chartThrough = null;
 let chartForming = false;
 let polling = false;
 let pollTimer;
+let expiryTimer;
 let voltyView;
 let autoView;
 let studyView;
@@ -61,6 +62,7 @@ function dispose() {
   if (disposed) return;
   disposed = true;
   clearTimeout(pollTimer);
+  clearTimeout(expiryTimer);
   lifetime.abort();
   voltyView?.close();
   store?.close();
@@ -164,14 +166,15 @@ function renderChartStatus() {
   status.textContent = `Candles through ${time} UTC${stale ? ' · Stale' : chartForming ? ' · Forming' : ''}`;
 }
 
-function renderPositions() {
+function renderPositions(at) {
+  const locked = !accountsLoaded || Boolean(storageIssue);
   const rows = [...accounts].filter(([, account]) => account.broker.position).map(([key, account]) => {
     const { asset: symbol, broker: { position } } = account;
     return { key, symbol, id: position.id, direction: position.direction, entry: position.entry,
       size: position.size, stop: position.stop, take: position.take, signals: position.exitPolicy?.signals?.rules?.length ?? 0,
-      fresh: Boolean(freshQuote(feedFor(symbol), now())) };
+      fresh: Boolean(freshQuote(feedFor(symbol), at)) };
   });
-  const signature = JSON.stringify(rows);
+  const signature = JSON.stringify([locked, rows]);
   if ($('positions').dataset.signature !== signature) {
     $('positions').dataset.signature = signature;
     $('positions').replaceChildren(...rows.map(row => {
@@ -190,25 +193,40 @@ function renderPositions() {
       const exit = document.createElement('button');
       exit.type = 'button';
       exit.textContent = 'TP / SL and signals';
+      exit.setAttribute('aria-label', 'TP / SL and signals for ' + row.symbol);
+      exit.disabled = locked;
       exit.addEventListener('click', () => openEditor(row.key, row.id));
       const close = document.createElement('button');
       close.type = 'button';
       close.textContent = 'Close paper';
-      close.disabled = !row.fresh;
+      close.setAttribute('aria-label', 'Close paper position for ' + row.symbol);
+      close.disabled = locked || !row.fresh;
       close.addEventListener('click', () => void editAccount(row.key, current => closePaper(current, feedFor(row.symbol), row.id, now())));
       actions.append(exit, close);
       li.append(detail, actions);
       return li;
     }));
   }
-  $('book-status').textContent = storageIssue || (store
+  $('book-status').textContent = storageIssue || (accountsLoaded
     ? rows.length ? `${rows.length} open paper ${rows.length === 1 ? 'position' : 'positions'} across markets.` : 'No open paper positions.'
     : 'Loading paper accounts…');
-  $('export-trades').disabled = !store || Boolean(storageIssue);
+  $('export-trades').disabled = locked;
 }
 
 function render() {
   if (disposed || !market) return;
+  // A slow candle request can outlive a mark. Expire the displayed estimates
+  // and paper controls even while the next poll is still in flight.
+  const at = now();
+  clearTimeout(expiryTimer);
+  let expiry = Infinity;
+  for (const feed of feeds.values()) {
+    const mark = freshQuote(feed, at);
+    if (mark) expiry = Math.min(expiry, mark.time + QUOTE_MAX_AGE);
+  }
+  if (Number.isFinite(expiry)) expiryTimer = setTimeout(() => {
+    if (panelActive()) render();
+  }, Math.floor((expiry - at) * 1000) + 1);
   renderChartStatus();
   const account = accounts.get(marketKey(asset));
   const broker = account?.broker;
@@ -218,7 +236,7 @@ function render() {
   else savedForm = '';
   const feed = feedFor(asset);
   const preset = selection();
-  const quote = freshQuote(feed, now());
+  const quote = freshQuote(feed, at);
   const locked = running || !!held;
   for (const id of formIds) $(id).disabled = locked;
   if (!locked && preset) $('step').disabled = true;
@@ -231,15 +249,15 @@ function render() {
 
   let position = held ? { ...held, liquidation: liquidationPrice(held, held.carry) } : null;
   let warning = actionIssue || storageIssue || account?.notice || broker?.note || '';
-  const side = direction() === -1 ? -1 : 1;
-  const terms = feed.snapshot && (side === 1 ? feed.snapshot.long : feed.snapshot.short);
+  const side = held?.direction ?? (direction() === -1 ? -1 : 1);
+  const terms = quote && (side === 1 ? feed.snapshot.long : feed.snapshot.short);
   if (terms) {
     $('leverage').max = String(terms.max);
     $('fees').textContent = terms.venue === 'JLP'
       ? `${terms.baseBps} bps open and close + modeled impact. Current ${terms.carryBps.toFixed(3)} bps/hour borrow.`
       : `${terms.baseBps} bps taker · ${terms.liquidationBps} bps liquidation. Current ${terms.carryBps.toFixed(3)} bps/hour funding. First tier.`;
-  }
-  if (!held && terms && quote) {
+  } else $('fees').textContent = 'Waiting for current fees and a fresh mark.';
+  if (!held && terms) {
     try {
       position = planPosition(settings(), terms, quote.price, side);
       if (position.deposit > (broker?.equity ?? PAPER_CAPITAL)) throw new Error('Paper account has insufficient remaining capital.');
@@ -256,18 +274,22 @@ function render() {
     const visible = Number.isFinite(price) && price > 0;
     line.applyOptions({ price: visible ? price : 0, lineVisible: visible, axisLabelVisible: visible });
   }
+  $('risk-side').textContent = !position ? '' : held
+    ? (side === 1 ? 'Open long' : 'Open short')
+    : direction() === 0 ? 'Long estimate · the strategy can also trade short'
+      : side === 1 ? 'Long estimate' : 'Short estimate';
   renderFields('risk', [
     ['Size', usd(position?.size)], ['Collateral', usd(position?.deposit)], ['Entry', usd(position?.entry)],
-    ['Est. liquidation', usd(position?.liquidation)], ['Take profit', bracket(position?.take)],
-    ['Stop loss', bracket(position?.stop)], ['Open cost', usd(position?.openCost)],
+    ['Est. liquidation', usd(position?.liquidation)], ['Take profit', position ? bracket(position.take) : '—'],
+    ['Stop loss', position ? bracket(position.stop) : '—'], ['Open cost', usd(position?.openCost)],
   ]);
   const entryReady = quote && causalEntryFeatures(feed.history, quote.time);
   if (quote && !entryReady && !held) warning ||= 'Entries need contiguous closed one-minute bars for learning.';
   $('warning').textContent = warning;
-  const unavailable = busy || !store || Boolean(storageIssue);
+  const unavailable = busy || !accountsLoaded || Boolean(storageIssue);
   autoView?.render({
     account, active: zecAutoActive(account), feed, quote, now: now(),
-    unavailable: unavailable || !accountsLoaded, issue: storageIssue || actionIssue, entryReady,
+    unavailable, issue: storageIssue || actionIssue, entryReady,
   });
   $('open').disabled = unavailable || !entryReady || !position || locked || direction() === 0;
   $('auto').disabled = unavailable || (!running && (!entryReady || !position || !preset || !!held));
@@ -275,9 +297,14 @@ function render() {
   $('auto').dataset.action = running ? 'pause' : 'start';
   $('auto').dataset.runId = running ? account.runId ?? '' : '';
   $('close').disabled = unavailable || !held || !quote;
-  const equity = (broker?.equity ?? PAPER_CAPITAL) + (held && quote
-    ? settle(held, { reason: 'mark', price: quote.price }, held.carry).pnl : 0);
-  $('performance').textContent = `${running ? 'Strategy active' : held ? 'Position open' : 'Paper idle'} · Equity ${usd(equity)} · Realized ${usd((broker?.equity ?? PAPER_CAPITAL) - PAPER_CAPITAL)} · ${account?.exits ?? 0} exits`;
+  const balance = broker?.equity ?? PAPER_CAPITAL;
+  const openPnl = held && quote ? settle(held, { reason: 'mark', price: quote.price }, held.carry).pnl : null;
+  const equity = held ? Number.isFinite(openPnl) ? balance + openPnl : null : balance;
+  const performance = [running ? 'Strategy active' : held ? 'Position open' : 'Paper idle', 'Equity ' + usd(equity)];
+  if (held) performance.push('Open P&L ' + usd(openPnl) + (quote ? '' : ' (waiting for a fresh mark)'));
+  performance.push('Realized ' + usd(balance - PAPER_CAPITAL), (account?.exits ?? 0) + ' exits');
+  $('performance').textContent = storageIssue ? 'Paper results unavailable.' : !accountsLoaded
+    ? 'Loading paper results…' : performance.join(' · ');
   $('ledger').replaceChildren(...(account?.recent ?? []).slice().reverse().map(row => {
     const item = document.createElement('li');
     item.textContent = `${utc(row.time)} · ${row.direction === 1 ? 'Long' : 'Short'} · ${row.reason} · ${usd(row.pnl)}`;
@@ -287,7 +314,7 @@ function render() {
   const shortSamples = learned.filter(row => row.direction === -1).reduce((sum, row) => sum + row.samples, 0);
   const mature = learned.filter(row => row.samples >= (row.minimumSamples ?? 20)).length;
   const scope = learningScope();
-  const estimates = forecast?.key === scope.key
+  const estimates = quote && forecast?.key === scope.key
     ? forecast.estimates.filter(row => Number.isFinite(row.result.probability))
       .map(row => `${row.direction === 1 ? 'Long' : 'Short'} ${(row.result.probability * 100).toFixed(1)}% estimated profitable`)
     : [];
@@ -296,13 +323,13 @@ function render() {
     ...estimates,
   ].join(' · ');
   renderFields('candle-learning', (candleLearning?.horizons ?? []).map(row => {
-    const probability = row.issue?.mode === 'active' && row.issue?.probability;
+    const probability = quote && row.issue?.mode === 'active' && row.issue?.probability;
     return [`${row.seconds / 60}m higher close`,
       Number.isFinite(probability) ? `${(100 * probability).toFixed(1)}% · ${row.samples} labels` : `${row.samples} labels`,
       Number.isFinite(probability) ? tone(probability - 0.5) : ''];
   }));
   $('learning-error').textContent = learningIssue;
-  renderPositions();
+  renderPositions(at);
 }
 
 function restoreForm(account) {

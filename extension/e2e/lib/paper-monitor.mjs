@@ -133,10 +133,17 @@ export async function verifyPaperMonitor(browser) {
     assert.equal(await direction(), 'descending');
     assert.deepEqual(await markets(), ['GUM:NEAR', 'JLP:BTC']);
     assert.equal(await selected(), 'JLP:BTC');
-    await ev('paperState.markets[0].price = 153');
+    await ev(`globalThis.firstReview = document.querySelector('#results button');
+      globalThis.firstEvent = document.querySelector('#events tr');
+      paperState.markets[0].price = 153`);
     await click('sync');
     await wait("document.querySelector('#markets tr')?.dataset.market === 'JLP:BTC'");
     assert.equal(await selected(), 'JLP:BTC');
+    assert.ok(await ev("firstReview.isConnected && firstEvent.isConnected"), 'Price-only refresh should keep rows connected');
+    await ev("paperState.markets[0].details[0].open_net = 1.25");
+    await click('sync');
+    await wait("document.querySelector('#results').textContent.includes('Open $1.25')");
+    assert.ok(await ev("firstEvent.isConnected"), 'Changing one result should preserve log rows');
     await click(price);
     assert.equal(await direction(), 'ascending');
     assert.deepEqual(await markets(), ['GUM:NEAR', 'JLP:BTC']);
@@ -270,18 +277,25 @@ export async function verifyPaperMonitor(browser) {
     await ev('paperState.online = false');
     await click('sync');
     await wait("document.getElementById('auto').disabled && document.getElementById('error').textContent.includes('offline')");
+    await ev('paperState.online = true');
+    await click('sync');
+    await wait("Boolean(document.querySelector('#results [data-live-rule]:enabled'))");
     await ev('globalThis.hostDown = true');
     await click('sync');
     await wait("document.getElementById('connection').textContent === 'Disconnected'");
+    assert.ok(await ev("!document.querySelector('#results button:enabled') && document.querySelector('#live-launch').disabled"));
     await ev('globalThis.hostDown = false; paperState.online = true');
     await click('sync');
     await wait("!document.getElementById('auto').disabled && document.getElementById('error').hidden");
+    assert.ok(await ev("Boolean(document.querySelector('#results [data-live-rule]:enabled'))"));
     for (const view of ['market', 'test', 'log']) {
       if (!await ev(`document.querySelector('#${view}-table [data-filter]').getClientRects().length`)) await click(view + '-filters');
     }
-    for (const width of [1280, 360]) {
+    for (const width of [1280, 960, 360, 320]) {
       await call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
       assert.ok(await ev('document.documentElement.scrollWidth <= innerWidth'), 'Horizontal overflow at ' + width);
+      assert.ok(await ev("[...document.querySelectorAll('.scroll')].every(el => el.scrollWidth <= el.clientWidth)"),
+        'Hidden table columns at ' + width);
     }
     assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));
     await call('Emulation.clearDeviceMetricsOverride');

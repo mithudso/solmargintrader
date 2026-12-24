@@ -9,7 +9,7 @@ from math import isfinite
 
 from . import gum, market
 from .bars import DAY
-from .ranking import MAX_BASIS
+from .ranking import within_basis
 
 
 class Replay:
@@ -40,10 +40,8 @@ class Replay:
         if key not in self._entries:
             previous, bar = self.rows[start - 1], self.rows[start]
             p = None
-            if (
-                bar.time - previous.time == DAY
-                and 0 < previous.close
-                and abs(bar.open - previous.close) <= MAX_BASIS * previous.close
+            if bar.time - previous.time == DAY and within_basis(
+                bar.open, previous.close
             ):
                 try:
                     p = self.venue.open_position(

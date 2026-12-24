@@ -12,7 +12,7 @@ from . import bars, console, ledger, market, rotation, venues
 from . import monitor_study as study
 
 # The service can add status fields without changing portfolio or plan identity.
-MONITOR_VERSION = "2.3.1"
+MONITOR_VERSION = "2.3.2"
 
 
 @contextmanager
@@ -29,13 +29,11 @@ def owner(path):
 
 
 def fresh(spec, snap, now):
-    return bool(
-        snap
-        and spec["market"] == snap["market"]
-        and snap["symbol"] == spec["symbol"]
-        and 0 <= now - snap["at"] <= market.MAX_AGE
-        and snap["price"] > 0
-    )
+    try:
+        venues._match(spec, snap)
+    except ValueError:
+        return False
+    return 0 <= now - snap["at"] <= market.MAX_AGE and snap["price"] > 0
 
 
 def inspect_market(spec, test, snap, state, now):
@@ -280,6 +278,7 @@ class Board:
         self.changed = True
         self.errors = {}
         self.rerun = set()
+        self.force_daily = False
         self.reported_errors = {}
         self.awaiting_quotes = True
 
@@ -304,10 +303,30 @@ class Board:
     def _catalog(self, result):
         if not result:
             raise ValueError("empty catalog")
-        for key in self.catalog.keys() - result.keys():
+        # A ticker can survive a change of contract or feed. A completed
+        # job from the old catalog must not repopulate the replacement.
+        retired = {
+            key
+            for key, spec in self.catalog.items()
+            if key not in result
+            or venues._identity(spec) != venues._identity(result[key])
+        }
+        for key in retired:
             self.tests.pop(key, None)
+            self.quotes.pop(key, None)
             self.errors.pop(key, None)
             self.due.pop(key, None)
+            if key not in result:
+                self.waiting.discard(key)
+            if key in self.jobs:
+                self.rerun.add(key)
+        if retired and "quotes" in self.jobs:
+            self.rerun.add("quotes")
+        if (retired | (result.keys() - self.catalog.keys())) & study.DAILY:
+            self.due["daily"] = 0
+            self.force_daily = True
+            if "daily" in self.jobs:
+                self.rerun.add("daily")
         self.catalog = result
         self.due["quotes"] = 0
         if "catalog" in self.waiting:
@@ -330,10 +349,10 @@ class Board:
             self.due[key] = now + 4
         elif key == "daily":
             for name in study.DAILY:
-                if name not in result:
-                    self.tests.pop(name, None)
-                else:
+                if name in result and name in self.catalog:
                     self.tests[name] = result[name]
+                else:
+                    self.tests.pop(name, None)
             retry = bool((study.DAILY & self.catalog.keys()) - result.keys())
             self.due[key] = min(
                 now + (60 if retry else 1200), (now // bars.DAY + 1) * bars.DAY
@@ -399,7 +418,12 @@ class Board:
             and "daily" not in self.jobs
             and now >= self.due.get("daily", 0)
         ):
-            self.submit("daily", study.daily, bool(self.waiting & study.DAILY))
+            self.submit(
+                "daily",
+                study.daily,
+                self.force_daily or bool(self.waiting & study.DAILY),
+            )
+            self.force_daily = False
         for key, spec in self.catalog.items():
             if (
                 key not in study.DAILY
@@ -436,7 +460,8 @@ class Board:
                 name = "daily" if k in study.DAILY else k
                 self.due[name] = min(self.due.get(name, 0), now + 10)
             if k in self.tests:
-                study.attach_plans(row, spec, self.tests[k], self.quotes.get(k), now)
+                snap = self.quotes.get(k) if row["at"] is not None else None
+                study.attach_plans(row, spec, self.tests[k], snap, now)
             rows.append(row)
         if self.waiting:
             progress = (

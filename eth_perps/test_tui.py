@@ -14,7 +14,13 @@ from uuid import UUID
 from eth_perps.columns import TableView, predicate
 
 if find_spec("textual") is not None:
-    from eth_perps.tui import UI_VERSION, Confirm, MonitorApp, open_review
+    from eth_perps.tui import (
+        UI_VERSION,
+        Confirm,
+        MonitorApp,
+        _entry_status,
+        open_review,
+    )
 
 
 def sample():
@@ -185,6 +191,101 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
     async def ready(self, pilot):
         await pilot.pause()
         await self.app.workers.wait_for_complete()
+
+    def test_signal_readiness_expires_at_quote_age_and_candle_rollover(self):
+        for interval in (60, 3600, 86400):
+            with self.subTest(interval=interval):
+                bar = 86400
+                close = bar + interval
+                plan = {"eligible": True, "bar": bar, "interval": interval}
+                self.assertIn("Signal eligible", _entry_status(plan, close, close + 11))
+                for at, now in ((close, close + 12), (close + 1, close), (None, close)):
+                    self.assertIn("fresh", _entry_status(plan, at, now))
+                rollover = close + interval
+                for at, now in ((close - 1, close), (rollover - 1, rollover)):
+                    self.assertIn("closed candle", _entry_status(plan, at, now))
+                plan.update(eligible=False, entryWait="basis", maxBasis=float("nan"))
+                self.assertIn("entry range", _entry_status(plan, close, close))
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_signal_can_be_active_while_waiting_for_the_entry_range(self, _time):
+        row = self.api.state["markets"][0]["details"][0]
+        row["live"] = {
+            "planId": "a" * 32,
+            "side": "short",
+            "bar": 93600,
+            "interval": 3600,
+            "eligible": False,
+            "entryWait": "basis",
+            "entryClose": 0.19802,
+            "maxBasis": 0.01,
+        }
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("t")
+            expected = "$0.1960398 to $0.2000002"
+            self.assertIn(expected, self.label("detail"))
+            self.assertIn("Waiting", self.label("detail"))
+            self.assertFalse(self.app.query_one("#review").disabled)
+            await pilot.press("v")
+            self.assertIn(expected, self.app.screen.description)
+            self.assertIn("At review open", self.app.screen.description)
+            row["live"].update(eligible=True, entryWait=None)
+            await pilot.press("escape", "r")
+            await self.ready(pilot)
+            self.assertIn("Signal eligible", self.label("detail"))
+            self.assertNotIn(expected, self.label("detail"))
+            self.api.state["online"] = False
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertNotIn("Signal eligible", self.label("detail"))
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
+
+    async def test_return_from_log_restores_strategy_only_on_its_market(self):
+        rows = self.api.state["markets"][0]["details"]
+        rows[1]["live"] = {"planId": "a" * 32, "side": "long"}
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("t", "down", "g", "t")
+            self.assertIn("JLP:BTC · Breakout", self.label("detail"))
+            await pilot.press("v")
+            self.assertIn("Breakout", self.app.screen.description)
+            await pilot.press("escape", "m", "down", "t")
+            self.assertIn("1000x:BTC · Momentum", self.label("detail"))
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_small_screen_long_refresh_and_review_keep_actions_visible(
+        self, _time
+    ):
+        self.api.state.update(
+            position=position(),
+            refreshing=True,
+            progress="Running 1532 tests across 27 markets · waiting for fresh signals",
+        )
+        row = self.api.state["markets"][0]["details"][0]
+        row["id"] = "tv.moving_average_hamming"
+        row["live"] = {"planId": "a" * 32, "side": "short", "entryWait": "bar"}
+        async with self.app.run_test(size=(52, 20)) as pilot:
+            await self.ready(pilot)
+            await pilot.press("t")
+            for width, height in ((52, 20), (40, 18), (80, 24)):
+                await pilot.resize_terminal(width, height)
+                await pilot.pause()
+                self.assertGreaterEqual(self.app.query_one("#top").region.y, 0)
+                self.assertGreaterEqual(self.app.table.size.height, 3)
+                self.assertLessEqual(self.app.query_one("#keys").region.bottom, height)
+                self.assertLessEqual(self.app.query_one("#close").region.bottom, height)
+                await pilot.press("v")
+                self.assertIn("closed candle", self.app.screen.description)
+                button = self.app.screen.query_one("#accept")
+                self.assertLessEqual(button.region.bottom, height)
+                self.assertLessEqual(button.region.right, width)
+                await pilot.press("escape")
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
 
     async def test_header_sort_is_numeric_stable_and_tracks_selection_on_refresh(self):
         markets = self.api.state["markets"]
@@ -690,6 +791,26 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             await self.ready(pilot)
             self.assertFalse(self.app.query_one("#long").disabled)
             self.assertEqual(len(self.api.writes), 1)
+
+    async def test_partial_result_keeps_last_snapshot_and_cancels_review(self):
+        row = self.api.state["markets"][0]["details"][0]
+        row["live"] = {"planId": "a" * 32, "side": "short"}
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("t", "v")
+            trades = row.pop("trades")
+            await pilot.press("y")
+            await self.ready(pilot)
+            self.assertIn("OFFLINE", self.label("top"))
+            self.assertIn("Incomplete", self.label("notice"))
+            self.assertTrue(self.app.query_one("#review").disabled)
+            self.assertEqual(self.app._current()["trades"], trades)
+            row["trades"] = trades
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertFalse(self.app.query_one("#review").disabled)
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
 
     async def test_slow_read_rechecks_position_and_does_not_freeze_navigation(self):
         started, release = Event(), Event()

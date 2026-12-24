@@ -1,5 +1,12 @@
 # Prompt history
 
+## Optimize JupMonitor and Perps
+
+Version: 500
+Delta: v499 to v500. Review both Jupiter trading interfaces.
+
+> Run all the deep optimizers on teh jupmonitor and perp page.
+
 ## JUP Live auto account errors
 
 Version: 499

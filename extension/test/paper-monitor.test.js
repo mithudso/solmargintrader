@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { marketList, paperIntent, requestPaper } from '../src/ui/paper-monitor.js';
 import { columnFilter, columnRows } from '../src/ui/monitor-columns.js';
 import { exclusiveSessions, signalReader } from '../src/bg/monitor-sessions.js';
-import { liveChoice, mountLive, reviewLink, startArgs } from '../src/ui/monitor-live-controls.js';
+import { entryReadiness, liveChoice, mountLive, reviewLink, reviewOptions, startArgs } from '../src/ui/monitor-live-controls.js';
 
 const markets = [
   { market: 'JLP:BTC', venue: 'JLP', tradable: true, leverage: 10, signal: 'long', details: [{ id: 'breakout' }] },
@@ -60,6 +60,10 @@ test('links identify one exact venue and plan and cannot supply authority or bud
   assert.equal(selected.onFlat, true);
   assert.equal(pick(row, 'c'.repeat(32)), null);
   assert.equal(pick({ ...row, details: [d, d] }), null);
+  const duplicate = { ...row, details: [d, d] };
+  assert.ok(reviewOptions({ ...state, markets: [duplicate] }, duplicate, [d], '')[0].problem);
+  assert.ok(reviewOptions({ ...state, markets: [row, row] }, row, [d], '')[0].problem);
+  assert.equal(reviewOptions({ ...state, markets: [row] }, row, [d], '')[0].problem, '');
   assert.equal(pick({ ...row, market: 'GUM:BTC', venue: 'GUM' }), null);
   assert.equal(pick({ ...row, tradable: false }), null);
   assert.equal(pick({ ...row, symbol: undefined }), null);
@@ -67,6 +71,20 @@ test('links identify one exact venue and plan and cannot supply authority or bud
   for (const value of ['1e1', '-1', '0', '10.01', 10, '1.234', '']) assert.equal(startArgs(selected, value), null);
   assert.equal(startArgs({ ...selected, leverage: 500 }, '4.99'), null);
   assert.deepEqual(startArgs(selected, '9.50'), { ...link, symbol: 'BTC', collateral: '9.50', confirmed: true, entries: 1 });
+});
+
+test('quote timeout and candle rollover expire the displayed entry for every monitor interval', () => {
+  const boundary = 1767225600;
+  for (const interval of [60, 3600, 86400]) {
+    const plan = { bar: boundary - interval, interval, eligible: true };
+    assert.match(entryReadiness(boundary, plan, boundary * 1000 + 11999), /Entry signal active/);
+    assert.match(entryReadiness(boundary, plan, boundary * 1000 + 12000), /fresh monitor quote/);
+    assert.match(entryReadiness(boundary - 1, plan, boundary * 1000), /closed candle/);
+    const end = boundary + interval;
+    assert.match(entryReadiness(end - 1, plan, end * 1000 - 1), /Entry signal active/);
+    assert.match(entryReadiness(end - 1, plan, end * 1000), /closed candle/);
+    assert.match(entryReadiness(end, { ...plan, bar: boundary }, end * 1000), /Entry signal active/);
+  }
 });
 
 test('picker and open review follow the selected entry range without changing the grant or starting a session', async t => {
@@ -90,7 +108,8 @@ test('picker and open review follow the selected entry range without changing th
     globalThis[key] = value;
   }
   t.mock.method(globalThis, 'setInterval', () => 0);
-  const plan = { planId: 'a'.repeat(32), side: 'long', interval: 86400, hold: 86400, stop: 0.03, target: 0.06, on_flat: false };
+  t.mock.method(Date, 'now', () => 1767225605000);
+  const plan = { planId: 'a'.repeat(32), side: 'long', interval: 86400, bar: 1767139200, hold: 86400, stop: 0.03, target: 0.06, on_flat: false };
   const row = { ...markets[1], market: 'GUM:JUP', symbol: 'JUP', at: Math.floor(Date.now() / 1000), details: [
     { id: 'leader', side: 'long', live: { ...plan, planId: 'b'.repeat(32), eligible: true } },
     { id: 'hamming', side: 'long', live: { ...plan, eligible: false, entryWait: 'basis', entryClose: 0.2, maxBasis: 0.01 } },

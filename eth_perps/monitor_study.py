@@ -128,9 +128,11 @@ def _replay(spec, snap, rows, interval, starts, side):
     next_free = 0
     results = []
     for start in starts:
-        if start < next_free or start >= len(rows):
+        if not 1 <= start < len(rows) or start < next_free:
             continue
         first = rows[start]
+        if first.time != rows[start - 1].time + interval:
+            continue  # a stale signal cannot fill after a missing opening candle
         try:
             p = venues.open_position(
                 spec, side, dict(snap, at=first.time, price=first.open, samples=[])
@@ -256,8 +258,7 @@ def attach_plans(row, spec, test, snap, now):
             # The closed-bar flag includes the entry's direction, vote and
             # first-cross conditions. Recheck the price-dependent conditions.
             if wait is None:
-                within_basis = abs(snap["price"] / last.close - 1) <= ranking.MAX_BASIS
-                if not within_basis:
+                if not ranking.within_basis(snap["price"], last.close):
                     wait = "basis"
                 elif plan["entry"] == study.ENTRIES[4] or name == "rotation.breakout":
                     prior = test["rows"][-21:-1]
