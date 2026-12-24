@@ -1,5 +1,31 @@
 # Work continuation
 
+## Perps live auto status after an account pause
+
+Version: 994
+Delta: v993 to v994. Chrome 0.69.4 updates the Jupiter banner after each check.
+
+The worker sent the previous warning with the next account read. A clean
+read then showed “A Jupiter dialog is open. No new entries.” Chrome
+reproduced this after removing a dialog. The initial cause of the pause
+in the reported session was not observed.
+
+The worker now keeps transient warnings separate from pending order
+status. The tab accepts one display update for the latest successful
+read. Real dialogs still pause trading and Stop still wins. The BNB
+pivot case, late reports, order confirmation and isolated browser
+recovery passed. Stop was confirmed in both the affected tab and monitor.
+Leave automation off. Verify the loaded extension after delivery.
+
+## Jupiter BNB start check
+
+Version: 993
+Delta: v992 to v993. Investigate the Perps dialog check on release 0.69.3.
+
+Compare the observed BNB page with controlled browser fixtures. Keep
+blocking real dialogs, retain explicit consent and avoid order attempts.
+Verify the resulting extension after delivery.
+
 ## JupMonitor and Perps follow-up checks
 
 Version: 992

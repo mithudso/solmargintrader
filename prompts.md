@@ -1,5 +1,19 @@
 # Prompt history
 
+## BNB live auto session
+
+Version: 503
+Delta: v502 to v503. Stop the affected session during verification.
+
+> You can stop the running session
+
+## BNB live auto dialog warning
+
+Version: 502
+Delta: v501 to v502. Investigate a dialog warning on Perps.
+
+> I get this error when trying to start a new live auto trade and there is no dialog: BNB live auto · tv.pivot_points_standard · A Jupiter dialog is open. No new entries.
+
 ## JupMonitor and Perps follow-up
 
 Version: 501

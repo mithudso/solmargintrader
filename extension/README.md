@@ -22,7 +22,13 @@ If a refresh is incomplete, the monitor keeps the last usable table and
 disables actions until it reconnects. **Confirm** checks the current
 paper terms again. **Cancel** still works during that check.
 
-## Live auto (0.69.3)
+## Live auto (0.69.4)
+
+A visible Jupiter dialog pauses Perps trading. The session keeps checking
+the account. Once the check succeeds, the banner clears the warning and
+shows the current strategy result. A waiting session can still trade when
+its signal arrives. **Stop live auto** ends automation and leaves positions
+and orders on Jupiter untouched.
 
 Open **Paper monitor** and choose the coin, venue and strategy at the top.
 **Start live auto** opens the review for this selection. The same button
