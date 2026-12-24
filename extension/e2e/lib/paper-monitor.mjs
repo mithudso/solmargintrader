@@ -67,9 +67,9 @@ function fixture() {
   };
 }
 
-export async function verifyPaperMonitor(browser) {
+export async function verifyPaperMonitor(browser, isolation) {
   const { targetId } = await browser.call('Target.createTarget', { url: 'about:blank' });
-  const session = await browser.attach(targetId);
+  let session;
   const call = (method, params = {}) => browser.call(method, params, session);
   const ev = expr => browser.evaluate(session, expr);
   const wait = async expr => assert.ok(await browser.waitFor(() => ev(expr).catch(() => false), 9_000), expr);
@@ -259,6 +259,8 @@ export async function verifyPaperMonitor(browser) {
     input.dispatchEvent(new Event('input'));
   })()`);
   try {
+    session = await browser.waitFor(() => isolation.pageSession(targetId));
+    assert.ok(session, 'Paper monitor did not receive an isolated page session');
     await call('Runtime.enable');
     await call('Page.enable');
     await call('Page.addScriptToEvaluateOnNewDocument', { source: '(' + fixture.toString() + ')()' });
@@ -423,6 +425,7 @@ export async function verifyPaperMonitor(browser) {
     assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
     assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));
   } finally {
+    isolation.assertHealthy();
     await browser.call('Target.closeTarget', { targetId });
   }
 }

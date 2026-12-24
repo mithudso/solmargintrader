@@ -1,5 +1,16 @@
 # Work continuation
 
+## Isolated browser follow-up
+
+Version: 998
+Delta: v997 to v998. Address the browser setup failure on PR 544.
+
+The first hosted browser run reported “Target isolation setup failed”
+after the Signal Desk checks. The monitor fixture now waits for its
+own fully prepared page and drops detached sessions. A controlled delay
+in the network setup tests this ordering. The browser still shuts down
+on a failed setup. Verify the final commit in CI before installation.
+
 ## JupMonitor and Perps verification
 
 Version: 997
