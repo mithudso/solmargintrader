@@ -13,7 +13,7 @@ from . import bars, console, ledger, market, rotation, venues
 from . import monitor_study as study
 
 # The service can add status fields without changing portfolio or plan identity.
-MONITOR_VERSION = "2.3.2"
+MONITOR_VERSION = "2.3.3"
 
 
 @contextmanager
@@ -32,9 +32,10 @@ def owner(path):
 def fresh(spec, snap, now):
     try:
         venues._match(spec, snap)
+        market._number(snap.get("price"))
     except ValueError:
         return False
-    return 0 <= now - snap["at"] <= market.MAX_AGE and snap["price"] > 0
+    return type(snap.get("at")) is int and 0 <= now - snap["at"] < market.MAX_AGE
 
 
 def inspect_market(spec, test, snap, state, now):
@@ -69,6 +70,8 @@ def inspect_market(spec, test, snap, state, now):
                 "Quote unavailable" if not current else "Entries unavailable"
             )
         return row, None
+    # Manual entries can be queued before the first strategy test finishes.
+    row.update(venues._identity(spec))
     if not test:
         row["status"] = "Awaiting test data"
         return row, None
@@ -107,8 +110,11 @@ def _open(spec, snap, side, now, test=None, plan=None):
     if plan and "daily" in test:
         p.update(plan=plan, spec=spec)
     else:
+        if spec["venue"] == "1000x":
+            # Freeze the entry terms even if the catalog refreshes mid-trade.
+            spec = dict(spec, terms=snap["terms"])
         p.update(
-            rules=study.rules(spec),
+            rules=study.rules(spec, spec.get("terms")),
             spec=spec,
             strategy=plan["id"] if plan else "Manual",
         )
@@ -139,11 +145,16 @@ def advance(state, manual):
 
     limits = dict(p["rules"])
     if spec["venue"] == "1000x":
-        limits["hold"] = min(limits["hold"], p["max_hold_s"])
+        limits["hold"] = min(
+            limits["hold"], p["max_hold_s"], snap["terms"]["max_hold_s"]
+        )
         # Track liquidation throughout the mandatory hold. Stop/target
         # instructions can only execute from the first allowed mark.
         limits["earliest_us"] = p["opened_us"] + venues.HOLD_US
     marked, reason = ledger._advance(p, snap, None, mark=mark, **limits)
+    if spec["venue"] == "1000x":
+        # Do not lengthen a saved cap when the venue raises its limit.
+        marked["max_hold_s"] = min(p["max_hold_s"], marked["max_hold_s"])
     state["position"] = marked
     if "funding_bps" in snap and snap["funding_bps"] is None:
         state["error"] = "Funding unavailable. Using prior rate without credits."
@@ -173,6 +184,7 @@ def transact(db, catalog, quotes, tests, *, allow_auto):
     error = state["error"]
     state["error"] = None
     reason = entry = None
+    signal_expires = None
     response = "Request expired. Review the position before trying again."
     timely = action and 0 <= now - action["created"] <= console.TTL
     manual = (
@@ -198,11 +210,16 @@ def transact(db, catalog, quotes, tests, *, allow_auto):
     elif timely and params["action"] == "trade":
         try:
             spec = catalog[params["market"]]
-            snap = venues.quote(spec)
-            entry = _open(spec, snap, params["side"], int(time.time()))
-            response = "Opened paper position"
-        except (OSError, ValueError, KeyError):
-            response = "No entry. Market, price or size unavailable."
+            venues._match(spec, params.get("listing"))
+        except (ValueError, KeyError):
+            response = "No entry. Review the current market listing and feed."
+        else:
+            try:
+                snap = venues.quote(spec)
+                entry = _open(spec, snap, params["side"], int(time.time()))
+                response = "Opened paper position"
+            except (OSError, ValueError, KeyError):
+                response = "No entry. Market, price or size unavailable."
     elif not action and auto and allow_auto:
         candidates = []
         for key, spec in catalog.items():
@@ -218,6 +235,7 @@ def transact(db, catalog, quotes, tests, *, allow_auto):
                 if latest != plan:
                     continue
                 entry = _open(spec, snap, plan["side"], clock, tests[key], plan)
+                signal_expires = entry["signal_bar"] + 2 * tests[key]["interval"]
                 break
             except (ValueError, OSError):
                 continue
@@ -225,7 +243,11 @@ def transact(db, catalog, quotes, tests, *, allow_auto):
         db.execute("BEGIN IMMEDIATE")
         now = int(time.time())
         enabled, latest, completed = control(db)
-        if entry and not 0 <= now - entry["at"] <= market.MAX_AGE:
+        # A fresh quote can outlive the signal while we wait for the writer.
+        if entry and (
+            not 0 <= now - entry["at"] < market.MAX_AGE
+            or (signal_expires is not None and now >= signal_expires)
+        ):
             entry = None
             response = "Paper entry expired before commit"
             console.event(db, now, "warning", response)

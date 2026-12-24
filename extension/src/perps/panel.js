@@ -172,7 +172,7 @@ function renderPositions(at) {
     const { asset: symbol, broker: { position } } = account;
     return { key, symbol, id: position.id, direction: position.direction, entry: position.entry,
       size: position.size, stop: position.stop, take: position.take, signals: position.exitPolicy?.signals?.rules?.length ?? 0,
-      fresh: Boolean(freshQuote(feedFor(symbol), at)) };
+      fresh: Boolean(freshQuote(feedFor(symbol), at, account.lastPoint)) };
   });
   const signature = JSON.stringify([locked, rows]);
   if ($('positions').dataset.signature !== signature) {
@@ -236,7 +236,7 @@ function render() {
   else savedForm = '';
   const feed = feedFor(asset);
   const preset = selection();
-  const quote = freshQuote(feed, at);
+  const quote = freshQuote(feed, at, account?.lastPoint);
   const locked = running || !!held;
   for (const id of formIds) $(id).disabled = locked;
   if (!locked && preset) $('step').disabled = true;
@@ -296,6 +296,8 @@ function render() {
   $('auto').textContent = running ? 'Pause entries' : 'Start strategy';
   $('auto').dataset.action = running ? 'pause' : 'start';
   $('auto').dataset.runId = running ? account.runId ?? '' : '';
+  // A poll can replace the account before its new position is rendered.
+  $('close').dataset.positionId = held?.id ?? '';
   $('close').disabled = unavailable || !held || !quote;
   const balance = broker?.equity ?? PAPER_CAPITAL;
   const openPnl = held && quote ? settle(held, { reason: 'mark', price: quote.price }, held.carry).pnl : null;
@@ -357,7 +359,7 @@ async function refreshLearning() {
   const key = marketKey(asset);
   const scope = learningScope();
   const feed = feedFor(asset);
-  const quote = freshQuote(feed, now());
+  const quote = freshQuote(feed, now(), accounts.get(key)?.lastPoint);
   const features = quote ? causalEntryFeatures(feed.history, quote.time) : null;
   try {
     const estimates = features ? await Promise.all([1, -1].map(async direction => ({ direction,
@@ -626,7 +628,7 @@ if (market) {
   });
   $('close').addEventListener('click', () => {
     const key = marketKey(asset);
-    const id = accounts.get(key)?.broker.position?.id;
+    const id = $('close').dataset.positionId;
     if (id) void editAccount(key, current => closePaper(current, feedFor(asset), id, now()));
   });
   $('exit-form').addEventListener('submit', event => {
@@ -652,7 +654,10 @@ if (market) {
     }
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void poll();
+    if (document.visibilityState === 'visible' && panelActive()) {
+      render();
+      void poll();
+    }
   }, { signal: lifetime.signal });
   void poll();
 } else $('status').textContent = 'Unsupported Perps market.';

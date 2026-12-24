@@ -1,9 +1,54 @@
 # JupMonitor and Jupiter Perps review
 
-Version: 1.0.0
-Delta: Initial review of terminal 2.4.2, paper service 2.3.2 and extension 0.69.2.
+Version: 1.1.0
+Delta: Second review of terminal 2.4.3, paper service 2.3.3 and extension 0.69.3.
 
-## What changed
+## Second review
+
+The follow-up used the first release as the baseline. It focused on
+what the user saw when confirming a command and on which observations
+were available at a simulated fill. It used isolated paper accounts and
+synthetic venue responses. No strategy parameters or live budgets changed.
+
+| Scenario | Baseline | Follow-up |
+| --- | --- | --- |
+| Change the selected terms during a slow terminal read | An older read opened a review for the previous plan. | The terminal reads again after confirmation. The same test recorded three reads and zero launches. Changed paper terms produced zero writes. |
+| Replace a market during review or after queuing | A queued request could follow a reused ticker to another contract. | Chrome rechecks the proposal and accepts cancellation during the read. The service pins the accepted listing and rejects a replaced contract or feed. |
+| Return a partial snapshot | Missing fields could replace usable data. A malformed market key could end the terminal session. | Both clients keep the prior display and disable affected actions. Duplicate listings cannot authorize an entry. |
+| Change positions during a Perps refresh | Close could act on the incoming position before it appeared. | The displayed identifier must still match. An earlier mark cannot reopen a closed position. Returning to the tab updates controls before the next network response. |
+| Delay a Volty candle | The previous signal could trigger a paper exit in a new period. | Expired strategy signals clear independently of the open position's protective orders. |
+| Delay a paper entry until the signal rolls over | A recent quote could outlast its signal. | The worker checks both the quote and the signal at commit. Manual entries still obtain their own fresh quote. |
+
+### Replay checks
+
+In the one-minute Classic fixture, a 60-second venue limit ended the
+trade at a loss of $0.50. The previous replay counted a later $7.09 gain.
+Replay now uses the shorter of the five-minute strategy and the venue
+limit. If the limit falls inside a candle without an observable exit,
+the replay omits that trade. Shorter holds remain available on paper.
+The existing funded Classic worker requires a five-minute plan.
+
+When a later candle opens beyond an exit, the known opening price
+precedes both extremes. In paired long and short fixtures the old replay
+charged a $10 liquidation after the position could already have closed.
+If the open settles neither side, adverse moves still take priority when
+the order of the extremes is unknown. These checks test the simulation
+rules. They provide no estimate of future returns.
+
+### SQLite checks
+
+With 5,000 completed actions and a 92,628-byte market snapshot,
+the signal read used one SELECT instead of two. Reusing the decoded
+snapshot for a manual entry reduced JSON processed from 186,467 to
+93,839 bytes. Both pending-action queries still used the partial index.
+These counts describe work on synthetic inputs. Each confirmed client
+command now costs an extra status read to check the current selection.
+
+## First review
+
+Terminal 2.4.2, paper service 2.3.2 and extension 0.69.2.
+
+### What changed
 
 | User action | Previous behavior | Result and verification |
 | --- | --- | --- |
@@ -16,7 +61,7 @@ Delta: Initial review of terminal 2.4.2, paper service 2.3.2 and extension 0.69.
 | Check test coverage | Closed listings appeared as data failures and retried every 30 seconds. | The summary counts open markets separately and keeps closed listings visible for pricing. Tests cover closure during a pending study, manual refresh and reopening. |
 | Compare historical entries | An intraday signal could fill after its next bar went missing. Exact range endpoints could disagree between replay and ranking. | One-minute and hourly fixtures require an adjacent bar. The existing 1% range includes both boundaries. Tests check the nearest representable values outside the range. |
 
-## Cost of refreshing
+### Cost of refreshing
 
 In a synthetic Chrome run with 208 strategy rows, eight quote-only updates
 caused 6,656 row additions and removals before the change and zero after.

@@ -16,6 +16,8 @@ from uuid import UUID
 DB = Path.home() / ".local/share/solmargintrader/jlp-rotation/paper.db"
 HEARTBEAT = 45
 TTL = 30
+# SolTUI loads this file directly without the package. Test parity with market.
+MAX_AGE = 12
 FIELDS = {
     "auto": {"enabled"},
     "refresh": set(),
@@ -76,7 +78,11 @@ def exit_text(p):
     terms = p.get("rules") or p.get("plan") or {}
     stop, target = terms.get("stop", 0.03), terms.get("target", 0.253)
     hold = terms.get("hold", terms.get("days", 24) * 86400)
-    duration = f"{hold // 86400}d" if hold % 86400 == 0 else f"{hold // 60}m"
+    hold = min(hold, p.get("max_hold_s", hold))
+    if hold % 60:
+        duration = f"{hold}s"
+    else:
+        duration = f"{hold // 86400}d" if hold % 86400 == 0 else f"{hold // 60}m"
     return f"SL {stop * 100:g}% / TP {target * 100:g}% / {duration}" + (
         " / signal" if terms.get("on_flat") else ""
     )
@@ -186,14 +192,16 @@ def event(db, now, kind, text):
     )
 
 
-def _write(db, action, params, state, desk, now):
+def _write(db, action, params, state, desk, markets, now):
     token = params["request_id"]
-    payload = json.dumps(params, sort_keys=True)
     old = db.execute(
         "SELECT payload,result FROM paper_actions WHERE id=?", (token,)
     ).fetchone()
     if old:
-        if payload != old["payload"]:
+        # Compare the original command even after a listing changes or retires.
+        original = json.loads(old["payload"])
+        original.pop("listing", None)
+        if original != params:
             raise Refusal("A request ID cannot be reused with different settings.")
         return old["result"] or "Paper request already queued."
     if not 0 <= now - desk["heartbeat"] <= HEARTBEAT:
@@ -217,13 +225,16 @@ def _write(db, action, params, state, desk, now):
         if action == "trade":
             if p:
                 raise Refusal("One paper position is already open.")
-            if not any(
-                m["market"] == params["market"] and m["tradable"]
-                for m in json.loads(desk["markets"])
-            ):
+            matches = [m for m in markets if m["market"] == params["market"]]
+            if len(matches) != 1 or not matches[0]["tradable"]:
                 raise Refusal("Market is unavailable for paper entry.")
+            # Only the monitor can supply the contract and feed being queued.
+            row = matches[0]
+            fields = ("market", "symbol", "venue", "address", "feed")
+            params = dict(params, listing={k: row[k] for k in fields if k in row})
         elif not p or key(p) != params["market"] or params["opened"] != p["opened"]:
             raise Refusal("The paper position has changed.")
+    payload = json.dumps(params, sort_keys=True)
     db.execute("INSERT INTO paper_actions VALUES(?,?,?,?)", (token, now, payload, text))
     reply = text or f"Paper {action} queued for {params['market']}"
     event(db, now, "control", reply)
@@ -245,7 +256,7 @@ def _signal(desk, params, now):
     interval = plan["interval"]
     if (
         type(row["at"]) is not int
-        or not 0 <= now - row["at"] <= 12
+        or not 0 <= now - row["at"] < MAX_AGE
         or interval not in (60, 3600, 86400)
         or plan["bar"] + interval != now // interval * interval
         or row["at"] < plan["bar"] + interval
@@ -274,17 +285,25 @@ def request(params, *, path=DB):
     try:
         with closing(connect(path, write)) as db, db:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            if action == "signal":
+                desk = db.execute(
+                    "SELECT heartbeat,markets FROM monitor WHERE id=1"
+                ).fetchone()
+                return _signal(desk, params, int(time.time()))
             state = json.loads(
                 db.execute("SELECT data FROM portfolio WHERE id=1").fetchone()[0]
             )
             desk = db.execute("SELECT * FROM monitor WHERE id=1").fetchone()
+            markets = json.loads(desk["markets"])
             now = int(time.time())
-            if action == "signal":
-                return _signal(desk, params, now)
             reply = ""
             if write:
-                reply = _write(db, action, params, state, desk, now)
-                desk = db.execute("SELECT * FROM monitor WHERE id=1").fetchone()
+                reply = _write(db, action, params, state, desk, markets, now)
+                if action in ("auto", "refresh"):
+                    desk = db.execute(
+                        "SELECT version,heartbeat,auto,requested,completed,progress "
+                        "FROM monitor WHERE id=1"
+                    ).fetchone()
             pending = db.execute(
                 "SELECT 1 FROM paper_actions WHERE result IS NULL LIMIT 1"
             ).fetchone()
@@ -303,7 +322,7 @@ def request(params, *, path=DB):
                 "online": 0 <= now - desk["heartbeat"] <= HEARTBEAT,
                 "refreshing": desk["completed"] < desk["requested"],
                 "progress": desk["progress"],
-                "markets": outcomes(json.loads(desk["markets"]), state),
+                "markets": outcomes(markets, state),
                 "position": position(state["position"]),
                 "trades": state["trades"],
                 "net_usd": state["net_usd"],

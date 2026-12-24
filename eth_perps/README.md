@@ -1,6 +1,6 @@
 # Jupiter paper monitor
 
-Service version 2.3.2 follows the three Jupiter JLP markets and discovers GUM and
+Service version 2.3.3 follows the three Jupiter JLP markets and discovers GUM and
 1000x listings every five minutes. The same ticker can have different
 contracts. The market name includes the venue. The December 22 check found
 3 JLP, 13 GUM and 11 Classic 1000x markets, including non-crypto listings.
@@ -15,12 +15,18 @@ An active signal can still be waiting for a fresh quote, another closed
 candle or a return to the displayed price range. Press **V** to review
 the selection. The dialog shows conditions when it opened. Chrome checks
 the plan again before you can authorize it. **Esc** cancels the review.
+After **Y**, the terminal starts a new status check. If the selected
+contract, leverage, position or plan changed, review the new details
+before confirming again.
 
 When a contract or price feed changes, the monitor discards the earlier
 quotes and test results for that listing. Intraday replays skip entries
 whose next opening candle is missing. Existing paper history stays intact.
 The count of tested markets uses open listings. Closed and paused listings
 stay visible for pricing and resume testing when the catalog reopens them.
+Queued paper entries stay tied to the contract and feed accepted by the
+service. A replacement listing needs a new request. Automatic entries
+expire at the next candle boundary even if the quote is still fresh.
 
 | Key | Action |
 | --- | --- |
@@ -46,7 +52,7 @@ The paper service has no wallet, signing or funded order command.
 
 ## Sort and filter the monitor
 
-In terminal 2.4.2 and Chrome 0.69.2, click a heading to sort. Click again
+In terminal 2.4.3 and Chrome 0.69.3, click a heading to sort. Click again
 to reverse. Numbers and dates start highest or newest first. Text starts
 at A. Market sorts by coin, then venue. Missing values stay at the end.
 

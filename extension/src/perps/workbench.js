@@ -5,10 +5,11 @@ import { isDirectional, signalMap, TV_PRESETS, usesStops, workbenchPresets } fro
 
 export const QUOTE_MAX_AGE = 20;
 
-export function freshQuote(feed, now) {
+// A recent mark can still predate the last fill or observation on this book.
+export function freshQuote(feed, now, lastPoint = 0) {
   const mark = feed?.snapshot?.mark;
   return !feed?.issue && Number.isFinite(mark?.time) && Number.isFinite(mark?.price)
-    && mark.price > 0 && mark.time >= now - QUOTE_MAX_AGE && mark.time <= now + 5 ? mark : null;
+    && mark.price > 0 && mark.time >= lastPoint && mark.time >= now - QUOTE_MAX_AGE && mark.time <= now + 5 ? mark : null;
 }
 
 function hooks(feed, makeId) {
@@ -28,7 +29,7 @@ function saved(account, broker) {
 }
 
 export function beginPaper(current, feed, { asset, settings, direction, strategy, step, now, makeId }) {
-  const quote = freshQuote(feed, now);
+  const quote = freshQuote(feed, now, current?.lastPoint);
   if (!quote || !causalEntryFeatures(feed.history, quote.time)) throw new Error('Wait for a fresh market mark and contiguous closed one-minute candles.');
   if (current?.running || current?.broker.position) throw new Error('This paper account already has an active strategy or position.');
   const preset = strategy && workbenchPresets(asset).find(value => value.id === strategy);
@@ -106,8 +107,8 @@ export function observePaper(current, feed, now, makeId) {
     const planned = account.running && point.time - boundary < 60 ? decisions.get(boundary) : undefined;
     const decision = boundary > account.lastDecision ? planned : undefined;
     if (account.running && boundary > account.lastDecision && planned === undefined) {
-      // While the new candle is arriving, an earlier channel or pivot is no longer current.
-      if (preset.kind === 'channel' || preset.kind === 'pivot') broker.signal = null;
+      // Expire the prior candle's strategy stops. Position brackets still apply.
+      if (usesStops(preset.kind)) broker.signal = null;
       if (point.time - boundary >= 45) {
         pause(account, broker, 'The next closed signal candle is unavailable. Strategy entries are paused.');
       }

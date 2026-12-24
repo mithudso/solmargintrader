@@ -120,6 +120,7 @@ class FakeMonitor:
         self.state = sample()
         self.calls = []
         self.error = None
+        self.write_error = None
 
     @property
     def writes(self):
@@ -130,6 +131,8 @@ class FakeMonitor:
         if self.error:
             raise self.error
         action = params["action"]
+        if action != "status" and self.write_error:
+            raise self.write_error
         if action == "auto":
             self.state["auto"] = params["enabled"]
         elif action == "refresh":
@@ -399,7 +402,12 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
     ):
         self.api.state["position"] = position()
         row = self.api.state["markets"][1]["details"][1]
-        row["live"] = {"planId": "a" * 32, "side": "long", "eligible": False}
+        row["live"] = {
+            "planId": "a" * 32,
+            "side": "long",
+            "eligible": False,
+            "hold": 300,
+        }
         async with self.app.run_test(size=(52, 20)) as pilot:
             await self.ready(pilot)
             button = self.app.query_one("#review")
@@ -781,16 +789,163 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("Invalid paper", self.label("notice"))
             self.api.state.update(mode="paper", online=True)
             await pilot.press("r", "l")
-            self.api.error = ValueError("Order unavailable")
+            self.api.write_error = ValueError("Order unavailable")
             await pilot.press("y")
             await self.ready(pilot)
             self.assertIn("Order unavailable", self.label("notice"))
             self.assertTrue(self.app.query_one("#long").disabled)
-            self.api.error = None
+            self.api.write_error = None
             await pilot.press("r")
             await self.ready(pilot)
             self.assertFalse(self.app.query_one("#long").disabled)
             self.assertEqual(len(self.api.writes), 1)
+
+    async def test_paper_confirmation_rechecks_terms_and_rejects_failed_read(self):
+        market = self.api.state["markets"][0]
+        market["details"][0]["live"] = {"planId": "a" * 32, "side": "short"}
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("l")
+            market["leverage"] = 25
+            await pilot.press("y")
+            await self.ready(pilot)
+            self.assertIn("Monitor changed", self.label("notice"))
+            await pilot.press("v")
+            self.assertEqual(self.app._page, "markets")
+            self.assertIn("requires 10×", self.label("live-state"))
+            self.review.assert_not_awaited()
+            await pilot.press("u")
+            self.api.state.update(refreshing=True, position=position())
+            await pilot.press("y")
+            await self.ready(pilot)
+            self.assertIn("Monitor changed", self.label("notice"))
+            await pilot.press("x")
+            self.api.state["position"]["side"] = "short"
+            await pilot.press("y")
+            await self.ready(pilot)
+            self.assertIn("Monitor changed", self.label("notice"))
+            await pilot.press("a")
+            self.api.error = OSError("unavailable")
+            await pilot.press("y")
+            await self.ready(pilot)
+            self.assertIn("OFFLINE", self.label("top"))
+            self.api.error = None
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertEqual(self.api.writes, [])
+
+    async def test_classic_shorter_holds_remain_visible_as_paper_only(self):
+        market = self.api.state["markets"][1]
+        plan = {"planId": "a" * 32, "side": "short", "hold": 180}
+        market["details"][0].update(live=plan, exit="3m")
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("down", "v")
+            self.assertEqual(self.app._page, "markets")
+            self.assertIn("Paper only", self.label("live-state"))
+            await pilot.press("t", "v")
+            self.assertIn("Exit   3m", self.label("detail"))
+            self.assertIn("3 closed", self.label("detail"))
+            self.assertTrue(self.app.query_one("#review").disabled)
+            self.assertIs(self.app.screen, self.app.default_screen)
+            plan["hold"] = 300
+            market["terms"] = {"max_hold_s": 180}
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertIn("Paper only", self.label("live-state"))
+            self.assertTrue(self.app.query_one("#review").disabled)
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
+
+    async def test_confirmation_rejects_changed_contract_or_feed(self):
+        market = self.api.state["markets"][1]
+        market.update(address="A" * 32, feed=42)
+        market["details"][0]["live"] = {
+            "planId": "a" * 32,
+            "side": "short",
+            "hold": 300,
+        }
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("down", "s")
+            market["address"] = "B" * 32
+            await pilot.press("y")
+            await self.ready(pilot)
+            self.assertIn("Monitor changed", self.label("notice"))
+            await pilot.press("t", "v")
+            market["feed"] = 43
+            await pilot.press("y")
+            await self.ready(pilot)
+            self.assertIn("Monitor changed", self.label("notice"))
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_review_needs_a_read_started_after_confirmation(self, now):
+        started, release = Event(), Event()
+        row = self.api.state["markets"][0]["details"][0]
+        row["live"] = {
+            "planId": "a" * 32,
+            "side": "short",
+            "bar": 93600,
+            "interval": 3600,
+            "eligible": True,
+        }
+
+        def delayed_snapshot(params):
+            snapshot = self.api(params)
+            if len(self.api.calls) == 2:
+                started.set()
+                release.wait(timeout=5)
+            return snapshot
+
+        self.app = MonitorApp(delayed_snapshot, review=self.review)
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("t", "r")
+            try:
+                self.assertTrue(await asyncio.to_thread(started.wait, 2))
+                self.assertIn("Signal eligible", self.label("detail"))
+                now.return_value += 12
+                self.app.action_reload()
+                self.assertIn("Waiting for a fresh monitor quote", self.label("detail"))
+                await pilot.press("v")
+                row["live"]["planId"] = "b" * 32
+                await pilot.press("y")
+                self.assertIn("Waiting for current", self.label("notice"))
+            finally:
+                release.set()
+            await self.ready(pilot)
+            self.assertIn("Monitor changed", self.label("notice"))
+            self.assertIn("Waiting for a fresh monitor quote", self.label("detail"))
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
+
+    async def test_duplicate_or_malformed_market_cannot_retarget_paper_entry(self):
+        markets = self.api.state["markets"]
+        markets.append(dict(markets[0], tradable=False, status="Stopped", leverage=25))
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("down", "down", "down")
+            self.assertIn("Stopped", self.label("detail"))
+            self.assertIn("Duplicate market", self.label("live-state"))
+            for button in ("long", "short", "tests", "review"):
+                self.assertTrue(self.app.query_one("#" + button).disabled)
+            await pilot.press("t", "l", "s")
+            self.assertIs(self.app.screen, self.app.default_screen)
+            self.assertEqual(self.app._page, "markets")
+            markets.pop()
+            markets[0]["market"] = []
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertIn("OFFLINE", self.label("top"))
+            self.assertIn("Stopped", self.label("detail"))
+            markets[0]["market"] = "JLP:BTC"
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertIn("ONLINE", self.label("top"))
+            self.assertFalse(self.app.query_one("#long").disabled)
+            self.assertEqual(self.api.writes, [])
 
     async def test_partial_result_keeps_last_snapshot_and_cancels_review(self):
         row = self.api.state["markets"][0]["details"][0]

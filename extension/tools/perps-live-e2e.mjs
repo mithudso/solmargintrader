@@ -381,13 +381,43 @@ try {
   assert.ok(await browser.waitFor(() => read(`!byId('close').disabled &&
     byId('performance').innerText.includes('Open P&L $') && byId('positions').children.length === 1`), 12000),
   'A restored mark must recover the same paper position');
+  // Simulate another panel replacing the position. The next poll reads the
+  // replacement before requesting prices, while the button still shows the old book.
+  await read(`(async () => {
+    const { openWorkbenchStore, paperMarketKey } = await import(chrome.runtime.getURL('src/perps/workbench-store.js'));
+    const store = await openWorkbenchStore();
+    try {
+      await store.update(paperMarketKey('JLP', 'SOL'), account => {
+        account.broker.position.id = 'replacement';
+        return { account, trades: [] };
+      });
+    } finally { store.close(); }
+    const originalFetch = window.fetch;
+    window.fetch = (...args) => {
+      window.fetch = originalFetch;
+      byId('close').click();
+      return originalFetch(...args);
+    };
+    document.dispatchEvent(new Event('visibilitychange'));
+  })()`);
+  assert.ok(await browser.waitFor(() => read(`byId('warning').textContent.includes('position has changed') &&
+    byId('close').dataset.positionId === 'replacement' && !byId('close').disabled`)),
+  'Closing the displayed position during a poll must preserve its unseen replacement');
+  assert.ok(await read(`(() => {
+    const clock = Date.now;
+    Date.now = () => clock() + 30_000;
+    try {
+      document.dispatchEvent(new Event('visibilitychange'));
+      return byId('close').disabled && byId('performance').textContent.includes('Equity — · Open P&L —');
+    } finally { Date.now = clock; }
+  })()`), 'Foregrounding must expire stale quotes before waiting for the poll');
   await browser.call('Target.closeTarget', { targetId: paper.targetId });
   assert.equal(pages, 4);
   isolation.assertHealthy();
   assert.deepEqual(errors, []);
   console.log(browser.version, '· selected SOL 10m channel · narrow table recovered · consent reset · no entry on launch',
     '· one 10 USDC × 10 long · SOL target exit preserved BTC · partial list, HYPE short and open orders blocked',
-    '· compact market focus · stale link blocked · missing paper mark and recovery · isolated fixtures only');
+    '· compact market focus · stale link blocked · missing paper mark and recovery · close race · foreground expiry · isolated fixtures only');
 } finally {
   await browser.close();
 }

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T14:23:57+00:00",
+  "generatedAt": "2026-12-24T20:55:16+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 847
+          "hits": 850
         },
         {
           "path": "llms-filemap.txt",
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 1027,
+      "matchingFiles": 1028,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 853,
+      "matchingFiles": 854,
       "shown": 30,
       "files": [
         {

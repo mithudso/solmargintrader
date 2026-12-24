@@ -7,7 +7,7 @@ hard risk rails, on its own tab, **dry-run by default** — it will not place an
 change the mode and type a confirmation. A historical report says the grid lagged buy-and-hold walk-forward on 9 of 9 coins;
 that result has not been reverified. Version 0.3.0 moved it off the front page.
 
-## Paper monitor columns (0.69.2)
+## Paper monitor columns (0.69.3)
 
 Click a heading in Markets, Strategy results or Activity log to sort.
 Click again to reverse. **Filters** combines per-column conditions with
@@ -18,8 +18,11 @@ current tab and leave automatic trading and signal rankings unchanged.
 Price updates leave unchanged strategy rows and the activity log in place.
 Review becomes unavailable if the monitor goes offline. When it reconnects,
 check the selected strategy for the current entry range and signal status.
+If a refresh is incomplete, the monitor keeps the last usable table and
+disables actions until it reconnects. **Confirm** checks the current
+paper terms again. **Cancel** still works during that check.
 
-## Live auto (0.69.2)
+## Live auto (0.69.3)
 
 Open **Paper monitor** and choose the coin, venue and strategy at the top.
 **Start live auto** opens the review for this selection. The same button
@@ -45,7 +48,7 @@ direction and managed exits, and saves paper positions, trade history and
 learning in Chrome's local database. The [Perps guide](../docs/JUPITER-PERPS-PAPER.md)
 covers the controls, separate JLP and GUM terms and replay evidence.
 
-### Perps 10× (0.69.2)
+### Perps 10× (0.69.3)
 
 **HYPE Auto · 10× paper** in the popup opens the
 [HYPE controls](../docs/JUPITER-PERPS-PAPER.md#hype-auto). Select a rule,
