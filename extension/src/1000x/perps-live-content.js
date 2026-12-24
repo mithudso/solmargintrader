@@ -12,6 +12,7 @@
   const permitId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   let host, status, button, written, pending, owned, closing = false;
   let timer, ticking = false, verified = false;
+  let reportAt = null;
   let startupBlock = '';
   const same = (a, b) => Boolean(a && b && ['coin', 'side', 'entryText', 'entry', 'size', 'collateral']
     .every(key => a[key] === b[key]));
@@ -157,6 +158,8 @@
   }
 
   async function read(message, valid) {
+    const recovering = !verified;
+    reportAt = null;
     verified = false;
     const view = await reservation.read(symbol, valid, !wallet);
     if (!valid()) return refuse('page_changed');
@@ -188,11 +191,8 @@
       owned = null;
       closing = false;
     }
-    const label = message.label;
-    if (typeof label === 'string' && label && label.length <= 160 && !label.includes(token)
-        && !/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i.test(label)) {
-      status.textContent = symbol + ' live auto · ' + label;
-    }
+    if (Number.isSafeInteger(message.readAt) && message.readAt > 0) reportAt = message.readAt;
+    if (recovering) status.textContent = symbol + ' live auto · Account verified. Checking strategy…';
     return { ok: true, wallet, position, balance: parts.balance, side: parts.side };
   }
 
@@ -229,6 +229,17 @@
       busy = true;
       try { return await read(message, valid); }
       finally { busy = false; }
+    }
+    // Display only. Each successful read accepts one result, and starting
+    // another read invalidates it even if the next check finds a dialog.
+    if (action === 'report') {
+      if (reportAt === null || message.readAt !== reportAt) return refuse('stale_report');
+      reportAt = null;
+      const label = message.label;
+      const safe = typeof label === 'string' && label && label.length <= 160 && !label.includes(token)
+        && !/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i.test(label);
+      status.textContent = symbol + ' live auto · ' + (safe ? label : 'Check the strategy monitor for details.');
+      return { ok: true };
     }
     if (!verified || !wallet || message.wallet !== wallet) return refuse('wallet_unverified');
     if (typeof message.permit !== 'string' || !permitId.test(message.permit) ||

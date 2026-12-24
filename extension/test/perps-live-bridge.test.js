@@ -207,6 +207,38 @@ test('the bound tab sends only worker ticks and stops on lost context, missing, 
   }
 });
 
+test('only the latest verified read can update the banner, never over a pause or stop', async () => {
+  const v = venue('BNB');
+  await v.send('bind');
+  const notice = v.banners[0].children[0].children[0];
+  const report = (readAt, label = 'tv.pivot_points_standard · Waiting for an entry signal.') =>
+    v.send('report', { readAt, label });
+  assert.equal((await v.send('read', { readAt: 1 })).ok, true);
+  v.dialogs.push({});
+  assert.equal((await v.send('read', { readAt: 2 })).reason, 'dialog_open');
+  assert.equal((await report(1)).ok, false);
+  assert.equal((await report(2)).ok, false);
+  assert.match(notice.textContent, /dialog is open.*Trading paused/);
+  assert.equal((await v.open()).ok, false);
+  v.dialogs.length = 0;
+  assert.equal((await v.send('read', { readAt: 3 })).ok, true);
+  assert.doesNotMatch(notice.textContent, /dialog/);
+  assert.equal((await report(1)).ok, false);
+  assert.equal((await report(3)).ok, true);
+  assert.equal((await report(3, 'old')).ok, false);
+  assert.match(notice.textContent, /BNB live auto · tv\.pivot_points_standard · Waiting/);
+  for (const label of [token, permit, 'x'.repeat(161)]) {
+    await v.send('read', { readAt: ++v.now });
+    await report(v.now, label);
+    assert.match(notice.textContent, /Check the strategy monitor/);
+  }
+  await v.send('read', { readAt: 4 });
+  await v.send('stop');
+  assert.equal((await report(4)).ok, false);
+  assert.match(notice.textContent, /stopped/);
+  assert.deepEqual(v.actions, []);
+});
+
 function compact(v, label = '8H…Pz') {
   const icon = { getAttribute: key => key === 'src' ? 'fixture-wallet.svg' : null };
   const address = { textContent: label };

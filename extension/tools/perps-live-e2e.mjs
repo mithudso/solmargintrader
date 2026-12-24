@@ -89,13 +89,14 @@ ${responsive ? '<style>@media(max-width:1439px){.perps-position-table-row{displa
 </script></body></html>`;
 }
 
-let mark = 99, pages = 0, histories = 0, isolation, occupiedPage, workbench = false;
+let mark = 99, pages = 0, histories = 0, prices = 0, isolation, occupiedPage, workbench = false;
 const errors = [];
 function response(url) {
   if (url === api + 'pool-info?mint=So11111111111111111111111111111111111111112') {
     return { openFeePercent: 0.06, maxPriceImpactFeePercent: 0.5, longBorrowRatePercent: 0.002, shortBorrowRatePercent: 0.004 };
   }
   if (url.startsWith(feed + 'prices?feedId=6&')) {
+    prices++;
     if (mark === null) return null;
     return { data: [{ price_feed_id: 6, feed_update_timestamp: (Date.now() - 1000) * 1000, price: mark * 100, exponent: -2 }] };
   }
@@ -246,11 +247,42 @@ try {
   assert.ok(await browser.evaluate(page, 'innerWidth >= 1440 && document.getElementById("row-BTC").checkVisibility()'));
   assert.equal(await view('chrome.tabs.getCurrent().then(tab => chrome.tabs.getZoom(tab.id))'), 1);
   const audit = () => browser.evaluate(page, 'window.audit');
+  const notice = session => browser.evaluate(session,
+    'document.querySelector("#smt-perps-live")?.shadowRoot?.querySelector("[role=status]")?.textContent');
   const positions = () => browser.evaluate(page, '[...document.querySelectorAll("#list .perps-position-table-row")].map(row => row.id)');
   const btc = await browser.evaluate(page, 'document.getElementById("row-BTC").outerHTML');
   assert.deepEqual(await positions(), ['row-BTC']);
   assert.deepEqual(await audit(), [], 'start must wait for a signal');
   assert.ok(await browser.evaluate(page, '!!document.querySelector("#smt-perps-live")?.shadowRoot?.querySelector("button")'));
+
+  await browser.evaluate(page, `(() => {
+    const modal = document.createElement('dialog');
+    modal.id = 'announcement';
+    modal.textContent = 'Market update';
+    document.body.append(modal);
+    modal.showModal();
+  })()`);
+  assert.ok(await browser.waitFor(async () => /dialog.*paused/i.test(await notice(page))), 'open modal must pause trading');
+  assert.deepEqual(await audit(), []);
+  // Every successful account read requests a mark. A second read must not
+  // be allowed to hide a stale warning on the first successful one.
+  const beforeRecovery = prices;
+  // Observe the very first strategy message, including a flash shorter
+  // than the browser test's polling interval.
+  await browser.evaluate(page, `(() => {
+    const status = document.querySelector('#smt-perps-live').shadowRoot.querySelector('[role=status]');
+    const observer = new MutationObserver(() => {
+      if (!status.textContent.startsWith('SOL live auto · Price Channel')) return;
+      window.firstStrategyNotice = status.textContent;
+      observer.disconnect();
+    });
+    observer.observe(status, { childList: true, characterData: true, subtree: true });
+    document.getElementById('announcement').remove();
+  })()`);
+  const recovered = await browser.waitFor(() => browser.evaluate(page, 'window.firstStrategyNotice'));
+  assert.equal(recovered, 'SOL live auto · Price Channel · 10m · 3% / 1.5% · Synchronized. Waiting for a new signal.');
+  assert.equal(prices, beforeRecovery + 1, 'banner must recover on the first successful account read');
+  assert.deepEqual(await audit(), []);
 
   mark = 100; // Break the closed channel high.
   await waitPhase('holding');
@@ -308,8 +340,6 @@ try {
     return browser.attach(next.targetId);
   }
 
-  const notice = session => browser.evaluate(session,
-    'document.querySelector("#smt-perps-live")?.shadowRoot?.querySelector("[role=status]")?.textContent');
   async function checkVeto(session, reason, dashboardReason) {
     await waitPhase('stopped');
     // The local explanation must survive the worker's final stop.
@@ -416,6 +446,7 @@ try {
   isolation.assertHealthy();
   assert.deepEqual(errors, []);
   console.log(browser.version, '· selected SOL 10m channel · narrow table recovered · consent reset · no entry on launch',
+    '· modal paused trading and first clean read restored the current strategy message',
     '· one 10 USDC × 10 long · SOL target exit preserved BTC · partial list, HYPE short and open orders blocked',
     '· compact market focus · stale link blocked · missing paper mark and recovery · close race · foreground expiry · isolated fixtures only');
 } finally {

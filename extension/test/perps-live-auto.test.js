@@ -66,7 +66,14 @@ function setup(overrides = {}) {
         assert.equal(msg.type, 'perpsLiveSession');
         actions.push(msg.action);
         if (msg.action === 'bind') return f.binding ?? { ok: true, bound: true };
-        if (msg.action === 'read') return f.read ?? structuredClone(f.account);
+        if (msg.action === 'read') {
+          f.lastRead = msg;
+          return f.read ?? structuredClone(f.account);
+        }
+        if (msg.action === 'report') {
+          (f.reports ??= []).push(msg);
+          return { ok: true };
+        }
         if (msg.action === 'stop') {
           f.stopCode = msg.stopCode;
           return f.revoke ?? { ok: true, stopped: true };
@@ -226,6 +233,39 @@ test('failed account checks and unsupported tab zoom never change site zoom or a
     assert.equal(result.used, 0);
     assert.deepEqual(f.presses, []);
   }
+});
+
+test('BNB pivot reports the current signal on the first clean read after a dialog', async () => {
+  const market = 'GUM:BNB', address = 'a'.repeat(44), rule = 'tv.pivot_points_standard';
+  const f = monitorSetup({ market, address, id: rule, eligible: false, entryWait: 'signal',
+    interval: 86400, bar: t - t % 86400 - 86400 });
+  f.terms = gumTerms('BNB', gumCatalog('BNB', address), { symbol: 'BNB', rateBps1h: 0, fundingUpdateTimestamp: t }, t, market).terms;
+  await f.startMonitor({ market, symbol: 'BNB', rule });
+  f.read = { ok: false, reason: 'dialog_open' };
+  assert.match((await f.advance()).message, /dialog is open/);
+  assert.equal(f.requested, undefined);
+  assert.equal(f.reports, undefined);
+  f.read = null;
+  const waiting = await f.advance();
+  assert.equal(waiting.phase, 'waiting');
+  assert.match(waiting.message, /entry signal/);
+  assert.equal(f.lastRead.label, undefined);
+  assert.equal(f.reports.length, 1);
+  assert.equal(f.reports[0].readAt, f.lastRead.readAt);
+  assert.equal(f.reports[0].label, rule + ' · ' + waiting.message);
+  assert.deepEqual(f.presses, []);
+  assert.equal(waiting.used, 0);
+
+  f.signal.eligible = true;
+  delete f.signal.entryWait;
+  const pending = await f.advance();
+  assert.equal(pending.phase, 'opening');
+  f.read = { ok: false, reason: 'dialog_open' };
+  assert.match((await f.advance()).message, /dialog is open/);
+  f.read = null;
+  assert.equal((await f.advance()).message, pending.message);
+  assert.match(f.reports.at(-1).label, /No automatic retry/);
+  assert.equal(f.presses.length, 1);
 });
 
 test('JUP Hamming signal explains a missed price window and trades only on a fresh eligible read', async () => {

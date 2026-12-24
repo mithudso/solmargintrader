@@ -19,7 +19,8 @@ const state = (s, phase, message) => Object.assign(s, { phase, message });
 function summary(s) {
   const { id, phase, symbol, rule, entries, used, collateral, entryDeadline, message } = s;
   const selection = s.market ? { market: s.market, planId: s.planId } : {};
-  return { id, phase, symbol, rule, ...selection, entries, used, collateral, entryDeadline, message, recovery: phase === 'blocked' };
+  return { id, phase, symbol, rule, ...selection, entries, used, collateral, entryDeadline,
+    message: s.accountWarning || message, recovery: phase === 'blocked' };
 }
 
 function validProfile(s, monitor) {
@@ -140,6 +141,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   function finish(s, message, { uncertain = Boolean(s.intent || s.position), stopCode = 'interrupted' } = {}) {
     if (!active(s)) return stopping;
     s.cancelled = true;
+    s.accountWarning = '';
     state(s, uncertain ? 'blocked' : 'stopped', message + (uncertain ? ' ' + CHECK : ''));
     // Revoke in the venue document immediately, including during UI hydration.
     // Only a fixed reason code goes to the site. Checkpoint text stays in the extension.
@@ -431,8 +433,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       if (result?.ok !== true || result.bound !== true) return finish(s, 'Cannot bind the dedicated Jupiter tab.');
       s.bound = true;
     }
-    const rule = s.market ? s.plan : RULE_BY_ID.get(s.rule);
-    const account = await page(s, 'read', { label: (s.market ? s.rule : rule.name) + ' · ' + s.message });
+    const account = await page(s, 'read', { readAt: at });
     if (!active(s)) return;
     if (s.intent && at - s.intent.at > 90000) return finish(s, 'Order outcome is unknown. No retry.');
     if (account?.ok !== true || typeof account.wallet !== 'string' || !account.wallet) {
@@ -442,7 +443,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       const stopCode = Object.hasOwn(hints, account?.reason) ? account.reason : 'account_unavailable';
       const why = hints[stopCode] ?? 'Jupiter account unavailable.';
       if (s.phase === 'starting' && stopCode === 'compact_layout' && await fitTable(s, account.width)) {
-        s.message = 'Fitting the Positions table in the dedicated Jupiter tab. Checking the account again.';
+        s.accountWarning = 'Fitting the Positions table in the dedicated Jupiter tab. Checking the account again.';
         return;
       }
       if (s.phase === 'starting' && ['existing_positions_and_orders', 'existing_positions', 'open_orders'].includes(account?.reason)) {
@@ -453,12 +454,24 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       }
       if (s.wallet && ['wallet_unverified', 'wallet_disconnected', 'wallet_ambiguous', 'wallet_changed', 'page_changed'].includes(account?.reason) ||
           at - (s.lastAccount ?? s.started) > 60000) return finish(s, why, { stopCode });
-      s.message = why + (s.position ? ' Exit monitoring is interrupted.' : ' No new entries.');
+      // Preserve any pending order's confirmation message across a temporary pause.
+      s.accountWarning = why + (s.position ? ' Exit monitoring is interrupted.' : ' No new entries.');
       return;
     }
     if (s.wallet && account.wallet !== s.wallet) return finish(s, 'The connected wallet changed.', { stopCode: 'wallet_changed' });
     s.wallet = account.wallet;
     s.lastAccount = at;
+    s.accountWarning = '';
+    const rule = s.market ? s.plan : RULE_BY_ID.get(s.rule);
+    await decide(s, account, at, rule);
+    if (!active(s)) return;
+    // Only the completed check knows what to show. A slow banner must never
+    // delay reconciliation, authorize a press or cause an order retry.
+    const label = (s.market ? s.rule : rule.name) + ' · ' + s.message;
+    void page(s, 'report', { readAt: at, label }).catch(() => {});
+  }
+
+  async function decide(s, account, at, rule) {
     if (!await reconcile(s, account) || !active(s)) return;
     if (!s.position && at >= s.entryDeadline) return finish(s, 'The 24-hour session ended.', { stopCode: 'complete' });
     if (s.phase === 'starting') state(s, 'waiting', 'Checking closed candles.');
