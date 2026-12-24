@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+import signal
 import sys
 import unittest
 from copy import deepcopy
@@ -19,6 +20,7 @@ if find_spec("textual") is not None:
         Confirm,
         MonitorApp,
         _entry_status,
+        _opportunities,
         open_review,
     )
 
@@ -97,6 +99,45 @@ def sample():
         "message": "",
         "error": None,
     }
+
+
+def opportunity_sample():
+    state = sample()
+    jlp, classic, _ = state["markets"]
+    leader = jlp["details"][0]
+    plan = {
+        "eligible": True,
+        "side": "short",
+        "bar": 93600,
+        "interval": 3600,
+        "planId": "a" * 32,
+    }
+    leader.update(live=plan, wins=3, score=0.18)
+    jlp["details"].append(
+        dict(
+            leader,
+            id="Pivot",
+            net=1.20,
+            wins=5,
+            score=0.43,
+            entry="Reclaim pivot",
+            exit="Exit on reversal",
+        )
+    )
+    classic["details"] = [
+        dict(
+            leader, net=2, wins=5, score=0.43, live=dict(plan, bar=99900, interval=60)
+        ),
+        dict(
+            leader,
+            id="Range",
+            net=99,
+            wins=6,
+            score=0.61,
+            live=dict(plan, eligible=False, entryWait="basis"),
+        ),
+    ]
+    return state
 
 
 def position(opened=97000):
@@ -195,6 +236,20 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
         await pilot.pause()
         await self.app.workers.wait_for_complete()
 
+    def delay_second_read(self):
+        """Hold a snapshot captured before a user's later confirmation."""
+        started, release = Event(), Event()
+
+        def delayed(params):
+            result = self.api(params)
+            if len(self.api.calls) == 2:
+                started.set()
+                release.wait(timeout=5)
+            return result
+
+        self.app = MonitorApp(delayed, review=self.review)
+        return started, release
+
     def test_signal_readiness_expires_at_quote_age_and_candle_rollover(self):
         for interval in (60, 3600, 86400):
             with self.subTest(interval=interval):
@@ -209,6 +264,157 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
                     self.assertIn("closed candle", _entry_status(plan, at, now))
                 plan.update(eligible=False, entryWait="basis", maxBasis=float("nan"))
                 self.assertIn("entry range", _entry_status(plan, close, close))
+
+    def test_opportunities_rank_active_profitable_patterns_without_a_score_gate(self):
+        markets = opportunity_sample()["markets"]
+        rows = markets[0]["details"]
+        for key, change in (
+            ("inactive", {"active": False}),
+            ("no trades", {"trades": 0}),
+            ("flat", {"net": 0}),
+            ("loss", {"net": -10}),
+            ("unknown", {"net": float("nan")}),
+            ("unscored", {"wins": None, "score": None, "net": 20}),
+            ("zero", {"wins": 0, "score": 0}),
+            ("no plan", {"live": None}),
+        ):
+            rows.append(dict(rows[0], id=key, **change))
+        actual = _opportunities(markets, True, 100000)
+        self.assertEqual(
+            [(r["market"], r["id"], r["state"]) for r in actual],
+            [
+                ("1000x:BTC", "Momentum", "Ready"),
+                ("JLP:BTC", "Pivot", "Ready"),
+                ("JLP:BTC", "Momentum", "Ready"),
+                ("JLP:BTC", "zero", "Ready"),
+                ("JLP:BTC", "unscored", "Ready"),
+                ("1000x:BTC", "Range", "Waiting"),
+                ("JLP:BTC", "no plan", "Stale"),
+            ],
+        )
+        self.assertEqual(actual[3]["score_pct"], 0)
+        self.assertIsNone(actual[4]["win_pct"])
+        self.assertIsNone(actual[4]["score_pct"])
+        self.assertIn("entry range", actual[5]["reason"])
+        self.assertNotIn("state", rows[0])
+
+    def test_opportunities_recheck_conditions_even_when_eligible_is_cached(self):
+        market = opportunity_sample()["markets"][1]
+        row = market["details"][0]
+        market["details"] = [row]
+        for updates, plan, now, online, expected, why in (
+            ({}, {}, 100011, True, "Ready", "match"),
+            ({}, {}, 100012, True, "Stale", "fresh"),
+            ({"at": 100019}, {}, 100020, True, "Stale", "closed candle"),
+            ({"price": None}, {}, 100000, True, "Stale", "fresh"),
+            ({"tradable": False}, {}, 100000, True, "Waiting", "tradable"),
+            ({}, {"side": "long"}, 100000, True, "Stale", "matching plan"),
+            ({}, {"entryWait": "bar"}, 100000, True, "Stale", "closed candle"),
+            ({}, {"entryWait": "terms"}, 100000, True, "Waiting", "venue terms"),
+            ({}, {}, 100000, False, "Stale", "offline"),
+        ):
+            with self.subTest(updates=updates, plan=plan, now=now, online=online):
+                item = dict(row, live=dict(row["live"], **plan))
+                (match,) = _opportunities(
+                    [dict(market, details=[item], **updates)], online, now
+                )
+                self.assertEqual(match["state"], expected)
+                self.assertIn(why, match["reason"])
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_opportunities_scan_across_filters_and_inspect_without_trading(
+        self, _time
+    ):
+        self.api.state = opportunity_sample()
+        async with self.app.run_test(size=(80, 24)) as pilot:
+            await self.ready(pilot)
+            await pilot.press("slash", "a", "n", "t", "enter")
+            self.assertEqual(self.app._ids, ["GUM:ANT"])
+            await pilot.click("#opportunities")
+            self.assertEqual(self.app.table.row_count, 4)
+            self.assertIn("Ready now 3 · Waiting 1 · Stale 0", self.label("live-state"))
+            self.assertIn("43.0%", [str(cell) for cell in self.app.table.get_row_at(0)])
+            self.assertFalse(self.app.query_one("#review").display)
+            self.assertFalse(self.app.query_one("#buttons").display)
+            await pilot.press("down")
+            for text in (
+                "JLP:BTC",
+                "Pivot",
+                "SHORT",
+                "Reclaim pivot",
+                "Exit on reversal",
+                "after costs $+1.20",
+                "6 trades",
+                "Wins 83.3%",
+                "Wilson 95% lower bound 43.0%",
+            ):
+                self.assertIn(text, self.label("detail"))
+            await pilot.press("v", "a", "l", "s", "x", "u", "y")
+            self.assertIs(self.app.screen, self.app.default_screen)
+            self.assertEqual(self.app._page, "opportunities")
+            await pilot.press("m")
+            self.assertEqual(self.app._ids, ["GUM:ANT"])
+            self.assertTrue(self.app.query_one("#buttons").display)
+            await pilot.press("o", "down", "t")
+            self.assertEqual(self.app._page, "tests")
+            self.assertIn("JLP:BTC · Pivot", self.label("detail"))
+            self.assertEqual(self.api.writes, [])
+            self.review.assert_not_awaited()
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_opportunities_filter_refresh_and_expire_without_a_new_snapshot(
+        self, clock
+    ):
+        self.api.state = opportunity_sample()
+        async with self.app.run_test(size=(124, 36)) as pilot:
+            await self.ready(pilot)
+            self.app._timer.pause()
+            await pilot.press("o", "f")
+            await pilot.click("#filter-win_pct")
+            await pilot.press(">", "8", "0", "enter")
+            self.assertEqual(self.app.table.row_count, 3)
+            self.assertIn("Win % >80", self.label("view-state"))
+            self.api.state["markets"][0]["details"][-1].update(score=0.7)
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertEqual(self.app.table.cursor_row, 1)
+            self.assertIn("1000x:BTC · Momentum", self.label("detail"))
+            self.api.error = OSError()
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertIn("Stale · Monitor offline", self.label("detail"))
+            self.api.error = None
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertIn("Ready ·", self.label("detail"))
+            before = len(self.api.calls)
+            clock.return_value = 100011.9
+            self.app._draw_table()
+            self.assertIsNotNone(self.app._expiry)
+            clock.return_value = 100012
+            await pilot.pause(0.25)
+            self.assertIn("Stale · Waiting for a fresh", self.label("detail"))
+            self.assertIsNone(self.app._expiry)
+            self.assertEqual(len(self.api.calls), before)
+            self.assertIn("Ready now 0 · Waiting 0 · Stale 4", self.label("live-state"))
+            await self.ready(pilot)
+            self.assertEqual(self.api.writes, [])
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_opportunities_empty_state_and_narrow_screen(self, _time):
+        self.api.state["markets"] = self.api.state["markets"][2:]
+        async with self.app.run_test(size=(52, 20)) as pilot:
+            await self.ready(pilot)
+            await pilot.press("o")
+            self.assertIn("No active strategy", self.label("detail"))
+            self.assertEqual(self.app.table.row_count, 0)
+            self.assertIn(
+                "Opportunities", str(self.app.query_one("#opportunities").label)
+            )
+            self.assertGreaterEqual(self.app.table.size.height, 3)
+            self.assertLessEqual(self.app.query_one("#keys").region.bottom, 20)
+            self.assertGreater(self.app.search.size.width, 5)
+            self.assertEqual(self.api.writes, [])
 
     @patch("eth_perps.tui.time", return_value=100000)
     async def test_signal_can_be_active_while_waiting_for_the_entry_range(self, _time):
@@ -606,6 +812,13 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(proc.wait.await_count, 2)
 
     async def test_quit_reaps_slow_review_and_keeps_navigation_responsive(self):
+        await self._quit_during_review(ignore_term=False)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX signal escalation")
+    async def test_quit_waits_for_unresponsive_review_to_be_killed(self):
+        await self._quit_during_review(ignore_term=True)
+
+    async def _quit_during_review(self, *, ignore_term):
         self.api.state["markets"][0]["details"][0]["live"] = {
             "planId": "a" * 32,
             "side": "short",
@@ -617,13 +830,19 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
 
         async def slow_process(*args, **kwargs):
             nonlocal proc
+            setup = (
+                "signal.signal(signal.SIGTERM, signal.SIG_IGN);" if ignore_term else ""
+            )
             proc = await spawn(
                 sys.executable,
                 "-I",
                 "-B",
                 "-c",
-                "import time; time.sleep(30)",
+                f"import signal,sys,time; {setup} print('ready',file=sys.stderr,flush=True); time.sleep(30)",
                 **kwargs,
+            )
+            self.assertEqual(
+                await asyncio.wait_for(proc.stderr.readline(), 2), b"ready\n"
             )
             launched.set()
             return proc
@@ -645,6 +864,9 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
                     await pilot.press("q")
                 launch.assert_awaited_once()
                 self.assertIsNotNone(proc.returncode)
+                if ignore_term:
+                    self.assertEqual(proc.returncode, -signal.SIGKILL)
+                self.assertIsNone(self.app._busy)
                 self.assertEqual(self.api.writes, [])
         finally:
             if proc and proc.returncode is None:
@@ -776,6 +998,39 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             )
             self.assertTrue(self.app.query_one("#close").disabled)
 
+    async def test_completed_paper_action_replaces_queued_notice_with_current_result(
+        self,
+    ):
+        state = self.api.state
+        state["events"].insert(
+            0, {"at": state["now"], "kind": "result", "message": "Old fill"}
+        )
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("l", "y")
+            await self.ready(pilot)
+            self.assertIn("Trade pending", self.label("progress"))
+            state["pending"] = False
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertIn("Log", self.label("notice"))
+            self.assertNotIn("Old fill", self.label("notice"))
+            await pilot.press("l", "y")
+            await self.ready(pilot)
+            state["pending"] = False
+            state["events"].insert(
+                0,
+                {
+                    "at": state["now"] + 1,
+                    "kind": "result",
+                    "message": "No entry. Price unavailable.",
+                },
+            )
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertIn("No entry. Price unavailable.", self.label("notice"))
+            self.assertEqual(len(self.api.writes), 2)
+
     async def test_offline_read_failures_and_recovery_never_retry_a_write(self):
         self.api.state["online"] = False
         async with self.app.run_test() as pilot:
@@ -882,7 +1137,7 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
 
     @patch("eth_perps.tui.time", return_value=100000)
     async def test_review_needs_a_read_started_after_confirmation(self, now):
-        started, release = Event(), Event()
+        started, release = self.delay_second_read()
         row = self.api.state["markets"][0]["details"][0]
         row["live"] = {
             "planId": "a" * 32,
@@ -892,14 +1147,6 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             "eligible": True,
         }
 
-        def delayed_snapshot(params):
-            snapshot = self.api(params)
-            if len(self.api.calls) == 2:
-                started.set()
-                release.wait(timeout=5)
-            return snapshot
-
-        self.app = MonitorApp(delayed_snapshot, review=self.review)
         async with self.app.run_test() as pilot:
             await self.ready(pilot)
             await pilot.press("t", "r")
@@ -990,6 +1237,57 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             await self.ready(pilot)
             self.assertIn("Monitor changed", self.label("notice"))
             self.assertEqual(self.api.writes, [])
+
+    async def test_escape_withdraws_queued_action_before_ledger_write(self):
+        started, release = self.delay_second_read()
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            try:
+                await pilot.press("l", "y")
+                self.assertTrue(await asyncio.to_thread(started.wait, 2))
+                self.assertIn("Esc", self.label("notice"))
+                await pilot.press("escape")
+                self.assertIn("Cancelled", self.label("notice"))
+            finally:
+                release.set()
+            await self.ready(pilot)
+            self.assertEqual(self.api.writes, [])
+            self.assertFalse(self.app.query_one("#long").disabled)
+
+    async def test_cancelled_confirmation_read_cannot_approve_a_new_review(self):
+        started, release = self.delay_second_read()
+        row = self.api.state["markets"][0]["details"][0]
+        row["live"] = {"planId": "a" * 32, "side": "short"}
+
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            try:
+                await pilot.press("t", "v", "y")
+                self.assertTrue(await asyncio.to_thread(started.wait, 2))
+                await pilot.press("escape", "v", "y")
+                self.assertEqual(self.app._page, "tests")
+                self.assertIn("Waiting", self.label("notice"))
+                row["live"]["planId"] = "b" * 32
+            finally:
+                release.set()
+            await self.ready(pilot)
+            self.assertIn("Monitor changed", self.label("notice"))
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
+
+    async def test_unchanged_refresh_preserves_labels_and_new_price_updates_table(self):
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            detail = self.app.query_one("#detail")
+            with patch.object(detail, "update", wraps=detail.update) as update:
+                self.app._draw()
+                update.assert_not_called()
+                self.api.state["markets"][0].update(price=12399, status="Waiting")
+                await pilot.press("r")
+                await self.ready(pilot)
+                self.assertIn("$12,399.00", str(self.app.table.get_row_at(0)[1]))
+                self.assertIn("Waiting", self.label("detail"))
+                update.assert_called_once()
 
     async def test_auto_poll_and_stop_join_worker(self):
         running, finish = Event(), Event()

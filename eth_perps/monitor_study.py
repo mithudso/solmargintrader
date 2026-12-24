@@ -3,7 +3,7 @@
 import hashlib
 import json
 import time
-from math import fsum
+from math import fsum, sqrt
 from statistics import fmean
 
 from . import bars, console, gum, market, ranking, selection, study, suite, venues
@@ -52,6 +52,20 @@ def schedule(snap):
     )
 
 
+def _history(net, trades, wins):
+    """Rank historical after-cost wins without changing signal or approval rules."""
+    score = None
+    if type(wins) is not int or type(trades) is not int or not 0 <= wins <= trades:
+        wins = None  # An older study may lack win counts. Never infer them from net.
+    elif trades:
+        # Lower endpoint of the two-sided 95% Wilson interval. A descriptive
+        # score for comparing samples, not a probability for the next trade.
+        z = 1.959963984540054
+        margin = z * sqrt(wins * (1 - wins / trades) + z**2 / 4)
+        score = round((wins + z**2 / 2 - margin) / (trades + z**2), 8)
+    return {"net": net, "trades": trades, "wins": wins, "score": score}
+
+
 def daily(force):
     if force:
         selection._last = None
@@ -69,8 +83,7 @@ def daily(force):
                 details.append(
                     {
                         "id": record["id"],
-                        "net": 0,
-                        "trades": 0,
+                        **_history(0, 0, 0),
                         "active": False,
                         "entry": "No completed trade",
                         "side": "—",
@@ -78,11 +91,11 @@ def daily(force):
                     }
                 )
                 continue
+            history = plan["history"]
             details.append(
                 {
                     "id": record["id"],
-                    "net": plan["history"]["net"],
-                    "trades": plan["history"]["n"],
+                    **_history(history["net"], history["n"], history.get("wins")),
                     "active": plan["active"],
                     "entry": plan["entry"],
                     "side": plan["side"],
@@ -188,7 +201,7 @@ def _replay(spec, snap, rows, interval, starts, side):
             break
         else:
             break
-    return fsum(results), len(results)
+    return fsum(results), len(results), sum(net > 0 for net in results)
 
 
 def intraday(spec):
@@ -210,13 +223,12 @@ def intraday(spec):
     for name, condition in PATTERNS.items():
         for side, sign in (("long", 1), ("short", -1)):
             starts = [i + 1 for i, v in patterns if v[name] == sign]
-            net, n = _replay(spec, snap, rows, interval, starts, side)
+            net, n, wins = _replay(spec, snap, rows, interval, starts, side)
             details.append(
                 {
                     "id": f"{interval // 60}m.{name}.{side}",
                     "side": side,
-                    "net": net,
-                    "trades": n,
+                    **_history(net, n, wins),
                     "active": bool(starts and starts[-1] == len(rows)),
                     "entry": condition,
                     "exit": exit_text,

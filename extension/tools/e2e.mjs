@@ -1030,7 +1030,7 @@ try {
   });
 
   await check('Paper monitor filters both venues, gates Auto and pending trades, and handles stale positions and outages (memory-only native fixture)', async () => {
-    await verifyPaperMonitor(browser);
+    await verifyPaperMonitor(browser, isolation);
   });
 
   await check('the 1-minute soltui build probe alarm is scheduled', async () => {

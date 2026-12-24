@@ -1,5 +1,6 @@
 import { extensionConnected, versionLabel } from '../core/page-runtime.js';
 import { columnView, stamp } from './monitor-columns.js';
+import { mountOpportunities } from './paper-monitor-opportunities.js';
 import { mountLive, reviewLink, reviewOptions, routeIssue } from './monitor-live-controls.js';
 
 const COMMAND = 'paper.monitor';
@@ -169,9 +170,9 @@ function tableRenderer(id) {
   };
 }
 
-function showDetail(row, state, view, picker, renderResults) {
+function showDetail(row, state, view, live, renderResults) {
   $('details').hidden = !row;
-  if (!row) return picker(null, [], 'No matching markets. Check the market filters below.');
+  if (!row) return live.picker(null, [], 'No matching markets. Check the market filters below.');
   $('coin').textContent = row.market;
   $('quote').textContent = price(row.price) + ' · ' + stamp(row.at) + ' UTC';
   set($('signal'), row.signal || 'No signal', row.signal === 'long' ? 'up' : row.signal === 'short' ? 'down' : '');
@@ -185,14 +186,18 @@ function showDetail(row, state, view, picker, renderResults) {
     (row.tested_at ? stamp(row.tested_at) + ' UTC' : 'Awaiting update');
   const issue = routeIssue(row) || (!state.online || !row.tradable ? 'Live auto requires an online monitor and a tradable market.'
     : !row.details.some(d => d.live) ? 'Waiting for tested live settings.' : '');
-  $('live-availability').textContent = issue;
+  const session = live.sessionIssue();
+  set($('live-availability'), issue || session);
   const query = $('rule-search').value;
   const focused = document.activeElement?.dataset;
   const rules = view.apply(row.details.filter(d => has(d.id, query)), row.details.length);
   const options = reviewOptions(state, row, rules, issue);
-  picker(row, options, issue);
-  renderResults([row.market, row.details.length, options], () => {
-    if (options.length) return options.flatMap(({ rule, problem }) => strategyRows(row, rule, problem));
+  live.picker(row, options, issue);
+  // The picker and open review need the current signal, but the row button
+  // only needs the plan identity. Keep it attached across quote-only updates.
+  const visible = options.map(({ rule: { live, ...fields }, problem }) => [fields, live?.planId, problem]);
+  renderResults([row.market, row.details.length, visible, session], () => {
+    if (options.length) return options.flatMap(({ rule, problem }) => strategyRows(row, rule, problem || session));
     return [messageRow(row.details.length ? 'No matching strategies.' : 'No completed strategy results for this market yet.', 5)];
   });
   if (focused?.liveRule && focused.market === row.market && document.activeElement?.dataset !== focused) {
@@ -222,7 +227,7 @@ function mount() {
   const initial = location.hash.slice(1);
   let link = reviewLink(location.hash);
   selected = link?.market;
-  const live = mountLive(() => failed || stopped ? null : state);
+  const live = mountLive(() => failed || stopped ? null : state, detail);
   $('results').addEventListener('click', event => {
     const button = event.target.closest('button[data-live-rule]');
     if (!event.isTrusted || event.detail > 1 || !button || proposal) return;
@@ -231,6 +236,7 @@ function mount() {
   });
   if (['perps', '1000x'].includes(initial)) $('venue').value = initial;
 
+  const opportunities = mountOpportunities(() => failed || stopped ? state && { ...state, online: false } : state);
   const current = () => state?.markets.find(row => row.market === selected);
   const marketView = columnView('market', markets);
   const testView = columnView('test', detail);
@@ -240,7 +246,7 @@ function mount() {
     showLog(state?.events ?? [], logView, renderLog);
   }
   function detail() {
-    if (state) showDetail(current(), failed || stopped ? { ...state, online: false } : state, testView, live.picker, renderResults);
+    if (state) showDetail(current(), failed || stopped ? { ...state, online: false } : state, testView, live, renderResults);
   }
 
   function selectMarket(market) {
@@ -327,6 +333,7 @@ function mount() {
     $('count').textContent = s.markets.length;
     $('total-tests').textContent = s.markets.reduce((sum, row) => sum + row.tests, 0);
     showPosition(s.position);
+    opportunities();
     markets();
     log();
     live.check();
@@ -375,6 +382,7 @@ function mount() {
     } catch (err) {
       if (stopped) return;
       failed = true;
+      opportunities();
       live.check();
       detail();
       if (!extensionConnected()) stopped = true;

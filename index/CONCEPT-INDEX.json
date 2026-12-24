@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T22:23:36+00:00",
+  "generatedAt": "2026-12-24T23:26:23+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4703,
+      "matchingFiles": 4705,
       "shown": 30,
       "files": [
         {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4621,
+      "matchingFiles": 4622,
       "shown": 30,
       "files": [
         {
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4114,
+      "matchingFiles": 4115,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1874,
+      "matchingFiles": 1876,
       "shown": 30,
       "files": [
         {
@@ -830,7 +830,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 67
+          "hits": 68
         },
         {
           "path": "extension/src/core/grid.js",
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1853,
+      "matchingFiles": 1857,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 856
+          "hits": 862
         },
         {
           "path": "llms-filemap.txt",
@@ -1031,7 +1031,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 365
+          "hits": 366
         },
         {
           "path": "website/src/journal-data.json",
@@ -1067,7 +1067,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 157
+          "hits": 160
         },
         {
           "path": "docs/archive/memory-2026-11-10.md",
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 717,
+      "matchingFiles": 718,
       "shown": 30,
       "files": [
         {

@@ -1,7 +1,38 @@
 # JupMonitor and Jupiter Perps review
 
-Version: 1.1.0
-Delta: Second review of terminal 2.4.3, paper service 2.3.3 and extension 0.69.3.
+Version: 1.2.0
+Delta: Terminal 2.4.4, paper service 2.3.4 and extension 0.69.5 add Opportunities and Strategy activity.
+
+## Third review
+
+This pass followed the path from a closed market bar to a displayed
+opportunity, a separately reviewed order and the next exit check.
+The application, code, command, query, strategy, design and UI reviews
+used local fixtures. Trading controls were checked with synthetic accounts.
+
+| Scenario | Change and evidence |
+| --- | --- |
+| A profitable non-leading rule fires on another coin | Both scanners consider every strategy. Tests cover an unrelated market filter, an inactive leader, ties, missing samples and an unprofitable match. |
+| A fresh signal expires between polls | Both clients check the quote and candle deadlines. Expired matches move to Stale even without a new snapshot. |
+| Review another profile during a live session | Strategy activity reads the worker's bound session and displays the inspected paper profile separately. A status read leaves the trade count, storage and venue actions unchanged. |
+| A review helper ignores termination | The terminal reaps the child before exit. Escape during the last status check cancels the pending request. The fixture counted zero writes after cancellation. |
+| A queued paper close waits on SQLite | The service rejects an expired manual mark when it acquires the writer lock. An independently observed stop still settles. Snapshot serialization moved outside the writer transaction. |
+| Update all overlaps a catalog request | The service waits for a renewed catalog and subsequent price batch. The in-flight response cannot finish the new refresh. |
+| A held position loses access to funding or pool fees | Price exits use the original contract or feed. The JLP test covers a target crossing and recovery between checks. An entry still needs the full fee and risk inputs. |
+| The selected strategy changes during a refresh | Chrome keeps stable review buttons when only a quote changes. A changed plan requires a new review. Stopped sessions retain their entry counts. |
+
+The largest synthetic native reply was 821,199 bytes for 27 markets,
+1,564 strategy rows and 80 events, below the 1,048,576-byte limit.
+That check applies to this fixture. A larger future listing set may need
+pagination. An unchanged terminal refresh dropped from eight static
+label updates to zero in the rendering fixture.
+
+The opportunity score orders positive-net matches by the lower endpoint
+of a two-sided 95% Wilson interval for profitable closes, then by net.
+There is no score cutoff. In-sample selection, correlated bars and repeated
+tests across markets limit the inference. No funded orders, changes to the
+automatic strategy selection, or claims of future predictive accuracy were
+part of this review.
 
 ## Second review
 

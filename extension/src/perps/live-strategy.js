@@ -58,14 +58,14 @@ export function liveSignal(cursor, rule, mark, frame, nowMs) {
   // The protective press has priority over downloading the next frame.
   // Spend any trigger at the actual stop/target mark once its frame is
   // available, even if the price moved back during venue confirmation.
-  const exit = cursor.protectiveMark;
-  if (exit && frame?.boundary === Math.floor(time / rule.step) * rule.step) {
-    if (exit.time >= frame.boundary) {
+  if (cursor.protectiveMarks && frame?.boundary === Math.floor(time / rule.step) * rule.step) {
+    for (const exit of cursor.protectiveMarks) {
+      if (exit.time < frame.boundary) continue;
       instruction(cursor, {
         at: exit.time, values: { [rule.step]: frame }, reference: exit.price,
       }, rule, false);
     }
-    cursor.protectiveMark = null;
+    cursor.protectiveMarks = null;
   }
   const direction = instruction(cursor, {
     at: time, values: { [rule.step]: frame }, reference: price,

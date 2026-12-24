@@ -1,5 +1,59 @@
 # Work continuation
 
+## Isolated browser follow-up
+
+Version: 998
+Delta: v997 to v998. Address the browser setup failure on PR 544.
+
+The first hosted browser run reported “Target isolation setup failed”
+after the Signal Desk checks. The monitor fixture now waits for its
+own fully prepared page and drops detached sessions. A controlled delay
+in the network setup tests this ordering. The browser still shuts down
+on a failed setup. Verify the final commit in CI before installation.
+
+## JupMonitor and Perps verification
+
+Version: 997
+Delta: v996 to v997. Implement both views and the optimizer fixes from 2231d83.
+
+Paper service 2.3.4 reports after-cost wins and the Wilson ranking score.
+Terminal 2.4.4 and Chrome 0.69.5 scan the full list on Opportunities.
+Check the O key and the Chrome tab against one status snapshot. The
+scanner has no order command. Strategy activity reads Perps status and
+separate paper books, with a 40-change in-memory worker history.
+
+The terminal cancels pending reviews, reaps the launcher and shows
+completed requests. The service rechecks manual closes and waits for
+new catalog and price results on refresh. Perps exits use the bound
+price source even without fee data. The strategy selector and live
+limits are unchanged. No live session was started.
+
+Local checks passed for 207 Python tests, 11 bridge cases, 1,380
+extension tests, six daily cases, lint, types and the 68-file bundle.
+Continue from the browser and generated-document checks through review,
+CI, merge, paper-only service and launcher update and loaded Chrome
+verification. Check the current service version, ledger and source tree
+before resuming an interrupted installation. The delivery record in
+project tracking holds the final revision and installed status.
+
+## Opportunities and strategy activity
+
+Version: 996
+Delta: v995 to v996. Add the cross-market scan and Perps decision view.
+
+Use the existing paper results and current entry conditions across all
+listings. Show evidence and limitations for candidates in both clients.
+Show the Perps strategy, its current checks and decisions. No live start.
+
+## JupMonitor and Perps review from 2231d83
+
+Version: 995
+Delta: v994 to v995. Review the current releases and repeat acceptance.
+
+Check terminal, service and browser behavior including delayed decisions,
+paper outcomes, Perps confirmations and the intermittent HYPE fixture.
+Preserve paper data, keep live trading off and verify installed revisions.
+
 ## Perps live auto status after an account pause
 
 Version: 994

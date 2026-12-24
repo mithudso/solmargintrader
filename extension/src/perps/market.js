@@ -136,14 +136,14 @@ export function gumTerms(asset, catalog, funding, now, key) {
     throw new Error('GUM mark, funding or maintenance fields are unavailable.');
   }
   const monitor = key === undefined ? {} : {
-    address: row.pubkey, active: row.status === 'active',
+    active: row.status === 'active',
     tierMax: tier.maxLeverage, minQty: limits.minOrderQty, maxCloseQty: limits.maxCloseOrderQty,
     maxCloseOrder: limits.maxCloseOrderNotional, maxPosition: row.maxAccountPositionNotional,
     room: positive(row.maxMarketOpenInterest) && Number.isFinite(row.openInterest) && row.openInterest >= 0
       ? row.maxMarketOpenInterest - row.openInterest : 0,
   };
   return {
-    terms: { ...market, ...monitor, max: row.maxLeverage, baseBps: row.takerFeeBps, makerBps: row.makerFeeBps,
+    terms: { ...market, ...monitor, address: row.pubkey, max: row.maxLeverage, baseBps: row.takerFeeBps, makerBps: row.makerFeeBps,
       maintenanceBps: tier.maintenanceMarginRatioBps, firstTierCap: tier.notionalCap,
       maxOrder: limits.maxOpenOrderNotional, minOrder: limits.minOrderNotional,
       maxQty: limits.maxOpenOrderQty, stepSize: row.stepSize, liquidationBps: row.liquidationFeeBps, carryBps: funding.rateBps1h },

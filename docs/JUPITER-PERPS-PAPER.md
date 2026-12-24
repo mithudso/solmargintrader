@@ -1,6 +1,21 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.69.3 · Live auto fits the Jupiter table and checks positions on the selected coin.
+Extension 0.69.5 · Inspect decisions and scan all monitored markets.
+
+Choose **Strategy activity ↗** in the Perps workbench, the 10× dashboard
+or the dedicated live banner. Markets without a workbench have a
+standalone button. The new tab displays the live strategy even when you
+inspect a different paper profile. Look for the current decision, the last
+account check, the mark time and any applicable stop, target or time exit.
+The newest decision changes appear first. The worker keeps up to 40 in
+memory for the latest session. A restart clears the list, and an interrupted
+checkpoint still requires checking Jupiter. The viewer sends no heartbeats
+or orders. Keep the original session tabs open.
+
+Open **Opportunities** from this viewer or the paper monitor to compare
+active patterns across all venues. A matching historical setup can still
+be waiting for the current price. Expand a row to check the condition,
+exit rule and time. Paper and live automation retain their own controls.
 
 The board shows the selected coin and strategy above the live controls.
 Use **Change profile** to return to the selection. If a saved link points
@@ -127,6 +142,13 @@ review for the selected HYPE rule. Starting or pausing the paper bot has no
 effect on a live session.
 
 ### Live auto on a selected profile
+
+Once a position is confirmed, the worker can check price exits even if
+fee or funding data cannot be read. It verifies the same JLP feed or GUM
+contract. JLP checks recent samples in time order, so an observed crossing
+can still trigger a close after a rebound. The fill price can differ from
+the trigger. Neither missing samples nor a closed browser can be recovered
+by this check. Every new entry still requires current market terms.
 
 1. Open **Perps 10×** or use **live auto profiles ↗** in the floating Perps panel.
    The shortcut filters by the current coin. Select a strategy in the dashboard.

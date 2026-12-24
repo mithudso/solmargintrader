@@ -55,14 +55,18 @@ export function reviewOptions(state, row, rules, issue) {
 
 // Both venues expire the observation at the first of the quote deadline
 // and the end of the candle following the signal. This is display only.
-export function entryReadiness(at, plan, now = Date.now()) {
+export function observationWindow(at, plan, now) {
   if (!Number.isSafeInteger(at) || at <= 0 || at * 1000 > now || now >= (at + 12) * 1000)
-    return 'Waiting for a fresh monitor quote.';
+    return { reason: 'Waiting for a fresh monitor quote.' };
   const { interval, bar } = plan;
   if (![60, 3600, 86400].includes(interval) || !Number.isSafeInteger(bar) || bar <= 0 ||
       bar % interval || at < bar + interval || now >= (bar + 2 * interval) * 1000)
-    return 'Waiting for the latest closed candle.';
-  return entryStatus(plan);
+    return { reason: 'Waiting for the latest closed candle.' };
+  return { until: Math.min(at + 12, bar + 2 * interval) * 1000 };
+}
+
+export function entryReadiness(at, plan, now = Date.now()) {
+  return observationWindow(at, plan, now).reason || entryStatus(plan);
 }
 
 export function reviewLink(hash) {
@@ -96,12 +100,16 @@ function choices(select, items, selected) {
   if (select.value !== selected) select.value = selected;
 }
 
-export function mountLive(snapshot) {
+export function mountLive(snapshot, onSessionChange = () => {}) {
   const dialog = $('review'), consent = $('consent'), amount = $('collateral');
   const channels = new Map();
   let choice, recovery, selected, agreed, timer;
   const active = () => [...channels.values()].find(c => c.pending || (c.state && !idle(c.state)));
   const available = () => types.every(t => idle(channels.get(t)?.state) && !channels.get(t).pending);
+  const sessionIssue = () => active() ? 'A live session is already running or needs review. See Live auto above.'
+    : [...channels.values()].some(c => c.state === null) ? 'Live status unavailable. Check Jupiter while the monitor reconnects.'
+      : !available() ? 'Checking live session status…' : '';
+  let lastIssue = sessionIssue();
   const notice = text => { $('notice').textContent = text; };
   const resolve = c => liveChoice(snapshot(), c.market, c.rule, c.planId);
   const coin = $('market'), strategy = $('strategy'), launch = $('launch');
@@ -138,10 +146,7 @@ export function mountLive(snapshot) {
   }
 
   function showLaunch() {
-    const problem = !snapshot() ? 'Waiting for current monitor data.' : blocked ||
-      (active() ? 'A live session is already running or needs review.'
-        : [...channels.values()].some(c => c.state === null) ? 'Live status unavailable. Check Jupiter while the monitor reconnects.'
-        : !available() ? 'Checking live session status…' : '');
+    const problem = !snapshot() ? 'Waiting for current monitor data.' : blocked || sessionIssue();
     launch.disabled = Boolean(problem) || !picked;
     const text = problem || (picked ? picked.market + ' · ' + picked.rule + ' · ' + readiness(picked)
       : 'Choose a strategy to review. The lists follow the filters below.');
@@ -186,9 +191,12 @@ export function mountLive(snapshot) {
       : s?.phase ?? (available() ? 'off' : 'unknown');
     const own = pending === 'start' || s?.owner === true;
     $('phase').textContent = phase;
+    $('panel').dataset.active = String(Boolean(active()));
     $('stop').hidden = !(own && !s?.recovery && (pending === 'start' || !idle(s))) || pending === 'stop';
     $('clear').hidden = !(s?.recovery && s.market && s.id && !pending);
-    const description = s?.rule ? [s.market || s.symbol, s.rule, s.collateral + ' USDC', entryWindow(s, Date.now())] : [];
+    const budget = Number.isInteger(s?.used) && Number.isInteger(s?.entries)
+      ? s.used + '/' + s.entries + ' entries used' : '';
+    const description = s?.rule ? [s.market || s.symbol, s.rule, s.collateral + ' USDC', budget, entryWindow(s, Date.now())] : [];
     const message = pending ? 'Updating live session…'
       : phase === 'unknown' ? 'Status unavailable. Check Jupiter before trading.'
       : s?.recovery && !s.market ? 'Reconcile in the Perps dashboard.'
@@ -196,6 +204,13 @@ export function mountLive(snapshot) {
       : s?.message || 'Paper Auto runs separately.';
     const text = [...description, message].filter(Boolean).join(' · ');
     if ($('status').textContent !== text) $('status').textContent = text;
+    // Both venues share one live session. Keep row actions synchronized even
+    // when the paper snapshot has not changed since the last heartbeat.
+    const issue = sessionIssue();
+    if (issue !== lastIssue) {
+      lastIssue = issue;
+      onSessionChange();
+    }
     showLaunch();
     if (dialog.open && choice && active()) dismiss('A session is already active. Check Live auto.');
     if (dialog.open && recovery && (s?.id !== recovery.id || !s.recovery)) dismiss(stale);
@@ -318,7 +333,7 @@ export function mountLive(snapshot) {
   window.addEventListener('pagehide', () => { clearInterval(timer); dismiss(); });
   window.addEventListener('pageshow', event => { if (event.persisted) connect(); });
   connect();
-  return { review, markets, picker, check() {
+  return { review, markets, picker, sessionIssue, check() {
     showLaunch();
     if (dialog.open && choice && JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) dismiss(stale);
   } };

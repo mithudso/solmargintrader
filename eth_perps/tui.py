@@ -3,6 +3,7 @@
 import asyncio
 import os
 import re
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from dataclasses import replace
@@ -20,11 +21,12 @@ from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.coordinate import Coordinate
 from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Input, Static
+from textual.worker import WorkerCancelled
 
 from .columns import LABELS, NUMERIC, TableView, predicate
 from .market import MAX_AGE
 
-UI_VERSION = "2.4.3"
+UI_VERSION = "2.4.4"
 _CLASSIC_LIVE_HOLD_S = 300
 _CLASSIC_HOLD_NOTE = "Paper only · Classic live requires a 300s hold"
 _AMBIGUOUS = {"GUM:BTC", "GUM:ETH", "GUM:SOL"}
@@ -100,8 +102,8 @@ def _net(value):
     return Text(f"${value:+,.2f}", style=color)
 
 
-def _entry_status(plan, at, now):
-    """Explain the service observation without deciding whether to trade."""
+def _stale_signal(plan, at, now):
+    """A positive observation expires at the quote or candle deadline."""
     if type(at) is not int or at <= 0 or not 0 <= now - at < MAX_AGE:
         return "Waiting for a fresh monitor quote"
     bar, interval = plan.get("bar"), plan.get("interval")
@@ -114,7 +116,14 @@ def _entry_status(plan, at, now):
         or not bar + interval <= at <= now < bar + 2 * interval
     ):
         return "Waiting for the latest closed candle"
-    if plan.get("eligible") is True:
+    return None
+
+
+def _entry_status(plan, at, now):
+    """Explain the service observation without deciding whether to trade."""
+    if reason := _stale_signal(plan, at, now):
+        return reason
+    if plan.get("eligible") is True and not plan.get("entryWait"):
         return "Signal eligible · Chrome still checks Jupiter"
     reason = plan.get("entryWait")
     if reason == "basis":
@@ -134,6 +143,85 @@ def _entry_status(plan, at, now):
         "terms": "Waiting for updated venue terms",
         "breakout": "Waiting for price to cross the breakout level again",
     }.get(str(reason), "Waiting for a strategy signal")
+
+
+def _opportunity_state(market, row, online, now):
+    if not online:
+        return "Stale", "Monitor offline"
+    plan = row.get("live")
+    if (
+        not isinstance(plan, dict)
+        or plan.get("side") != row.get("side")
+        or row.get("side") not in ("long", "short")
+    ):
+        return "Stale", "Waiting for a matching plan"
+    if stale := _stale_signal(plan, market.get("at"), now):
+        return "Stale", stale
+    price = market.get("price")
+    if type(price) not in (int, float) or not 0 < price < float("inf"):
+        return "Stale", "Waiting for a fresh monitor quote"
+    if plan.get("entryWait") == "bar":
+        return "Stale", "Waiting for the latest closed candle"
+    if not market["tradable"]:
+        return "Waiting", "Waiting for a tradable market"
+    if plan.get("eligible") is not True or plan.get("entryWait"):
+        return "Waiting", _entry_status(plan, market["at"], now)
+    return "Ready", "Current entry conditions match"
+
+
+def _opportunities(markets, online, now):
+    """Rank active patterns from the whole catalog. Do not use the Auto leader."""
+    rows = []
+    for market in markets:
+        for result in market["details"]:
+            trades, net = result["trades"], result.get("net")
+            if (
+                result.get("active") is not True
+                or trades <= 0
+                or type(net) not in (int, float)
+                or not 0 < net < float("inf")
+            ):
+                continue
+            state, reason = _opportunity_state(market, result, online, now)
+            wins, score = result.get("wins"), result.get("score")
+            win_pct = (
+                wins * 100 / trades
+                if type(wins) is int and 0 <= wins <= trades
+                else None
+            )
+            score_pct = (
+                100 * score if type(score) in (int, float) and 0 <= score <= 1 else None
+            )
+            side = result.get("side")
+            rows.append(
+                dict(
+                    result,
+                    market=market["market"],
+                    at=market.get("at"),
+                    state=state,
+                    reason=reason,
+                    side=side if side in ("long", "short") else "—",
+                    win_pct=win_pct,
+                    score_pct=score_pct,
+                )
+            )
+    # Preserve a measured zero above missing evidence. Rank only, no score cutoff.
+    order = {"Ready": 0, "Waiting": 1, "Stale": 2}
+    return sorted(
+        rows,
+        key=lambda r: (
+            order[r["state"]],
+            r["score_pct"] is None,
+            -(r["score_pct"] or 0),
+            -r["net"],
+            r["market"],
+            r["id"],
+        ),
+    )
+
+
+def _percent(value):
+    return "—" if value is None else f"{value:.1f}%"
 
 
 def _classic_paper_only(market, plan):
@@ -179,7 +267,10 @@ def _validate_snapshot(data):
         raise ValueError("Incomplete paper position")
     events = data.get("events", [])
     if not isinstance(events, list) or any(
-        not isinstance(event, dict) or not {"at", "kind", "message"}.issubset(event)
+        not isinstance(event, dict)
+        or type(event.get("at")) is not int
+        or not isinstance(event.get("kind"), str)
+        or not isinstance(event.get("message"), str)
         for event in events
     ):
         raise ValueError("Incomplete paper log")
@@ -203,6 +294,27 @@ def _validate_snapshot(data):
             )
         ):
             raise ValueError("Incomplete paper market or strategy results")
+
+
+def _paper_result(previous, data):
+    # The shared log carries no request ID. Never attribute an older result
+    # to a completed action, even when the timestamps share one second.
+    event = next((e for e in data.get("events", []) if e["kind"] == "result"), None)
+    since = previous.get("now")
+    if (
+        event
+        and type(since) is int
+        and event["at"] >= since
+        and event not in previous.get("events", [])
+    ):
+        return f"Latest paper result · {event['message']}"
+    return "Paper request processed · G Log for details"
+
+
+def _set_text(label: Static, text: str):
+    # Static.update requests a full layout even for unchanged text.
+    if label.content != text:
+        label.update(text)
 
 
 class Confirm(ModalScreen[bool]):
@@ -357,6 +469,7 @@ class MonitorApp(App):
     ENABLE_COMMAND_PALETTE = False
     BINDINGS: ClassVar = [
         ("m", "page('markets')", "Markets"),
+        ("o", "page('opportunities')", "Opportunities"),
         ("t", "page('tests')", "Tests"),
         ("v", "ask('review')", "Start live auto"),
         ("g", "page('events')", "Log"),
@@ -399,6 +512,7 @@ class MonitorApp(App):
     #table:focus > .datatable--cursor { background: #245370; }
     #inspect { height: 5; border-left: thick #64bebe; padding: 0 1; background: #102339;
                scrollbar-size: 1 1; }
+    #inspect.scan { height: 6; }
     #notice { height: auto; max-height: 2; color: #9eead5; }
     #notice.problem { color: #ffac9a; }
     #buttons { height: 1; grid-size: 5 1; grid-columns: 2fr 2fr 1fr 1fr 1fr; }
@@ -407,6 +521,7 @@ class MonitorApp(App):
     #keys { height: 1; color: #9cb5cc; text-align: center; }
     Screen.small #tabs { margin: 0; }
     Screen.small #inspect { height: 2; }
+    Screen.small #inspect.scan { height: 3; }
     Screen.narrow #tabs Button { min-width: 5; padding: 0; }
     Screen.narrow #buttons { grid-size: 6 2; grid-columns: 1fr; height: 2; }
     Screen.narrow #buttons Button { column-span: 2; }
@@ -434,6 +549,7 @@ class MonitorApp(App):
         self._cells = []
         self._ids = []
         self._timer = None
+        self._expiry = None
 
     def compose(self) -> ComposeResult:
         yield Static(
@@ -444,6 +560,7 @@ class MonitorApp(App):
                 yield Static("", id=name, markup=False)
         with Horizontal(id="tabs"):
             yield Button("M Markets", id="markets", classes="current", compact=True)
+            yield Button("O Opportunities", id="opportunities", compact=True)
             yield Button("T Tests", id="tests", compact=True)
             yield Button("G Log", id="events", compact=True)
             yield Input(placeholder="/ Filter", id="find", compact=True, max_length=80)
@@ -498,6 +615,9 @@ class MonitorApp(App):
 
     def _resize(self):
         small = self.size.height < 24
+        self.query_one("#opportunities", Button).label = (
+            "O Opportunities" if self.size.width >= 52 else "O Opps"
+        )
         self.default_screen.set_class(small, "small")
         self.default_screen.set_class(self.size.width < 68, "narrow")
         # Keep at least a header and two selectable rows above every action.
@@ -514,7 +634,18 @@ class MonitorApp(App):
         if self._timer:
             self._timer.stop()
         self._timer = None
+        if self._expiry:
+            self._expiry.stop()
+            self._expiry = None
         self._queued = None
+        # Textual cancels workers but can finish shutdown while a review
+        # launcher is still escalating from terminate to kill and wait.
+        for worker in tuple(self.workers):
+            if worker.node is self and worker.name == "review-live":
+                if not worker.is_cancelled:
+                    worker.cancel()
+                with suppress(WorkerCancelled):
+                    await worker.wait()
         await asyncio.to_thread(self._pool.shutdown, wait=True, cancel_futures=True)
 
     def _notice(self, message, error=False):
@@ -536,8 +667,9 @@ class MonitorApp(App):
         if self._busy != "status":
             self._notice("Sending paper request…")
             self._controls()
-        # A poll already in flight when Y was pressed may have read old terms.
-        checking = self._queued is not None
+        # Bind this read to one confirmation, even if Esc and a second Y
+        # replace the pending request with identical settings mid-read.
+        checking = self._queued
         self.run_worker(self._receive(params, checking=checking), name="paper-command")
 
     async def _receive(self, params, *, checking):
@@ -559,6 +691,8 @@ class MonitorApp(App):
         else:
             if not data["online"]:
                 self._notice("Monitor offline · actions disabled", True)
+            elif not writing and self._snapshot.get("pending") and not data["pending"]:
+                self._notice(_paper_result(self._snapshot, data))
             elif writing or not self._available or not self._snapshot.get("online"):
                 self._notice(data.get("message") or "Paper monitor connected")
             self._available = True
@@ -573,7 +707,7 @@ class MonitorApp(App):
         self._draw()
         if self._queued:
             command, self._queued = self._queued, None
-            self._send_confirmed(*command, checked=checking)
+            self._send_confirmed(*command, checked=checking is command)
 
     async def _launch_review(self, params):
         try:
@@ -605,7 +739,8 @@ class MonitorApp(App):
             auto = "ON" if d.get("auto") else "OFF"
             top.set_class(not online, "offline")
             gap = " " if self.size.width < 60 else "   "
-            top.update(
+            _set_text(
+                top,
                 gap.join(
                     (
                         f"JUPITER / PAPER {UI_VERSION}",
@@ -613,20 +748,22 @@ class MonitorApp(App):
                         f"Auto {auto}",
                         f"{_stamp(d.get('updated'))} UTC",
                     )
-                )
+                ),
             )
             rows = d["markets"]
             total = sum(r.get("approved") or 0 for r in rows)
             tests = sum(r.get("tests") or 0 for r in rows)
-            self.query_one("#totals", Static).update(
-                f"{len(rows)} markets · {total:,}/{tests:,} approved · {d['trades']} closed · Net {_net(d['net_usd']).plain} · Drawdown {_price(d['drawdown_usd'])}"
+            _set_text(
+                self.query_one("#totals", Static),
+                f"{len(rows)} markets · {total:,}/{tests:,} approved · {d['trades']} closed · Net {_net(d['net_usd']).plain} · Drawdown {_price(d['drawdown_usd'])}",
             )
             p = d.get("position")
-            self.query_one("#holding", Static).update(
+            _set_text(
+                self.query_one("#holding", Static),
                 f"{p['market']} {p['side'].upper()} {p['leverage']}× · {_price(p['entry'])} → {_price(p.get('price'))} · Net if closed {_net(p.get('net_usd')).plain}\n"
                 f"{_price(p['collateral_usd'])} collateral · {_price(p['size_usd'])} size · {p['strategy']} · {p['exit']}"
                 if p
-                else "Flat · No paper position"
+                else "Flat · No paper position",
             )
             state = " · ".join(
                 str(s)
@@ -638,7 +775,7 @@ class MonitorApp(App):
                 )
                 if s
             )
-            self.query_one("#progress", Static).update(state or "Tests idle")
+            _set_text(self.query_one("#progress", Static), state or "Tests idle")
         elif not self._busy:
             top.add_class("offline")
             top.update(f"JUPITER / PAPER {UI_VERSION}   OFFLINE   Retrying…")
@@ -647,7 +784,20 @@ class MonitorApp(App):
     def _market_row(self):
         return self._market_index.get(self._market)
 
+    def _expire_matches(self):
+        # A poll can be in flight. Age the last observation locally, with no
+        # request and no change to the selected market or strategy.
+        if (
+            self._timer
+            and self._page == "opportunities"
+            and self.screen is self.default_screen
+        ):
+            self._draw_table()
+
     def _draw_table(self, *, follow=False):
+        if self._expiry:
+            self._expiry.stop()
+            self._expiry = None
         market = self._market_row()
         data = self._snapshot
         width = self.size.width
@@ -675,6 +825,42 @@ class MonitorApp(App):
                     r["status"],
                     r.get("leader") or "—",
                 ]
+        elif self._page == "opportunities":
+            source = _opportunities(
+                data.get("markets", []), self._available and data.get("online"), time()
+            )
+            # Non-stale rows have already passed quote and closed-bar validation.
+            expiry = min(
+                (
+                    min(r["at"] + MAX_AGE, r["live"]["bar"] + 2 * r["live"]["interval"])
+                    for r in source
+                    if r["state"] != "Stale"
+                ),
+                default=None,
+            )
+            if expiry is not None and self._timer:
+                self._expiry = self.set_timer(
+                    max(0.01, expiry - time()), self._expire_matches
+                )
+            widths = [11, 7, 5, 8]
+            for size in (9, 7, 7, 7):
+                if sum(widths) + 2 * len(widths) + size + 3 <= width:
+                    widths.append(size)
+                else:
+                    break
+            widths[3] += max(0, width - sum(widths) - 2 * len(widths) - 1)
+
+            def cells(r):
+                return [
+                    r["market"],
+                    r["state"],
+                    r["side"],
+                    r["id"],
+                    _net(r["net"]),
+                    str(r["trades"]),
+                    _percent(r["win_pct"]),
+                    _percent(r["score_pct"]),
+                ]
         elif self._page == "tests":
             source = (market or {}).get("details", [])
             widths = (
@@ -700,16 +886,28 @@ class MonitorApp(App):
 
         headings = []
         for (key, label), size in zip(labels.items(), widths, strict=False):
-            if key == "id" and size >= len(label) + len(str(self._market)) + 4:
+            if (
+                self._page == "tests"
+                and key == "id"
+                and size >= len(label) + len(str(self._market)) + 4
+            ):
                 label = f"{label} · {self._market}"
             headings.append((key, view.arrow(key) + label, size))
         rows = view.rows(source, self.search.value)
         summary = [f"{len(rows)}/{len(source)} rows"]
+        if self._page == "opportunities":
+            counts = Counter(r["state"] for r in source)
+            overview = f"Ready now {counts['Ready']} · Waiting {counts['Waiting']} · Stale {counts['Stale']}"
+            if width >= 66:
+                overview += f" · {len(data.get('markets', []))} markets tracked"
+            _set_text(self.query_one("#live-state", Static), overview)
+            if not view.sort:
+                summary.append("By readiness, Wilson score and net")
         if view.sort:
             summary.append(f"{view.arrow(view.sort)} {labels[view.sort]}")
         summary.extend(f"{labels[k]} {value}" for k, value in view.filters.items())
         state = self.query_one("#view-state", Static)
-        state.update(" · ".join(summary))
+        _set_text(state, " · ".join(summary))
         state.tooltip = Text(" · ".join(summary))
         table = self.table
         previous = self._ids[table.cursor_row] if self._current() else None
@@ -722,6 +920,8 @@ class MonitorApp(App):
                 and table.cursor_row == 0
             ):
                 previous = None  # Follow new events only when already at the top.
+        elif self._page == "opportunities":
+            ids = [(r["market"], r["id"]) for r in rows]
         else:
             key = "market" if self._page == "markets" else "id"
             ids = [r[key] for r in rows]
@@ -772,6 +972,8 @@ class MonitorApp(App):
                 text = "No matching rows · Esc clears filters"
             elif self._page == "tests" and (market := self._market_row()):
                 text = f"{self._market} · No results yet · {market['status']}"
+            elif self._page == "opportunities" and self._snapshot.get("markets"):
+                text = "No active strategy with positive historical net after costs across tracked markets."
             else:
                 text = "No data available yet"
         elif self._page == "markets":
@@ -779,6 +981,22 @@ class MonitorApp(App):
                 f"{self._market} · {row['status']} · {row['leverage']}× · Mark {_stamp(row.get('at'))} UTC\n"
                 f"Best  {row.get('leader') or '—'} · Net {_net(row.get('net')).plain} · Tested {_stamp(row.get('tested_at'), True)} UTC\n"
                 f"Approved  {row['approved']}/{row['tests']} · Signal  {row.get('strategy') or '—'}"
+            )
+        elif self._page == "opportunities":
+            plan = row.get("live") or {}
+            closed = None
+            if (
+                isinstance(plan, dict)
+                and type(plan.get("bar")) is int
+                and type(plan.get("interval")) is int
+            ):
+                closed = plan["bar"] + plan["interval"]
+            text = (
+                f"{row['market']} · {row['id']} · {row['side'].upper()} · {row['state']} · {row['reason']}\n"
+                f"History after costs {_net(row['net']).plain} · {row['trades']} trades · Wins {_percent(row['win_pct'])}\n"
+                f"Wilson 95% lower bound {_percent(row['score_pct'])} · Historical ranking only\n"
+                f"Entry  {row.get('entry') or '—'}\nExit   {row.get('exit') or '—'}\n"
+                f"Quote {_stamp(row['at'])} · Candle close {_stamp(closed, True)} UTC"
             )
         elif self._page == "tests":
             text = f"{self._market} · {row['id']} · History {_net(row.get('net')).plain}\nEntry  {row.get('entry') or '—'}\nExit   {row.get('exit') or '—'}"
@@ -789,7 +1007,7 @@ class MonitorApp(App):
                 text += f" · {_net(row['open_net']).plain} open"
         else:
             text = f"{_stamp(row['at'], True)} UTC · {row['kind']}\n{row['message']}"
-        self.query_one("#detail", Static).update(text)
+        _set_text(self.query_one("#detail", Static), text)
         self._controls()
 
     def on_data_table_row_highlighted(self):
@@ -829,7 +1047,11 @@ class MonitorApp(App):
         self.table.focus()
 
     def action_back(self):
-        if self.search.value or self.search.has_focus:
+        if self._queued:
+            self._queued = None
+            self._notice("Cancelled · No request sent")
+            self._detail()
+        elif self.search.value or self.search.has_focus:
             self.search.value = ""
             self.table.focus()
         elif self._views[self._page].filters:
@@ -840,6 +1062,20 @@ class MonitorApp(App):
             self.action_page("markets")
 
     def action_page(self, page):
+        if self._page == "opportunities" and page == "tests":
+            # An explicit hand-off may change markets. Never silently select a
+            # different live strategy if this match is hidden by Tests filters.
+            row = self._current()
+            if not row or not (market := self._market_index.get(row["market"])):
+                return
+            tests = self._views["tests"].rows(
+                market["details"], self._search_terms.get("tests", "")
+            )
+            if not any(test["id"] == row["id"] for test in tests):
+                self._notice("Tests filters hide this match · M then T to edit filters")
+                return
+            self._market = row["market"]
+            self._last_test = self._market, row["id"]
         if page == "tests" and not self._market_row():
             return
         if self._page == "tests":
@@ -847,6 +1083,7 @@ class MonitorApp(App):
             self._last_test = (self._market, row["id"]) if row else None
         self._search_terms[self._page] = self.search.value
         self._page = page
+        self.query_one("#inspect").set_class(page == "opportunities", "scan")
         self.search.value = self._search_terms.get(page, "")
         for button in self.query("#tabs Button"):
             button.set_class(button.id == page, "current")
@@ -915,6 +1152,8 @@ class MonitorApp(App):
         return None
 
     def _params(self, key):
+        if self._page == "opportunities":
+            return None
         if key == "review":
             # A paper position and the presence of a signal are independent
             # of reviewing a specific live plan. Markets can only navigate.
@@ -973,10 +1212,30 @@ class MonitorApp(App):
         )
         for button in self.query("#buttons Button"):
             button.disabled = self._params(button.id) is None
-        self.query_one("#tests", Button).disabled = not self._market_row()
+        self.query_one("#tests", Button).disabled = (
+            not self._current()
+            if self._page == "opportunities"
+            else not self._market_row()
+        )
         self._live_controls()
 
     def _live_controls(self):
+        scanning = self._page == "opportunities"
+        review = self.query_one("#review", Button)
+        review.display = self.query_one("#buttons").display = not scanning
+        self.query_one("#live-bar").display = self._page != "events"
+        if scanning:
+            review.disabled = True
+            self.query_one(
+                "#live-state", Static
+            ).tooltip = "Active matches with positive historical net across all markets"
+            keys = (
+                "↑↓ Inspect   T Tests   / Filter   Esc Back   Q Quit"
+                if self.size.width >= 52
+                else "↑↓ Inspect   T Tests   / Filter   Q Quit"
+            )
+            _set_text(self.query_one("#keys", Static), keys)
+            return
         if self._page == "tests":
             keys = (
                 "↑↓ Select   V Review   Esc Back   Q Quit"
@@ -991,9 +1250,7 @@ class MonitorApp(App):
                 if self.size.width < 68
                 else "↑↓ Select   Enter Tests   / Filter   Esc Back   R Refresh   Q Quit"
             )
-        self.query_one("#keys", Static).update(keys)
-        self.query_one("#live-bar").display = self._page != "events"
-        review = self.query_one("#review", Button)
+        _set_text(self.query_one("#keys", Static), keys)
         reason = self._live_block()
         review.disabled = bool(reason)
         if reason:
@@ -1005,12 +1262,14 @@ class MonitorApp(App):
             if len(hint) + 41 <= self.size.width:
                 hint += " · Review in Chrome"
         state = self.query_one("#live-state", Static)
-        state.update(hint)
+        _set_text(state, hint)
         state.tooltip = review.tooltip = Text(
             _ROUTE_NOTE if self._market in _AMBIGUOUS else hint
         )
 
     def action_ask(self, key):
+        if self._page == "opportunities":
+            return
         if key == "review":
             if self._live_block():
                 # The persistent bar explains blocks. Keep an in-flight request's notice.
@@ -1058,7 +1317,7 @@ class MonitorApp(App):
     def _send_confirmed(self, key, params, terms, *, checked=False):
         if not checked:
             self._queued = key, params, terms
-            self._notice("Waiting for current monitor state…")
+            self._notice("Waiting for current monitor state… · Esc cancels")
             if not self._busy:
                 self._submit({"action": "status"})
             self._controls()
@@ -1075,7 +1334,7 @@ class MonitorApp(App):
 
     def on_button_pressed(self, event: Button.Pressed):
         key = event.button.id
-        if key in ("markets", "tests", "events"):
+        if key in ("markets", "opportunities", "tests", "events"):
             self.action_page(key)
         elif key == "columns":
             self.action_columns()

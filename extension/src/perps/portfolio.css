@@ -42,6 +42,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+body { font: inherit; }
 body, dl, dd, p, h1, h2, h3 { margin: 0; }
 .frame { margin: auto; width: min(1250px, 94%); }
 .row, .brand, nav { display: flex; align-items: center; flex-wrap: wrap; }
@@ -59,6 +60,21 @@ a:hover, .link:hover { text-decoration: underline; }
 .paper { font-size: 13px; background: #baf0db; color: #153a35; padding: 5px 13px; border-radius: 100px; }
 .controls { border-bottom: 1px solid var(--line); padding: 16px 0; }
 .buttons, .filters { gap: 8px; justify-content: start; }
+.activity .frame { max-width: 940px; overflow-wrap: anywhere; }
+.activity .panel { padding: clamp(14px, 3vw, 26px); }
+.activity h2 { margin: 8px 0 12px; font-size: clamp(20px, 4vw, 28px); }
+.activity p { margin: 6px 0; font-size: 15px; }
+.activity #decision { font-size: 18px; color: var(--fg); }
+.activity #phase { padding: 5px 12px; background: var(--tint); color: var(--accent); border-radius: 20px; }
+.activity #phase[data-warning="true"] { background: var(--warning-bg); color: var(--warn); }
+.activity dl:not(:empty) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px,100%), 1fr)); gap: 8px; margin: 18px 0; }
+.activity dl div { padding: 12px; background: var(--inset); border-radius: 10px; }
+.activity dd { font-size: 16px; font-weight: 600; margin-top: 4px; }
+.activity ol { list-style: none; padding: 0; margin: 12px 0 0; }
+.activity li { display: grid; grid-template-columns: 14em 6em 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.activity time { color: var(--muted); }
+.activity #paper p { border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 650px) { .activity li { grid-template-columns: 1fr; gap: 4px; } }
 #portfolio-status::before {
   display: inline-block; content: ""; width: 9px; height: 9px; background: currentColor;
   border-radius: 50%; margin-right: 8px;

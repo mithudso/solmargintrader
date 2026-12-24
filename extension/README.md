@@ -22,7 +22,22 @@ If a refresh is incomplete, the monitor keeps the last usable table and
 disables actions until it reconnects. **Confirm** checks the current
 paper terms again. **Cancel** still works during that check.
 
-## Live auto (0.69.4)
+## Strategy activity and Opportunities (0.69.5)
+
+On Jupiter Perps, select **Strategy activity ↗** to open a read-only tab.
+The dashboard and the dedicated live banner also have this button.
+The tab shows the running profile, the latest account and market checks,
+exit levels and the last 40 decision changes available in the worker.
+An inspected dashboard or workbench strategy appears separately under
+paper activity. A browser or worker restart clears the decision history.
+The viewer cannot keep a session alive or replace the original tabs.
+
+In **Paper monitor**, open **Opportunities** to scan Perps and 1000x
+for active patterns with positive after-cost backtests. Expand a match
+to see why it is ready, waiting or stale. The default sort accounts for
+sample size. Scores describe past wins and cannot predict a fill or profit.
+
+## Live auto (0.69.5)
 
 A visible Jupiter dialog pauses Perps trading. The session keeps checking
 the account. Once the check succeeds, the banner clears the warning and

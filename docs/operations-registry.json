@@ -72,11 +72,11 @@
     },
     {
       "path": "extension/package.json",
-      "sha256": "a920ff27d444eb8f13769f06620706c0c06ee086e500a970bf672db06947a5d8"
+      "sha256": "250b9b755b579d849f14ca909b1aa8ca7699ab66781d611bcf08149068ef1c80"
     },
     {
       "path": "extension/src/core/commands.js",
-      "sha256": "61f1df69cac56dc56231148ea22402a8f20b6db68284284cea4959f805f60e65"
+      "sha256": "e6177f07074fe71b5e0a8917c6998a506cabfacd138f18b9e1e64e27c0d2e43f"
     },
     {
       "path": "liquidity/pyproject.toml",
@@ -908,7 +908,7 @@
       ],
       "help_reference": "Authoritative registry description and surface discovery; no handler executed.",
       "name": "perpsLiveAuto",
-      "description": "Manage one reviewed live Jupiter Perps strategy in its owning browser window.",
+      "description": "Manage one reviewed live Jupiter Perps strategy in its owning browser window or view read-only strategy activity.",
       "symbol": "COMMANDS.perpsLiveAuto.handler",
       "line": 220,
       "read_only": false,

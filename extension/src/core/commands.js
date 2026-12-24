@@ -218,7 +218,7 @@ export const COMMANDS = {
     },
   },
   perpsLiveAuto: {
-    describe: 'Manage one reviewed live Jupiter Perps strategy in its owning browser window.',
+    describe: 'Manage one reviewed live Jupiter Perps strategy in its owning browser window or view read-only strategy activity.',
     params: liveParams,
     browserUi: true,
     unlocked: true,

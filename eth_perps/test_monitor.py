@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from eth_perps import bars, console, monitor, rotation, venues
 from eth_perps import monitor_study as study
+from eth_perps import study as daily_study
 from eth_perps.test_market import START, quote
 from eth_perps.test_ranking import fixture
 from eth_perps.test_study import example
@@ -119,6 +120,7 @@ class MonitorTests(unittest.TestCase):
         request = {"action": "signal", "market": key, "strategy": rule["id"]}
         signal = self.get(request)
         self.assertEqual(signal["id"], rule["id"])
+        self.assertEqual(signal["entry"], "Trend")
         self.assertEqual(signal["feed"], 2)
         self.assertEqual(signal["address"], YOLO["address"])
         self.assertEqual(signal["terms"], classic()["terms"])
@@ -189,6 +191,7 @@ class MonitorTests(unittest.TestCase):
         request = {"action": "signal", "market": KEY, "strategy": record["id"]}
         signal = self.get(request)
         self.assertTrue(signal["eligible"])
+        self.assertEqual(signal["entry"], record["best"]["entry"])
         self.assertEqual(
             (signal["hold"], signal["on_flat"], signal["current"]), (259200, True, 1)
         )
@@ -206,6 +209,49 @@ class MonitorTests(unittest.TestCase):
         record["best"]["days"] = 6
         self.board.publish(self.db, START, 1)
         self.assertNotEqual(self.get(request)["planId"], signal["planId"])
+
+    def test_historical_wins_are_descriptive_and_do_not_select_the_paper_plan(self):
+        _, rows, _, snap = fixture("ETH")
+        tagged = dict(snap, **venues._identity(SPEC), tradable=True)
+        records = [
+            dict(example(name), alias=None, current=1)
+            for name in ("core.one", "core.two", "core.legacy")
+        ]
+        # Two positive closes, a scratch and a loss. Ignore stress results.
+        records[0]["best"]["history"] = daily_study._metrics(
+            [(i, net, -1, "time") for i, net in enumerate((30, 0, -10, 5))]
+        )
+        records[1]["best"]["history"].update(n=30, wins=30, net=10)
+        records[2]["best"]["history"]["net"] = 1
+        data = dict(daily_result(*records), schedule=study.schedule(tagged))
+        with (
+            patch.object(study.suite, "history", return_value={"ETH": rows}),
+            patch.object(study.selection, "_studies", return_value={"ETH": data}),
+        ):
+            self.board.tests = study.daily(False)
+        self.board.quotes[KEY] = tagged
+        self.board.publish(self.db, START, 1)
+        row = next(r for r in self.get()["markets"] if r["market"] == KEY)
+        first, second, legacy = row["details"]
+        self.assertEqual((first["net"], first["trades"], first["wins"]), (25, 4, 2))
+        self.assertAlmostEqual(first["score"], 0.15003899)
+        self.assertGreater(second["score"], first["score"])
+        self.assertIsNone(legacy["wins"])
+        self.assertIsNone(legacy["score"])
+        self.assertEqual(row["approved"], 3)
+        self.assertEqual(row["strategy"], first["id"])
+        self.assertTrue(all(d["live"]["eligible"] for d in row["details"]))
+
+    def test_wilson_score_requires_real_closed_trade_counts(self):
+        self.assertEqual(study._history(-1, 1, 0)["score"], 0)
+        self.assertAlmostEqual(study._history(1, 1, 1)["score"], 0.20654931)
+        self.assertGreater(study._history(1, 80, 60)["score"], 0.6)
+        self.assertIsNone(study._history(0, 0, 0)["score"])
+        for count in (True, -1, 1.5, 3, None):
+            with self.subTest(count=count):
+                history = study._history(1, 2, count)
+                self.assertIsNone(history["wins"])
+                self.assertIsNone(history["score"])
 
     def test_jup_daily_entry_wait_follows_the_selected_plan(self):
         spec = venues._spec("GUM", "JUP", address="A" * 32)
@@ -375,6 +421,26 @@ class MonitorTests(unittest.TestCase):
         self.tick()
         self.quote.assert_called_once()
 
+    def test_pending_manual_order_preempts_auto_during_quote_read(self):
+        self.board.tests[KEY] = result(jlp())
+        order = command("trade", market=KEY, side="long")
+
+        def queue_manual(_):
+            self.assertTrue(self.get(order)["pending"])
+            return jlp()
+
+        self.quote.side_effect = queue_manual
+        self.tick()
+        self.assertIsNone(self.get()["position"])
+        self.assertTrue(self.get()["pending"])
+        self.quote.side_effect = None
+        self.tick()
+        reply = self.get(order)
+        self.assertFalse(reply["pending"])
+        self.assertEqual(reply["position"]["side"], "long")
+        self.assertEqual(reply["position"]["strategy"], "Manual")
+        self.assertEqual(sum(e["kind"] == "entry" for e in reply["events"]), 1)
+
     def test_auto_rechecks_bar_and_quote_expiry_at_commit(self):
         key = YOLO["market"]
         self.board.tests[key] = result(classic())
@@ -502,6 +568,33 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(rotation.status(self.path)["last_exit"]["reason"], "manual")
         self.assertEqual(self.get()["trades"], 1)
 
+    def test_manual_close_rechecks_mark_at_commit_without_losing_protection(self):
+        self.get(command("trade", market=KEY, side="long"))
+        self.tick()
+        original = monitor.advance
+
+        def delayed_close(*args):
+            reason = original(*args)
+            self.clock.return_value += rotation.market.MAX_AGE
+            return reason
+
+        with patch.object(monitor, "advance", side_effect=delayed_close):
+            close = command("close", market=KEY, opened=START)
+            self.get(close)
+            self.assertFalse(self.tick())
+            reply = self.get(close)
+            self.assertEqual(reply["message"], "No close. Fresh mark unavailable.")
+            self.assertFalse(reply["pending"])
+            self.assertEqual(reply["position"]["opened"], START)
+            self.assertEqual(reply["trades"], 0)
+
+            # An observed stop is independent of the manual request.
+            self.quote.return_value = jlp(rotation.market.MAX_AGE, 1900)
+            self.get(command("close", market=KEY, opened=START))
+            self.assertTrue(self.tick())
+            self.assertEqual(rotation.status(self.path)["last_exit"]["reason"], "stop")
+            self.assertEqual(self.get()["trades"], 1)
+
     def test_daily_entry_preserves_tagged_market_and_original_target(self):
         _, rows, _, snap = fixture("ETH")
         tagged = dict(snap, **venues._identity(SPEC), tradable=True)
@@ -556,7 +649,7 @@ class MonitorTests(unittest.TestCase):
                 [1],
                 "long",
             ),
-            (0, 0),
+            (0, 0, 0),
         )
         self.assertIsNone(
             study.candidate(result(classic()), classic(60), START + 60)[0]
@@ -692,6 +785,42 @@ class MonitorTests(unittest.TestCase):
         pool.tasks[venues.quotes].set_result(self.board.quotes)
         self.assertTrue(b.update(self.db))
 
+    def test_refresh_does_not_reuse_catalog_or_quotes_requested_before_it(self):
+        b = self.board
+        b.awaiting_quotes = False
+        b.due = {"daily": START + 60, "quotes": START + 60, YOLO["market"]: START + 60}
+        old = b.jobs["catalog"] = Future()
+        old.set_result(self.board.catalog)
+        self.get(command("refresh"))
+        pool = self.enterContext(patch.object(b, "pool"))
+        pool.submit.side_effect = lambda *_: Future()
+        self.assertFalse(b.update(self.db))
+        self.assertIn("catalog", b.jobs)
+        b.jobs["catalog"].set_result({KEY: SPEC})
+        self.assertFalse(b.update(self.db))
+        self.assertEqual(list(b.catalog), [KEY])
+        b.jobs["daily"].set_result({KEY: result(jlp())})
+        self.assertFalse(b.update(self.db))
+        self.assertIn(KEY, b.tests)
+        b.jobs["quotes"].set_result({KEY: jlp()})
+        self.assertTrue(b.update(self.db))
+
+    def test_encode_results_before_taking_the_paper_writer_lock(self):
+        self.board.tests = {KEY: result(jlp())}
+        encode = rotation._json
+        transactions = []
+
+        def checked(value):
+            transactions.append(self.db.in_transaction)
+            return encode(value)
+
+        with patch.object(rotation, "_json", side_effect=checked):
+            self.board.publish(self.db, START, 1)
+        self.assertTrue(transactions)
+        self.assertFalse(any(transactions))
+        row = next(r for r in self.get()["markets"] if r["market"] == KEY)
+        self.assertEqual(row["leader"], "trend")
+
     def test_intraday_signal_cannot_skip_a_missing_entry_bar(self):
         for step, spec, snap in ((60, YOLO, classic()), (3600, SPEC, jlp())):
             for gap in (0, 3600):
@@ -720,12 +849,18 @@ class MonitorTests(unittest.TestCase):
                     )
                     self.assertEqual(breakout["trades"], 0 if gap else 1)
                     self.assertEqual(breakout["net"] > 0, not gap)
+                    self.assertEqual(breakout["wins"], 0 if gap else 1)
+                    if gap:
+                        self.assertIsNone(breakout["score"])
+                    else:
+                        self.assertAlmostEqual(breakout["score"], 0.20654931)
 
     def test_intraday_next_open_and_closed_trades_only(self):
         rows = [bars.Bar(START + i * 60, 2000, 2001, 1999, 2000, 0) for i in range(30)]
         rows[-1] = rows[-1]._replace(high=2006, close=2006)
-        net, n = study._replay(YOLO, classic(), rows, 60, [29, 30], "long")
+        net, n, wins = study._replay(YOLO, classic(), rows, 60, [29, 30], "long")
         self.assertEqual(n, 1)
+        self.assertEqual(wins, 1)
         self.assertGreater(net, 0)
         with patch.object(venues, "history", return_value=(rows, 60)):
             self.quote.return_value = classic()
@@ -753,7 +888,7 @@ class MonitorTests(unittest.TestCase):
                     )
                     self.assertEqual(
                         study._replay(YOLO, classic(), rows, 60, [1], side),
-                        (expected, 1),
+                        (expected, 1, int(expected > 0)),
                     )
 
     def test_legacy_classic_holding_keeps_its_shorter_venue_limit(self):
@@ -786,7 +921,9 @@ class MonitorTests(unittest.TestCase):
             bar,
             bar._replace(time=START + 60, low=1994, close=1994),
         ]
-        self.assertEqual(study._replay(YOLO, snap, rows, 60, [1], "short"), (-0.5, 1))
+        self.assertEqual(
+            study._replay(YOLO, snap, rows, 60, [1], "short"), (-0.5, 1, 0)
+        )
         self.board.quotes[key] = self.quote.return_value = snap
         test = self.board.tests[key] = result(snap)
         test["details"][0].update(entry="Trend")
@@ -803,4 +940,4 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(rotation._load(self.db)["last_exit"]["reason"], "time")
         # The 90s price cannot be inferred from the full second minute.
         snap["terms"]["max_hold_s"] = 90
-        self.assertEqual(study._replay(YOLO, snap, rows, 60, [1], "short"), (0, 0))
+        self.assertEqual(study._replay(YOLO, snap, rows, 60, [1], "short"), (0, 0, 0))

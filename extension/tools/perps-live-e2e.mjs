@@ -89,10 +89,11 @@ ${responsive ? '<style>@media(max-width:1439px){.perps-position-table-row{displa
 </script></body></html>`;
 }
 
-let mark = 99, pages = 0, histories = 0, prices = 0, isolation, occupiedPage, workbench = false;
+let mark = 99, pages = 0, histories = 0, prices = 0, poolReads = 0, isolation, occupiedPage, workbench = false;
 const errors = [];
 function response(url) {
   if (url === api + 'pool-info?mint=So11111111111111111111111111111111111111112') {
+    poolReads++;
     return { openFeePercent: 0.06, maxPriceImpactFeePercent: 0.5, longBorrowRatePercent: 0.002, shortBorrowRatePercent: 0.004 };
   }
   if (url.startsWith(feed + 'prices?feedId=6&')) {
@@ -160,13 +161,25 @@ try {
   // CDP presses only extension controls. Every venue action has to come from the bot.
   async function click(id) {
     assert.ok(['hype-live', 'live-cancel', 'live-profile', 'live-check', 'live-start', 'live-stop'].includes(id));
-    const point = await view(`(() => {
+    // Reactivating the dashboard and scrolling its review can move the
+    // target between measurement and mouse-down. Only sample geometry
+    // again. Never repeat the click if the decision was not observed.
+    const point = await view(`(async () => {
       const button = byId('${id}');
-      if (location.href !== '${url}' || button.disabled || !document.hasFocus()) return null;
+      const ready = () => location.href === '${url}' && document.hasFocus() && !document.hidden &&
+        button.isConnected && !button.disabled && !button.hidden;
+      if (!ready()) return null;
       button.scrollIntoView({ block:'center', behavior:'instant' });
-      const rect = button.getBoundingClientRect();
-      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
-      return document.elementFromPoint(x, y) === button ? { x, y } : null;
+      let previous;
+      for (let frame = 0; frame < 10; frame++) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        if (!ready()) return null;
+        const rect = button.getBoundingClientRect();
+        const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+        if (previous?.x === x && previous.y === y && document.elementFromPoint(x, y) === button) return { x, y };
+        previous = { x, y };
+      }
+      return null;
     })()`);
     assert.ok(point, 'Unavailable dashboard control ' + id);
     for (const type of ['mousePressed', 'mouseReleased']) {
@@ -174,6 +187,23 @@ try {
     }
   }
   const phase = () => view(`byId('live-phase')?.dataset.phase`);
+  async function inspectActivity(open, check) {
+    const before = new Set((await browser.targets()).map(t => t.targetId));
+    await open();
+    const target = await browser.waitFor(async () => (await browser.targets()).find(t =>
+      t.type === 'page' && !before.has(t.targetId) && t.url.split('#')[0] === url.replace('portfolio.html', 'activity.html')));
+    assert.ok(target, 'Strategy activity opens in its own extension tab');
+    const tab = await browser.attach(target.targetId);
+    await browser.call('Emulation.setDeviceMetricsOverride', { width: 320, height: 740, deviceScaleFactor: 1, mobile: false }, tab);
+    // Chrome can advertise the requested URL before replacing its complete
+    // about:blank document. Check the renderer's URL before touching the DOM.
+    const ready = `location.href === ${JSON.stringify(target.url)} && document.readyState === 'complete' &&
+      document.body?.classList.contains('activity')`;
+    assert.ok(await browser.waitFor(() => browser.evaluate(tab, ready + ' && (' + check + ')')),
+      'Expected activity, saw ' + await browser.evaluate(tab, 'document.body?.innerText.slice(0, 600)'));
+    assert.ok(await browser.evaluate(tab, 'document.documentElement.scrollWidth <= innerWidth && !document.querySelector("button,input")'));
+    await browser.call('Target.closeTarget', { targetId: target.targetId });
+  }
   const dryGrid = () => view(`chrome.storage.local.get(['config','runtime','limits'])
     .then(({ config, runtime, limits }) => config?.mode === 'dry-run' && runtime?.armed === false &&
       runtime.killSwitch === false && limits?.killSwitch === false)`);
@@ -286,6 +316,7 @@ try {
 
   mark = 100; // Break the closed channel high.
   await waitPhase('holding');
+  const poolReadsAtFill = poolReads;
   assert.ok(await view(`byId('live-selection').hidden && !byId('live-stop').hidden`));
   assert.ok(await dryGrid(), 'a live Perps session cannot arm the grid');
   assert.ok(await view(`byId('live-current').textContent.includes('SOL · Price Channel · 10m · 3% / 1.5%') &&
@@ -298,10 +329,17 @@ try {
   assert.ok(await view(`byId('detail-name').textContent.startsWith('BTC') &&
     byId('live-current').textContent.startsWith('SOL') && byId('live-profile').disabled`),
     'browsing another profile cannot retarget the session');
+  await inspectActivity(() => view("byId('strategy-activity').click()"), `document.querySelector('#strategy').textContent.startsWith('SOL · Price Channel') &&
+    document.querySelector('#selected').textContent.startsWith('BTC') &&
+    document.querySelector('#phase').textContent === 'Holding' &&
+    document.querySelector('#checks').textContent.includes('$103') &&
+    document.querySelector('#events').textContent.includes('New long signal')`);
+  await browser.call('Target.activateTarget', { targetId: dedicated.targetId });
   await browser.evaluate(page, 'document.getElementById("mark-SOL").textContent = "$104.00"');
   mark = 104; // Beyond the 3% target, still a long signal.
   assert.ok(await browser.waitFor(() => browser.evaluate(page, 'window.audit.includes("yes")'), 25000),
     'expected the exact position close and its confirmation');
+  assert.equal(poolReads, poolReadsAtFill, 'a price exit must not depend on another pool fee request');
   // Move inside the channel before the next flat read, even when this test
   // straddles a ten-minute boundary and both directions become eligible again.
   mark = 99;
@@ -309,11 +347,31 @@ try {
   assert.deepEqual(await audit(), [['action', 10, 10], 'quick-SOL', 'yes']);
   assert.deepEqual(await positions(), ['row-BTC']);
   assert.equal(await browser.evaluate(page, 'document.getElementById("row-BTC").outerHTML'), btc);
+  // Send a trusted Enter solely to the extension's shadow button. The
+  // fixture records the retargeted click on the host alongside all trades.
+  await inspectActivity(async () => {
+    await browser.call('Target.activateTarget', { targetId: dedicated.targetId });
+    assert.ok(await browser.waitFor(() => browser.evaluate(page, `(() => {
+      if (!document.hasFocus()) return false;
+      const root = document.querySelector('#smt-perps-live').shadowRoot;
+      const button = [...root.querySelectorAll('button')].find(b => b.textContent === 'Strategy activity ↗');
+      if (!button || button.disabled) return false;
+      button.focus();
+      return root.activeElement === button;
+    })()`)));
+    for (const type of ['keyDown', 'keyUp']) {
+      await browser.call('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13,
+        text: type === 'keyDown' ? '\r' : '' }, page);
+    }
+  }, `document.querySelector('#strategy').textContent.startsWith('SOL · Price Channel') &&
+    document.querySelector('#phase').textContent === 'Waiting' &&
+    document.querySelector('#events').textContent.includes('take profit')`);
+  assert.deepEqual(await positions(), ['row-BTC']);
   await browser.call('Target.activateTarget', { targetId });
   assert.ok(await browser.waitFor(() => view('document.hasFocus()')));
   await click('live-stop');
   await waitPhase('stopped');
-  assert.deepEqual(await audit(), [['action', 10, 10], 'quick-SOL', 'yes']);
+  assert.deepEqual(await audit(), [['action', 10, 10], 'quick-SOL', 'yes', 'smt-perps-live']);
   assert.equal(pages, 1);
   assert.ok(await view(`byId('portfolio-status').textContent === 'Off' && !byId('ticket').open`));
   async function startHype(options) {
@@ -327,7 +385,11 @@ try {
     await edit('live-collateral', '10');
     await click('live-check');
     await click('live-start');
-    assert.ok(await view(`!byId('live-dialog').open`), 'HYPE confirmation did not close the review');
+    const review = await view(`byId('live-dialog').open ? {
+      focused:document.hasFocus(), hidden:document.hidden, consent:byId('live-check').checked,
+      disabled:byId('live-start').disabled, focusTarget:document.activeElement?.id
+    } : null`);
+    assert.equal(review, null, 'HYPE confirmation did not close the review ' + JSON.stringify(review));
     const next = await browser.waitFor(async () => (await browser.targets())
       .find(t => t.type === 'page' && t.url === occupiedVenue && !prior.has(t.targetId)));
     if (!next) {
@@ -383,12 +445,18 @@ try {
   assert.ok(await browser.waitFor(() => read("byId('open')?.disabled === false")));
   await read("byId('open').click()");
   assert.ok(await browser.waitFor(() => read("!byId('close').disabled && byId('performance').innerText.includes('Open P&L $')")));
+  await inspectActivity(() => read("byId('strategy-activity').click()"), `document.querySelector('#selected').textContent.includes('SOL') &&
+    document.querySelector('#paper').textContent.includes('Long from')`);
+  await browser.call('Target.activateTarget', { targetId: paper.targetId });
+  assert.ok(await browser.waitFor(() => read('document.hasFocus() && !document.hidden')));
   // A non-overlay vertical scrollbar takes space out of the layout viewport.
-  // Report the measured geometry, even on Node 22's multiline assert path.
-  await read(`(() => {
+  // Chrome can return the previous viewport but the new content width on
+  // the first style flush. Wait for the scrollbar layout to be painted.
+  await read(`(async () => {
     const style = document.createElement('style');
     style.textContent = 'html { overflow-y: scroll } html::-webkit-scrollbar { width: 17px }';
     document.head.append(style);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   })()`);
   const layout = await read(`({
     windowWidth: innerWidth,
@@ -448,7 +516,8 @@ try {
   console.log(browser.version, '· selected SOL 10m channel · narrow table recovered · consent reset · no entry on launch',
     '· modal paused trading and first clean read restored the current strategy message',
     '· one 10 USDC × 10 long · SOL target exit preserved BTC · partial list, HYPE short and open orders blocked',
-    '· compact market focus · stale link blocked · missing paper mark and recovery · close race · foreground expiry · isolated fixtures only');
+    '· strategy activity from dashboard, banner and paper panel · compact market focus · stale link blocked',
+    '· missing paper mark and recovery · close race · foreground expiry · isolated fixtures only');
 } finally {
   await browser.close();
 }

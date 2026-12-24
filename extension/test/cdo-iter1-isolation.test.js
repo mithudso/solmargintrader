@@ -5,6 +5,29 @@ import { EventEmitter } from 'node:events';
 import { importSource, sourceText } from './helpers/import-source.js';
 import { isolateTargets } from '../e2e/lib/isolation.mjs';
 
+test('monitor navigation only uses its own fully prepared and still attached page', async () => {
+  let emit, resume;
+  const gate = new Promise(resolve => { resume = resolve; });
+  const isolation = await isolateTargets({
+    on(fn) { emit = fn; },
+    async call(method, _, id) { if (id === 'monitor' && method === 'Fetch.enable') await gate; },
+    async close() { assert.fail('unexpected browser shutdown'); },
+  });
+  function attach(sessionId, targetId) {
+    emit({ method: 'Target.attachedToTarget', params: { sessionId, targetInfo: { targetId, type: 'page' } } });
+    return isolation.sessions.get(sessionId);
+  }
+  const pending = attach('monitor', 'scan');
+  await attach('dashboard', 'perps');
+  assert.equal(isolation.pageSession('scan'), null);
+  assert.equal(isolation.pageSession('perps'), 'dashboard');
+  resume();
+  await pending;
+  assert.equal(isolation.pageSession('scan'), 'monitor');
+  emit({ method: 'Target.detachedFromTarget', params: { sessionId: 'monitor' } });
+  assert.equal(isolation.pageSession('scan'), null);
+});
+
 test('only a detached duplicate worker can time out while the same target is fully isolated', async () => {
   for (const scenario of ['duplicate', 'attached', 'other target', 'page', 'lost replacement', 'other failure', 'sole worker']) {
     let emit, rejectSetup, closed = false;
