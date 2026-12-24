@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-24T14:21:16+00:00",
+  "generatedAt": "2026-12-24T14:23:57+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "d815044",
+  "commit": "c87808f",
   "counts": {
     "files": 9060,
-    "bytes": 444825290,
+    "bytes": 444827513,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1719,
@@ -81012,9 +81012,9 @@
       "title": "file-store-safety.test",
       "summary": "",
       "summarySource": "none",
-      "bytes": 24190,
-      "lines": 467,
-      "sha1": "e39c88f54cfa6e493bfaa02580fd8313a8ae0372",
+      "bytes": 24747,
+      "lines": 478,
+      "sha1": "bcf010f179cb35c9aa95decc0898735ac302ceab",
       "symbols": [
         "fixture",
         "launch"
@@ -83314,9 +83314,9 @@
       "title": "perps-live-e2e",
       "summary": "The real worker and content script manage a synthetic SOL position alongside an existing BTC position. Every HTTP request is intercepted, even the first navigation of the new tab. No wallet, signer or venue service.",
       "summarySource": "docstring",
-      "bytes": 22681,
-      "lines": 377,
-      "sha1": "11a929321e8cb24fd9b8192edabe323b08eb2168",
+      "bytes": 23716,
+      "lines": 394,
+      "sha1": "b09e9af5e22dc7cf5f3ac8fc389855a6f623d8dc",
       "symbols": [
         "checkVeto",
         "click",
@@ -87383,11 +87383,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 989 Delta: v988 to v989. Complete the 2.3.2 service update with catalog status checks. The public catalog marked 1000x ANT and NVDA closed even though both had",
+      "summary": "Version: 990 Delta: v989 to v990. Match the runner's scrollbar and process timing. At 320 pixels the Perps fixture now reserves a vertical scrollbar and",
       "summarySource": "opening-prose",
-      "bytes": 1226723,
-      "lines": 7560,
-      "sha1": "7e40de982d552b80c117ba3adec08b52ce24f961",
+      "bytes": 1227354,
+      "lines": 7573,
+      "sha1": "7f4086b6bea25c8cbb95487d5065db3e7a80bdaf",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -275536,5 +275536,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "e9b518f1e4d42282e4451cd614bdca14fc6c527b8fcc28701d722579ec05cc8f"
+  "textSha256": "03ea2adc666194530a8137a64fc7e97e5391de450d6b8dded89fdd3d087df7a1"
 }

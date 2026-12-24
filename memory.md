@@ -1,5 +1,18 @@
 # Work continuation
 
+## CI checks for compact Perps and emergency stop
+
+Version: 990
+Delta: v989 to v990. Match the runner's scrollbar and process timing.
+
+At 320 pixels the Perps fixture now reserves a vertical scrollbar and
+checks content against the remaining width. Verify action placement
+separately and report geometry when either assertion fails. The synthetic
+emergency stop test waits for the short configuration lease to end while
+the journal remains locked and the first placement is pending. No changes
+to runtime locks or order handling. Verify both fixtures on Node 22,
+check the final PR commit and confirm the installed paper monitor.
+
 ## Closed markets in JupMonitor
 
 Version: 989

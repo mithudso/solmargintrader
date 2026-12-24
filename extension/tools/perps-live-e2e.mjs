@@ -353,17 +353,34 @@ try {
   assert.ok(await browser.waitFor(() => read("byId('open')?.disabled === false")));
   await read("byId('open').click()");
   assert.ok(await browser.waitFor(() => read("!byId('close').disabled && byId('performance').innerText.includes('Open P&L $')")));
-  assert.ok(await read(`document.body.scrollWidth === innerWidth &&
-    byId('positions').querySelector('.actions').getBoundingClientRect().top >=
-    byId('positions').querySelector('strong').getBoundingClientRect().bottom`));
+  // A non-overlay vertical scrollbar takes space out of the layout viewport.
+  // Report the measured geometry, even on Node 22's multiline assert path.
+  await read(`(() => {
+    const style = document.createElement('style');
+    style.textContent = 'html { overflow-y: scroll } html::-webkit-scrollbar { width: 17px }';
+    document.head.append(style);
+  })()`);
+  const layout = await read(`({
+    windowWidth: innerWidth,
+    viewport: document.documentElement.clientWidth,
+    content: Math.max(document.body.scrollWidth, document.documentElement.scrollWidth),
+    controlsTop: byId('positions').querySelector('.actions').getBoundingClientRect().top,
+    labelBottom: byId('positions').querySelector('strong').getBoundingClientRect().bottom,
+  })`);
+  assert.equal(layout.windowWidth, 320);
+  assert.ok(layout.viewport > 0 && layout.viewport < layout.windowWidth, 'Missing scrollbar gutter ' + JSON.stringify(layout));
+  assert.ok(layout.content <= layout.viewport, 'Paper panel overflow ' + JSON.stringify(layout));
+  assert.ok(layout.controlsTop >= layout.labelBottom, 'Overlapping position actions ' + JSON.stringify(layout));
   mark = null;
   await read("document.dispatchEvent(new Event('visibilitychange'))");
   assert.ok(await browser.waitFor(() => read(`byId('close').disabled &&
-    byId('performance').innerText.includes('Equity — · Open P&L —') && byId('fees').textContent.includes('fresh mark')`), 12000));
+    byId('performance').innerText.includes('Equity — · Open P&L —') && byId('fees').textContent.includes('fresh mark')`), 12000),
+  'Missing mark must suspend paper exits, equity and fee estimates');
   mark = 99;
   await read("document.dispatchEvent(new Event('visibilitychange'))");
   assert.ok(await browser.waitFor(() => read(`!byId('close').disabled &&
-    byId('performance').innerText.includes('Open P&L $') && byId('positions').children.length === 1`), 12000));
+    byId('performance').innerText.includes('Open P&L $') && byId('positions').children.length === 1`), 12000),
+  'A restored mark must recover the same paper position');
   await browser.call('Target.closeTarget', { targetId: paper.targetId });
   assert.equal(pages, 4);
   isolation.assertHealthy();

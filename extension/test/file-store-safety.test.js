@@ -58,6 +58,16 @@ const childSource = `
       await configStore.setConfig({ mode: action === 'tick-permission-hold' ? 'full-auto' : 'dry-run', gridId: 'synthetic-process-rung',
         lower: 90, upper: 110, rungs: ['tick-config-hold', 'tick-journal-hold', 'tick-permission-hold'].includes(action) ? 7 : 2, spacing: 'arith', notionalPerRungUsd: 12 });
       if (!['tick-config-hold', 'tick-journal-hold', 'tick-permission-hold'].includes(action)) await configStore.setRuntime({ armed: true, killSwitch: false });
+      if (action === 'tick-config-hold') {
+        // The simulated submit starts inside the short config lease. Signal when
+        // only the journal is held, while the simulated response is still pending.
+        const permit = configStore.withExecutionPermission.bind(configStore);
+        configStore.withExecutionPermission = async (...args) => {
+          const permission = await permit(...args);
+          process.send({ type: 'permission-released' });
+          return permission;
+        };
+      }
       if (action === 'tick-journal-hold') {
         const writeIntent = store.putIntent.bind(store);
         store.putIntent = async intent => {
@@ -383,6 +393,7 @@ test('hard kill latches outside another process lease and prevents every later p
   await configStore.setRuntime({ armed: true, killSwitch: false });
   const owner = launch(f, 'tick-config-hold');
   await owner.waitFor('fake-submit');
+  await owner.waitFor('permission-released');
   const deps = { store: await FileStore.open(f.path), configStore };
   const stopped = await runCommand({ name: 'kill', deps });
   assert.equal(stopped.runtime.killSwitch, true);
