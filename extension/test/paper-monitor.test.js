@@ -266,6 +266,7 @@ test('an interrupted ZEC trade leaves JUP free to trade, and every session stays
   field('sessions').options[0].onclick();
   field('stop').onclick(trusted);
   await refresh();
+  // ZEC was already in view, so it does not replace the result of JUP.
   assert.match(field('phase').textContent, /stopped/);
   assert.equal(ui.sessionIssue('GUM:JUP'), '');
   // Classic runs a single session, so it closes every Classic market and its own coin on Perps.
@@ -325,10 +326,23 @@ test('the monitor keeps the shown session in place and claims nothing while a st
   perps = [session('ZEC'), session('JUP', interrupted)];
   await refresh();
   assert.match(status(), /^GUM:JUP.*Other coins can still trade/);
+  // The result of a session gives way to one that needs review, not to a running one.
+  const done = { phase: 'stopped', message: 'Session complete.' };
+  classic = { phase: 'off' };
+  perps = [session('ZEC'), session('HYPE', interrupted)];
+  await refresh();
+  assert.match(status(), /^GUM:ZEC/);
+  perps = [session('NEAR'), session('ZEC', done)];
+  await refresh();
+  assert.match(status(), /^GUM:ZEC.*Session complete/);
+  assert.equal(field('stop').hidden, true);
+  perps = [session('NEAR'), session('HYPE', interrupted), session('ZEC', done)];
+  await refresh();
+  assert.match(status(), /^GUM:HYPE.*Interrupted/);
   // Classic cannot name a record that it cannot read.
   classic = { phase: 'blocked', recovery: true, message: 'Invalid Classic checkpoint.' };
   await refresh();
-  assert.match(ui.sessionIssue('GUM:NEAR'), /The session record is unavailable/);
+  assert.match(ui.sessionIssue('GUM:SOL'), /The session record is unavailable/);
 });
 
 test('a start on one coin is cancelled by its coin, and a lost status opens no market', async t => {

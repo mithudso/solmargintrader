@@ -145,6 +145,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   const units = $('exit-units');
   const channels = new Map();
   let choice, recovery, focus, posted, seen, agreed, timer;
+  // The records that had a button here when the owner last chose a session.
+  const known = new Set();
   const settled = e => !e.pending && idle(e.state);
   const states = () => [...channels.values()].map(c => c.state);
 
@@ -160,8 +162,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   }
 
   // The panel follows the session started or chosen here. Otherwise it shows
-  // the first one that is not finished, and stays there. A status poll must not
-  // put another session under the pointer.
+  // the first one that is not finished and stays there. A status poll must not
+  // put the Stop button of another session under the pointer.
   function shown() {
     const all = sessions();
     return all.find(e => e.key === focus) ?? all.find(e => !settled(e)) ?? {};
@@ -288,7 +290,10 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     : s?.phase === 'blocked' ? 'needs review' : s?.phase;
 
   function render() {
-    const session = shown(), { type, state: s, pending, busy } = session, all = sessions();
+    const all = sessions(), broken = all.find(e => e.state?.recovery && !known.has(e.state.id));
+    // The result of a session must not hide one that has lost its exits since.
+    if (broken && settled(shown())) focus = broken.key;
+    const session = shown(), { type, state: s, pending, busy } = session;
     if (session.key && !settled(session) && states().every(Boolean)) focus = session.key;
     const phase = label(session) ?? (states().every(Boolean) ? 'off' : 'unknown');
     $('phase').textContent = (s?.phase === 'blocked' && s.symbol ? s.symbol + ' ' : '') + phase;
@@ -300,7 +305,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     $('activity').href = '../perps/activity.html' + (type === types[0] && s?.symbol ? '#session=' + s.symbol : '');
     sessionButtons($('sessions'), all.filter(e => e.key === session.key || !settled(e))
       .map(e => ({ id: e.key, text: e.name + ' · ' + label(e), current: e.key === session.key }))
-      .sort((a, b) => a.text < b.text ? -1 : 1), key => { focus = key; render(); });
+      .sort((a, b) => a.text < b.text ? -1 : 1), key => { choose(key); render(); });
     const title = 'Stop live automation' + ($('sessions').hidden || !session.key ? '' : ' · ' + session.key.split(':')[1]);
     if ($('stop').textContent !== title) $('stop').textContent = title;
     const budget = s && type === 'perpsLiveAuto' ? entryCounts(s)
@@ -379,9 +384,13 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   }
 
   const find = id => sessions().find(e => e.state?.id === id);
+  function choose(key) {
+    focus = key;
+    for (const { state: s } of sessions()) if (s?.recovery) known.add(s.id);
+  }
   function act({ type, key, name }, symbol, action, args) {
     const channel = channels.get(type);
-    focus = key;
+    choose(key);
     // What stops this action while it is still pending.
     channel.target = { key, name, args: { symbol, ...(args.id && { id: args.id }) } };
     void channel.send(action, args);

@@ -138,10 +138,11 @@ const held = s => Boolean(s.position && !s.intent);
 
 export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, monitorSignal,
   now = Date.now, uuid = () => crypto.randomUUID(), snapshot = readSnapshot, exitPrices = readExitPrices, minutes = readMinutes,
-  key = CHECKPOINT, log = createOrderLog(storage, now, hints), others = () => [] }) {
+  key = CHECKPOINT, log = createOrderLog(storage, now, hints), others = () => [], uptime = () => performance.now() }) {
   let current, pending, stopping, last = OFF;
-  // When the last order was sent whose session ended before it confirmed.
-  let unresolved = 0;
+  // Until then the order of an ended session may still confirm. Uptime cannot
+  // jump, unlike the clock.
+  let confirmBy = 0;
   const keyCoin = key.slice(CHECKPOINT.length + 1);
   // Only display fields survive a stopped session in this worker. Never
   // retain the tab binding, grant, account, feed or order in the journal.
@@ -304,7 +305,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (!active(s)) return stopping;
     s.cancelled = true;
     if (s.intent) {
-      if (s.asked) unresolved = s.intent.at;
+      if (s.askedAt) confirmBy = s.askedAt + CONFIRM_MS;
       const end = { user: 'stopped', venue_stopped: 'stopped', disabled: 'disabled',
         dashboard_closed: 'tab_closed', tab_closed: 'tab_closed', confirmation_timeout: 'timeout',
         request_unconfirmed: 'unconfirmed' };
@@ -483,7 +484,6 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (expires - now() < 1000) return;
     s.intent = { action, price, side, reason, at: now(), expires };
     s.sentAt = s.intent.at;
-    s.asked = false;
     s.due = null;
     log.begin(s);
     if (action === 'open') s.used++;
@@ -501,7 +501,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     // A service worker replacement cannot inherit the ephemeral grant.
     s.grant = { id: uuid(), stage: action === 'open' ? 'submit' : 'quick' };
     // From here on the order may exist, whatever the reply says.
-    s.asked = true;
+    s.askedAt = uptime();
     let result, authorizedClick;
     try {
       result = await page(s, action, { wallet: s.wallet, ...fields, permit: s.grant.id, generation: s.generation }, expires);
@@ -738,7 +738,6 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     }
     if ((!gap && at - s.lastTick < 3000) || !await authorized(s)) return;
     s.lastTick = at;
-    log.retry();
     if (!s.bound) {
       if (at - s.started > 60000) return finish(s, s.needsFocus
         ? 'The Jupiter tab did not receive focus. Keep it in front during startup.' : 'Jupiter did not finish loading.');
@@ -978,7 +977,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         }
         await storage.remove(key);
         last = OFF;
-        unresolved = 0;
+        confirmBy = 0;
         history = undefined;
       }
     });
@@ -1013,12 +1012,10 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   const live = () => current && { id: current.id, symbol: current.symbol, tab: current.tab, sentAt: current.sentAt };
   return { command, stop, beat, coin, live, serves: dashboard,
     // An earlier worker may have sent an order that this one never saw.
-    recall(saved) { unresolved = saved?.intent?.at ?? 0; },
-    ordering() {
-      // A clock that was set back must not prolong the wait.
-      unresolved = Math.min(unresolved, now());
-      return Boolean(current?.intent) || now() - unresolved < CONFIRM_MS;
+    recall(saved) {
+      if (saved?.intent) confirmBy = uptime() + CONFIRM_MS - Math.max(0, now() - saved.intent.at);
     },
+    ordering: () => Boolean(current?.intent) || uptime() < confirmBy,
     uses: tab => Boolean(current) && !current.cancelled && current.source === tab,
     starting: () => pending, active: () => Boolean(current || pending) };
 }

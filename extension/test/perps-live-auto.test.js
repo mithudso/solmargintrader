@@ -1285,22 +1285,6 @@ test('diagnostic storage failure is visible and cannot change permission, Stop o
   assert.equal((await activity(f)).attempts[0].events.at(-1).code, 'stopped');
 });
 
-test('the heartbeat of a held position writes an entry that storage refused earlier', async () => {
-  const f = monitorSetup();
-  f.logFailure = true;
-  await f.startMonitor();
-  await f.advance();
-  f.account.position = { ...row };
-  assert.equal((await f.advance()).phase, 'holding');
-  await f.advance();
-  assert.equal(f.data.perpsOrderLog, undefined);
-  f.logFailure = false;
-  await f.advance();
-  await new Promise(resolve => setImmediate(resolve));
-  f.restart();
-  assert.ok((await f.send({ action: 'status' }, monitor)).exitReview, 'a restart keeps the exits recoverable');
-});
-
 test('worker interruption marks an in-flight request unknown and never restores its grant', async () => {
   const f = setup();
   await f.prime();

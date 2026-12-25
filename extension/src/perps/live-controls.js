@@ -145,10 +145,12 @@ export function mountLiveControls({ rows, showProfile }) {
   const check = field('check'), start = field('start'), stop = field('stop');
   const resolved = field('resolved'), clear = field('clear');
   let selection, review, consent, recoveryId, state, pending = 'status', focus, acting;
+  // The records that had a button here when the owner last chose a session.
+  const known = new Set();
   const free = symbol => !pending && coinFree(state, symbol);
   // The panel follows the session started or chosen here. Otherwise it shows
-  // the first one that the worker lists, and stays there while that one is open.
-  // A status poll must not put another session under the pointer.
+  // the first one that the worker lists and stays there. A status poll must not
+  // put the Stop button of another session under the pointer.
   const current = () => sessionsOf(state).find(s => String(s.symbol) === focus) ??
     (pending === 'start' ? { symbol: focus, phase: 'starting' } : state);
   function update(id, text) {
@@ -176,7 +178,10 @@ export function mountLiveControls({ rows, showProfile }) {
     update('reason', selection && occupying(state, symbol)?.symbol !== current()?.symbol ? closed(symbol) : '');
   }
   function show() {
-    const s = current(), all = sessionsOf(state), recovery = s?.recovery === true, idle = canStart(s);
+    const all = sessionsOf(state), broken = all.find(x => x.recovery && !known.has(x.id));
+    // The result of a session must not hide one that has lost its exits since.
+    if (broken && canStart(current())) focus = String(broken.symbol);
+    const s = current(), recovery = s?.recovery === true, idle = canStart(s);
     if (s && !idle) focus = String(s.symbol);
     buttons();
     if (dialog.open && !free(review.symbol)) dialog.close();
@@ -211,7 +216,7 @@ export function mountLiveControls({ rows, showProfile }) {
     const others = all.filter(x => x.symbol !== s?.symbol && !canStart(x));
     sessionButtons(field('sessions'), [s, ...others].filter(Boolean).map(x => ({ id: String(x.symbol), current: x === s,
       text: (x.market ?? x.symbol ?? 'Unknown record') + ' · ' + phases[x === s && busy === 'start' ? 'starting' : x.phase] }))
-      .sort((a, b) => a.id < b.id ? -1 : 1), symbol => { focus = symbol; show(); });
+      .sort((a, b) => a.id < b.id ? -1 : 1), symbol => { choose(symbol); show(); });
     // Without a status there is no name to send. That stops every session here.
     update('stop', s ? 'Stop live auto' + (others.length ? ' · ' + s.symbol : '') : 'Stop all live auto');
     if (wasActive && !active) field('state').scrollIntoView({ block: 'nearest' });
@@ -221,8 +226,13 @@ export function mountLiveControls({ rows, showProfile }) {
     pending = action;
     show();
   }
+  function choose(coin) {
+    focus = coin;
+    for (const x of sessionsOf(state)) if (x.recovery) known.add(x.id);
+  }
   function act(coin, action, args) {
-    focus = acting = coin;
+    choose(coin);
+    acting = coin;
     void send(action, args);
   }
   const send = liveSession({ request: args => call({ type: 'perpsLiveAuto', ...args }), render });

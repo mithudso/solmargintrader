@@ -40,9 +40,9 @@ globalThis.setTimeout = (callback, ms) => {
 function desk(data = {}) {
   let ids = 0;
   // The fixture advances in whole seconds, as the monitor's own clock does.
-  const f = { data, time: t * 1000, price: {}, positions: {}, tabs: new Map(), presses: [], sent: [], frozen: new Set(), kept: new Map(), contexts: [monitor, dashboard] };
+  const f = { data, time: t * 1000, setBack: 0, price: {}, positions: {}, tabs: new Map(), presses: [], sent: [], frozen: new Set(), kept: new Map(), contexts: [monitor, dashboard] };
   const deps = {
-    now: () => f.time, uuid: () => 'session-0000000000' + ++ids,
+    now: () => f.time, uptime: () => f.time + f.setBack, uuid: () => 'session-0000000000' + ++ids,
     runtime: { id: 'example', getURL: path => 'chrome-extension://example/' + path,
       getContexts: async ({ documentIds }) => f.contexts.filter(c => documentIds.includes(c.documentId))
         .map(c => ({ documentId: c.documentId, tabId: c.tab.id, frameId: 0 })) },
@@ -56,7 +56,7 @@ function desk(data = {}) {
         return structuredClone(Object.fromEntries(wanted.filter(k => Object.hasOwn(data, k)).map(k => [k, data[k]])));
       },
       async set(update) {
-        if (f.writeFailure === true || Object.hasOwn(update, LEGACY + '.' + f.writeFailure)) throw new Error('private-text');
+        if (f.writeFailure === true || Object.keys(update).some(key => key.endsWith(f.writeFailure))) throw new Error('private-text');
         Object.assign(data, structuredClone(update));
       },
       remove: async key => { delete data[key]; },
@@ -306,6 +306,41 @@ test('an entry waits for the unconfirmed order of a session that has ended', asy
   await n.tick();
   await n.tick();
   assert.deepEqual(n.presses, ['HYPE open']);
+
+  // The 90 seconds run from the request, not from the end of its session.
+  const e = desk();
+  await e.start('ZEC');
+  await e.tick();
+  while (e.time < (t + 60) * 1000) await e.tick();
+  await e.send({ action: 'stop' });
+  await e.start('HYPE');
+  while (e.presses.length < 2 && e.time < (t + 200) * 1000) await e.tick();
+  assert.ok(e.time >= (t + 90) * 1000 && e.time <= (t + 105) * 1000, String(e.time / 1000 - t));
+
+  // A clock that is set back cannot prolong the wait. One that is corrected
+  // again cannot end it early.
+  const b = desk();
+  await b.start('ZEC');
+  b.gone = 'ZEC';
+  await b.tick();
+  b.time -= HOUR * 1000;
+  b.setBack = HOUR * 1000;
+  await b.start('HYPE');
+  while (!b.presses.length && b.time < (t - HOUR + 200) * 1000) await b.tick();
+  assert.ok(b.time >= (t - HOUR + 90) * 1000 && b.time <= (t - HOUR + 105) * 1000, String(b.time / 1000 - t + HOUR));
+  const c = desk();
+  await c.start('ZEC');
+  c.gone = 'ZEC';
+  await c.tick();
+  for (const change of [-HOUR, HOUR]) {
+    c.time += change * 1000;
+    c.setBack -= change * 1000;
+    await c.start('HYPE');
+    for (let i = 0; i < 3; i++) await c.tick();
+    assert.match((await c.read()).HYPE.message, /another coin/);
+    await c.send({ action: 'stop', symbol: 'HYPE' });
+  }
+  assert.deepEqual(c.presses, []);
 });
 
 test('exits due on two coins at once go out in turn, each with its own tab in front', async () => {
@@ -569,13 +604,36 @@ test('a confirmed entry that storage refused is written later, but unreadable hi
     assert.equal(data.perpsOrderLog, before);
     assert.equal(log.warning, true);
     assert.equal((await log.read())[0].events.at(-1).code, 'opened');
+    assert.equal(log.warning, true, 'also after a read');
     // Nothing else is logged while the position is held.
     failing = null;
     log.retry();
     await settle();
     if (before) assert.equal(data.perpsOrderLog, before);
     else assert.equal(data.perpsOrderLog[0].result, 'opened', broken);
+    assert.equal(log.warning, Boolean(before), 'the warning ends once the log is complete');
   }
+  // A lost read leaves a gap in that reply only.
+  let failing = true;
+  const log = createOrderLog({ get: async () => { if (failing) throw new Error('private-text'); return {}; } }, () => t * 1000, hints);
+  await log.read();
+  assert.equal(log.warning, true);
+  failing = false;
+  await log.read();
+  assert.equal(log.warning, false);
+});
+
+test('the evidence of an entry reaches storage although its session ended first', async () => {
+  const f = desk();
+  f.writeFailure = 'perpsOrderLog';
+  await f.hold('ZEC');
+  await f.send({ action: 'stop' });
+  assert.equal(f.data.perpsOrderLog, undefined);
+  f.writeFailure = null;
+  await f.read();
+  await new Promise(resolve => setImmediate(resolve));
+  f.restart();
+  assert.ok((await f.read()).ZEC.exitReview, 'the exits stay recoverable after a restart');
 });
 
 test('a record without a readable coin blocks every start, a damaged coin record blocks that coin', async () => {

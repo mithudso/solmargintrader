@@ -96,6 +96,9 @@ export function createPerpsSessions({ grace = 1500, ...deps }) {
 
   async function command(sender, args) {
     const { action, id, symbol } = args;
+    // A failed write may hold the entry that a recovery needs, also after its
+    // session ended. Every message is a chance to repeat it.
+    log.retry();
     // A dedicated Jupiter tab reaches its own session and nothing else.
     const own = all().find(s => Number.isInteger(sender?.tab?.id) && s.live()?.tab === sender.tab.id);
     if (own) {

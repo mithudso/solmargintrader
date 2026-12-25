@@ -47,7 +47,7 @@ an order, close a position or resume trading. Records of other coins stay.
 
 This separate local log retains the latest 20 attempts, plus the last order and
 the last entry on every other coin, with up to 64 events each. It survives
-worker restarts and recovery. A failed write is repeated while a session runs. Times are UTC. It observes a limited
+worker restarts and recovery. A failed write is repeated while a live page is open. Times are UTC. It observes a limited
 set of English notices on the dedicated Jupiter page for up to 90 seconds.
 Unrelated page activity, changes to Jupiter's layout, a separate wallet
 window or a lost connection can make the evidence incomplete. No raw notice

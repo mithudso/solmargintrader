@@ -86,7 +86,8 @@ export function createOrderLog(storage, now, hints) {
   for (const [code, hint] of Object.entries(hints)) labels['page_' + code] = 'Earlier page check reported “' + hint + '”';
   labels.page_dialog_open = notices.dialog_open;
   const rows = [];
-  let archive, writing = false, dirty = false, warning = false;
+  // Damaged history stays incomplete. A failed access lasts until one succeeds.
+  let archive, writing = false, dirty = false, damaged = false, failed = false;
 
   // Read previous versions as data. Drop extra properties, malformed values and
   // unknown codes. A previous worker's unfinished row can never resume.
@@ -102,7 +103,7 @@ export function createOrderLog(storage, now, hints) {
     const validResult = terminalCodes.has(row.result) && events.at(-1).code === row.result &&
       (row.result !== 'opened' || (row.action === 'open' && has('submit') && has('clicked'))) &&
       (row.result !== 'closed' || (row.action === 'close' && has('quick') && has('clicked') && has('first_flat')));
-    if (!validResult && row.result !== undefined) warning = true;
+    if (!validResult && row.result !== undefined) damaged = true;
     const result = validResult ? row.result : 'interrupted';
     const { at, action, side, symbol, rule } = row;
     return { at, action, side, symbol, rule, events, result };
@@ -113,7 +114,7 @@ export function createOrderLog(storage, now, hints) {
     if (records === undefined) return [];
     if (Array.isArray(records)) return recent(records.slice(0, 200).map(restore).filter(Boolean));
     // Preserve inaccessible history.
-    warning = true;
+    damaged = true;
     return null;
   }
   const stored = () => archive ??= load().catch(error => {
@@ -134,7 +135,8 @@ export function createOrderLog(storage, now, hints) {
         dirty = false;
         await storage.set({ [KEY]: recent([...rows, ...previous]) });
       }
-    } catch { dirty = warning = true; }
+      failed = false;
+    } catch { dirty = failed = true; }
     finally { writing = false; }
   }
 
@@ -150,7 +152,7 @@ export function createOrderLog(storage, now, hints) {
   }
 
   return {
-    get warning() { return warning; },
+    get warning() { return damaged || failed; },
     begin(s) {
       const { at, action, side } = s.intent;
       // An exit refused before permission is decided again on the next check.
@@ -166,8 +168,6 @@ export function createOrderLog(storage, now, hints) {
       add(s, 'requested', at);
     },
     add,
-    // For each heartbeat. A held position may log nothing else after a failed
-    // write, and its recovery needs the confirmed entry in storage.
     retry() { if (dirty) void flush(); },
     finish(s, code) { add(s, code, now(), true); },
     observe(s, response) {
@@ -179,7 +179,7 @@ export function createOrderLog(storage, now, hints) {
       }
     },
     async read() {
-      const previous = await stored().catch(() => { warning = true; });
+      const previous = await stored().then(saved => { failed &&= dirty; return saved; }, () => { failed = true; });
       return recent([...rows, ...(previous ?? [])]).map(row => ({
         at: row.at, action: row.action, symbol: row.symbol, rule: row.rule, side: row.side,
         outcome: description(row, labels),

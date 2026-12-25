@@ -244,6 +244,38 @@ test('a poll never puts another running session under the pointer', async t => {
   assert.match(p.text('live-current'), /^SOL/, 'also after a lost status');
 });
 
+test('a finished session gives way to one that needs review, never to a running one', async t => {
+  const done = symbol => ({ ...trading(symbol), phase: 'stopped', message: 'Position closed. Session complete.' });
+  const p = await panel(t, [trading('SOL'), trading('ZEC')]);
+  p.sessions = [trading('ZEC'), done('SOL')];
+  await p.refresh();
+  assert.match(p.text('live-current'), /^SOL/);
+  assert.deepEqual(p.tabs(), ['SOL · Stopped *', 'ZEC · Waiting for a signal']);
+  // ZEC loses its exits. That must not hide behind the result of SOL.
+  p.sessions = [trading('HYPE'), broken('ZEC'), done('SOL')];
+  await p.refresh();
+  assert.match(p.text('live-current'), /^ZEC/);
+  assert.ok(!p.field('live-recovery').hidden);
+  p.sessions = [trading('HYPE'), done('SOL'), { id: 'key', phase: 'blocked', recovery: true, message: 'Cannot be read.' }];
+  await p.refresh();
+  p.sessions[0] = done('HYPE');
+  await p.refresh();
+  assert.match(p.text('live-message'), /Cannot be read/);
+  // A result stays when the owner already had the other record in view.
+  p.sessions = [trading('SOL'), broken('ZEC')];
+  await p.refresh();
+  p.field('live-sessions').items[0].onclick();
+  p.field('live-stop').onclick();
+  await p.settle();
+  await p.refresh();
+  assert.match(p.text('live-current'), /^SOL/);
+  assert.deepEqual(p.tabs(), ['SOL · Stopped *', 'ZEC · Check Jupiter']);
+  // The next interruption is new to them.
+  p.sessions = [broken('HYPE'), broken('ZEC'), done('SOL')];
+  await p.refresh();
+  assert.match(p.text('live-current'), /^HYPE/);
+});
+
 test('Stop cancels exactly the start that is still out', async t => {
   const p = await panel(t, [trading('SOL'), trading('ZEC')]);
   p.gate = new Promise(() => {});
