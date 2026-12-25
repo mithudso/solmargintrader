@@ -8,6 +8,18 @@ trials, the research archive and the separate Python analysis adapter. Billing,
 analysis availability and live venue execution have independent readiness gates.
 Bot configurations in this release are inactive paper definitions.
 
+## Auto-invest design
+
+The design and offline replay compare scheduled purchases with BTC trend filters
+under identical deposits.
+Change the loss limit and inspect costs, drawdowns and exposure to a single coin.
+The historical examples cannot access accounts or place orders.
+
+Read the design at https://github.com/mithudso/solmargintrader/blob/master/docs/AUTO-INVEST.md
+
+Open the standalone preview in a local browser from
+[/Users/mitch/dev/solmargintrader/design/auto_invest/index.html](/Users/mitch/dev/solmargintrader/design/auto_invest/index.html)
+
 ## Sniper v2
 
 The Scalp window can compare v2 with a BTC 200 paper control and show five leading coins.

@@ -1,5 +1,30 @@
 # Work continuation
 
+## Auto-invest delivery checks
+
+Version: 1009
+Delta: v1008 to v1009. Refresh the packaged overview and offline search artifacts for the new design.
+
+The first CI run flagged the stale wiki and tracked search index. The wiki rebuild changed only the overview page and its provenance. Eleven wiki tests passed. Rebuild the offline text, metadata and concept indexes with automatic dispatch disabled. Verify the index against the staged and committed tree and check the final CI run before merging https://github.com/mithudso/solmargintrader/pull/549
+
+Preserve the other session’s checkout and existing semantic vectors. Keep the design independent of the installed control room and funded operation.
+
+## Portfolio design and historical replay
+
+Version: 1008
+Delta: v1007 to v1008. Deliver design 1.0.0 with an offline comparison and reproducible examples.
+
+The product design at /Users/mitch/dev/solmargintrader/docs/AUTO-INVEST.md explains the mandate, sizing, cash flows, trial gates and account recovery. The preview at /Users/mitch/dev/solmargintrader/design/auto_invest/index.html compares eight paper policies with cash. The pinned input replay covers six funding histories, 40 stress cases each and three reserve fractions. Selection is retrospective. Under the example 20% drawdown limit the 2022 through September 2026 monthly comparison retained 80% of each contribution and split the rest between BTC and a timed basket. The matching passive split earned more in the base case.
+
+Nine tests, full aggregate regeneration, lint, formatting and docs checks passed. The docs environment needed the checkout’s Bot Manager source on the import path. An independent check reproduced all 40 continuous monthly scenarios. Chrome loaded the matching offline file at 320, 390 and 1360 pixels and verified the comparison controls without network requests. For delivery, verify the merged files on the remote default branch. The account ledger and prospective validation remain proposed work. No funded change, service operation or new forward trial was requested or performed.
+
+## Portfolio design in progress
+
+Version: 1007
+Delta: v1006 to v1007. Start the design against 9a14e87426eefa87c6cbace80b6ff282270794f8.
+
+Review the evidence for portfolio growth after costs, then specify a paper-only allocator, its controls and how to test it. Keep the independent Jupiter trials and all service, wallet and execution settings unchanged. Remaining work includes an offline design preview, verification and delivery.
+
 ## Verify parallel forward tests
 
 Version: 1006
