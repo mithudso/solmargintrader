@@ -86,7 +86,7 @@
       "component": "website",
       "kind": "markdown",
       "summary": "Implemented website scope, independent readiness gates, setup and deployment",
-      "lines": 272
+      "lines": 311
     },
     {
       "path": "website/package.json",
@@ -121,14 +121,14 @@
       "component": "website",
       "kind": "javascript",
       "summary": "Wallet authentication, tenant API, Stripe entitlement and read-only analysis proxy",
-      "lines": 679
+      "lines": 682
     },
     {
       "path": "website/public/app.js",
       "component": "website",
       "kind": "javascript",
       "summary": "Browser account, research and inactive-paper-definition interface",
-      "lines": 963
+      "lines": 964
     },
     {
       "path": "website/public/evidence.js",
@@ -156,7 +156,7 @@
       "component": "website",
       "kind": "python",
       "summary": "Deterministic public research catalog/body export and hash checks",
-      "lines": 135
+      "lines": 169
     },
     {
       "path": "website/test/api.test.js",
@@ -184,14 +184,14 @@
       "component": "website",
       "kind": "python",
       "summary": "Public-export source selection and content regression tests",
-      "lines": 105
+      "lines": 112
     },
     {
       "path": ".github/workflows/website.yml",
       "component": "repo",
       "kind": "yaml",
       "summary": "Website Node/Python/export CI gates",
-      "lines": 36
+      "lines": 37
     },
     {
       "path": "ecosystem/cli.py",
@@ -476,7 +476,7 @@
       "component": "backtester",
       "kind": "python",
       "summary": "The bar loop. Owns the per-bar ordering that makes lookahead impossible",
-      "lines": 989
+      "lines": 995
     },
     {
       "path": "backtester/core/types.py",
@@ -700,7 +700,7 @@
       "component": "backtester",
       "kind": "python",
       "summary": "Compound five-minute scorecard: causal per-metric scores, family-deduped regime-weighted aggregate, veto gates, next-bar forecast statistics",
-      "lines": 2069
+      "lines": 2063
     },
     {
       "path": "backtester/core/compound.py",
@@ -1012,21 +1012,21 @@
       "component": "extension",
       "kind": "json",
       "summary": "MV3 manifest; validated in CI",
-      "lines": 85
+      "lines": 87
     },
     {
       "path": "extension/package.json",
       "component": "extension",
       "kind": "json",
       "summary": "Scripts only \u2014 no runtime and no dev dependencies",
-      "lines": 24
+      "lines": 25
     },
     {
       "path": "extension/README.md",
       "component": "extension",
       "kind": "markdown",
       "summary": "Includes the Verification status section; read it before extending",
-      "lines": 942
+      "lines": 1122
     },
     {
       "path": "extension/src/1000x/feed.js",
@@ -1061,7 +1061,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Floating read-only chart, labeled reversal/shape/momentum cards and local view settings",
-      "lines": 373
+      "lines": 379
     },
     {
       "path": "extension/src/1000x/timeframes.js",
@@ -1117,14 +1117,14 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Page bridge for the Perps beta markets (HYPE, ZEC): strict reads of the positions list and order form, one Long or Short press, one Quick close with its confirmation",
-      "lines": 304
+      "lines": 744
     },
     {
       "path": "extension/src/1000x/scalp-experiments.js",
       "component": "extension",
       "kind": "javascript",
       "summary": "The Experiments engine: 380 settings read each second and scored at twelve intervals, the hit-rate-weighted call, the two rules that switch a setting into a tile (highest hit rate by default), and the inverse-vote call with its live record",
-      "lines": 440
+      "lines": 442
     },
     {
       "path": "extension/src/1000x/scalp-experiments-data.js",
@@ -1152,7 +1152,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Content script that reads the 1000x positions table and order form, presses one exactly matched row's own Close button, and presses the form's own size and Long or Short buttons",
-      "lines": 370
+      "lines": 428
     },
     {
       "path": "extension/src/1000x/entry-plan.js",
@@ -1166,7 +1166,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "The 1s scalp window: feed to bars to read-outs, chart with cone, weighted grid, slope ladder, the Experiments tab and the guard panel",
-      "lines": 2529
+      "lines": 2774
     },
     {
       "path": "extension/src/bg/jupiter-scalp-window.js",
@@ -1208,7 +1208,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Python parity of every experiment setting; scoring without lookahead; save and restore; the weighted call; the switch rule",
-      "lines": 561
+      "lines": 587
     },
     {
       "path": "extension/test/jupiter-scalp-window.test.js",
@@ -1222,7 +1222,7 @@
       "component": "extension",
       "kind": "other",
       "summary": "Chrome for Testing gate: trusted-click arming, alert mode presses nothing, close mode presses the row's Close once",
-      "lines": 1127
+      "lines": 1588
     },
     {
       "path": "extension/tools/market-recorder.mjs",
@@ -1271,7 +1271,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Which stretches are gaps, which rows are taken, no line of an hour file lost, a second run adds nothing, comparison counts, folders the wrong way round refused",
-      "lines": 633
+      "lines": 648
     },
     {
       "path": "docs/MARKET-RECORDER.md",
@@ -1355,7 +1355,7 @@
       "component": "extension",
       "kind": "other",
       "summary": "Native Chrome fixture and actual-public-portal gates with exact executed module hashes",
-      "lines": 915
+      "lines": 995
     },
     {
       "path": "research/scripts/perps/1000x-reference.py",
@@ -1376,28 +1376,28 @@
       "component": "repo",
       "kind": "markdown",
       "summary": "Public feed contracts, causal indicator/reversal formulas, browser evidence and installation",
-      "lines": 254
+      "lines": 260
     },
     {
       "path": "docs/JUPITER-1000X-SCALP.md",
       "component": "repo",
       "kind": "markdown",
       "summary": "The 1s scalp window: readings, slope ladder, exit guard rails, limits and verification",
-      "lines": 879
+      "lines": 1143
     },
     {
       "path": "extension/src/core/commands.js",
       "component": "extension",
       "kind": "javascript",
       "summary": "The single registry. Every action lives here or the parity test fails",
-      "lines": 1114
+      "lines": 1164
     },
     {
       "path": "extension/src/core/risk.js",
       "component": "extension",
       "kind": "javascript",
       "summary": "Every risk rail, as a gate an order must pass. Rails fail closed",
-      "lines": 299
+      "lines": 476
     },
     {
       "path": "extension/src/core/grid.js",
@@ -1425,7 +1425,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "MV3 service worker and its timer constraints",
-      "lines": 551
+      "lines": 653
     },
     {
       "path": "extension/src/jupiter/http.js",
@@ -1544,7 +1544,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Signal Desk shell and hash router; four priority workflows and advanced views",
-      "lines": 253
+      "lines": 254
     },
     {
       "path": "extension/src/ui/view-overview.js",
@@ -1579,7 +1579,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Popup: signal/process glance, four workflow shortcuts and collapsed wallet/grid controls",
-      "lines": 305
+      "lines": 306
     },
     {
       "path": "extension/tools/cli.js",
@@ -1607,7 +1607,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Live Jupiter reachability; reads JUPITER_API_KEY",
-      "lines": 108
+      "lines": 103
     },
     {
       "path": "extension/tools/deps.js",
@@ -1977,7 +1977,7 @@
       "component": "repo",
       "kind": "yaml",
       "summary": "Extension, backtester, soltui, mongo, liquidity, executor and doc/index drift jobs",
-      "lines": 536
+      "lines": 570
     },
     {
       "path": "CONTRIBUTING.md",
@@ -2074,7 +2074,7 @@
       "component": "executor",
       "kind": "markdown",
       "summary": "What it does, install, CLI/API surface",
-      "lines": 102
+      "lines": 130
     },
     {
       "path": "executor/CLAUDE.md",
@@ -2109,21 +2109,21 @@
       "component": "executor",
       "kind": "python",
       "summary": "Token table, exact amount conversion; unknown tokens are refused",
-      "lines": 84
+      "lines": 88
     },
     {
       "path": "executor/src/executor/jupiter.py",
       "component": "executor",
       "kind": "python",
       "summary": "Jupiter Swap v1 quote, swap build and Price API client",
-      "lines": 198
+      "lines": 230
     },
     {
       "path": "executor/src/executor/quote.py",
       "component": "executor",
       "kind": "python",
       "summary": "Quote evaluation against the independent price reference",
-      "lines": 150
+      "lines": 154
     },
     {
       "path": "executor/src/executor/lifi.py",
@@ -2186,7 +2186,7 @@
       "component": "executor",
       "kind": "python",
       "summary": "The swap pipeline shared by dry-run and live, and reconcile",
-      "lines": 798
+      "lines": 830
     },
     {
       "path": "executor/src/executor/registry.py",
