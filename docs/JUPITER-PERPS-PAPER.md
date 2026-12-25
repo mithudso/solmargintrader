@@ -217,9 +217,10 @@ button already shows your account, leave it connected. The extension needs no
 separate wallet login, recovery phrase or private key. It recognizes Jupiter's
 compact address label beside the Jupiter Wallet icon. A short label elsewhere
 on the page cannot authorize a session. An unreadable label or multiple visible
-wallet buttons prevent entries. The session stops if it loses the wallet after
-binding. Check the account before starting. Opening the compact wallet menu
-during a session stops automation. Keep the dedicated tab open.
+wallet buttons prevent entries. Check the account before starting. Without a
+position the session stops if it loses the wallet after binding or if you open
+the compact wallet menu. With a confirmed position both only pause the exits.
+Keep the dedicated tab open.
 
 **Starting** means the account checks are still running. **Waiting** means
 the session is looking for a fresh signal. A long or short on the selected
@@ -267,9 +268,22 @@ A venue request expires within 12 seconds. If a tab stops answering or a saved
 order differs from the authorized one, check the position and any pending
 request directly on Jupiter. The worker cannot infer settlement from a timeout.
 
+Computer sleep, a frozen Jupiter tab, an outage or a disconnected wallet
+pauses the exits of a confirmed position with no request in flight. They
+resume after a read shows the same wallet, coin, side, entry and quantity. A
+price from before the gap cannot trigger an exit, and prices missed during the
+gap are not replayed. A redrawn wallet button counts as the same wallet only
+while that exact position is listed beside the same address label and icon.
+The same gap ends a session that is waiting for an entry or a confirmation.
+
+**Exit due** means the page refused a close before permission, for example
+while it was redrawing. Nothing was sent. The next check tries again. Close
+the position on Jupiter if the message stays. A position that disappears
+without a close request ends the session after 30 seconds of empty reads.
+
 **Stop live auto** in either tab ends entries and exit monitoring. It leaves
 positions, orders and wallet requests intact. A manual form edit, tab closure,
-restart, emergency stop or loss of monitoring can also end automation. Inspect
+restart or emergency stop also ends automation. Inspect
 Jupiter immediately and manage any remaining exposure yourself. An uncertain
 submission is never retried. After an interruption, reconcile positions,
 orders and wallet requests before choosing **Clear after verification**.
