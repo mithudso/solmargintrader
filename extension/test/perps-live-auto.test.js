@@ -70,7 +70,7 @@ test('monitor activity records the selected conditions, missing signal and bound
 test('venue shortcuts open only internal views without starting a session', async () => {
   const f = setup();
   assert.deepEqual(await f.send({ action: 'activity' }, venue), { opened: true });
-  assert.equal(f.tabs[0].url, url.replace('portfolio.html', 'activity.html'));
+  assert.equal(f.tabs[0].url, url.replace('portfolio.html', 'activity.html') + '#session=SOL');
   const bnb = { ...venue, url: 'https://jup.ag/perps/short/USDC-BNB?other=1#strategy=unknown' };
   assert.deepEqual(await f.send({ action: 'opportunities', symbol: 'BTC', confirmed: true }, bnb), { opened: true });
   assert.equal(f.tabs[1].url, 'chrome-extension://example/src/ui/paper-monitor.html#opportunities?coin=BNB');

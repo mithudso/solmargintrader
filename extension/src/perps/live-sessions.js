@@ -11,6 +11,9 @@ const running = s => ['starting', 'waiting', 'opening', 'holding', 'closing'].in
 // record, a session of another page, then the result of an ended one.
 const rank = s => running(s) ? s.owner === false ? 2 : 0 : s.recovery ? 1 : 3;
 
+// A stop names a session or a coin. Without a name it means every one.
+export const stops = ({ id, symbol }, session) => Boolean(session) && (id ? session.id === id : !symbol || session.symbol === symbol);
+
 export function createPerpsSessions({ grace = 1500, ...deps }) {
   const { storage, now = Date.now } = deps;
   const log = createOrderLog(storage, now, hints);
@@ -61,7 +64,7 @@ export function createPerpsSessions({ grace = 1500, ...deps }) {
   // A stop has to reach a start that is still reading the saved records. The
   // session itself takes over cancellation as soon as its command begins.
   async function start(sender, args) {
-    const request = admission = { document: sender?.documentId, symbol: args.symbol };
+    const request = admission = { document: sender?.documentId, symbol: args.symbol, id: args.id };
     try {
       if (args.exitOnly !== undefined) {
         const session = await find(sender, args.id);
@@ -97,10 +100,10 @@ export function createPerpsSessions({ grace = 1500, ...deps }) {
     if (action === 'start') await start(sender, args);
     else if (action === 'clear') await (await find(sender, id)).command(sender, args);
     else if (action === 'stop') {
-      // Without a name this ends every session of the asking page. Each session
-      // checks its own owner. Reading the saved records cannot delay a stop.
-      if (admission && admission.document === sender?.documentId && !id && (!symbol || symbol === admission.symbol)) admission.cancelled = true;
-      const named = all().filter(s => id ? s.live()?.id === id : !symbol || [s.live()?.symbol, s.starting()].includes(symbol));
+      // Each session checks that the asking page is its owner. Reading the saved
+      // records cannot delay a stop.
+      if (admission?.document === sender?.documentId && stops(args, admission)) admission.cancelled = true;
+      const named = all().filter(s => stops(args, s.live()) || stops(args, s.starting()));
       await Promise.all((named.length ? named : [legacy]).map(s => s.command(sender, args)));
     } else if (action === 'tick' && legacy.serves(sender)) {
       // One frozen tab must not delay the reply or the next check of the others.

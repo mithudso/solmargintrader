@@ -1,4 +1,5 @@
 import { soltuiCall } from '../core/soltui.js';
+import { stops } from '../perps/live-sessions.js';
 
 // Only market and rule go to the paper service. It never receives a trading
 // capability, wallet, order size or request to change a paper account.
@@ -27,11 +28,11 @@ export function exclusiveSessions(perps, classic) {
     async command(sender, args) {
       if (args.action !== 'start') {
         if (args.action === 'stop' && starting?.session === session &&
-            starting.source === sender?.documentId) starting.cancelled = true;
+            starting.source === sender?.documentId && stops(args, starting)) starting.cancelled = true;
         return session.command(sender, args);
       }
       if (starting) throw new Error('A live strategy is already starting.');
-      const request = starting = { session, source: sender?.documentId, cancelled: false };
+      const request = starting = { session, source: sender?.documentId, id: args.id, symbol: args.symbol, cancelled: false };
       try {
         // An exits-only review names a saved record. It cannot open a position.
         const taken = args.exitOnly === undefined && await other.holds(args.symbol);

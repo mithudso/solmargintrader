@@ -928,7 +928,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (['activity', 'opportunities'].includes(action) && sender?.id === runtime.id && sender.frameId === 0 &&
         Number.isInteger(sender.tab?.id) && /^https:\/\/jup\.ag\/perps(?:[/?#]|$)/.test(sender.url)) {
       const symbol = /^\/perps\/(?:long|short)\/(?:USDC|JupUSD)-([A-Z][A-Z0-9]{0,11})\/?$/.exec(new URL(sender.url).pathname)?.[1];
-      const page = action === 'activity' ? ACTIVITY : MONITOR + '#opportunities' + (symbol ? '?coin=' + symbol : '');
+      const page = action === 'activity' ? ACTIVITY + (symbol ? '#session=' + symbol : '')
+        : MONITOR + '#opportunities' + (symbol ? '?coin=' + symbol : '');
       await tabs.create({ url: runtime.getURL(page), windowId: sender.tab.windowId });
       return { opened: true };
     }
@@ -945,7 +946,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (action === 'tick' && (!current || (!pulse && !owner(current, sender)))) return status(sender);
     if (!['start', 'tick', 'clear'].includes(action)) throw new Error('Unknown Perps live action.');
     if (action === 'start' && current) return status(sender);
-    const request = { cancelled: false, source: sender.tab.id, document: sender.documentId, market: args.market, symbol: args.symbol };
+    const request = { cancelled: false, source: sender.tab.id, document: sender.documentId, market: args.market, symbol: args.symbol, id: args.id };
     await run(action, request, async () => {
       if (action === 'start') await start(sender, args, request);
       else if (action === 'tick') await tick(current);
@@ -991,5 +992,5 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   const live = () => current && { id: current.id, symbol: current.symbol, tab: current.tab, source: current.source,
     ordering: Boolean(current.intent), sentAt: current.sentAt };
   return { command, stop, beat, coin, live, serves: dashboard,
-    starting: () => pending?.symbol, active: () => Boolean(current || pending) };
+    starting: () => pending, active: () => Boolean(current || pending) };
 }

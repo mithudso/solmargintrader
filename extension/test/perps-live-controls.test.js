@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validatePerpsSession } from '../src/core/risk.js';
-import { entryWindow, linkedProfile, liveLimits, liveSession, reviewTerms } from '../src/perps/live-controls.js';
+import { coinFree, entryWindow, linkedProfile, liveLimits, liveSession, reviewTerms } from '../src/perps/live-controls.js';
 
 test('live timing distinguishes a cutoff, exhausted entries and inactive or unknown states', () => {
   const entryDeadline = Date.UTC(2026, 11, 21, 17, 20);
@@ -39,6 +39,7 @@ test('live controls start locked, separate from the manual ticket and the paper 
   const page = readFileSync(new URL('../src/perps/portfolio.html', import.meta.url), 'utf8');
   const ids = [...page.matchAll(/ id="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size);
+  assert.match(page, /<div id="live-sessions"[^>]*hidden/);
   for (const id of ['live-top', 'live-profile', 'hype-live', 'live-start', 'live-stop', 'live-clear'])
     assert.match(page, new RegExp('<button id="' + id + '"[^>]*disabled'));
   const review = page.split('<dialog id="live-dialog"')[1].split('</dialog>')[0];
@@ -108,6 +109,33 @@ test('slow status replies still render and never delay a heartbeat or Stop', asy
   requests[5].resolve({ phase: 'off' });
   await recovered;
   assert.equal(renders.at(-1).state.phase, 'off');
+});
+
+test('a session blocks only its own coin, and each record is reviewed and cleared by its own identifier', async () => {
+  const zec = { id: 'zec', symbol: 'ZEC', phase: 'blocked', recovery: true, exitReview: { side: 'long' } };
+  const sol = { id: 'sol', symbol: 'SOL', phase: 'waiting', recovery: false };
+  const old = { id: 'eth', symbol: 'ETH', phase: 'stopped', recovery: false };
+  const reply = sessions => ({ ...sessions[0], sessions });
+  const { requests, send } = fixture();
+  const answer = async (sent, sessions) => { requests.at(-1).resolve(reply(sessions)); await sent; };
+  await answer(send('status'), [sol, zec, old]);
+  for (const symbol of ['SOL', 'ZEC', undefined]) await send('start', { symbol });
+  await send('clear', { id: 'sol', confirmed: true });
+  await send('start', { id: 'sol', confirmed: true, exitOnly: { side: 'long' } });
+  assert.equal(requests.length, 1);
+  await answer(send('start', { symbol: 'ETH' }), [sol, zec, old]);
+  await answer(send('start', { symbol: 'JUP' }), [sol, zec, old]);
+  await answer(send('start', { id: 'zec', confirmed: true, exitOnly: { side: 'long' } }), [sol, zec, old]);
+  await answer(send('clear', { id: 'zec', confirmed: true }), [sol, old]);
+  assert.deepEqual(requests.slice(1).map(r => [r.args.action, r.args.symbol ?? r.args.id]),
+    [['start', 'ETH'], ['start', 'JUP'], ['start', 'zec'], ['clear', 'zec']]);
+  // A record that names no coin could belong to any of them.
+  assert.equal(coinFree(reply([sol, { phase: 'blocked', recovery: true }]), 'JUP'), false);
+  assert.equal(coinFree(reply([sol]), 'JUP'), true);
+  assert.equal(coinFree({ phase: 'off', sessions: [] }, 'JUP'), true);
+  // Classic answers with its single session and no list.
+  assert.equal(coinFree(sol, 'JUP'), false);
+  assert.equal(coinFree(null, 'JUP'), false);
 });
 
 test('one click starts once, Stop preempts a pending start and late replies cannot unlock controls', async () => {

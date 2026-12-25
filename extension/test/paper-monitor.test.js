@@ -132,7 +132,7 @@ function liveFixture(t, status = () => ({ phase: 'off' })) {
   };
   const mocks = {
     window: { addEventListener() {} },
-    document: { getElementById: id => field(id.slice('live-'.length)) },
+    document: { getElementById: id => field(id.slice('live-'.length)), createElement: () => ({ dataset: {} }) },
     Option: class { constructor(text, value) { this.textContent = text; this.value = value; } },
     chrome: { runtime: { id: 'fixture', sendMessage: async m => {
       calls.push(m);
@@ -188,6 +188,122 @@ test('picker and open review follow the selected entry range without changing th
   assert.equal(field('review').open, false);
   assert.equal(field('consent').checked, false);
   assert.deepEqual(calls.map(m => m.action), ['status', 'status']);
+});
+
+test('an interrupted ZEC trade leaves JUP free to trade, and every session stays one click away', async t => {
+  const trusted = { isTrusted: true, detail: 1 };
+  const live = { planId: 'a'.repeat(32), side: 'long', interval: 86400, bar: 1767139200, hold: 86400, stop: 0.03, target: 0.06, on_flat: false, eligible: true };
+  const rows = ['GUM:ZEC', 'GUM:JUP', 'GUM:NEAR', '1000x:ZEC', '1000x:SOL'].map(market => {
+    const [venue, symbol] = market.split(':'), classic = venue === '1000x';
+    return { ...markets[1], market, venue, symbol, leverage: classic ? 500 : 10, at: Math.floor(Date.now() / 1000), details: [
+      { id: 'volty', side: 'long', entry: 'Cross', live: classic ? { ...live, interval: 60, hold: 300, bar: 1767225540 } : live }] };
+  });
+  const zec = { phase: 'blocked', recovery: true, id: 'zec', market: 'GUM:ZEC', symbol: 'ZEC', rule: 'volty', message: 'Monitoring interrupted.' };
+  let sessions = [zec], classic = { phase: 'off' };
+  const { field, calls, refresh } = liveFixture(t, m => {
+    if (m.type === 'classicLiveAuto') return structuredClone(classic);
+    if (m.action === 'start') {
+      sessions = [{ id: 'jup', phase: 'waiting', recovery: false, owner: true, market: m.market, symbol: m.symbol, rule: m.rule,
+        collateral: m.collateral, used: 0, entries: 1, confirmedEntries: 0, message: 'Waiting for a signal.' }, zec];
+    }
+    if (m.action === 'stop') sessions = sessions.map(s => s.id === m.id ? { ...s, phase: 'stopped', message: 'Stopped.' } : s);
+    if (m.action === 'clear') sessions = sessions.filter(s => s.id !== m.id);
+    return structuredClone({ ...(sessions[0] ?? { phase: 'off' }), sessions });
+  });
+  let changes = 0;
+  const ui = mountLive(() => ({ ...state, markets: rows }), () => changes++);
+  await new Promise(resolve => setImmediate(resolve));
+  const pick = market => {
+    const row = rows.find(r => r.market === market);
+    ui.markets(rows, market);
+    ui.picker(row, reviewOptions({ ...state, markets: rows }, row, row.details, ''), '');
+    field('strategy').value = 'volty';
+    field('strategy').onchange();
+    return !field('launch').disabled;
+  };
+  const tabs = () => field('sessions').options.map(b => b.textContent + (b.ariaPressed === 'true' ? ' *' : ''));
+  assert.match(field('status').textContent, /GUM:ZEC.*interrupted.*Recovery required for GUM:ZEC/);
+  assert.match(field('status').textContent, /Other coins can still trade/);
+  assert.equal(field('phase').textContent, 'ZEC needs review');
+  assert.deepEqual([field('sessions').hidden, tabs()], [true, []]);
+  // Each product keeps ZEC closed. Nothing else is affected.
+  assert.deepEqual(rows.map(r => pick(r.market)), [false, true, true, false, true]);
+  assert.match(ui.sessionIssue('GUM:ZEC'), /Recovery required for GUM:ZEC/);
+  assert.equal(ui.sessionIssue('GUM:JUP'), '');
+
+  assert.equal(pick('GUM:JUP'), true);
+  field('launch').onclick(trusted);
+  assert.equal(field('review').open, true);
+  field('consent').checked = true;
+  field('consent').onchange(trusted);
+  assert.equal(field('start').disabled, false);
+  field('start').onclick(trusted);
+  assert.match(ui.sessionIssue('GUM:NEAR'), /Updating live session/);
+  assert.equal(field('stop').hidden, false, 'a start can be cancelled');
+  await refresh();
+  assert.match(field('status').textContent, /GUM:JUP.*Waiting for a signal/);
+  assert.equal(field('clear').hidden, true);
+  assert.deepEqual(rows.map(r => ui.sessionIssue(r.market) === ''), [false, false, true, false, true]);
+  assert.match(ui.sessionIssue('GUM:JUP'), /live session is in progress on JUP/);
+  assert.match(ui.sessionIssue('GUM:ZEC'), /ZEC needs a review.*Choose it in Live auto/);
+  assert.ok(changes);
+
+  // The old record opens from the panel, and Stop still names one session.
+  assert.deepEqual(tabs(), ['GUM:JUP · waiting *', 'GUM:ZEC · needs review']);
+  assert.equal(field('sessions').hidden, false);
+  field('sessions').options[1].onclick();
+  assert.match(field('status').textContent, /GUM:ZEC.*Recovery required/);
+  assert.equal(field('stop').hidden, true);
+  assert.equal(field('clear').hidden, false);
+  assert.deepEqual(tabs(), ['GUM:JUP · waiting', 'GUM:ZEC · needs review *']);
+  assert.match(field('activity').href, /#session=ZEC$/);
+  await refresh();
+  assert.match(field('status').textContent, /GUM:ZEC/, 'polling keeps the chosen session');
+  field('clear').onclick(trusted);
+  assert.equal(field('title').textContent, 'GUM:ZEC · volty');
+  field('cancel').onclick();
+  field('sessions').options[0].onclick();
+  field('stop').onclick(trusted);
+  await refresh();
+  assert.match(field('phase').textContent, /stopped/);
+  assert.equal(ui.sessionIssue('GUM:JUP'), '');
+  // Classic runs a single session, so it closes every Classic market and its own coin on Perps.
+  classic = { id: 'classic', phase: 'holding', owner: true, recovery: false, market: '1000x:SOL', symbol: 'SOL', rule: 'volty', message: 'Watching.' };
+  await refresh();
+  assert.deepEqual([...rows.map(r => r.market), 'JLP:SOL'].map(market => ui.sessionIssue(market) === ''), [false, true, true, false, false, false]);
+  assert.match(ui.sessionIssue('1000x:NEAR'), /Classic runs one live session at a time/);
+  assert.deepEqual(calls.filter(m => !['status', 'tick'].includes(m.action)), [
+    { type: 'perpsLiveAuto', action: 'start', market: 'GUM:JUP', symbol: 'JUP', rule: 'volty', planId: 'a'.repeat(32), entries: 1, collateral: '10', confirmed: true },
+    { type: 'perpsLiveAuto', action: 'stop', id: 'jup' },
+  ]);
+});
+
+test('a start on one coin is cancelled by its coin, and a lost status opens no market', async t => {
+  let reply = { phase: 'off', sessions: [] };
+  const live = { planId: 'a'.repeat(32), side: 'long', interval: 86400, bar: 1767139200, hold: 86400, stop: 0.03, target: 0.06, on_flat: false, eligible: true };
+  const row = { ...markets[1], market: 'GUM:JUP', symbol: 'JUP', at: Math.floor(Date.now() / 1000), details: [{ id: 'volty', side: 'long', live }] };
+  const { field, calls, refresh } = liveFixture(t, m => {
+    if (m.type !== 'perpsLiveAuto') return { phase: 'off' };
+    if (m.action === 'start') return new Promise(() => {});
+    if (!reply) throw new Error('Unavailable');
+    return reply;
+  });
+  const trusted = { isTrusted: true, detail: 1 };
+  const ui = mountLive(() => ({ ...state, markets: [row] }));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(ui.sessionIssue('GUM:JUP'), '');
+  reply = null;
+  await refresh();
+  assert.match(ui.sessionIssue('GUM:JUP'), /status unavailable/i);
+  assert.equal(field('phase').textContent, 'unknown');
+  reply = { phase: 'off', sessions: [] };
+  await refresh();
+  ui.review({ market: 'GUM:JUP', rule: 'volty', planId: live.planId });
+  field('consent').checked = true;
+  field('consent').onchange(trusted);
+  field('start').onclick(trusted);
+  field('stop').onclick(trusted);
+  assert.deepEqual(calls.filter(m => !['status', 'tick'].includes(m.action)).map(m => [m.action, m.symbol]), [['start', 'JUP'], ['stop', 'JUP']]);
 });
 
 test('exit review requires fresh matching position terms and can only submit the selected exit grant', async t => {

@@ -1,4 +1,4 @@
-import { entryCounts, entryWindow, liveSession, orderNotice } from '../perps/live-controls.js';
+import { entryCounts, entryWindow, liveSession, orderNotice, sessionButtons, sessionsOf } from '../perps/live-controls.js';
 import { entryStatus } from '../perps/live-strategy.js';
 import { monitorMarket } from '../perps/market.js';
 import { call } from './ui-kit.js';
@@ -101,9 +101,9 @@ const percent = fraction => Number((100 * fraction).toFixed(4)) + '%';
 
 // Bind the exit grant to the original fill and deadline. A fresh quote or a
 // different strategy selection must never start a new holding period.
-function exitReview(channel) {
-  const s = channel?.state, info = s?.exitReview;
-  if (channel?.type !== 'perpsLiveAuto' || channel.pending || !s?.recovery || s.phase !== 'blocked' ||
+function exitReview(session) {
+  const s = session?.state, info = s?.exitReview;
+  if (session?.type !== 'perpsLiveAuto' || session.busy || !s?.recovery || s.phase !== 'blocked' ||
       !s.id || !s.market || !s.symbol || !s.rule || !info) return null;
   const { entry, side, opened, sl, tp, hold, sizeBase } = info;
   if (!['long', 'short'].includes(side) || ![entry, sl, tp].every(n => Number.isFinite(n) && n > 0) ||
@@ -144,25 +144,57 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   const dialog = $('review'), consent = $('consent'), amount = $('collateral');
   const units = $('exit-units');
   const channels = new Map();
-  let choice, recovery, selected, agreed, timer;
-  const active = () => [...channels.values()].find(c => c.pending || (c.state && !idle(c.state)));
-  const available = () => types.every(t => idle(channels.get(t)?.state) && !channels.get(t).pending);
-  const sessionIssue = () => {
-    const channel = active();
-    if (channel?.state?.recovery) {
-      if (!channel.state.id) return 'Recovery required. Check Jupiter. The session record is unavailable.';
-      const s = channel.state, exit = exitReview(channel);
-      if (exit) return 'Automated exits are off for the ' + s.market + ' trade. If the ' + holding(s, exit) +
-        ' is still open on Jupiter, choose Review exits only. If it is closed, choose Review interrupted session.';
-      return s.market
-        ? 'Recovery required for ' + s.market + '. Check Jupiter, then choose Review interrupted session.'
-        : 'Recovery required. Check Jupiter, then review the interrupted session in the Perps dashboard.';
-    }
-    if (channel) return 'A live session is in progress. See Live auto above.';
-    if ([...channels.values()].some(c => c.state === null)) return 'Live status unavailable. Check Jupiter while the monitor reconnects.';
-    return available() ? '' : 'Checking live session status…';
-  };
-  let lastIssue = sessionIssue();
+  let choice, recovery, focus, posted, seen, agreed, timer;
+  const settled = e => !e.pending && idle(e.state);
+  const states = () => [...channels.values()].map(c => c.state);
+
+  // The sessions of both products, in the order each worker lists them. One
+  // that is only just being started has no state yet.
+  function sessions() {
+    return [...channels.values()].flatMap(({ type, state, pending, target }) => {
+      const list = sessionsOf(state).filter(s => s.phase !== 'off')
+        .map(s => ({ type, key: type + ':' + s.symbol, name: s.market ?? s.symbol ?? 'Unknown record', state: s }));
+      if (pending === 'start' && !list.some(e => e.key === target.key)) list.unshift({ type, ...target });
+      return list.map(e => ({ ...e, busy: Boolean(pending), pending: e.key === target?.key ? pending : '' }));
+    });
+  }
+
+  // The panel follows the session started or chosen here. Otherwise it shows
+  // the first one that is not finished.
+  function shown() {
+    const all = sessions();
+    return all.find(e => e.key === focus) ?? all.find(e => !settled(e)) ?? {};
+  }
+
+  // What a session means for a new trade on its coin, and where to act.
+  function sessionText(session) {
+    const s = session.state;
+    if (!s?.recovery) return 'A live session is in progress on ' + s?.symbol + '. See Live auto above.';
+    if (!s.id) return 'Recovery required. Check Jupiter. The session record is unavailable.';
+    if (session.key !== shown().key) return session.name + ' needs a review. Choose it in Live auto above.';
+    const exit = exitReview(session);
+    if (exit) return 'Automated exits are off for the ' + s.market + ' trade. If the ' + holding(s, exit) +
+      ' is still open on Jupiter, choose Review exits only. If it is closed, choose Review interrupted session.';
+    return s.market
+      ? 'Recovery required for ' + s.market + '. Check Jupiter, then choose Review interrupted session.'
+      : 'Recovery required. Check Jupiter, then review the interrupted session in the Perps dashboard.';
+  }
+
+  // One coin runs in one product at a time, and Classic runs a single session.
+  // Without a market this is the first session that rules out any trade.
+  function conflict(market) {
+    if ([...channels.values()].some(c => c.pending)) return 'Updating live session…';
+    const open = sessions().filter(e => !settled(e)), symbol = market?.split(':')[1];
+    const session = open.find(({ state }) => !market || !state.symbol || state.symbol === symbol);
+    if (session) return sessionText(session);
+    return market?.startsWith('1000x:') && open.some(e => e.type === types[1])
+      ? 'Classic runs one live session at a time. See Live auto above.' : '';
+  }
+  function sessionIssue(market) {
+    return conflict(market) || (states().includes(null)
+      ? 'Live status unavailable. Check Jupiter while the monitor reconnects.'
+      : states().every(Boolean) ? '' : 'Checking live session status…');
+  }
   const notice = text => { $('notice').textContent = text; };
   const resolve = c => liveChoice(snapshot(), c.market, c.rule, c.planId, c.opening);
   const changed = c => c.opening ? 'This opening changed or expired. Choose a Ready now opportunity.' : stale;
@@ -200,7 +232,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   }
 
   function showLaunch() {
-    const problem = !snapshot() ? 'Waiting for current monitor data.' : blocked || sessionIssue();
+    const problem = !snapshot() ? 'Waiting for current monitor data.' : blocked || sessionIssue(coin.value);
     launch.disabled = Boolean(problem) || !picked;
     const text = problem || (picked ? picked.market + ' · ' + picked.rule + ' · ' + readiness(picked)
       : 'Choose a strategy to review. The lists follow the filters below.');
@@ -218,6 +250,12 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
         picked.market !== coin.value || picked.rule !== strategy.value) return;
     review(picked);
   };
+
+  // This notice goes away with the session that caused it.
+  function refuse(market) {
+    posted = { market, text: sessionIssue(market) };
+    dismiss(posted.text);
+  }
 
   function dismiss(message) {
     choice = recovery = agreed = null;
@@ -243,43 +281,53 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
         : 'Enter ' + (choice.leverage === 500 ? '5' : '0.01') + '–10 USDC, with up to two decimal places.';
     }
     $('start').disabled = !consent.checked || !(recovery ||
-      (args && available() && agreed === args.collateral));
+      (args && !sessionIssue(choice.market) && agreed === args.collateral));
   }
 
+  const label = ({ state: s, pending }) => pending === 'start' ? 'starting' : pending === 'stop' ? 'stopping'
+    : s?.phase === 'blocked' ? 'needs review' : s?.phase;
+
   function render() {
-    const c = active() ?? channels.get(selected);
-    const s = c?.state, pending = c?.pending;
-    const phase = pending === 'start' ? 'starting' : pending === 'stop' ? 'stopping'
-      : s?.phase ?? (available() ? 'off' : 'unknown');
-    const own = pending === 'start' || s?.owner === true;
-    $('phase').textContent = phase;
-    $('panel').dataset.active = String(Boolean(active()));
-    $('stop').hidden = !(own && !s?.recovery && (pending === 'start' || !idle(s))) || pending === 'stop';
-    $('clear').hidden = !(s?.recovery && s.market && s.id && !pending);
-    const exit = exitReview(c);
+    const session = shown(), { type, state: s, pending, busy } = session, all = sessions();
+    const phase = label(session) ?? (states().every(Boolean) ? 'off' : 'unknown');
+    $('phase').textContent = (s?.phase === 'blocked' && s.symbol ? s.symbol + ' ' : '') + phase;
+    $('panel').dataset.active = String(all.some(e => !settled(e)));
+    $('stop').hidden = pending === 'stop' || !(pending === 'start' || (s?.owner === true && !s.recovery && !idle(s)));
+    $('clear').hidden = !(s?.recovery && s.market && s.id && !busy);
+    const exit = exitReview(session);
     $('resume').hidden = !exit;
-    const budget = s && c.type === 'perpsLiveAuto' ? entryCounts(s)
+    $('activity').href = '../perps/activity.html' + (type === types[0] && s?.symbol ? '#session=' + s.symbol : '');
+    sessionButtons($('sessions'), all.filter(e => e.key === session.key || !settled(e))
+      .map(e => ({ id: e.key, text: e.name + ' · ' + label(e), current: e.key === session.key }))
+      .sort((a, b) => a.text < b.text ? -1 : 1), key => { focus = key; render(); });
+    const budget = s && type === 'perpsLiveAuto' ? entryCounts(s)
       : Number.isInteger(s?.used) && Number.isInteger(s?.entries) ? s.used + '/' + s.entries + ' entries used' : '';
     const description = s?.rule ? [s.market || s.symbol, s.rule, s.collateral + ' USDC', budget, entryWindow(s, Date.now())] : [];
     const message = pending ? 'Updating live session…'
       : phase === 'unknown' ? 'Status unavailable. Check Jupiter before trading.'
-      : s?.recovery ? [s.message, sessionIssue()].filter(Boolean).join(' ')
+      : s?.recovery ? [s.message, sessionText(session), s.symbol && 'Other coins can still trade.'].filter(Boolean).join(' ')
       : s?.owner === false && !idle(s) ? 'Managed in another tab. ' + s.message
       : s?.message || 'Paper Auto runs separately.';
     const text = [...description, message, !pending && orderNotice(s)].filter(Boolean).join(' · ');
     if ($('status').textContent !== text) $('status').textContent = text;
-    // Both venues share one live session. Keep row actions synchronized even
-    // when the paper snapshot has not changed since the last heartbeat.
-    const issue = sessionIssue();
-    if (issue !== lastIssue) {
-      if (lastIssue && $('notice').textContent === lastIssue) notice('');
-      lastIssue = issue;
+    if (posted && sessionIssue(posted.market) !== posted.text) {
+      if ($('notice').textContent === posted.text) notice('');
+      posted = null;
+    }
+    // Keep row actions synchronized even when the paper snapshot has not
+    // changed since the last heartbeat.
+    const now = JSON.stringify([[...channels.values()].map(c => [c.pending, c.state === null, !c.state]),
+      all.filter(e => !settled(e)).map(e => [e.key, sessionText(e)])]);
+    if (now !== seen) {
+      seen = now;
       onSessionChange();
     }
     showLaunch();
-    if (dialog.open && choice && active()) dismiss(issue);
-    if (dialog.open && recovery && (s?.id !== recovery.id || !s.recovery ||
-        (recovery.exit && recovery.exit.key !== exit?.key))) dismiss(issue);
+    if (dialog.open && choice && conflict(choice.market)) refuse(choice.market);
+    if (dialog.open && recovery) {
+      const saved = find(recovery.id);
+      if (!saved?.state.recovery || (recovery.exit && recovery.exit.key !== exitReview(saved)?.key)) refuse(recovery.market);
+    }
     validate();
   }
 
@@ -297,7 +345,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
 
   function review(target) {
     if (dialog.open) return;
-    if (active()) return dismiss(sessionIssue());
+    if (conflict(target.market)) return refuse(target.market);
     choice = resolve(target);
     if (!choice) {
       const row = snapshot()?.markets.find(m => m.market === target.market);
@@ -326,6 +374,15 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     dialog.showModal();
   }
 
+  const find = id => sessions().find(e => e.state?.id === id);
+  // A stop during a start names what that start named.
+  function act({ type, key, name }, action, args) {
+    const channel = channels.get(type);
+    focus = key;
+    channel.target = { key, name, args: args.id ? { id: args.id } : { symbol: args.symbol } };
+    void channel.send(action, args);
+  }
+
   for (const type of types) {
     const channel = { type };
     channel.send = liveSession({
@@ -349,42 +406,37 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   dialog.oncancel = () => dismiss();
   $('start').onclick = event => {
     if (!event.isTrusted || event.detail > 1 || !dialog.open || !consent.checked || $('start').disabled) return;
-    if (recovery?.exit) {
-      const c = active(), { id, exit } = recovery;
-      const exitOnly = exitRequest(exit, units.value);
-      if (!exitOnly || agreed !== JSON.stringify(exitOnly) || exit.key !== exitReview(c)?.key) {
+    if (recovery) {
+      const { id, exit } = recovery, session = find(id);
+      const exitOnly = exit && exitRequest(exit, units.value);
+      if (!session || (exit && (!exitOnly || agreed !== JSON.stringify(exitOnly) || exit.key !== exitReview(session)?.key))) {
         return dismiss('The position or terms changed. Check Jupiter and review the exits again.');
       }
-      selected = c.type;
       dismiss();
-      void c.send('start', { id, confirmed: true, exitOnly });
-    } else if (recovery) {
-      const { type, id } = recovery;
-      dismiss();
-      void channels.get(type).send('clear', { id, confirmed: true });
+      act(session, exit ? 'start' : 'clear', { id, confirmed: true, ...(exit && { exitOnly }) });
     } else {
       const args = startArgs(choice, amount.value);
-      if (!args || agreed !== args.collateral || !available() ||
+      if (!args || agreed !== args.collateral || sessionIssue(choice.market) ||
           JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) return dismiss(changed(choice));
-      selected = choice.type;
+      const { type, symbol, market } = choice;
       dismiss();
-      void channels.get(selected).send('start', args);
+      act({ type, key: type + ':' + symbol, name: market }, 'start', args);
     }
     $('panel').scrollIntoView({ block: 'center' });
   };
   $('stop').onclick = event => {
-    const c = active();
-    if (!event.isTrusted || $('stop').hidden || !c) return;
-    void c.send('stop', c.state?.id ? { id: c.state.id } : {});
+    const session = shown();
+    if (!event.isTrusted || $('stop').hidden) return;
+    act(session, 'stop', session.pending === 'start' ? channels.get(session.type).target.args : { id: session.state.id });
   };
   $('resume').onclick = event => {
-    const c = active(), exit = exitReview(c);
+    const { state: s } = shown(), exit = exitReview(shown());
     if (!event.isTrusted || event.detail > 1 || !exit || dialog.open) return;
-    const s = c.state, { entry, side, opened, sl, tp, hold } = exit.terms;
+    const { entry, side, opened, sl, tp, hold } = exit.terms;
     const sign = side === 'long' ? 1 : -1;
     const price = pct => usdPrice(entry * (1 + sign * pct / 100));
     const deadline = new Date(opened + hold * 1000).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
-    recovery = { id: s.id, exit };
+    recovery = { id: s.id, market: s.market, exit };
     notice('');
     $('title').textContent = 'Exits only · ' + s.market + ' · ' + s.rule;
     $('terms').textContent = [holding(s, exit).replace(side, side.toUpperCase()), 'Stop ' + price(-sl) + ' (' + sl + '%)',
@@ -402,9 +454,9 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     dialog.showModal();
   };
   $('clear').onclick = event => {
-    const c = active(), s = c?.state;
+    const s = shown().state;
     if (!event.isTrusted || !s?.recovery || !s.id || !s.market || dialog.open) return;
-    recovery = { type: c.type, id: s.id };
+    recovery = { id: s.id, market: s.market };
     $('title').textContent = s.market + ' · ' + s.rule;
     $('terms').textContent = s.message;
     $('order').hidden = true;
@@ -422,8 +474,9 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     if (!extensionConnected()) return clearInterval(timer);
     for (const c of channels.values()) {
       if (c.pending) continue;
-      const s = c.state;
-      if (s?.owner && !idle(s) && !s.recovery) void c.send('tick', { id: s.id });
+      // One heartbeat keeps every session of this page checked.
+      const own = sessionsOf(c.state).find(s => s.owner && !idle(s) && !s.recovery);
+      if (own) void c.send('tick', { id: own.id });
       else void c.send('status');
     }
   }

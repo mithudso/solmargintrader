@@ -31,11 +31,12 @@
           <h2 id="live-label">Live auto <span id="live-phase" class="tag">Checking</span></h2>
           <p id="live-status" role="status">Checking for a session…</p>
         </div>
-        <a href="../perps/activity.html" target="_blank" rel="noopener">Perps strategy activity ↗</a>
+        <a id="live-activity" href="../perps/activity.html" target="_blank" rel="noopener">Perps strategy activity ↗</a>
         <button id="live-stop" hidden>Stop live automation</button>
         <button id="live-resume" aria-haspopup="dialog" hidden>Review exits only</button>
         <button id="live-clear" hidden>Review interrupted session</button>
       </div>
+      <div id="live-sessions" class="row" role="group" aria-label="Choose a live session" hidden></div>
       <div class="live-picker">
         <label>Coin and venue<select id="live-market" disabled></select></label>
         <label>Strategy<select id="live-strategy" disabled></select></label>
