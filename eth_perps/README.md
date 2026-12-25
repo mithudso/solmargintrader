@@ -183,6 +183,14 @@ stopped session requires a fresh review.
   Check Jupiter for pending orders, positions and wallet requests after
   interruption. Resolve them before clearing an interrupted session.
   Restarting cannot restore consent or retry an uncertain submission.
+* With a confirmed Perps position and no request in flight, computer sleep,
+  a frozen Jupiter tab, an outage or a disconnected wallet pauses the exits.
+  They resume once the same wallet, coin, side, entry and quantity are read
+  again. The next fresh price decides. Prices missed during the gap are not
+  replayed. Without a position, or with an order in flight, the session ends.
+  It also ends when the open Jupiter tab has no page to answer for a minute.
+* **Exit due** means the page could not take a close yet. Nothing was sent.
+  The next check tries again. Close the position on Jupiter if it stays.
 
 **Review exits only** appears for interrupted, confirmed single-entry Perps
 positions with an unchanged fixed exit plan and a verified opening record.

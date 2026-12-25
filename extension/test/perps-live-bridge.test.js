@@ -147,7 +147,7 @@ function venue(symbol = 'SOL') {
   return Object.assign(v, { window, context, input, range, account, accounts, positions, orders, market, balance, extra, submit, dialogs,
     banners, location, listeners, doc, send, ready, addPosition, bridge: context.__smtPerpsBridge,
     open: args => send('open', { wallet, collateral: '10.00', reference: 100, side: 'long', permit, generation: 0, ...args }),
-    close: position => send('close', { wallet, position, permit, generation: 0 }) });
+    close: (position, label = wallet) => send('close', { wallet: label, position, permit, generation: 0 }) });
 }
 
 test('only a fresh worker request can bind one visible dedicated USDC page without exposing a token', async () => {
@@ -174,7 +174,8 @@ test('only a fresh worker request can bind one visible dedicated USDC page witho
   v.account.hidden = false;
   v.focused = false;
   v.doc.visibilityState = 'hidden';
-  assert.equal((await v.send('read', { label: token })).wallet, wallet);
+  const hidden = await v.send('read', { label: token });
+  assert.deepEqual([hidden.wallet, hidden.hidden], [wallet, true]);
   assert.equal(JSON.stringify(v.banners).includes(token), false);
   assert.equal((await v.send('bind')).ok, false);
   assert.equal((await v.send('read', { token: 'different' })).ok, false);
@@ -627,6 +628,65 @@ test('exit-only requires a complete exact match and keeps normal order, account 
   v.account.textContent = '9XZZ…8QzY';
   assert.equal((await v.close(position)).ok, false);
   assert.deepEqual(v.actions, []);
+});
+
+test('a redrawn wallet button keeps a held position only while label, icon and the exact position match', async () => {
+  const label = '8H…Pz';
+  async function holding() {
+    const v = venue('ZEC');
+    const controls = compact(v), cells = zecHolding(v);
+    await v.send('bind', { exitOnly });
+    assert.equal((await v.send('read')).ok, true);
+    return { v, cells, controls };
+  }
+  const redraw = v => {
+    const button = v.accounts[0] = { ...v.account };
+    v.account = button;
+    return compact(v);
+  };
+  const { v } = await holding();
+  for (let i = 0; i < 3; i++) {
+    redraw(v);
+    assert.equal((await v.send('read')).ok, true, 'React can remount the header after the computer sleeps');
+  }
+  // Disconnected for a moment after a wake, then back with the same account.
+  const { textContent, querySelectorAll } = v.account;
+  Object.assign(v.account, { textContent: 'Connect Wallet', querySelectorAll: () => [] });
+  assert.equal((await v.send('read')).reason, 'wallet_disconnected');
+  Object.assign(v.account, { textContent, querySelectorAll });
+  redraw(v);
+  const { position } = await v.send('read');
+  assert.equal(position?.sizeBase, '0.06');
+  // The new button can appear before the table has any rows again.
+  redraw(v);
+  const rows = v.doc.querySelectorAll('.perps-position-table-row'), listed = rows.splice(0);
+  v.positions.textContent = 'Positions (0)';
+  for (let i = 0; i < 2; i++) assert.deepEqual(await v.send('read'), { ok: false, reason: 'position_unlisted' });
+  rows.push(...listed);
+  v.positions.textContent = 'Positions (1)';
+  assert.equal((await v.send('read')).ok, true);
+  assert.equal((await v.close(position, label)).clicked, true);
+  assert.deepEqual(v.actions, ['quick', 'confirm']);
+
+  for (const change of [
+    ({ cells }) => setSize(cells, '$48.77', '0.061 ZEC'),
+    ({ cells }) => { cells[2].textContent = '$815.35 / $812.86'; },
+    ({ v }) => { v.account.textContent = '9A…Nv'; v.account.querySelectorAll('span[translate="no"]')[0].textContent = '9A…Nv'; },
+    ({ v }) => { v.account.querySelectorAll('img[alt="Jupiter Wallet"]')[0].getAttribute = () => 'other.svg'; },
+  ]) {
+    const held = await holding();
+    redraw(held.v);
+    change(held);
+    assert.equal((await held.v.send('read')).reason, 'wallet_changed');
+    assert.deepEqual(held.v.actions, []);
+  }
+  // Without a holding there is nothing that proves the account.
+  const flat = venue('ZEC');
+  compact(flat);
+  await flat.send('bind');
+  assert.equal((await flat.send('read')).ok, true);
+  redraw(flat);
+  assert.equal((await flat.send('read')).reason, 'wallet_changed');
 });
 
 test('every live market supports an exact entry, matched quick close and another entry after flat reconciliation', async () => {

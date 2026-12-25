@@ -136,6 +136,13 @@ export function createOrderLog(storage, now, hints) {
     get warning() { return warning; },
     begin(s) {
       const { at, action, side } = s.intent;
+      // An exit refused before permission is decided again on the next check.
+      // Keep those checks in one row. They must not push the confirmed entry,
+      // which recovery depends on, out of the log.
+      if (action === 'close' && s.attempt?.action === action && s.attempt.result === 'refused') {
+        delete s.attempt.result;
+        return add(s, 'requested', at);
+      }
       s.attempt = { at, action, side, symbol: s.symbol, rule: s.rule, events: [] };
       rows.unshift(s.attempt);
       rows.length = Math.min(rows.length, MAX_ATTEMPTS);
