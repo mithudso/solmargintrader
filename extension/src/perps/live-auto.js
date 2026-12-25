@@ -1,7 +1,7 @@
 /** A live session is a temporary grant from one dashboard or monitor document.
  * It and its bound venue tab drive the loop. On worker loss the on-disk record
  * blocks new grants, but can never authorize a press or resume a session. */
-import { perpsEntryBlock, perpsRuntimeReady, validatePerpsSession } from '../core/risk.js';
+import { matchesOpening, monitorEntryDeadline, perpsEntryBlock, perpsRuntimeReady, validatePerpsSession } from '../core/risk.js';
 import { monitorMarket, readExitPrices, readSnapshot, readMinutes } from './market.js';
 import { MARKETS } from './model.js';
 import { closedIndicators, RULE_BY_ID, SYMBOLS } from './portfolio-signals.js';
@@ -13,7 +13,7 @@ const CONFIRM_MS = 90000;
 const DASHBOARD = 'src/perps/portfolio.html';
 const ACTIVITY = 'src/perps/activity.html';
 const MONITOR = 'src/ui/paper-monitor.html';
-const DAY = 86_400_000;
+const entryUrl = s => 'https://jup.ag/perps/' + (s.opening?.side ?? 'long') + '/USDC-' + s.symbol;
 const PAGE_TIMEOUT = 12000;
 const CHECK = 'Inspect Jupiter positions, orders and wallet requests before continuing.';
 const OFF = { phase: 'off', message: '' };
@@ -245,8 +245,10 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     }
     const started = now();
     if (!safeTime(started)) throw new Error('Invalid clock.');
+    const entryDeadline = monitorEntryDeadline(args, started);
     const s = current = {
-      id: uuid(), token: uuid(), symbol, rule, entries, collateral, confirmed, used: 0, confirmedEntries: 0, started, entryDeadline: started + DAY,
+      id: uuid(), token: uuid(), symbol, rule, entries, collateral, confirmed, used: 0, confirmedEntries: 0, started, entryDeadline,
+      opening: args.opening,
       ...(monitor ? { market: args.market, planId: args.planId } : {}),
       source: sender.tab.id, document: sender.documentId, generation: settings.stopGeneration,
       phase: 'starting', message: 'Opening the dedicated Jupiter tab. Keep both tabs open.',
@@ -254,7 +256,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     };
     await save(s);
     if (!active(s)) return;
-    const url = 'https://jup.ag/perps/long/USDC-' + symbol;
+    const url = entryUrl(s);
     const tab = await tabs.create({ active: true, windowId: source.windowId, url });
     if (!Number.isInteger(tab?.id) || tab.id === s.source) throw new Error('Invalid Jupiter tab.');
     s.tab = tab.id;
@@ -265,7 +267,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   async function fitTable(s, width) {
     if (s.fitTried || !Number.isInteger(width) || width <= 0 || width >= 1440) return false;
     const dedicated = tab => active(s) && tab.id === s.tab && tab.status === 'complete' && !tab.pendingUrl &&
-      (!tab.url || tab.url === 'https://jup.ag/perps/long/USDC-' + s.symbol);
+      (!tab.url || tab.url === entryUrl(s));
     try {
       const zoom = await tabs.getZoom(s.tab);
       const fit = Math.floor(zoom * width / 1460 * 100) / 100;
@@ -357,7 +359,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       if (sender.url !== 'https://jup.ag/perps/' + intent.side + '/USDC-' + s.symbol) return { permitted: false };
       const signal = await observation(s);
       const plan = monitorPlan(s, signal);
-      if (!matches() || !monitorDeadline(s, signal, now()) || !plan || signal.side !== intent.side ||
+      if (!matches() || !monitorDeadline(s, signal, now()) || !matchesOpening(s, signal) || !plan || signal.side !== intent.side ||
           signal.address !== s.plan.address || Object.keys(plan).some(key => plan[key] !== s.plan[key])) return { permitted: false };
     }
     if (!await authorized(s)) return { permitted: false };
@@ -480,6 +482,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       return;
     }
     if (signal.planId !== planId) return finish(s, 'The selected plan changed. Review it again before trading.');
+    if (!matchesOpening(s, signal)) return finish(s, 'The selected opening is no longer active. No trade sent.');
     s.observed = {
       entry: typeof signal.entry === 'string' ? signal.entry.slice(0, 300) : undefined,
       side: signal.side, signal: entryStatus(signal), at: signal.at, interval: signal.interval, boundary: signal.bar + signal.interval,
@@ -575,7 +578,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
 
   async function decide(s, account, at, rule) {
     if (!await reconcile(s, account) || !active(s)) return;
-    if (!s.position && at >= s.entryDeadline) return finish(s, 'The 24-hour session ended.', { stopCode: 'complete' });
+    if (!s.position && at >= s.entryDeadline) return finish(s, s.opening
+      ? 'The selected opening expired. No trade sent.' : 'The 24-hour session ended.', { stopCode: 'complete' });
     if (s.phase === 'starting') state(s, 'waiting', 'Checking closed candles.');
 
     const abort = AbortSignal.timeout(12000);
@@ -669,10 +673,13 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         Number.isInteger(sender.tab?.id) && sender.documentId && sender.url?.split('#')[0] === runtime.getURL(ACTIVITY)) {
       return activity();
     }
-    // A trusted button on the venue can only open this fixed internal page.
-    if (action === 'activity' && sender?.id === runtime.id && sender.frameId === 0 &&
+    // The venue can only open fixed extension pages. Derive the filter from
+    // the actual tab, without accepting a strategy or authority from the site.
+    if (['activity', 'opportunities'].includes(action) && sender?.id === runtime.id && sender.frameId === 0 &&
         Number.isInteger(sender.tab?.id) && /^https:\/\/jup\.ag\/perps(?:[/?#]|$)/.test(sender.url)) {
-      await tabs.create({ url: runtime.getURL(ACTIVITY), windowId: sender.tab.windowId });
+      const symbol = /^\/perps\/(?:long|short)\/(?:USDC|JupUSD)-([A-Z][A-Z0-9]{0,11})\/?$/.exec(new URL(sender.url).pathname)?.[1];
+      const page = action === 'activity' ? ACTIVITY : MONITOR + '#opportunities' + (symbol ? '?coin=' + symbol : '');
+      await tabs.create({ url: runtime.getURL(page), windowId: sender.tab.windowId });
       return { opened: true };
     }
     const venue = current && sender?.id === runtime.id && sender.frameId === 0 &&

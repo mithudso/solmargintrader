@@ -24,9 +24,10 @@ It approves strategies with positive historical net profit after modeled
 costs, then ranks current entry signals by that profit. Stress and date
 windows are diagnostics. The paper account cannot place a funded order.
 
-For a real trade, select the coin, venue and strategy in **Live auto** at the
-top of the monitor and choose **Start live auto**. In the terminal, press
-**V** on the coin, select a strategy and press **V** again to review it.
+Choose **Start live trade** beside a ready **Opportunities** match to
+review one real entry on that signal. JupMonitor offers the same action
+with **V** on a highlighted match. To wait for a strategy's next signal,
+select the coin, venue and strategy in the monitor's **Live auto** controls.
 Chrome Beta requires separate
 confirmation for one entry on that venue and coin, with up to 10 USDC
 collateral. The real-money session uses the chosen entry and exits even
@@ -71,7 +72,7 @@ Ten independent comparison bots track two strategies per market. Open it from th
 extension popup or any supported Jupiter Perps panel. Each profile compares fixed
 sizing and three loss responses under the same 5% halt. See the
 [profitability review](docs/PROFIT-FACTORS.md). **Manual live trade** prepares a
-10× ticket for you to submit and manage. **[Start live auto](docs/JUPITER-PERPS-PAPER.md#live-auto-on-a-selected-profile)**
+10× ticket for you to submit and manage. **[Start live trade](docs/JUPITER-PERPS-PAPER.md#live-auto-on-a-selected-profile)**
 opens a real-money review for the selected coin and strategy. A confirmed session
 can submit orders in a dedicated Jupiter tab. Keep both tabs open. **Stop live auto**
 ends monitoring and leaves any position or pending request for you to manage.
@@ -186,7 +187,7 @@ python3 -m backtester.cli --asset SOL --strategy all --split 0.7 --out results/
 
 # Extension — no install step, no dependencies
 cd extension
-npm test                                               # 1395 tests
+npm test                                               # 1402 tests
 node tools/dryrun.js --ticks 8 --osc 6 --offline 100   # end-to-end tick loop
 node tools/cli.js                                      # every available command
 ```
@@ -200,7 +201,7 @@ Load the extension: `chrome://extensions` → Developer mode → **Load unpacked
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1734 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1395 tests
+cd extension && npm test                                # 1402 tests
 ```
 
 Counts are asserted by CI, so a stale number here fails the build rather than

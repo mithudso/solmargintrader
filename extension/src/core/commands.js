@@ -199,6 +199,7 @@ const liveParams = [
   { name: 'rule', type: TYPE.STRING },
   { name: 'market', type: TYPE.STRING },
   { name: 'planId', type: TYPE.STRING },
+  { name: 'opening', type: TYPE.JSON, describe: 'Only the selected opportunity candle, interval and side.' },
   { name: 'collateral', type: TYPE.STRING },
   { name: 'entries', type: TYPE.NUMBER },
   { name: 'confirmed', type: TYPE.BOOL },

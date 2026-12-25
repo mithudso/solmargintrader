@@ -22,22 +22,28 @@ If a refresh is incomplete, the monitor keeps the last usable table and
 disables actions until it reconnects. **Confirm** checks the current
 paper terms again. **Cancel** still works during that check.
 
-## Strategy activity and Opportunities (0.69.6)
+## Strategy activity and Opportunities (0.70.0)
 
-On Jupiter Perps, select **Strategy activity ↗** to open a read-only tab.
+On Jupiter Perps, select **Strategy activity ↗** to see live decisions.
 The dashboard and the dedicated live banner also have this button.
 The tab shows the running profile, the latest account and market checks,
 exit levels and the last 40 decision changes available in the worker.
 An inspected dashboard or workbench strategy appears separately under
 paper activity. A browser or worker restart clears the decision history.
+From Strategy activity, **Start live trade** opens the selected dashboard
+profile for review. Without a corresponding live profile it opens Opportunities.
 The viewer cannot keep a session alive or replace the original tabs.
 
 In **Paper monitor**, open **Opportunities** to scan Perps and 1000x
 for active patterns with positive after-cost backtests. Expand a match
-to see why it is ready, waiting or stale. The default sort accounts for
+to see why it is ready, waiting or stale. Click **Start live trade** on a
+ready row, verify the venue, rule, direction, size and exits, then authorize
+**Confirm live trade**. That authorization expires with this opening. The
+Markets table shows the first actionable strategy in the same ranking beside
+each coin. The popup, workbench and 1000x panels link to Opportunities. The default sort accounts for
 sample size. Scores describe past wins and cannot predict a fill or profit.
 
-## Live auto (0.69.6)
+## Live auto (0.70.0)
 
 **Strategy activity → Live order attempts** shows the latest 20 Perps
 requests in this browser, including attempted exits. Expand a row to see
@@ -59,7 +65,7 @@ its signal arrives. **Stop live auto** ends automation and leaves positions
 and orders on Jupiter untouched.
 
 Open **Paper monitor** and choose the coin, venue and strategy at the top.
-**Start live auto** opens the review for this selection. The same button
+**Start live trade** opens the review for this selection. The same button
 appears on each strategy result. The menus follow the current filters.
 The live picker and review show when an entry is waiting for a signal,
 updated data, a breakout or a price within the tested range.
@@ -103,7 +109,7 @@ Review the [profit factors](../docs/PROFIT-FACTORS.md) and the four sizing rows
 for each profile. **Manual live trade** opens a USDC draft for you to submit.
 
 For [live auto](../docs/JUPITER-PERPS-PAPER.md#live-auto-on-a-selected-profile),
-choose a market and strategy profile. **Start live auto** opens a review of
+choose **Start live trade** directly on a profile, HYPE trial or bot row to review
 10× long and short trades. Enter USDC per entry and a maximum entry count,
 check the total and confirm. The new Jupiter tab uses the wallet shown in
 its top-right button, including the compact Jupiter Wallet address. A connected

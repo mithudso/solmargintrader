@@ -13,7 +13,7 @@ running. The Chrome buttons need the SolTUI native host serving this checkout.
 ## Find current openings
 
 Press **O** in JupMonitor or select **Opportunities** in Chrome. This
-read-only table scans the full market list, including strategies other
+table scans the full market list, including strategies other
 than each coin's historical leader. Filters on Markets and Tests have
 no effect here. A row needs a pattern on the latest tested closed bar,
 at least one completed backtest trade and positive net after modeled costs.
@@ -34,9 +34,14 @@ results. Scores help order the list. They cannot estimate the chance of
 winning the next trade.
 
 In Chrome, select the coin to expand its rules and times. In the terminal,
-move the highlight to inspect the match. **T** takes that match to Tests
-for separate review. These rankings leave the automatic paper selector
-and existing live permissions unchanged.
+move the highlight to inspect the match. Click **Start live trade** on
+a ready row or press **V** in the terminal. The review identifies the
+venue, strategy, direction, entry and exits. Check the collateral and
+authorize the one real entry with **Confirm live trade** in Chrome.
+The worker rechecks this opening on Jupiter and with the monitor. If the
+signal is lost or its candle expires, this grant cannot enter on a later
+candle. Exits continue for a confirmed position. Paper Auto is independent.
+**T** takes a terminal match to Tests for a separate strategy review.
 
 In **Tests**, highlight a strategy to see whether a signal can enter now.
 An active signal can still be waiting for a fresh quote, another closed
@@ -63,7 +68,7 @@ expire at the next candle boundary even if the quote is still fresh.
 | O | Scan profitable patterns across all tracked markets |
 | F | Sort and filter columns on Markets, Opportunities, Tests or Log |
 | T or Enter | Inspect historical net, entries, exits and actual paper outcomes for the selected market |
-| V or Start live auto | Choose a strategy on Markets, then review the highlighted strategy on Tests |
+| V or Start live trade | Review the selected Ready opportunity or test. On Markets, choose a strategy first. |
 | G | Search the most recent 80 events |
 | A | Switch automatic paper entries on or off across all venues |
 | U | Refresh the catalog and rerun tests on every market |
@@ -82,7 +87,7 @@ The paper service has no wallet, signing or funded order command.
 
 ## Sort and filter the monitor
 
-In terminal 2.4.4 and Chrome 0.69.5, click a heading to sort. Click again
+In terminal 2.4.5 and Chrome 0.70.0, click a heading to sort. Click again
 to reverse. Numbers and dates start highest or newest first. Text starts
 at A. Market sorts by coin, then venue. Missing values stay at the end.
 
@@ -111,16 +116,17 @@ only affect the display. The service still evaluates all markets.
 ## Run one selected strategy live
 
 In Chrome, open **Paper monitor**. In the **Live auto** panel at the top,
-choose **Coin and venue**, choose **Strategy**, then click **Start live auto**.
+choose **Coin and venue**, choose **Strategy**, then click **Start live trade**.
 The same button appears on each strategy result. The menus follow the
 table filters. Switching markets, filtering out the strategy or receiving
 a changed plan clears the selection.
 
-In the terminal, highlight a coin and click **V Start live auto** to see
+In the terminal, highlight a coin and click **V Start live trade** to see
 its strategies. Highlight the exact strategy and press **V** again.
 Confirm the review to open Chrome Beta. Set the terminal launcher's
 `JUPMONITOR_EXTENSION_ID` to the ID of the installed extension. The link
-identifies only the market, strategy and tested plan. Opening it never
+identifies the market, strategy and tested plan. Opportunities also pin
+the signal candle and direction. Opening the link never
 authorizes an order.
 
 Check direction, trigger, leverage, price stop, target, holding limit and
@@ -135,11 +141,11 @@ The wallet may prompt for approval. Check the live status in the monitor.
 The Chrome picker and order review show the selected strategy's current
 entry check. A long or short direction can remain active while the mark is
 outside the tested price range. For daily rules this range extends 1% on
-either side of the signal close. Live auto waits for an eligible reading
+either side of the signal close. A regular strategy can wait for an eligible reading
 within the session. A new bar may change the signal or the range. A
 stopped session requires a fresh review.
 
-* One entry can occur within 24 hours, including immediately on an eligible
+* A regular strategy can enter once within 24 hours, including on an eligible
   closed bar. A new ranking cannot switch the selected trade. A changed
   plan before entry requires a new review. There is no profit cutoff for
   explicit selection. Rows without a tested plan show a disabled button.

@@ -1,5 +1,21 @@
 # Prompt history
 
+## One funded test
+
+Version: 509
+Delta: v508 to v509. Compare forward results and backtests for one funded round trip.
+
+> Please test one funded order beginning to end with the top back tested strategy on the top coin with the best forward tests.
+
+> You can use any coin, the best strategy with the top returns
+
+## Launch a selected live strategy
+
+Version: 508
+Delta: v507 to v508. Start a live strategy directly from a matching opportunity.
+
+> For the 9th time. I want a button which will start a live trade of the stategy selected. On the opportunities page there is no button to start a strategy shown in backtests to be effective and who has an opening signal that aligns with the strategy. Add buttons to actually launch the live strategy with real money to each page
+
 ## Live order monitoring
 
 Version: 507

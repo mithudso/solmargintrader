@@ -164,15 +164,23 @@ try {
     input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input', { bubbles:true }));
   })()`);
   // CDP presses only extension controls. Every venue action has to come from the bot.
-  async function click(id) {
-    assert.ok(['hype-live', 'live-cancel', 'live-profile', 'live-check', 'live-start', 'live-stop'].includes(id));
+  async function click(id, tab = dashboard, path = url) {
+    if (tab === dashboard) {
+      assert.equal(path, url);
+      assert.ok(['hype-live', 'live-cancel', 'live-profile', 'live-check', 'live-start', 'live-stop', 'row-live'].includes(id));
+    } else {
+      assert.equal(path.split('#')[0], url.replace('portfolio.html', 'activity.html'));
+      assert.equal(id, 'activity-launch');
+    }
     // Reactivating the dashboard and scrolling its review can move the
     // target between measurement and mouse-down. Only sample geometry
     // again. Never repeat the click if the decision was not observed.
-    const point = await view(`(async () => {
-      const button = byId('${id}');
-      const ready = () => location.href === '${url}' && document.hasFocus() && !document.hidden &&
-        button.isConnected && !button.disabled && !button.hidden;
+    const point = await browser.evaluate(tab, `(async () => {
+      const button = '${id}' === 'row-live'
+        ? document.querySelector('#profile-rows .row-live[aria-label="Start live trade for SOL · Price Channel · 10m · 3% / 1.5%"]')
+        : document.getElementById('${id}');
+      const ready = () => location.href === ${JSON.stringify(path)} && document.hasFocus() && !document.hidden &&
+        button?.isConnected && !button.disabled && !button.hidden;
       if (!ready()) return null;
       button.scrollIntoView({ block:'center', behavior:'instant' });
       let previous;
@@ -188,11 +196,11 @@ try {
     })()`);
     assert.ok(point, 'Unavailable dashboard control ' + id);
     for (const type of ['mousePressed', 'mouseReleased']) {
-      await browser.call('Input.dispatchMouseEvent', { ...point, type, button:'left', clickCount:1 }, dashboard);
+      await browser.call('Input.dispatchMouseEvent', { ...point, type, button:'left', clickCount:1 }, tab);
     }
   }
   const phase = () => view(`byId('live-phase')?.dataset.phase`);
-  async function inspectActivity(open, check) {
+  async function inspectActivity(open, check, review = false) {
     const before = new Set((await browser.targets()).map(t => t.targetId));
     await open();
     const target = await browser.waitFor(async () => (await browser.targets()).find(t =>
@@ -206,7 +214,23 @@ try {
       document.body?.classList.contains('activity')`;
     assert.ok(await browser.waitFor(() => browser.evaluate(tab, ready + ' && (' + check + ')')),
       'Expected activity, saw ' + await browser.evaluate(tab, 'document.body?.innerText.slice(0, 600)'));
-    assert.ok(await browser.evaluate(tab, 'document.documentElement.scrollWidth <= innerWidth && !document.querySelector("button,input")'));
+    assert.ok(await browser.evaluate(tab, `document.documentElement.scrollWidth <= innerWidth &&
+      !document.querySelector('button:not(#activity-launch),input')`));
+    if (review) {
+      assert.ok(await browser.waitFor(() => browser.evaluate(tab, 'document.hasFocus()')));
+      await click('activity-launch', tab, target.url);
+      const reviewURL = url + '#review=SOL&rule=channel-600-guard';
+      const child = await browser.waitFor(async () => (await browser.targets()).find(t =>
+        t.type === 'page' && !before.has(t.targetId) && t.url === reviewURL));
+      assert.ok(child, 'Activity opens the selected strategy in its own dashboard');
+      const reviewTab = await browser.attach(child.targetId);
+      assert.ok(await browser.waitFor(() => browser.evaluate(reviewTab, `document.querySelector('#live-dialog')?.open &&
+        document.querySelector('#live-title').textContent === 'SOL · Price Channel · 10m · 3% / 1.5%' &&
+        document.querySelector('#live-start').disabled && !document.querySelector('#live-check').checked &&
+        !document.querySelector('#live-collateral').value && !document.querySelector('#ticket').open`)));
+      assert.equal(pages, 0);
+      await browser.call('Target.closeTarget', { targetId: child.targetId });
+    }
     await browser.call('Target.closeTarget', { targetId: target.targetId });
   }
   const dryGrid = () => view(`chrome.storage.local.get(['config','runtime','limits'])
@@ -250,7 +274,18 @@ try {
   await view(`Array.from(byId('profile-rows').querySelectorAll('button'))
     .find(control => control.textContent.includes('Price Channel · 10m · 3% / 1.5%')).click()`);
   assert.equal(await view(`byId('detail-name').textContent`), 'SOL · Price Channel · 10m · 3% / 1.5%');
+  await inspectActivity(() => view("byId('strategy-activity').click()"),
+    `document.querySelector('#launch-note').textContent.includes('SOL · Price Channel · 10m · 3% / 1.5%') &&
+      !document.querySelector('#activity-launch').disabled`, true);
+  await browser.call('Target.activateTarget', { targetId });
+  assert.ok(await browser.waitFor(() => view('document.hasFocus() && !document.hidden')));
   await click('live-profile');
+  await click('live-cancel');
+  await view(`Array.from(byId('profile-rows').querySelectorAll('button.link'))
+    .find(control => !control.textContent.includes('10m · 3% / 1.5%')).click()`);
+  assert.notEqual(await view("byId('detail-name').textContent"), 'SOL · Price Channel · 10m · 3% / 1.5%');
+  await click('row-live');
+  assert.equal(await view("byId('live-title').textContent"), 'SOL · Price Channel · 10m · 3% / 1.5%');
   assert.equal(await view(`byId('live-title').textContent`), await view(`byId('detail-name').textContent`));
   assert.ok(await view(`byId('live-dialog').open && !byId('ticket').open && byId('live-start').disabled && !byId('live-check').checked`));
   await edit('live-collateral', '9');
@@ -337,6 +372,7 @@ try {
   await inspectActivity(() => view("byId('strategy-activity').click()"), `document.querySelector('#strategy').textContent.startsWith('SOL · Price Channel') &&
     document.querySelector('#selected').textContent.startsWith('BTC') &&
     document.querySelector('#phase').textContent === 'Holding' &&
+    document.querySelector('#activity-launch').disabled &&
     document.querySelector('#checks').textContent.includes('$103') &&
     document.querySelector('#checks').textContent.includes('Confirmed entries1') &&
     document.querySelector('#attempts').textContent.includes('submission_reported') &&
@@ -457,7 +493,8 @@ try {
   await read("byId('open').click()");
   assert.ok(await browser.waitFor(() => read("!byId('close').disabled && byId('performance').innerText.includes('Open P&L $')")));
   await inspectActivity(() => read("byId('strategy-activity').click()"), `document.querySelector('#selected').textContent.includes('SOL') &&
-    document.querySelector('#paper').textContent.includes('Long from')`);
+    document.querySelector('#paper').textContent.includes('Long from') &&
+    document.querySelector('#activity-launch').textContent.includes('Opportunities')`);
   await browser.call('Target.activateTarget', { targetId: paper.targetId });
   assert.ok(await browser.waitFor(() => read('document.hasFocus() && !document.hidden')));
   // A non-overlay vertical scrollbar takes space out of the layout viewport.

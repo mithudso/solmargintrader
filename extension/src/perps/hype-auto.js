@@ -87,7 +87,7 @@ export function hypeSession({ read, control, render }) {
   return { select, refresh, change };
 }
 
-export function mountHype({ rows, read, control, showProfile, renderLedger }) {
+export function mountHype({ rows, read, control, showProfile, renderLedger, live }) {
   const byId = id => document.getElementById('hype-' + id);
   const profiles = new Map(rows.filter(r => r.symbol === 'HYPE').map(r => [r.rule, r]));
   const picker = byId('rule');
@@ -144,8 +144,10 @@ export function mountHype({ rows, read, control, showProfile, renderLedger }) {
       const choose = el('button', { class: 'link', text: RULE_BY_ID.get(b.rule).name,
         dataset: { hype: b.rule }, 'aria-pressed': String(b.rule === selected), disabled: busy,
         onclick: () => select(b.rule) });
+      const launch = live.rowButton(b);
+      if (launch) launch.dataset.hype = 'live/' + b.rule;
       return el('tr', { dataset: { selected: String(b.rule === selected) } },
-        el('td', {}, choose), cell(status.label), cell(!held ? 'Flat' : held.direction > 0 ? 'Long' : 'Short'),
+        el('td', {}, choose, launch), cell(status.label), cell(!held ? 'Flat' : held.direction > 0 ? 'Long' : 'Short'),
         cell(usd(b.mark) + (status.stale ? ' · stale' : ''), status.stale ? 'warn' : ''),
         cell(held ? money(b.unrealized) : '—', signClass(b.unrealized)),
         cell(money(b.pnl), signClass(b.pnl)), cell(b.wins + ' / ' + b.trades), cell(usd(b.dd)),

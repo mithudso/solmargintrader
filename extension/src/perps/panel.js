@@ -558,16 +558,22 @@ if (market) {
   const profiles = $('live-profiles-open');
   profiles.hidden = false;
   profiles.textContent = asset + ' live auto profiles ↗';
-  profiles.addEventListener('click', async () => {
-    if (!panelActive() || profiles.disabled || new URLSearchParams(location.hash.slice(1)).get('market') !== asset) return;
-    profiles.disabled = true;
-    try {
-      await chrome.tabs.create({ url: chrome.runtime.getURL('src/perps/portfolio.html#profiles-' + asset) });
-    } catch {
-      actionIssue = 'Could not open live profiles. Open Perps 10× from the extension popup.';
-      if (!disposed) render();
-    } finally { if (panelActive()) profiles.disabled = false; }
-  });
+  const openings = $('live-openings');
+  openings.hidden = false;
+  openings.textContent = 'Start live trade · ' + asset + ' opportunities ↗';
+  for (const [button, path] of [[profiles, 'src/perps/portfolio.html#profiles-'],
+    [openings, 'src/ui/paper-monitor.html#opportunities?coin=']]) {
+    button.addEventListener('click', async () => {
+      if (!panelActive() || button.disabled || new URLSearchParams(location.hash.slice(1)).get('market') !== asset) return;
+      button.disabled = true;
+      try {
+        await chrome.tabs.create({ url: chrome.runtime.getURL(path + asset) });
+      } catch {
+        actionIssue = 'Could not open live strategies. Open Perps 10× from the extension popup.';
+        if (!disposed) render();
+      } finally { if (panelActive()) button.disabled = false; }
+    });
+  }
   if (asset === 'ZEC') {
     const key = marketKey(asset);
     autoView = mountZecAuto($('zec-auto'), {

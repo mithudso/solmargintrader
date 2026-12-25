@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { opportunityRows } from '../src/ui/paper-monitor-opportunities.js';
+import { openingFor, opportunityRows } from '../src/ui/paper-monitor-opportunities.js';
 import { marketList, paperIntent, requestPaper } from '../src/ui/paper-monitor.js';
 import { columnFilter, columnRows } from '../src/ui/monitor-columns.js';
 import { exclusiveSessions, signalReader } from '../src/bg/monitor-sessions.js';
@@ -80,6 +80,34 @@ test('links identify one exact venue and plan and cannot supply authority or bud
   for (const value of ['1e1', '-1', '0', '10.01', 10, '1.234', '']) assert.equal(startArgs(selected, value), null);
   assert.equal(startArgs({ ...selected, leverage: 500 }, '4.99'), null);
   assert.deepEqual(startArgs(selected, '9.50'), { ...link, symbol: 'BTC', collateral: '9.50', confirmed: true, entries: 1 });
+});
+
+test('review a profitable non-leader from Opportunities without inheriting filters, paper state or URL authority', t => {
+  const at = 1767225600, planId = 'a'.repeat(32);
+  t.mock.method(Date, 'now', () => (at + 1) * 1000);
+  const live = { planId, eligible: true, side: 'short', stop: 0.03, target: 0.06, interval: 3600,
+    bar: at - 3600, hold: 86400, on_flat: false };
+  const rule = { id: 'reclaim', active: true, live, side: live.side, entry: 'Cross', net: 1, trades: 2 };
+  const market = { ...markets[1], at, leader: 'other', details: [...markets[1].details, rule] };
+  const snapshot = { ...state, auto: true, pending: true, markets: [markets[0], market] };
+  const [r] = opportunityRows(snapshot);
+  const target = openingFor(snapshot, r);
+  const opening = { side: 'short', interval: 3600, bar: at - 3600 };
+  assert.deepEqual(target, { market: market.market, rule: rule.id, planId, opening });
+  const link = reviewLink('#market=GUM%3ANEAR&strategy=reclaim&planId=' + planId +
+    '&opportunity=1&bar=' + live.bar + '&side=short&collateral=99&confirmed=true&entries=10');
+  const choice = () => liveChoice(snapshot, link.market, link.rule, link.planId, link.opening);
+  assert.deepEqual(startArgs(choice(), '7'), { ...target, symbol: 'NEAR', entries: 1, collateral: '7', confirmed: true });
+  for (const change of [{ active: false }, { net: 0 }, { trades: 0 }, { live: { ...live, eligible: false } },
+    { live: { ...live, bar: at } }, { live: { ...live, entryWait: 'terms' } }, { live: { ...live, planId: 'e'.repeat(32) } }]) {
+    market.details = [{ ...rule, ...change }];
+    assert.equal(choice(), null);
+  }
+  market.details = [rule, rule];
+  assert.equal(choice(), null);
+  market.details = [rule];
+  market.at -= 11;
+  assert.equal(choice(), null);
 });
 
 test('quote timeout and candle rollover expire the displayed entry for every monitor interval', () => {

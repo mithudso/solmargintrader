@@ -1,4 +1,4 @@
-/** Passive reader. No heartbeat, consent, subscription to page data or order controls. */
+/** Activity can open a review. Only the dashboard or monitor can start a session. */
 import { call, el } from '../ui/ui-kit.js';
 import { extensionConnected } from '../core/page-runtime.js';
 import { entryWindow } from './live-controls.js';
@@ -14,6 +14,25 @@ const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.hash.slice(1));
 const symbol = params.get('market');
 const profile = RULE_BY_ID.get(params.get('rule'));
+const launch = $('activity-launch');
+// A workbench preset is a distinct paper strategy. Carry only its market
+// into Opportunities. A dashboard link carries the exact rule and market.
+const knownMarket = Object.hasOwn(MARKETS, symbol);
+const selected = knownMarket && profile && params.size === 2;
+const destination = selected
+  ? 'src/perps/portfolio.html#' + new URLSearchParams({ review: symbol, rule: profile.id })
+  : 'src/ui/paper-monitor.html#opportunities' + (knownMarket ? '?coin=' + symbol : '');
+const launchNote = selected ? 'Review real 10× trades for ' + symbol + ' · ' + profile.name + ' on the dashboard.'
+  : (knownMarket ? 'The workbench uses paper presets. ' : '') + 'Choose a live strategy in Opportunities and review real funds.';
+launch.textContent = selected ? 'Start live trade · ' + symbol + ' ↗' : 'Start live trade via Opportunities ↗';
+launch.onclick = async event => {
+  if (launch.disabled || !event.isTrusted || event.detail > 1) return;
+  try {
+    await chrome.tabs.create({ url: chrome.runtime.getURL(destination) });
+  } catch {
+    set('launch-note', 'Could not open the review. Reopen Strategy activity and try again.');
+  }
+};
 const when = ms => Number.isFinite(ms) && ms > 0 && ms <= 8.64e15
   ? new Date(ms).toISOString().slice(0, 19).replace('T', ' ') + ' UTC' : '—';
 const usd = value => Number.isFinite(value) ? '$' + Number(value.toPrecision(8)).toLocaleString('en-US', { maximumFractionDigits: 10 }) : '—';
@@ -94,6 +113,8 @@ function render(s) {
   set('strategy', s.symbol ? (s.market ?? s.symbol) + ' · ' + name
     : phase === 'off' ? 'No live Perps session' : 'Live session status');
   set('phase', phases[phase]);
+  launch.disabled = !['off', 'stopped'].includes(phase);
+  set('launch-note', launch.disabled ? active ? 'A live session is already running.' : 'Check Jupiter before starting another session.' : launchNote);
   $('phase').dataset.warning = String(Boolean(warning) || ['unknown', 'blocked'].includes(phase));
   set('decision', s.message || 'Live auto is off. Open Opportunities to see current signals.');
   set('diagnostic', s.diagnostic && s.diagnostic !== s.message ? s.diagnostic : '');

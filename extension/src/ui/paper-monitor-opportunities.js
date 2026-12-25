@@ -1,6 +1,7 @@
 import { columnView, stamp } from './monitor-columns.js';
-import { observationWindow } from './monitor-live-controls.js';
+import { liveChoice, observationWindow, routeIssue } from './monitor-live-controls.js';
 import { entryStatus } from '../perps/live-strategy.js';
+import { monitorMarket } from '../perps/market.js';
 
 const $ = id => document.getElementById(id);
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -29,7 +30,7 @@ export function opportunityRows(state, now = Date.now()) {
         winRate: wins === null ? null : wins / d.trades * 100,
         phase: phases[stale ? 2 : ready ? 0 : 1], until: stale ? null : until,
         reason: stale || entryStatus({ ...plan, eligible: ready, tradable: market.tradable }),
-        at: market.at, bar: plan?.bar, interval: plan?.interval,
+        at: market.at, bar: plan?.bar, interval: plan?.interval, planId: plan?.planId,
       });
     }
   }
@@ -57,7 +58,30 @@ function inspect(row) {
   return tr;
 }
 
-export function mountOpportunities(snapshot) {
+// Resolve against every plan, including those hidden by a different page's
+// filters. A click carries the displayed choice, never a mutable row index.
+export function openingFor(state, row) {
+  if (row.phase !== 'Ready now') return null;
+  const { market, id: rule, planId, bar, side, interval } = row;
+  const opening = { bar, side, interval };
+  return liveChoice(state, market, rule, planId, opening) ? { market, rule, planId, opening } : null;
+}
+
+export function tradeButton(row, target, issue, review) {
+  const button = document.createElement('button');
+  button.className = 'review';
+  button.textContent = 'Start live trade';
+  button.disabled = !target || Boolean(issue);
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.setAttribute('aria-label', 'Start live trade · ' + row.market + ' · ' + row.id + ' · ' + row.side);
+  button.title = issue || 'Review one real ' + row.side + ' on ' + row.market + ' · ' + row.id;
+  button.addEventListener('click', event => {
+    if (event.isTrusted && event.detail <= 1 && !button.disabled && button.isConnected && target) review(target);
+  });
+  return button;
+}
+
+export function mountOpportunities(snapshot, live, review) {
   const pane = $('opportunities'), body = $('opportunity-rows');
   const view = columnView('opportunity', draw);
   const query = $('opportunity-search'), phase = $('opportunity-phase');
@@ -68,7 +92,7 @@ export function mountOpportunities(snapshot) {
     if (pane.hidden || document.hidden) return;
     const state = snapshot();
     if (!state) return;
-    const all = opportunityRows(state);
+    const all = opportunityRows(state), issue = live.sessionIssue();
     const text = query.value.trim().toLowerCase();
     const rows = view.apply(all.filter(r => (!phase.value || r.phase === phase.value) &&
       [r.market, r.id, r.side].join(' ').toLowerCase().includes(text)), all.length);
@@ -86,30 +110,42 @@ export function mountOpportunities(snapshot) {
     const selected = expanded && rows.find(r => key(r) === expanded);
     if (!selected) expanded = null;
     // Keep inspection buttons attached when only the quote timestamp changed.
-    const signature = JSON.stringify([expanded, selected && [selected.reason, selected.entry, selected.exit],
-      rows.map(r => [r.market, r.id, r.side, r.phase, r.score, r.winRate, r.trades, r.net])]);
+    const targets = rows.map(r => openingFor(state, r));
+    const signature = JSON.stringify([expanded, issue, targets, selected && [selected.entry, selected.exit],
+      rows.map(r => [r.market, r.id, r.side, r.phase, r.reason, r.score, r.winRate, r.trades, r.net])]);
     if (previous === signature) {
       if (selected) $('opportunity-clock').textContent = quoteTime(selected);
       return;
     }
     previous = signature;
-    const focus = document.activeElement?.dataset.opportunity;
+    const focus = document.activeElement?.dataset;
     const fragment = document.createDocumentFragment();
     let restore;
-    for (const r of rows) {
+    for (const [i, r] of rows.entries()) {
       const tr = document.createElement('tr'), button = document.createElement('button');
       const open = r === selected;
       button.dataset.opportunity = key(r);
       button.setAttribute('aria-expanded', String(open));
       button.setAttribute('aria-label', 'Inspect ' + r.market + ' · ' + r.id);
       button.textContent = r.symbol + ' · ' + r.venue;
-      if (focus === key(r)) restore = button;
+      if (focus?.opportunity === key(r)) restore = button;
       tr.insertCell().append(button);
       for (const value of [r.phase, r.id, r.side, pct(r.score), pct(r.winRate), r.trades, money.format(r.net)]) {
         tr.insertCell().textContent = value;
       }
       for (const [i, label] of ['Score', 'Wins', 'Trades', 'Net USD'].entries()) tr.cells[i + 4].dataset.label = label;
       tr.cells[1].dataset.tone = r.phase === 'Ready now' ? 'up' : r.phase === 'Waiting' ? 'warn' : '';
+      const problem = r.phase !== 'Ready now' ? r.reason : issue || (!targets[i] &&
+        (routeIssue(r) || 'No unique live plan for this strategy.'));
+      const launch = tradeButton(r, targets[i], problem, review);
+      launch.dataset.opportunityLive = key(r);
+      if (focus?.opportunityLive === key(r)) restore = launch;
+      tr.cells[1].append(launch);
+      if (problem && !issue) {
+        const why = document.createElement('small');
+        why.textContent = problem;
+        tr.cells[1].append(why);
+      }
       fragment.append(tr);
       if (open) fragment.append(inspect(r));
     }
@@ -125,7 +161,13 @@ export function mountOpportunities(snapshot) {
   });
   for (const input of [query, phase]) input.addEventListener('input', () => { view.top(); draw(); });
   function route() {
-    const active = location.hash === '#opportunities';
+    const [page, params] = location.hash.split('?');
+    const active = page === '#opportunities';
+    const filter = new URLSearchParams(params), coin = filter.get('coin');
+    if (active && /^[A-Z][A-Z0-9]{0,11}$/.test(coin ?? '')) {
+      const venue = filter.get('venue') === '1000x' ? '1000x' : monitorMarket('JLP:' + coin) ? 'JLP' : 'GUM';
+      query.value = venue + ':' + coin;
+    }
     pane.hidden = !active;
     document.body.classList.toggle('opportunity-view', active);
     $('monitor-link').removeAttribute('aria-current');
