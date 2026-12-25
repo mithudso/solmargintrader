@@ -74,6 +74,11 @@ ${responsive ? '<style>@media(max-width:1439px){.perps-position-table-row{displa
     const id = event.target.id;
     if (id === 'action') {
       audit.push([id, Number(byId('amount').value), Number(byId('leverage').value)]);
+      const toast = document.createElement('div');
+      toast.setAttribute('role', 'alert');
+      toast.textContent = 'Transaction submitted · fixture-private-ref';
+      document.body.append(toast);
+      setTimeout(() => toast.remove(), 300);
       byId('positions').textContent = 'Positions (2)';
       byId('list').append(byId('position').content.cloneNode(true));
     } else {
@@ -333,6 +338,10 @@ try {
     document.querySelector('#selected').textContent.startsWith('BTC') &&
     document.querySelector('#phase').textContent === 'Holding' &&
     document.querySelector('#checks').textContent.includes('$103') &&
+    document.querySelector('#checks').textContent.includes('Confirmed entries1') &&
+    document.querySelector('#attempts').textContent.includes('submission_reported') &&
+    document.querySelector('#attempts').textContent.includes('Matching open position confirmed') &&
+    !document.body.innerText.includes('fixture-private-ref') &&
     document.querySelector('#events').textContent.includes('New long signal')`);
   await browser.call('Target.activateTarget', { targetId: dedicated.targetId });
   await browser.evaluate(page, 'document.getElementById("mark-SOL").textContent = "$104.00"');
@@ -365,6 +374,8 @@ try {
     }
   }, `document.querySelector('#strategy').textContent.startsWith('SOL · Price Channel') &&
     document.querySelector('#phase').textContent === 'Waiting' &&
+    document.querySelectorAll('#attempts details').length === 2 &&
+    document.querySelector('#attempts details').textContent.includes('Position confirmed closed') &&
     document.querySelector('#events').textContent.includes('take profit')`);
   assert.deepEqual(await positions(), ['row-BTC']);
   await browser.call('Target.activateTarget', { targetId });

@@ -405,7 +405,8 @@ export async function verifyPaperMonitor(browser, isolation) {
       if (hash) assert.deepEqual(Object.fromEntries(new URLSearchParams(hash)), { market, strategy: rule, planId });
       await click('live-stop');
       await wait("/stopped/i.test(document.querySelector('#live-status').textContent)");
-      assert.match(await ev("document.querySelector('#live-status').textContent"), /0\/1 entries used/);
+      assert.match(await ev("document.querySelector('#live-status').textContent"),
+        type === 'perpsLiveAuto' ? /0\/1 entry attempts/ : /0\/1 entries used/);
       assert.ok(await ev("!document.querySelector('#live-launch').disabled && !!document.querySelector('#results button:enabled')"));
       assert.deepEqual(await ev("liveCalls.filter(m => !['status', 'tick'].includes(m.action))"), [
         { type, action: 'start', symbol: market.split(':')[1], market, rule, planId, entries: 1, collateral: '10', confirmed: true },

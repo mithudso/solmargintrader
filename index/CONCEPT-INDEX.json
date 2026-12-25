@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T23:26:23+00:00",
+  "generatedAt": "2026-12-25T00:48:34+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4705,
+      "matchingFiles": 4706,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 207
+          "hits": 208
         },
         {
           "path": "research/results/btc_filter.json",
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4622,
+      "matchingFiles": 4623,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 4042,
+      "matchingFiles": 4046,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1857,
+      "matchingFiles": 1859,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 862
+          "hits": 868
         },
         {
           "path": "llms-filemap.txt",
@@ -1067,7 +1067,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 160
+          "hits": 162
         },
         {
           "path": "docs/archive/memory-2026-11-10.md",
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 1028,
+      "matchingFiles": 1029,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 854,
+      "matchingFiles": 855,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 718,
+      "matchingFiles": 722,
       "shown": 30,
       "files": [
         {

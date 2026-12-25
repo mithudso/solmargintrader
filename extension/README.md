@@ -22,7 +22,7 @@ If a refresh is incomplete, the monitor keeps the last usable table and
 disables actions until it reconnects. **Confirm** checks the current
 paper terms again. **Cancel** still works during that check.
 
-## Strategy activity and Opportunities (0.69.5)
+## Strategy activity and Opportunities (0.69.6)
 
 On Jupiter Perps, select **Strategy activity ↗** to open a read-only tab.
 The dashboard and the dedicated live banner also have this button.
@@ -37,7 +37,20 @@ for active patterns with positive after-cost backtests. Expand a match
 to see why it is ready, waiting or stale. The default sort accounts for
 sample size. Scores describe past wins and cannot predict a fill or profit.
 
-## Live auto (0.69.5)
+## Live auto (0.69.6)
+
+**Strategy activity → Live order attempts** shows the latest 20 Perps
+requests in this browser, including attempted exits. Expand a row to see
+UTC timestamps and what the page reported. The monitor counts attempts
+and confirmed entries separately. A press can use an entry before the
+position appears. Only a matching position confirms an entry.
+
+The local order log survives a worker restart and clearing a blocked
+session. It cannot authorize orders or retry them. The browser stores
+short event codes, times, market, rule, side and action. It does not
+save notice text, wallet identifiers, signatures or balances in this log.
+The observer can miss notices and cannot see inside a separate wallet
+popup. An unknown outcome requires checking Jupiter and the wallet.
 
 A visible Jupiter dialog pauses Perps trading. The session keeps checking
 the account. Once the check succeeds, the banner clears the warning and

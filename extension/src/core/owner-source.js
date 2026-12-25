@@ -103,6 +103,7 @@ export const OWNER_SOURCE_FILES = [
   "src/perps/managed-exits.js",
   "src/perps/market.js",
   "src/perps/model.js",
+  "src/perps/order-log.js",
   "src/perps/panel.js",
   "src/perps/portfolio-core.js",
   "src/perps/portfolio-engine.js",

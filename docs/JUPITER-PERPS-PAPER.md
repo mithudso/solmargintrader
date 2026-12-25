@@ -1,6 +1,6 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.69.5 · Inspect decisions and scan all monitored markets.
+Extension 0.69.6 · Inspect live order attempts, decisions and market signals.
 
 Choose **Strategy activity ↗** in the Perps workbench, the 10× dashboard
 or the dedicated live banner. Markets without a workbench have a
@@ -11,6 +11,39 @@ The newest decision changes appear first. The worker keeps up to 40 in
 memory for the latest session. A restart clears the list, and an interrupted
 checkpoint still requires checking Jupiter. The viewer sends no heartbeats
 or orders. Keep the original session tabs open.
+
+### Investigate a live request
+
+Open **Strategy activity → Live order attempts**. An entry attempt uses
+a slot as soon as the worker prepares an order. A definite refusal before
+permission returns the slot. A click or success notice alone cannot
+confirm a position. Paper Auto and its results remain separate.
+
+| Observation | Meaning |
+| --- | --- |
+| Refused before permission | The extension did not authorize an order click. The log records the failed check. |
+| Button click acknowledged | Jupiter's submit control was pressed. Check the following notices and position reads. |
+| Wallet or order notice | Jupiter showed a prompt, cancellation, rejection, pending state or result. A notice is only a clue. |
+| Simulation, slippage, funds or network error | A visible message matched one of those categories. The extension never retries on that basis. |
+| Confirmed entry | A fresh, matching position was read on the dedicated tab. |
+| Confirmed exit | Two clean reads at least a second apart showed the position was gone. |
+| No confirmation in 90 seconds, missing reply or interruption | The result remains unknown. Automated exits can be off even if an order filled. |
+
+Check the original Jupiter account's Positions, Open Orders and History
+and any wallet requests before clearing a blocked record. In the original
+monitor or dashboard, choose **Review interrupted session** if available.
+Clearing removes the automation record. It cannot cancel an order, close
+a position or resume trading.
+
+This separate local log retains up to 20 attempts and 64 events per attempt
+across worker restarts and recovery. Times are UTC. It observes a limited
+set of English notices on the dedicated Jupiter page for up to 90 seconds.
+Unrelated page activity, changes to Jupiter's layout, a separate wallet
+window or a lost connection can make the evidence incomplete. No raw notice
+text, account labels, request contents or signatures are stored in the log.
+An interrupted session from an earlier version has no retrospective log.
+
+### Match patterns across markets
 
 Open **Opportunities** from this viewer or the paper monitor to compare
 active patterns across all venues. A matching historical setup can still

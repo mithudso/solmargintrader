@@ -26,7 +26,8 @@ function set(id, text) {
 function details(s) {
   const pairs = [
     ['Last check', when(s.lastTick)], ['Last account read', when(s.lastAccount)],
-    ['Entries used', Number.isInteger(s.used) ? s.used + ' of ' + s.entries : '—'],
+    ['Entry attempts', Number.isInteger(s.used) ? s.used + ' of ' + s.entries : '—'],
+    ['Confirmed entries', Number.isInteger(s.confirmedEntries) ? s.confirmedEntries : 'Unavailable'],
   ];
   if (s.mark) pairs.push(['Last mark', usd(s.mark.price)], ['Mark time', when(s.mark.time * 1000)]);
   if (s.boundary) pairs.push(['Candle closed', when(s.boundary * 1000)]);
@@ -42,6 +43,41 @@ function details(s) {
   }
   if (s.hold) pairs.push(['Time exit', p ? when(p.opened + s.hold * 1000) : s.hold / 60 + ' min after entry']);
   return pairs.map(([name, value]) => el('div', {}, el('dt', { text: name }), el('dd', { text: value })));
+}
+
+// Retain disclosure state and keyboard focus while new observations arrive.
+// Only the worker supplies the safe, fixed labels shown in this log.
+const visibleAttempts = new Map();
+function renderAttempts(attempts) {
+  const list = $('attempts'), visible = new Set();
+  $('attempts-empty').hidden = Boolean(attempts.length);
+  if (!attempts.length) set('attempts-empty', 'No recent live order attempts recorded.');
+  for (const [i, a] of attempts.entries()) {
+    const id = JSON.stringify([a.at, a.symbol, a.rule, a.side, a.action]);
+    let row = visibleAttempts.get(id);
+    if (!row) {
+      const outcome = el('strong'), events = el('ol');
+      const summary = el('summary', {}, a.symbol + ' · ' + (a.action === 'close' ? 'Close ' : 'Open ') + a.side,
+        el('time', { text: when(a.at) }), outcome);
+      const details = el('details', { open: i === 0 }, summary, el('p', { text: a.rule }), events);
+      row = { details, outcome, events };
+      visibleAttempts.set(id, row);
+      list.insertBefore(details, list.children[i] ?? null);
+    }
+    visible.add(id);
+    if (row.outcome.textContent !== a.outcome) row.outcome.textContent = a.outcome;
+    const key = JSON.stringify(a.events);
+    if (row.key !== key) {
+      row.events.replaceChildren(...a.events.map(e => el('li', {},
+        el('time', { text: when(e.at) }), el('div', {}, e.message, el('code', { text: e.code })))));
+      row.key = key;
+    }
+  }
+  for (const [id, row] of visibleAttempts) {
+    if (visible.has(id)) continue;
+    row.details.remove();
+    visibleAttempts.delete(id);
+  }
 }
 
 let lastRender;
@@ -60,6 +96,11 @@ function render(s) {
   set('phase', phases[phase]);
   $('phase').dataset.warning = String(Boolean(warning) || ['unknown', 'blocked'].includes(phase));
   set('decision', s.message || 'Live auto is off. Open Opportunities to see current signals.');
+  set('diagnostic', s.diagnostic && s.diagnostic !== s.message ? s.diagnostic : '');
+  set('log-warning', !Array.isArray(s.attempts) ? 'Order log unavailable. Any rows shown are from the last successful check.'
+    : s.logWarning ? 'Order log may be incomplete. Check Jupiter.' : '');
+  if (Array.isArray(s.attempts)) renderAttempts(s.attempts);
+  else $('attempts-empty').hidden = true;
   set('delayed', warning);
   set('criteria', rule?.description || [s.entry, s.onFlat && 'Exit if the signal is lost.'].filter(Boolean).join(' '));
   set('limits', cutoff);

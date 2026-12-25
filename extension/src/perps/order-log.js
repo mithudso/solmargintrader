@@ -1,0 +1,163 @@
+/** A private, bounded audit trail for Perps UI requests. Never used for authorization,
+ * recovery, retry or order decisions. Only the fixed codes below cross into storage.
+ * A venue notice is evidence of what the page displayed, never proof of a fill. */
+const KEY = 'perpsOrderLog';
+const MAX_ATTEMPTS = 20, MAX_EVENTS = 64;
+const notices = {
+  wallet_prompt: 'Jupiter requested a wallet confirmation.',
+  wallet_rejected: 'Jupiter reported a wallet rejection or cancellation.',
+  confirmation_dialog: 'Jupiter displayed an order confirmation dialog.',
+  dialog_open: 'A Jupiter dialog was visible.',
+  order_rejected: 'Jupiter reported an order rejection.',
+  insufficient_funds: 'Jupiter reported insufficient funds.',
+  transaction_failed: 'Jupiter reported a failed transaction.',
+  submission_reported: 'Jupiter displayed a submission notice.',
+  success_reported: 'Jupiter displayed a success notice. Position verification is separate.',
+  pending_reported: 'Jupiter displayed a pending transaction.',
+  network_error: 'Jupiter reported a network error.',
+  simulation_failed: 'Jupiter reported a simulation failure.',
+  slippage: 'Jupiter reported a slippage error.',
+};
+const messages = {
+  ...notices,
+  requested: 'Order request prepared.',
+  submit: 'Authorized one press of the order button.',
+  quick: 'Authorized Quick close.',
+  confirm: 'Authorized close confirmation.',
+  clicked: 'The page acknowledged the button click. Waiting for position confirmation.',
+  no_position: 'No position for this coin in the verified table.',
+  still_open: 'The position was still open.',
+  first_flat: 'Position absent. Waiting for a second check.',
+  no_account: 'Could not verify the Jupiter account.',
+  account_restored: 'Account checks resumed.',
+  late_flat: 'Position absent at timeout. Closure unconfirmed.',
+  changed: 'The position differs from the requested trade.',
+  wallet_changed: 'The connected wallet changed.',
+  refused: 'Stopped before submit permission. No order sent.',
+  checkpoint_failed: 'Could not save the order checkpoint. No click authorized.',
+  expired: 'Order deadline passed before the page request.',
+  no_reply: 'No acknowledgment from the Jupiter tab.',
+  read_failed: 'The Jupiter tab did not return an account check.',
+  denied: 'The final order check did not grant permission.',
+  timeout: 'No confirmation within 90 seconds. Outcome unknown.',
+  late_match: 'Matching position seen at timeout. Check Jupiter now. Automated exits are off.',
+  interrupted: 'Monitoring interrupted. Outcome unknown.',
+  stopped: 'Automation stopped during confirmation. Outcome unknown.',
+  tab_closed: 'A required tab closed during confirmation. Outcome unknown.',
+  disabled: 'Trading permission ended during confirmation. Outcome unknown.',
+  unconfirmed: 'Order outcome unknown. No automatic retry.',
+  opened: 'Matching open position confirmed.',
+  closed: 'Position confirmed closed on two separate checks.',
+};
+const failureNotices = new Set(['wallet_rejected', 'order_rejected', 'insufficient_funds', 'transaction_failed',
+  'network_error', 'simulation_failed', 'slippage']);
+const finalOutcomes = new Set(['opened', 'closed', 'expired', 'checkpoint_failed', 'late_match']);
+const terminalCodes = new Set([...finalOutcomes, 'timeout', 'refused', 'interrupted', 'stopped', 'tab_closed', 'disabled', 'unconfirmed']);
+const safeTime = n => Number.isSafeInteger(n) && n > 0 && n <= 8.64e15;
+
+function description(row, labels) {
+  const outcome = labels[row.result];
+  if (finalOutcomes.has(row.result)) return outcome;
+  const last = predicate => row.events.findLast(e => predicate(e.code))?.code;
+  const clue = last(code => failureNotices.has(code)) ||
+    last(code => ['changed', 'wallet_changed', 'no_reply', 'denied', 'read_failed'].includes(code)) ||
+    last(code => Object.hasOwn(notices, code) && code !== 'dialog_open') ||
+    last(code => code.startsWith('page_') ||
+      ['dialog_open', 'no_account', 'still_open', 'no_position', 'first_flat', 'late_flat'].includes(code));
+  return [outcome, labels[clue]].filter(Boolean).join(' ') || labels[row.events.at(-1)?.code];
+}
+
+export function createOrderLog(storage, now, hints) {
+  const labels = { ...messages };
+  for (const [code, hint] of Object.entries(hints)) labels['page_' + code] = 'Earlier page check reported “' + hint + '”';
+  labels.page_dialog_open = notices.dialog_open;
+  const rows = [];
+  let archive, writing = false, dirty = false, warning = false;
+
+  // Read previous versions as data. Drop extra properties, malformed values and
+  // unknown codes. A previous worker's unfinished row can never resume.
+  function restore(row) {
+    if (!safeTime(row?.at) || !['open', 'close'].includes(row.action) ||
+        !['long', 'short'].includes(row.side) || typeof row.symbol !== 'string' || !/^[A-Z0-9]{1,12}$/.test(row.symbol) ||
+        typeof row.rule !== 'string' || !/^[A-Za-z0-9_.:-]{1,96}$/.test(row.rule) || !Array.isArray(row.events)) return null;
+    const events = row.events.slice(-MAX_EVENTS)
+      .filter(e => safeTime(e?.at) && typeof e.code === 'string' && Object.hasOwn(labels, e.code))
+      .map(({ at, code }) => ({ at, code }));
+    if (!events.length) return null;
+    const has = code => events.some(event => event.code === code);
+    const validResult = terminalCodes.has(row.result) && events.at(-1).code === row.result &&
+      (row.result !== 'opened' || (row.action === 'open' && has('submit') && has('clicked'))) &&
+      (row.result !== 'closed' || (row.action === 'close' && has('quick') && has('clicked') && has('first_flat')));
+    if (!validResult && row.result !== undefined) warning = true;
+    const result = validResult ? row.result : 'interrupted';
+    const { at, action, side, symbol, rule } = row;
+    return { at, action, side, symbol, rule, events, result };
+  }
+
+  async function load() {
+    try {
+      const records = (await storage.get(KEY))?.[KEY];
+      if (records === undefined) return [];
+      if (Array.isArray(records)) return records.slice(0, MAX_ATTEMPTS).map(restore).filter(Boolean);
+    } catch { /* Preserve inaccessible history. */ }
+    warning = true;
+    return null;
+  }
+
+  // Coalesce updates while a write is pending. No logging I/O on the critical
+  // path of a permit, Stop, checkpoint, or protective exit.
+  async function flush() {
+    dirty = true;
+    if (writing) return;
+    writing = true;
+    try {
+      const previous = await (archive ??= load());
+      if (!previous) return;
+      while (dirty) {
+        dirty = false;
+        await storage.set({ [KEY]: [...rows, ...previous].slice(0, MAX_ATTEMPTS) });
+      }
+    } catch { warning = true; }
+    finally { writing = false; }
+  }
+
+  function add(s, code, at = now(), terminal = false) {
+    const row = s.attempt;
+    if (!row || row.result || !safeTime(at) || typeof code !== 'string' || !Object.hasOwn(labels, code)) return;
+    if (!terminal && row.events.at(-1)?.code === code) return;
+    if (row.events.length >= MAX_EVENTS) row.events.splice(4, 1);
+    row.events.push({ at, code });
+    if (terminal) row.result = code;
+    s.diagnostic = description(row, labels);
+    void flush();
+  }
+
+  return {
+    get warning() { return warning; },
+    begin(s) {
+      const { at, action, side } = s.intent;
+      s.attempt = { at, action, side, symbol: s.symbol, rule: s.rule, events: [] };
+      rows.unshift(s.attempt);
+      rows.length = Math.min(rows.length, MAX_ATTEMPTS);
+      add(s, 'requested', at);
+    },
+    add,
+    finish(s, code) { add(s, code, now(), true); },
+    observe(s, response) {
+      if (!s.intent || !Array.isArray(response?.observations)) return;
+      const end = now();
+      for (const e of response.observations.slice(0, 13)) {
+        if (typeof e?.code === 'string' && Object.hasOwn(notices, e.code) &&
+            safeTime(e.at) && e.at >= s.intent.at && e.at <= end) add(s, e.code, e.at);
+      }
+    },
+    async read() {
+      const previous = await (archive ??= load());
+      return [...rows, ...(previous ?? [])].slice(0, MAX_ATTEMPTS).map(row => ({
+        at: row.at, action: row.action, symbol: row.symbol, rule: row.rule, side: row.side,
+        outcome: description(row, labels),
+        events: row.events.map(e => ({ ...e, message: labels[e.code] })).sort((a, b) => a.at - b.at),
+      }));
+    },
+  };
+}
