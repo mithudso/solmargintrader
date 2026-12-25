@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-25T02:17:39+00:00",
+  "generatedAt": "2026-12-25T02:40:33+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "70157ee",
+  "commit": "7bb4a1c",
   "counts": {
-    "files": 9065,
-    "bytes": 445080381,
+    "files": 9067,
+    "bytes": 445103490,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1719,
-      "test": 804,
-      "code-python": 779,
+      "test": 805,
+      "code-python": 780,
       "result": 499,
       "code-js": 291,
       "config": 282,
@@ -38,7 +38,7 @@
       "executor": 59,
       "oracle": 57,
       "oracle_leverage": 48,
-      "eth_perps": 42,
+      "eth_perps": 44,
       "(root)": 39,
       "scripts": 37,
       ".superpowers": 32,
@@ -64,7 +64,7 @@
       ".remember": 1,
       "tradingskilllist": 1
     },
-    "withSummary": 8320
+    "withSummary": 8322
   },
   "files": [
     {
@@ -4293,9 +4293,9 @@
       "title": "solmargintrader",
       "summary": "The public research and wallet-account workspace is hosted at https://oraclebot.io See [the website guide](website/README.md) for account storage, Stripe seven-day trials, the research archive and the separate Python analysis adapter. Billing,",
       "summarySource": "opening-prose",
-      "bytes": 21797,
-      "lines": 333,
-      "sha1": "a1b811efe5fd292aff2183cf70a6913060f000d4",
+      "bytes": 22087,
+      "lines": 338,
+      "sha1": "98eb91c027a253fe05fed34cd16fd963c3e3e267",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -70942,11 +70942,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Jupiter paper monitor",
-      "summary": "Service version 2.3.4 follows the three Jupiter JLP markets and discovers GUM and 1000x listings every five minutes. The same ticker can have different contracts. The market name includes the venue. The December 22 check found",
+      "summary": "Service version 2.5.0 follows the three Jupiter JLP markets and discovers GUM and 1000x listings every five minutes. The same ticker can have different contracts. The market name includes the venue. The December 22 check found",
       "summarySource": "opening-prose",
-      "bytes": 27142,
-      "lines": 475,
-      "sha1": "978fa8f1f4d318010975aac42de57f8311d634c1",
+      "bytes": 28546,
+      "lines": 498,
+      "sha1": "cd1600d72217e7d3baaa00a95870a494a8047d1d",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -71094,9 +71094,9 @@
       "title": "SolTUI loads this file directly without the package. Test parity with market.",
       "summary": "Local paper commands shared by the terminal and SolTUI's native bridge. Only the monitor owns prices and positions. Commands contain no prices, paths, accounts, or venue instructions. The SQLite transaction also orders Auto changes against a pending automatic entry.",
       "summarySource": "docstring",
-      "bytes": 13010,
-      "lines": 346,
-      "sha1": "b259f011667780f5c7e775e1c69b1defe1c6ed10",
+      "bytes": 13825,
+      "lines": 359,
+      "sha1": "3b378c4e6eca5190294b4ddef761fb4ec6c52f1a",
       "symbols": [
         "DB",
         "HEARTBEAT",
@@ -71127,6 +71127,31 @@
         "sqlite3",
         "time",
         "uuid"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
+      "id": "eth_perps/forward.py",
+      "path": "eth_perps/forward.py",
+      "dir": "eth_perps",
+      "name": "forward.py",
+      "ext": ".py",
+      "kind": "code-python",
+      "title": "forward",
+      "summary": "Independent forward paper tests. Reuse the board's validated observations. The monitor owns the only writer. Build changes before taking its SQLite write lock and publish fills and the resulting display in one commit.",
+      "summarySource": "docstring",
+      "bytes": 7277,
+      "lines": 173,
+      "sha1": "f24abf143e7f5e9e2f48499a5bab94604a03f1eb",
+      "symbols": [
+        "_encode()",
+        "mark_position()",
+        "_lost()",
+        "class Batch"
+      ],
+      "imports": [
+        "json"
       ],
       "internalImports": [],
       "frontmatter": {}
@@ -71333,9 +71358,9 @@
       "title": "The service can add status fields without changing portfolio or plan identity.",
       "summary": "Single writer for the shared paper portfolio. No wallet or order transport.",
       "summarySource": "docstring",
-      "bytes": 22559,
-      "lines": 593,
-      "sha1": "f8d775406e607d6a7d33460edc94eab505cd2c68",
+      "bytes": 22096,
+      "lines": 583,
+      "sha1": "49fee661e50d8f23a59af74e3fbd0b03aa165833",
       "symbols": [
         "MONITOR_VERSION",
         "owner()",
@@ -71409,9 +71434,9 @@
       "title": "Only the simulator and its public-data adapters belong in this package.",
       "summary": "Build a private, isolated paper monitor archive from the reviewed checkout.",
       "summarySource": "docstring",
-      "bytes": 2521,
+      "bytes": 2529,
       "lines": 62,
-      "sha1": "76010bc201466c54fb7a7daa1272e073e745b330",
+      "sha1": "8029ce8ad06db29e47877f679dc421ab0ee9a433",
       "symbols": [
         "MODULES",
         "FILES",
@@ -71807,6 +71832,36 @@
       "frontmatter": {}
     },
     {
+      "id": "eth_perps/test_forward.py",
+      "path": "eth_perps/test_forward.py",
+      "dir": "eth_perps",
+      "name": "test_forward.py",
+      "ext": ".py",
+      "kind": "test",
+      "title": "test_forward",
+      "summary": "Parallel forward tests use disposable paper ledgers and synthetic Jupiter quotes.",
+      "summarySource": "docstring",
+      "bytes": 12035,
+      "lines": 268,
+      "sha1": "78776d0acf640d1947af5fab1049b42f60527711",
+      "symbols": [
+        "CLASSIC",
+        "BETA",
+        "beta()",
+        "intraday()",
+        "class ForwardTests"
+      ],
+      "imports": [
+        "eth_perps",
+        "pathlib",
+        "sqlite3",
+        "tempfile",
+        "unittest"
+      ],
+      "internalImports": [],
+      "frontmatter": {}
+    },
+    {
       "id": "eth_perps/test_gum.py",
       "path": "eth_perps/test_gum.py",
       "dir": "eth_perps",
@@ -71931,9 +71986,9 @@
       "title": "test_monitor",
       "summary": "Paper monitor integration against a disposable ledger and synthetic marks.",
       "summarySource": "docstring",
-      "bytes": 41319,
-      "lines": 944,
-      "sha1": "8222878bab54adb231442705e5b2faeff2468495",
+      "bytes": 41419,
+      "lines": 946,
+      "sha1": "a78e6830be1d37ae48407afd7f24bded87ad7576",
       "symbols": [
         "SPEC",
         "KEY",
@@ -72275,9 +72330,9 @@
       "title": "tui",
       "summary": "Paper monitor client. The daemon owns paper trades and Chrome owns live consent.",
       "summarySource": "docstring",
-      "bytes": 56872,
-      "lines": 1387,
-      "sha1": "2a4edfa0fabf7f60147eb13581984ffca4207464",
+      "bytes": 57199,
+      "lines": 1391,
+      "sha1": "6c34631e0a4d37d515163de585ce5eeb9eadfe01",
       "symbols": [
         "UI_VERSION",
         "_CLASSIC_LIVE_HOLD_S",
@@ -87558,11 +87613,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 1004 Delta: v1003 to v1004. Recover a confirmed single entry with fixed exits and the original deadline in Chrome 0.70.1. Compare exact base quantity, entry, collateral and side on the worker and page. Check a fresh plan and the most recent confirmed entry. Block every new entry on both sides of exit-only recovery. Validate the loaded release after merge.",
+      "summary": "Version: 1006 Delta: v1005 to v1006. Package the paper monitor and terminal together as 2.5.0. The single writer publishes independent marks and settlement records in one SQLite transaction. Forward results follow the listing and strategy. Shared account results stay separate. Ten new offline cases passed.",
       "summarySource": "opening-prose",
-      "bytes": 1236454,
-      "lines": 7745,
-      "sha1": "8262e614cc4d3275328f97afa236090077d82458",
+      "bytes": 1237565,
+      "lines": 7759,
+      "sha1": "b32924ef5881c227000e2ae83f1d8d115e1e8a75",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -95800,11 +95855,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 510 Delta: v509 to v510. Record single-entry authorization and the simulation condition. Version: 509",
+      "summary": "Version: 511 Delta: v510 to v511. Keep every tracked paper test running. Version: 510",
       "summarySource": "opening-prose",
-      "bytes": 388068,
-      "lines": 6662,
-      "sha1": "83de17b6789fbae8b555d6b839ce721bfb123cea",
+      "bytes": 388273,
+      "lines": 6669,
+      "sha1": "bb9c5c36aecc05bafe7173767ccb6780da0afcfe",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -275711,5 +275766,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "d57ecf2bc2e552843ef277ff98dd53baf8207c95d6818422467e9f4d4bc31e58"
+  "textSha256": "d6fbe104a1f45262771d8e5c8750387e9b296bbdb245bb6004e144f1406df18d"
 }

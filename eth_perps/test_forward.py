@@ -1,0 +1,267 @@
+"""Parallel forward tests use disposable paper ledgers and synthetic Jupiter quotes."""
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from eth_perps import bars, console, gum, monitor, rotation, venues
+from eth_perps import monitor_study as study
+from eth_perps.test_gum import row as gum_row
+from eth_perps.test_market import START
+from eth_perps.test_monitor import KEY, SPEC, YOLO, classic, command, jlp, result
+from eth_perps.test_ranking import fixture
+from eth_perps.test_study import example
+from eth_perps.test_study import result as daily_result
+
+CLASSIC = YOLO["market"]
+BETA = venues._spec("GUM", "ETH", address="B" * 32)
+
+
+def beta(seconds=1, price=2000):
+    at = START + seconds
+    listing = dict(gum_row(at=at, price=price), symbol="ETH")
+    quote = gum._parse("ETH", [listing], (0.125, at), at, listed=True)
+    return dict(quote, **venues._identity(BETA))
+
+
+def intraday(snap, interval=60):
+    test = result(snap)
+    bar = (snap["at"] // interval - 1) * interval
+    test.update(interval=interval, rows=[test["rows"][0]._replace(time=bar)])
+    base = test["details"][0]
+    base.update(entry="Trend", side="long")
+    test["details"].extend(
+        [
+            dict(base, id="momentum", net=-1, side="short"),
+            dict(base, id="inactive", active=False, net=100),
+        ]
+    )
+    return test
+
+
+class ForwardTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.path = Path(temp.name) / "paper.db"
+        rotation.initialize(self.path)
+        self.clock = self.enterContext(patch("time.time", return_value=START))
+        self.enterContext(
+            patch.object(
+                venues,
+                "quote",
+                side_effect=AssertionError("use the shared quote batch"),
+            )
+        )
+        self.enterContext(
+            patch.object(venues, "quotes", side_effect=AssertionError("no network"))
+        )
+        self.restart()
+        self.status(command("auto", enabled=False))
+        self.board.catalog = {CLASSIC: YOLO}
+        self.board.quotes = {CLASSIC: classic(1)}
+        self.board.tests = {CLASSIC: intraday(classic(1))}
+
+    def restart(self):
+        self.db = console.connect(self.path, True)
+        self.addCleanup(self.db.close)
+        with self.db:
+            console.setup(self.db, monitor.MONITOR_VERSION)
+        self.board = monitor.Board(None)
+        self.board.generation = monitor.control(self.db)[1]
+        self.board.awaiting_quotes = False
+
+    def status(self, request=None):
+        return console.request(request or {"action": "status"}, path=self.path)
+
+    def publish(self, seconds, *quotes):
+        self.board.quotes.update({snap["market"]: snap for snap in quotes})
+        self.clock.return_value = START + seconds
+        self.board.publish(self.db, START + seconds, self.board.generation)
+        view = self.status()
+        return {
+            (m["market"], d["id"]): d for m in view["markets"] for d in m["details"]
+        }
+
+    def test_same_ticker_and_rules_run_independently_even_with_auto_paused(self):
+        key = BETA["market"]
+        self.board.catalog[key] = BETA
+        self.board.tests[key] = intraday(beta(), 3600)
+        rows = self.publish(1, beta())
+        self.assertIn("Forward", self.status()["progress"])
+        for venue in (CLASSIC, key):
+            for name in ("trend", "momentum"):
+                self.assertLess(rows[venue, name]["open_net"], 0)
+            self.assertNotIn("open_net", rows[venue, "inactive"])
+        rows = self.publish(20, classic(20), beta(20, 2130))
+        for name, side in (("trend", "long"), ("momentum", "short")):
+            self.assertIn("open_net", rows[CLASSIC, name])
+            held = venues.open_position(BETA, side, beta())
+            expected = venues.mark(BETA, held, beta(20, 2130))["net_usd"]
+            self.assertEqual(rows[key, name]["paper_trades"], 1)
+            self.assertAlmostEqual(rows[key, name]["paper_net"], expected)
+            self.assertNotIn("open_net", rows[key, name])
+        view = self.status()
+        self.assertFalse(view["auto"])
+        self.assertIsNone(view["position"])
+        self.assertEqual((view["trades"], view["net_usd"]), (0, 0))
+
+    def test_manual_position_does_not_block_independent_paper_entries(self):
+        self.board.tests.clear()
+        self.publish(1)
+        self.status(command("trade", market=CLASSIC, side="short"))
+        with patch.object(venues, "quote", return_value=classic(1)):
+            monitor.transact(
+                self.db, self.board.catalog, self.board.quotes, {}, allow_auto=False
+            )
+        held = self.status()["position"]
+        self.assertEqual(held["strategy"], "Manual")
+        self.board.tests[CLASSIC] = intraday(classic(2))
+        rows = self.publish(2, classic(2))
+        for name in ("trend", "momentum"):
+            self.assertIn("open_net", rows[CLASSIC, name])
+        self.assertEqual(self.status()["position"], held)
+
+    def test_classic_liquidation_during_hold_then_target_without_duplicate_fill(self):
+        self.publish(1)
+        rows = self.publish(15, classic(15, 2006))
+        self.assertEqual(rows[CLASSIC, "momentum"]["paper_net"], -10)
+        self.assertGreater(rows[CLASSIC, "trend"]["open_net"], 0)
+        rows = self.publish(16, classic(16, 2006))
+        self.assertGreater(rows[CLASSIC, "trend"]["paper_net"], 0)
+        repeated = self.publish(17, classic(17))
+        for name in ("trend", "momentum"):
+            self.assertEqual(repeated[CLASSIC, name]["paper_trades"], 1)
+            self.assertNotIn("open_net", repeated[CLASSIC, name])
+
+    def test_restart_keeps_entry_and_never_reuses_exit_candle(self):
+        self.publish(1)
+        self.db.close()
+        self.restart()
+        self.board.catalog = {CLASSIC: YOLO}
+        self.board.tests = {CLASSIC: intraday(classic(62))}
+        rows = self.publish(62, classic(62, 2006))
+        self.assertGreater(rows[CLASSIC, "trend"]["paper_net"], 0)
+        self.db.close()
+        self.restart()
+        self.board.catalog = {CLASSIC: YOLO}
+        self.board.tests = {CLASSIC: intraday(classic(63))}
+        rows = self.publish(63, classic(63))
+        self.assertNotIn("open_net", rows[CLASSIC, "trend"])
+        self.assertEqual(rows[CLASSIC, "trend"]["paper_trades"], 1)
+        self.board.tests[CLASSIC] = intraday(classic(121))
+        rows = self.publish(121, classic(121))
+        self.assertIn("open_net", rows[CLASSIC, "trend"])
+        self.assertEqual(rows[CLASSIC, "trend"]["paper_trades"], 1)
+
+    def test_stale_wrong_listing_and_pre_decision_quotes_cannot_fill(self):
+        self.board.tests[CLASSIC]["tested_at"] = START + 2
+        for seconds, snap in (
+            (2, classic(1)),
+            (2, classic(2)),
+            (14, classic(2)),
+            (15, dict(classic(15), address="C" * 32)),
+            (16, dict(classic(16), feed=3)),
+            (17, dict(classic(17), tradable=False)),
+            (61, classic(61)),
+        ):
+            with self.subTest(seconds=seconds):
+                rows = self.publish(seconds, snap)
+                self.assertNotIn("open_net", rows[CLASSIC, "trend"])
+
+    def test_closed_listing_can_mark_but_replacement_cannot_close_old_holding(self):
+        self.publish(1)
+        self.board.catalog[CLASSIC] = dict(YOLO, tradable=False, status="closed")
+        rows = self.publish(20, dict(classic(20, 2006), feed=3))
+        self.assertEqual(rows[CLASSIC, "trend"].get("paper_trades", 0), 0)
+        rows = self.publish(21, dict(classic(21, 2006), tradable=False))
+        self.assertGreater(rows[CLASSIC, "trend"]["paper_net"], 0)
+        self.assertNotIn("open_net", rows[CLASSIC, "trend"])
+
+    def test_daily_exit_uses_original_rules_after_reselection(self):
+        _, bars_in, _, snap = fixture("ETH")
+        price = snap["price"]
+        self.board.catalog = {KEY: SPEC}
+        self.board.quotes = {KEY: jlp(1, price)}
+        signal = dict(example("signal"), alias=None, current=1, since=bars_in[-1].time)
+        fixed = dict(example("fixed"), alias=None, current=1, since=bars_in[-1].time)
+        fixed["best"]["on_flat"] = False
+        data = dict(
+            daily_result(signal, fixed), schedule=study.schedule(self.board.quotes[KEY])
+        )
+        with (
+            patch.object(study.suite, "history", return_value={"ETH": bars_in}),
+            patch.object(study.selection, "_studies", return_value={"ETH": data}),
+        ):
+            self.board.tests = study.daily(False)
+        initial = self.publish(1)
+        for name in ("signal", "fixed"):
+            self.assertIn("open_net", initial[KEY, name])
+
+        # Today's target has recovered after an intervening flat day. The
+        # newly ranked plans invert the exit policy, but existing trades keep it.
+        later = 2 * bars.DAY
+        last = bars_in[-1]
+        bars_in.extend(last._replace(time=last.time + n * bars.DAY) for n in [1, 2])
+        for record in (signal, fixed):
+            record["since"] = bars_in[-1].time
+            record["best"]["on_flat"] = not record["best"]["on_flat"]
+        self.board.tests[KEY]["tested_at"] = START + later
+        rows = self.publish(later + 1, jlp(later + 1, price))
+        self.assertEqual(rows[KEY, "signal"]["paper_trades"], 1)
+        self.assertNotIn("open_net", rows[KEY, "signal"])
+        self.assertIn("open_net", rows[KEY, "fixed"])
+        rows = self.publish(later + 4, jlp(later + 4, price * 0.98))
+        self.assertLess(rows[KEY, "fixed"]["paper_net"], 0)
+
+    def test_portfolio_history_is_not_used_as_a_forward_fill(self):
+        state = rotation._load(self.db)
+        previous = {"paper_trades": 4, "paper_net": 3.5}
+        state["forward"] = {CLASSIC: {"trend": previous}}
+        with self.db:
+            self.db.execute("UPDATE portfolio SET data=?", (rotation._json(state),))
+        first = self.publish(1)[CLASSIC, "trend"]
+        self.assertEqual(first["portfolio"], previous)
+        self.assertNotIn("paper_trades", first)
+        last = self.publish(17, classic(17, 2006))[CLASSIC, "trend"]
+        self.assertEqual(last["paper_trades"], 1)
+        self.assertEqual(last["portfolio"], previous)
+        self.assertEqual(rotation._load(self.db)["forward"], state["forward"])
+
+    def test_frozen_exits_continue_during_test_outage_and_feed_change(self):
+        self.publish(1)
+        self.board.tests.clear()
+        self.publish(18, classic(18, 2006))
+        self.board.catalog[CLASSIC] = dict(YOLO, feed=3)
+        snap = dict(classic(19), feed=3)
+        self.board.tests[CLASSIC] = intraday(snap)
+        second = self.publish(19, snap)[CLASSIC, "trend"]
+        self.assertIn("open_net", second)
+        self.assertNotIn("paper_net", second)
+        self.board.catalog[CLASSIC] = YOLO
+        self.board.tests[CLASSIC] = intraday(classic(20))
+        original = self.publish(20, classic(20))[CLASSIC, "trend"]
+        self.assertGreater(original["paper_net"], 0)
+        self.assertNotIn("open_net", original)
+        self.assertEqual(
+            sorted(r[0] for r in self.db.execute("SELECT reason FROM forward_exits")),
+            ["liquidation", "target"],
+        )
+
+    def test_atomic_publish_cannot_double_count_when_retried(self):
+        import sqlite3
+
+        self.publish(1)
+        self.db.execute("""CREATE TEMP TRIGGER reject BEFORE UPDATE ON monitor
+            BEGIN SELECT RAISE(ABORT, 'snapshot unavailable'); END""")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.publish(16, classic(16, 2006))
+        self.assertFalse(self.db.execute("SELECT 1 FROM forward_exits").fetchone())
+        self.db.execute("DROP TRIGGER reject")
+        for _ in range(2):
+            settled = self.publish(16, classic(16, 2006))
+            self.assertEqual(settled[CLASSIC, "trend"]["paper_trades"], 1)
+            self.assertEqual(
+                self.db.execute("SELECT COUNT(*) FROM forward_exits").fetchone()[0], 2
+            )

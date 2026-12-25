@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T02:17:39+00:00",
+  "generatedAt": "2026-12-25T02:40:33+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2204,
+      "matchingFiles": 2205,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1859,
+      "matchingFiles": 1861,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 871
+          "hits": 873
         },
         {
           "path": "llms-filemap.txt",
@@ -1260,7 +1260,7 @@
         "ts_momentum",
         "dual_momentum"
       ],
-      "matchingFiles": 1042,
+      "matchingFiles": 1043,
       "shown": 30,
       "files": [
         {

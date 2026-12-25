@@ -24,6 +24,11 @@ It approves strategies with positive historical net profit after modeled
 costs, then ranks current entry signals by that profit. Stress and date
 windows are diagnostics. The paper account cannot place a funded order.
 
+**Forward** tracks each tested strategy independently on every Jupiter
+listing. Open **Tests** for its realized and open paper results. The local
+service keeps comparing signals across tabs and restarts, including when
+Paper Auto is off or the shared paper account already has a position.
+
 Choose **Start live trade** beside a ready **Opportunities** match to
 review one real entry on that signal. JupMonitor offers the same action
 with **V** on a highlighted match. To wait for a strategy's next signal,

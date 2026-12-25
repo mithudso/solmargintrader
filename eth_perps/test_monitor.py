@@ -508,7 +508,7 @@ class MonitorTests(unittest.TestCase):
         self.assertIsNone(replay["position"])
         self.assertIn("No entry", replay["message"])
 
-    def test_best_active_net_hold_liquidation_and_forward_results(self):
+    def test_best_active_net_hold_liquidation_and_shared_results(self):
         self.board.tests = {
             KEY: result(jlp(), 0.1),
             YOLO["market"]: result(classic(), 2),
@@ -520,7 +520,8 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(view["position"]["market"], YOLO["market"])
         self.assertEqual(view["position"]["leverage"], 500)
         self.assertEqual(
-            view["markets"][0]["details"][0]["open_net"], view["position"]["net_usd"]
+            view["markets"][0]["details"][0]["portfolio"]["open_net"],
+            view["position"]["net_usd"],
         )
         self.get(command("auto", enabled=False))
         self.get(command("close", market=YOLO["market"], opened=START))
@@ -534,8 +535,9 @@ class MonitorTests(unittest.TestCase):
         view = self.get()
         self.assertEqual(view["trades"], 1)
         detail = view["markets"][0]["details"][0]
-        self.assertEqual(detail["paper_trades"], 1)
-        self.assertEqual(detail["paper_net"], -10)
+        self.assertEqual(detail["portfolio"]["paper_trades"], 1)
+        self.assertEqual(detail["portfolio"]["paper_net"], -10)
+        self.assertNotIn("paper_trades", detail)
         self.assertEqual(detail["net"], 2)
         self.assertNotIn("open_net", detail)
 

@@ -1,5 +1,19 @@
 # Work continuation
 
+## Verify parallel forward tests
+
+Version: 1006
+Delta: v1005 to v1006. Package the paper monitor and terminal together as 2.5.0.
+
+The single writer publishes independent marks and settlement records in one SQLite transaction. Forward results follow the listing and strategy. Shared account results stay separate. Ten new offline cases passed. A disposable run with 1,600 simultaneous strategies recorded one exit apiece and no duplicates. Check the full suite, publish, upgrade only the paper service and terminal, then verify coverage in the running service and local Chrome bridge. Keep the live extension loaded and record private execution evidence outside this repository.
+
+## Continuous Jupiter paper tests
+
+Version: 1005
+Delta: v1004 to v1005. Track every supported strategy alongside the single paper account.
+
+Use the existing always-running paper service for independent forward positions on each Jupiter listing. Preserve paper Auto and funded session settings. Verify simultaneous strategies, restarts, quote freshness, settlement, snapshot size and the installed service without reloading Chrome.
+
 ## Exit-only verification
 
 Version: 1004
