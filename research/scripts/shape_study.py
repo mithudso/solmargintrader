@@ -17,11 +17,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from backtester.core.data import frame_to_arrays, validate_bars
-from backtester.core.engine import EngineConfig, run_backtest
 from backtester.core.strategies import build
 from backtester.core.types import INTERVAL_SECONDS, CostConfig
-from backtester.core.zec_ensemble import component_signal_series
 
 VERSION = 1
 ASSETS = ("BTC", "ETH", "SOL", "XRP", "DOGE", "ZEC", "LINK", "AVAX")
@@ -204,6 +201,8 @@ def complete_resample(
 
 def common_suffix(frames: dict[str, pd.DataFrame], interval: str):
     """One comparable calendar, with gaps removed by trimming, never filling."""
+    from backtester.core.data import validate_bars
+
     seconds = INTERVAL_SECONDS[interval]
     common = sorted(set.intersection(*(set(f.timestamp) for f in frames.values())))
     if not common:
@@ -269,6 +268,9 @@ class Targets:
 
 
 def replay(arrays, target, interval, costs):
+    # The paper monitor imports the detector without the research engine.
+    from backtester.core.engine import EngineConfig, run_backtest
+
     return run_backtest(
         Targets(target),
         arrays,
@@ -281,6 +283,8 @@ def replay(arrays, target, interval, costs):
 
 
 def candidate_targets(arrays, tags, interval):
+    from backtester.core.zec_ensemble import component_signal_series
+
     out = {"cash": np.zeros(len(tags))}
     for name in SINGLES:
         out[name] = component_signal_series(
@@ -351,6 +355,8 @@ def _metrics(equity, ts, fills, costs_usd, turnover):
 
 
 def run_cell(frame, tags, interval, costs, asset, scenario, output, candidates=None):
+    from backtester.core.data import frame_to_arrays
+
     arrays = frame_to_arrays(frame)
     if candidates is None:
         candidates = candidate_targets(arrays, tags, interval)
@@ -518,6 +524,8 @@ def run_cell(frame, tags, interval, costs, asset, scenario, output, candidates=N
 
 
 def main(argv=None):
+    from backtester.core.data import frame_to_arrays, validate_bars
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--zec-dir", type=Path, required=True)

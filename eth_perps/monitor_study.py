@@ -3,10 +3,22 @@
 import hashlib
 import json
 import time
+from functools import cache
 from math import fsum, sqrt
 from statistics import fmean
 
-from . import bars, console, gum, market, ranking, selection, study, suite, venues
+from . import (
+    bars,
+    console,
+    context,
+    gum,
+    market,
+    ranking,
+    selection,
+    study,
+    suite,
+    venues,
+)
 
 DAILY = {f"JLP:{s}" for s in market.SYMBOLS} | {f"GUM:{s}" for s in gum.SYMBOLS}
 PATTERNS = {
@@ -70,7 +82,7 @@ def daily(force):
     if force:
         selection._last = None
     data = suite.history(int(time.time()))
-    results = selection._studies(data)
+    results = selection._studies(data, contexts=True)
     output = {}
     for sym, result in results.items():
         key = ("GUM:" if sym in gum.SYMBOLS else "JLP:") + sym
@@ -105,10 +117,16 @@ def daily(force):
         output[key] = {
             "tested_at": int(time.time()),
             "details": details,
+            "variants": {
+                r["id"]: r["variants"]
+                for r in result["strategies"]
+                if r.get("variants") and not r["alias"]
+            },
             "rows": data[sym],
             "interval": bars.DAY,
             "schedule": result["schedule"],
             "daily": result,
+            "context": result.get("context"),
         }
     return output
 
@@ -137,31 +155,30 @@ def _patterns(rows):
         )
 
 
-def _replay(spec, snap, rows, interval, starts, side):
-    """Enter at the next open. Count only completed non-overlapping trades."""
+def _paths(spec, snap, rows, interval):
+    """Share each hypothetical fill across filters on this single tape."""
     limits = rules(spec, snap.get("terms"))
-    sign = 1 if side == "long" else -1
-    next_free = 0
-    results = []
-    for start in starts:
-        if not 1 <= start < len(rows) or start < next_free:
-            continue
+
+    @cache
+    def fill(side, start, scale):
+        sign = 1 if side == "long" else -1
         first = rows[start]
         if first.time != rows[start - 1].time + interval:
-            continue  # a stale signal cannot fill after a missing opening candle
+            # a stale signal cannot fill after a missing opening candle
+            return start + 1, None
         try:
             p = venues.open_position(
                 spec, side, dict(snap, at=first.time, price=first.open, samples=[])
             )
         except ValueError:
-            continue  # e.g. current GUM lot limits cannot size this historical bar
-        stop = p["entry"] * (1 - sign * limits["stop"])
-        target = p["entry"] * (1 + sign * limits["target"])
+            # e.g. current GUM lot limits cannot size this historical bar
+            return start + 1, None
+        stop = p["entry"] * (1 - sign * limits["stop"] * scale)
+        target = p["entry"] * (1 + sign * limits["target"] * scale)
         for j in range(start, len(rows)):
             b = rows[j]
             if b.time != first.time + (j - start) * interval:
-                next_free = j
-                break  # never carry a hypothetical trade across a data gap
+                return j, None  # never carry a hypothetical trade across a data gap
             end = b.time + interval
             if j > start and (
                 sign * (b.open - stop) <= 0 or sign * (b.open - target) >= 0
@@ -170,23 +187,18 @@ def _replay(spec, snap, rows, interval, starts, side):
                 opening = venues.mark(
                     spec, p, dict(snap, at=b.time, price=b.open, samples=[])
                 )
-                results.append(opening["net_usd"])
-                next_free = j + 1
-                break
+                return j + 1, opening["net_usd"]
             if end - first.time > limits["hold"]:
                 # A cap inside this bar has no observable exit price. Never
                 # use a later close, high or low to score the missing fill.
-                next_free = j + 1
-                break
+                return j + 1, None
             adverse, favourable = (b.low, b.high) if sign == 1 else (b.high, b.low)
             worst = venues.mark(spec, p, dict(snap, at=end, price=adverse, samples=[]))
             # Unknown intrabar order: liquidation and adverse moves first.
             # A first-minute high cannot prove it occurred after the 15s hold.
             restricted = spec["venue"] == "1000x" and j == start
             if worst["liquidated"]:
-                results.append(worst["net_usd"])
-                next_free = j + 1
-                break
+                return j + 1, worst["net_usd"]
             if sign * (adverse - stop) <= 0:
                 price = stop
             elif sign * ((b.close if restricted else favourable) - target) >= 0:
@@ -196,16 +208,38 @@ def _replay(spec, snap, rows, interval, starts, side):
             else:
                 continue
             last = venues.mark(spec, p, dict(snap, at=end, price=price, samples=[]))
-            results.append(last["net_usd"])
-            next_free = j + 1
-            break
-        else:
-            break
+            return j + 1, last["net_usd"]
+        return len(rows), None
+
+    return fill
+
+
+def _replay(spec, snap, rows, interval, starts, side, scales=None, fill=None):
+    """Enter at the next open. Count only completed non-overlapping trades."""
+    fill = fill or _paths(spec, snap, rows, interval)
+    next_free = 0
+    results = []
+    for start in starts:
+        if not 1 <= start < len(rows) or start < next_free:
+            continue
+        next_free, net = fill(side, start, 1 if scales is None else scales[start])
+        if net is not None:
+            results.append(net)
     return fsum(results), len(results), sum(net > 0 for net in results)
 
 
-def intraday(spec):
-    rows, interval = venues.history(spec)
+def intraday(spec, peer=None):
+    bitcoin = spec["symbol"] == "BTC"
+    rows, interval = peer.result() if bitcoin and peer else venues.history(spec)
+    btc = []
+    if peer and not bitcoin:
+        try:
+            tape, step = peer.result()
+            if step == interval:
+                btc = tape
+        except (OSError, ValueError, LookupError, TypeError, ArithmeticError):
+            # The local tape remains usable. Missing peer returns get no vote.
+            pass
     if len(rows) < 23 or interval != (60 if spec["venue"] == "1000x" else 3600):
         raise ValueError("insufficient intraday history")
     snap = venues.quote(spec)
@@ -219,14 +253,25 @@ def intraday(spec):
     if not patterns or patterns[-1][0] != len(rows) - 1:
         raise ValueError("missing recent bars")
     details = []
+    frames = context.frames(rows, btc, interval, bitcoin)
+    fill = _paths(spec, snap, rows, interval)
+    variants = {}
     exit_text = console.exit_text({"rules": rules(spec, snap.get("terms"))})
     for name, condition in PATTERNS.items():
         for side, sign in (("long", 1), ("short", -1)):
             starts = [i + 1 for i, v in patterns if v[name] == sign]
-            net, n, wins = _replay(spec, snap, rows, interval, starts, side)
+
+            def replay(indices, scales, direction=side):
+                return _replay(
+                    spec, snap, rows, interval, indices, direction, scales, fill
+                )
+
+            net, n, wins = replay(starts, None)
+            ident = f"{interval // 60}m.{name}.{side}"
+            variants[ident] = context.compare(frames, starts, side, replay)
             details.append(
                 {
-                    "id": f"{interval // 60}m.{name}.{side}",
+                    "id": ident,
                     "side": side,
                     **_history(net, n, wins),
                     "active": bool(starts and starts[-1] == len(rows)),
@@ -238,6 +283,9 @@ def intraday(spec):
         "tested_at": int(time.time()),
         "details": details,
         "rows": rows,
+        "variants": variants,
+        "context": frames[-1].description(),
+        "btc_missing": not bitcoin and frames[-1].btc is None,
         "interval": interval,
         "schedule": schedule(snap),
     }

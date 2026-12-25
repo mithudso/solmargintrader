@@ -4,9 +4,10 @@ The monitor owns the only writer. Build changes before taking its SQLite
 write lock and publish fills and the resulting display in one commit.
 """
 
+import hashlib
 import json
 
-from . import bars, ledger, market, venues
+from . import bars, console, ledger, market, venues
 
 
 def _encode(value):
@@ -45,12 +46,34 @@ def _lost(position, record, daily_bar):
     )
 
 
+def _variants(plans, histories):
+    """Private paper plan copies. No synthetic id goes into a live detail."""
+    for name, base in list(plans.items()):
+        history = histories.get(name)
+        if not history:
+            continue
+        for variant in console.VARIANTS:
+            settings = history[variant]
+            scale = settings["scale"]
+            plans[console.paper_key(name, variant)] = dict(
+                base,
+                eligible=base["eligible"] and settings["passes"],
+                stop=base["stop"] * scale,
+                target=base["target"] * scale,
+                variant=variant,
+                source=settings["source"],
+            )
+
+
 class Batch:
     """One position per listing and strategy, independent of Auto and its balance."""
 
-    def __init__(self):
+    def __init__(self, published=None):
+        self.published = published or {}
         self.changes = []
         self.exits = []
+        self.replays = []
+        self.experiments = 0
         self.tracked = self.open = self.closed = self.waiting = 0
 
     def observe(self, db, row, spec, test, snap, now):
@@ -63,6 +86,23 @@ class Batch:
         }
         details = {d["id"]: d for d in row["details"]}
         plans = {k: d["live"] for k, d in details.items() if "live" in d}
+        base_count = len(plans)
+        if test and test.get("variants"):
+            row["published_at"] = now
+            row["context"] = test.get("context")
+            if test.get("btc_missing"):
+                row["btc_missing"] = True
+            _variants(plans, test["variants"])
+            if self.published.get(row["market"]) is not test["variants"]:
+                self.replays.append(
+                    (
+                        row["market"],
+                        listing,
+                        test["tested_at"],
+                        _encode(test["variants"]),
+                    )
+                )
+        self.experiments += len(plans) - base_count
         self.tracked += len(plans)
         row["parallel"] = True
         # A failed replay, a paused listing or a change of leader must never
@@ -97,7 +137,9 @@ class Batch:
                         self.waiting += 1
                     elif observed > p["observed_us"]:
                         p, reason = mark_position(spec, p, snap, p["rules"])
-                        if not reason and _lost(p, records.get(name), daily_bar):
+                        if not reason and _lost(
+                            p, records.get(name.rpartition("|")[-1]), daily_bar
+                        ):
                             reason = "signal"
                         if reason:
                             self.exits.append(
@@ -134,6 +176,15 @@ class Batch:
                         on_flat=plan["on_flat"],
                         rules={key: plan[key] for key in ("stop", "target", "hold")},
                     )
+                    if "variant" in plan:
+                        identity = [plan["planId"], name, plan["source"], p["rules"]]
+                        p.update(
+                            source=plan["source"],
+                            variant=plan["variant"],
+                            plan_id=hashlib.sha256(
+                                _encode(identity).encode()
+                            ).hexdigest()[:32],
+                        )
                     used = plan["bar"] + plan["interval"]
                     self.changes.append((listing, name, used, _encode(p), count, net))
                 else:
@@ -154,11 +205,19 @@ class Batch:
         text = (
             f"Forward · {self.tracked} plans · {self.open} open · {self.closed} settled"
         )
+        if self.experiments:
+            text += f" · {self.experiments} context tests included"
         if self.waiting:
             text += f" · {self.waiting} awaiting valid prices or terms"
         return text
 
     def commit(self, db):
+        db.executemany(
+            """INSERT INTO paper_replays(market,listing,tested,data) VALUES(?,?,?,?)
+               ON CONFLICT(market) DO UPDATE SET listing=excluded.listing,
+               tested=excluded.tested, data=excluded.data""",
+            self.replays,
+        )
         db.executemany(
             """INSERT INTO forward_tests(listing,strategy,used,position,closed,net)
                VALUES(?,?,?,?,?,?) ON CONFLICT(listing,strategy) DO UPDATE SET

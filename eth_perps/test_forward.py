@@ -1,7 +1,9 @@
 """Parallel forward tests use disposable paper ledgers and synthetic Jupiter quotes."""
 
+import json
 import tempfile
 import unittest
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -38,6 +40,20 @@ def intraday(snap, interval=60):
         ]
     )
     return test
+
+
+def comparisons():
+    return {
+        name: {
+            "trades": 5,
+            "wins": 3,
+            "net": 10 if name == "shape" else 5 if name == "adaptive" else 1,
+            "scale": 0.5 if name == "vol_exits" else 1,
+            "source": "shape+btc" if name == "adaptive" else name,
+            "passes": name != "shape",
+        }
+        for name in console.VARIANTS
+    }
 
 
 class ForwardTests(unittest.TestCase):
@@ -83,6 +99,146 @@ class ForwardTests(unittest.TestCase):
         return {
             (m["market"], d["id"]): d for m in view["markets"] for d in m["details"]
         }
+
+    def compare(self):
+        return self.status(
+            {"action": "variants", "market": CLASSIC, "strategy": "trend"}
+        )
+
+    def test_matched_baseline_is_new_and_live_signal_is_unchanged(self):
+        self.publish(1)
+        live = {"action": "signal", "market": CLASSIC, "strategy": "trend"}
+        before = self.status(live)
+        with self.assertRaises(console.Refusal):
+            self.compare()
+        self.publish(16, classic(16, 2006))
+        self.board.tests[CLASSIC]["variants"] = {"trend": comparisons()}
+        self.publish(17, classic(17))
+        comparison = self.compare()
+        self.assertEqual(comparison["at"], START + 17)
+        rows = {v["id"]: v for v in comparison["variants"]}
+        self.assertEqual(tuple(rows), console.VARIANTS)
+        self.assertEqual(rows["original"]["paper_trades"], 0)
+        self.assertIsNotNone(rows["original"]["open_net"])
+        self.assertIsNone(rows["shape"]["open_net"])
+        self.assertFalse(rows["shape"]["eligible"])
+        self.assertEqual([k for k, v in rows.items() if v["selected"]], ["adaptive"])
+        self.assertEqual(self.status(live)["planId"], before["planId"])
+        self.assertNotIn("planId", json.dumps(comparison))
+        self.assertLess(len(json.dumps(comparison)), 4096)
+        self.assertNotIn("shape+btc", json.dumps(self.status()))
+        self.assertEqual(self.status()["markets"][0]["details"][0]["paper_trades"], 1)
+        for invalid in (
+            dict(live, strategy="shape|trend"),
+            dict(live, action="variants", confirm=True),
+            dict(live, action="variants", strategy="unknown"),
+        ):
+            with self.assertRaises(console.Refusal):
+                self.status(invalid)
+
+    def test_scaled_exit_pinned_and_paper_pick_follows_settled_results(self):
+        self.board.tests[CLASSIC]["variants"] = {"trend": comparisons()}
+        self.publish(1)
+        self.db.close()
+        self.restart()
+        self.board.catalog = {CLASSIC: YOLO}
+        changed = comparisons()
+        changed["vol_exits"]["scale"] = 1.5
+        changed["adaptive"]["source"] = "consensus"
+        self.board.tests[CLASSIC] = dict(
+            intraday(classic(2)), variants={"trend": changed}
+        )
+        self.publish(2, classic(2))
+        rows = {v["id"]: v for v in self.compare()["variants"]}
+        self.assertIn("TP 0.1%", rows["vol_exits"]["exit"])
+        self.assertIn("shape+btc", rows["adaptive"]["exit"])
+        self.assertEqual(rows["adaptive"]["source"], "consensus")
+        for seconds in (16, 17):
+            self.publish(seconds, classic(seconds, 2003))
+            rows = {v["id"]: v for v in self.compare()["variants"]}
+            self.assertEqual(rows["vol_exits"]["paper_trades"], 1)
+            self.assertGreater(rows["vol_exits"]["paper_net"], 0)
+            self.assertEqual(rows["original"]["paper_trades"], 0)
+            self.assertIsNotNone(rows["original"]["open_net"])
+            self.assertTrue(rows["vol_exits"]["selected"])
+        self.assertIsNone(self.status()["position"])
+        self.assertFalse(self.status()["auto"])
+        self.clock.return_value = START + 30
+        stale = self.compare()
+        self.assertFalse(
+            any(
+                r["eligible"] or r["selected"] or r["open_net"] is not None
+                for r in stale["variants"]
+            )
+        )
+
+    def test_variant_snapshot_rollback_is_retried_without_duplicating_fills(self):
+        import sqlite3
+
+        self.board.tests[CLASSIC]["variants"] = {"trend": comparisons()}
+        self.db.execute("""CREATE TEMP TRIGGER reject BEFORE UPDATE ON monitor
+            BEGIN SELECT RAISE(ABORT, 'snapshot unavailable'); END""")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.publish(1)
+        self.assertFalse(self.db.execute("SELECT 1 FROM paper_replays").fetchone())
+        self.assertFalse(self.db.execute("SELECT 1 FROM forward_tests").fetchone())
+        self.db.execute("DROP TRIGGER reject")
+        self.publish(2, classic(2))
+        self.assertEqual(len(self.compare()["variants"]), 7)
+        self.publish(17, classic(17, 2006))
+        self.publish(18, classic(18, 2006))
+        self.assertEqual(sum(v["paper_trades"] for v in self.compare()["variants"]), 6)
+
+    def test_shared_btc_tape_and_missing_peer_do_not_change_original(self):
+        rows = [
+            bars.Bar(START + i * 60, 2000 + i, 2002 + i, 1999 + i, 2001 + i, 0)
+            for i in range(64)
+        ]
+        peer = Future()
+        peer.set_result((rows, 60))
+        missing = Future()
+        missing.set_exception(ValueError("no BTC data"))
+        with (
+            patch.object(venues, "history", return_value=(rows, 60)),
+            patch.object(venues, "quote", return_value=classic()),
+        ):
+            with_peer = study.intraday(YOLO, peer)
+            without = study.intraday(YOLO, missing)
+        self.assertEqual(with_peer["details"], without["details"])
+        self.assertFalse(with_peer["btc_missing"])
+        self.assertTrue(without["btc_missing"])
+        retry = Future()
+        retry.set_result(without)
+        self.board._finish(CLASSIC, retry, START)
+        self.assertEqual(self.board.due[CLASSIC], START + 30)
+        self.assertTrue(with_peer["variants"]["1m.trend.long"]["btc"]["passes"])
+        self.assertFalse(without["variants"]["1m.trend.long"]["btc"]["passes"])
+
+    def test_one_bitcoin_read_per_venue_and_refresh(self):
+        btc = venues._spec("1000x", "BTC", address="B" * 32, feed=1)
+        rows = [
+            bars.Bar(START + i * 60, 2000 + i, 2002 + i, 1999 + i, 2001 + i, 0)
+            for i in range(64)
+        ]
+        with (
+            ThreadPoolExecutor(1) as pool,
+            patch.object(venues, "history", return_value=(rows, 60)) as read,
+            patch.object(
+                venues,
+                "quote",
+                side_effect=lambda spec: dict(classic(), **venues._identity(spec)),
+            ),
+        ):
+            b = monitor.Board(pool)
+            b.catalog = {CLASSIC: YOLO, btc["market"]: btc}
+            b.due = {"catalog": START + 100, "quotes": START + 100}
+            b.generation = monitor.control(self.db)[1]
+            b.update(self.db)
+            for key in b.catalog:
+                self.assertEqual(len(b.jobs[key].result(timeout=10)["variants"]), 8)
+            self.assertEqual(read.call_count, 2)
+            b._catalog({CLASSIC: YOLO, btc["market"]: dict(btc, feed=9)})
+            self.assertIn(CLASSIC, b.rerun)
 
     def test_same_ticker_and_rules_run_independently_even_with_auto_paused(self):
         key = BETA["market"]
@@ -195,6 +351,10 @@ class ForwardTests(unittest.TestCase):
             patch.object(study.selection, "_studies", return_value={"ETH": data}),
         ):
             self.board.tests = study.daily(False)
+        self.board.tests[KEY]["variants"] = {
+            "signal": comparisons(),
+            "fixed": comparisons(),
+        }
         initial = self.publish(1)
         for name in ("signal", "fixed"):
             self.assertIn("open_net", initial[KEY, name])
@@ -211,6 +371,9 @@ class ForwardTests(unittest.TestCase):
         rows = self.publish(later + 1, jlp(later + 1, price))
         self.assertEqual(rows[KEY, "signal"]["paper_trades"], 1)
         self.assertNotIn("open_net", rows[KEY, "signal"])
+        saved = dict(self.db.execute("SELECT strategy,closed FROM forward_tests"))
+        self.assertEqual(saved["adaptive|signal"], 1)
+        self.assertEqual(saved["adaptive|fixed"], 0)
         self.assertIn("open_net", rows[KEY, "fixed"])
         rows = self.publish(later + 4, jlp(later + 4, price * 0.98))
         self.assertLess(rows[KEY, "fixed"]["paper_net"], 0)

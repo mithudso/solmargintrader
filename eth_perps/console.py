@@ -18,6 +18,15 @@ HEARTBEAT = 45
 TTL = 30
 # SolTUI loads this file directly without the package. Test parity with market.
 MAX_AGE = 12
+VARIANTS = (
+    "original",
+    "shape",
+    "volatility",
+    "btc",
+    "consensus",
+    "adaptive",
+    "vol_exits",
+)
 FIELDS = {
     "auto": {"enabled"},
     "refresh": set(),
@@ -43,6 +52,12 @@ def setup(db, version):
     db.execute("""CREATE TABLE IF NOT EXISTS monitor (
         id INTEGER PRIMARY KEY CHECK(id=1), version TEXT, heartbeat INTEGER,
         auto INTEGER, requested INTEGER, completed INTEGER, progress TEXT, markets TEXT)""")
+    # Keep historical comparisons outside the native status envelope. A
+    # reader requests only the strategy in view, in the snapshot transaction.
+    db.execute("""CREATE TABLE IF NOT EXISTS paper_replays (
+        market TEXT PRIMARY KEY, listing TEXT NOT NULL, tested INTEGER NOT NULL,
+        data TEXT NOT NULL)""")
+    db.execute("DELETE FROM paper_replays")
     db.execute("""CREATE TABLE IF NOT EXISTS forward_tests (
         listing TEXT, strategy TEXT, used INTEGER NOT NULL, position TEXT,
         closed INTEGER NOT NULL, net REAL NOT NULL, PRIMARY KEY(listing,strategy))""")
@@ -164,7 +179,7 @@ def validate(params):
     action = params.get("action")
     if action == "status" and len(params) == 1:
         return action
-    if action == "signal":
+    if action in ("signal", "variants"):
         if (
             set(params) != {"action", "market", "strategy"}
             or not isinstance(params["market"], str)
@@ -254,6 +269,98 @@ def _write(db, action, params, state, desk, markets, now):
     return reply
 
 
+def paper_key(strategy, variant):
+    # The separator is outside the grammar accepted by the live signal reader.
+    # Re-start the matched control alongside the variants. Old observation
+    # totals would otherwise give Original a head start in the paper ranking.
+    return f"{variant}|{strategy}"
+
+
+def _variants(db, desk, params, now):
+    """Read only one published listing. Never return a tradeable plan."""
+    market, name = params["market"], params["strategy"]
+    rows = [m for m in json.loads(desk["markets"]) if m["market"] == market]
+    if len(rows) != 1:
+        raise Refusal("Market unavailable for comparison.")
+    row = rows[0]
+    details = [d for d in row["details"] if d["id"] == name]
+    stored = db.execute(
+        "SELECT listing,data FROM paper_replays WHERE market=? AND tested=?",
+        (market, row.get("tested_at")),
+    ).fetchone()
+    if len(details) != 1 or not details[0].get("live") or not stored:
+        raise Refusal("Waiting for paper comparison results.")
+    histories = json.loads(stored["data"]).get(name, {})
+    if histories.keys() != set(VARIANTS):
+        raise Refusal("Waiting for all paper comparison results.")
+    plan = details[0]["live"]
+    online = 0 <= now - desk["heartbeat"] <= HEARTBEAT
+    step = plan["interval"]
+    fresh = (
+        online
+        and row["tradable"]
+        and type(row["at"]) is int
+        and 0 <= now - row["at"] < MAX_AGE
+        and plan["bar"] + step == now // step * step
+        and row["at"] > row["tested_at"]
+    )
+    variants = []
+    for variant in VARIANTS:
+        history = histories[variant]
+        ledger = db.execute(
+            "SELECT position,closed,net FROM forward_tests WHERE listing=? AND strategy=?",
+            (stored["listing"], paper_key(name, variant)),
+        ).fetchone()
+        p = json.loads(ledger["position"]) if ledger and ledger["position"] else None
+        exits = dict(
+            plan,
+            stop=plan["stop"] * history["scale"],
+            target=plan["target"] * history["scale"],
+        )
+        if p:
+            exits = dict(p["rules"], on_flat=p["on_flat"])
+        description = exit_text({"rules": exits})
+        if p and p["source"] != history["source"]:
+            description += f" · held from {p['source']}"
+        marked = p and online and p["at"] == row["at"] and 0 <= now - p["at"] < MAX_AGE
+        variants.append(
+            {
+                "id": variant,
+                "source": history["source"],
+                "net": history["net"],
+                "trades": history["trades"],
+                "wins": history["wins"],
+                "passes": history["passes"],
+                "eligible": fresh and plan["eligible"] and history["passes"],
+                "exit": description,
+                "paper_trades": ledger["closed"] if ledger else 0,
+                "paper_net": ledger["net"] if ledger else 0.0,
+                "open_net": p["net_usd"] if marked else None,
+                "selected": False,
+            }
+        )
+    # A descriptive pick only. Never add overlapping replay and paper dollars
+    # or count floating gains. Historical profit breaks realized-net ties.
+    pick = max(
+        (v for v in variants if v["eligible"] and v["trades"] and v["net"] > 0),
+        key=lambda v: (v["paper_net"], v["net"]),
+        default=None,
+    )
+    if pick:
+        pick["selected"] = True
+    return {
+        "market": market,
+        "strategy": name,
+        "at": row["published_at"],
+        "btc_missing": row.get("btc_missing", False),
+        "context": row.get("context"),
+        "quote_at": row["at"],
+        "bar": plan["bar"],
+        "online": online,
+        "variants": variants,
+    }
+
+
 def _signal(desk, params, now):
     """One read-only observation. A missing or duplicate plan has no signal."""
     rows = [
@@ -299,14 +406,16 @@ def _signal(desk, params, now):
 def request(params, *, path=DB):
     """Return one consistent, bounded, paper-only snapshot."""
     action = validate(params)
-    write = action not in ("status", "signal")
+    write = action not in ("status", "signal", "variants")
     try:
         with closing(connect(path, write)) as db, db:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
-            if action == "signal":
+            if action in ("signal", "variants"):
                 desk = db.execute(
                     "SELECT heartbeat,markets FROM monitor WHERE id=1"
                 ).fetchone()
+                if action == "variants":
+                    return _variants(db, desk, params, int(time.time()))
                 return _signal(desk, params, int(time.time()))
             state = json.loads(
                 db.execute("SELECT data FROM portfolio WHERE id=1").fetchone()[0]

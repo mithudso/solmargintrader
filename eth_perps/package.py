@@ -7,14 +7,14 @@ from pathlib import Path
 
 # Only the simulator and its public-data adapters belong in this package.
 MODULES = {
-    "eth_perps": "__init__ bars columns console forward gum ledger library market monitor monitor_study paths ranking rotation selection signals sniper_daily study suite tui venues",
+    "eth_perps": "__init__ bars columns console context forward gum ledger library market monitor monitor_study paths ranking rotation selection signals sniper_daily study suite tui venues",
     "oracle_leverage": "__init__ exit50",
     "backtester": "__init__",
     "backtester/core": "__init__ indicators scorecard trigger_conditions types",
     "backtester/core/strategies": "__init__ advanced breakout buy_and_hold composite ma_crossover rsi signals textbook tiers trigger",
     "research": "__init__",
     "research/opportunities": "__init__ btc_rules daily_signals derivative_trial kraken_tv_builtins regime_inversion replay rotation_trial signals sniper sniper_market sniper_v2",
-    "research/scripts": "pine_bar_emulator tradingview_pivot_reversal tradingview_sar tv_channel_breakout_intents tv_momentum_intents tv_price_channel_intents tv_single_ma tv_two_ma tv_volty_close_intents",
+    "research/scripts": "shape_study pine_bar_emulator tradingview_pivot_reversal tradingview_sar tv_channel_breakout_intents tv_momentum_intents tv_price_channel_intents tv_single_ma tv_two_ma tv_volty_close_intents",
 }
 FILES = tuple(
     f"{directory}/{name}.py"

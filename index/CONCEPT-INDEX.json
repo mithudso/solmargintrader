@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T18:45:38+00:00",
+  "generatedAt": "2026-12-25T19:01:51+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4708,
+      "matchingFiles": 4709,
       "shown": 30,
       "files": [
         {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4628,
+      "matchingFiles": 4629,
       "shown": 30,
       "files": [
         {
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4115,
+      "matchingFiles": 4117,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2206,
+      "matchingFiles": 2209,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1866,
+      "matchingFiles": 1867,
       "shown": 30,
       "files": [
         {
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1862,
+      "matchingFiles": 1864,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 879
+          "hits": 877
         },
         {
           "path": "llms-filemap.txt",
@@ -1062,12 +1062,12 @@
           "hits": 187
         },
         {
-          "path": "skills/trading-and-investing/references/jupiter-jlp-pool.md",
+          "path": "extension/README.md",
           "hits": 163
         },
         {
-          "path": "extension/README.md",
-          "hits": 162
+          "path": "skills/trading-and-investing/references/jupiter-jlp-pool.md",
+          "hits": 163
         },
         {
           "path": "docs/archive/memory-2026-11-10.md",
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 1032,
+      "matchingFiles": 1033,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 857,
+      "matchingFiles": 858,
       "shown": 30,
       "files": [
         {
