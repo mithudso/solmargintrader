@@ -25,7 +25,7 @@
       <div class="row buttons">
         <button id="strategy-activity" type="button" class="quiet" title="See the active session and selected profile in a new tab">Strategy activity ↗</button>
         <button id="trade-top" class="quiet" disabled>Manual live trade</button>
-        <button id="live-top" class="real" aria-haspopup="dialog" aria-describedby="live-selection" disabled>Start live trade</button>
+        <button id="live-top" class="real" aria-haspopup="dialog" aria-describedby="live-selection live-reason" disabled>Start live trade</button>
       </div>
     </div>
   </header>
@@ -38,6 +38,7 @@
           <span id="live-current"></span>
           <span id="live-window"></span>
           <p id="live-message"></p>
+          <p id="live-reason"></p>
         </div>
         <a id="live-selection" href="#profiles" hidden>Choose a profile</a>
         <button id="live-stop" hidden disabled title="Stop this live session. Manage any open trade or request on Jupiter.">Stop live auto</button>
@@ -95,7 +96,7 @@
           <button id="hype-pause" hidden disabled>Pause HYPE entries</button>
           <button id="hype-resume" hidden disabled>Resume HYPE entries</button>
           <button id="hype-review" class="quiet" disabled>View profile</button>
-          <button id="hype-live" class="real" aria-haspopup="dialog" disabled>Start live trade · HYPE</button>
+          <button id="hype-live" class="real" aria-haspopup="dialog" data-symbol="HYPE" disabled>Start live trade · HYPE</button>
         </div>
       </div>
       <div class="row hype-state">

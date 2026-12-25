@@ -242,6 +242,7 @@ test('an interrupted ZEC trade leaves JUP free to trade, and every session stays
   assert.equal(field('stop').hidden, false, 'a start can be cancelled');
   await refresh();
   assert.match(field('status').textContent, /GUM:JUP.*Waiting for a signal/);
+  assert.match(field('stop').textContent, /JUP$/, 'Stop names its coin beside another session');
   assert.equal(field('clear').hidden, true);
   assert.deepEqual(rows.map(r => ui.sessionIssue(r.market) === ''), [false, false, true, false, true]);
   assert.match(ui.sessionIssue('GUM:JUP'), /live session is in progress on JUP/);
@@ -272,6 +273,20 @@ test('an interrupted ZEC trade leaves JUP free to trade, and every session stays
   await refresh();
   assert.deepEqual([...rows.map(r => r.market), 'JLP:SOL'].map(market => ui.sessionIssue(market) === ''), [false, true, true, false, false, false]);
   assert.match(ui.sessionIssue('1000x:NEAR'), /Classic runs one live session at a time/);
+  classic = { ...classic, phase: 'blocked', recovery: true, message: 'Classic was interrupted.' };
+  await refresh();
+  field('sessions').options[0].onclick();
+  assert.match(field('status').textContent, /1000x:SOL.*Classic was interrupted.*Perps can still trade other coins/);
+  // A Perps record that names no coin could be any of them, on both products.
+  sessions = [{ id: 'key', phase: 'blocked', recovery: true, message: 'Cannot be read.' }];
+  await refresh();
+  assert.ok(rows.every(r => /unreadable record/.test(ui.sessionIssue(r.market))));
+  for (const button of field('sessions').options) {
+    button.onclick();
+    assert.doesNotMatch(field('status').textContent, /still trade/);
+  }
+  assert.match(field('status').textContent, /Cannot be read.*in the Perps dashboard/);
+  assert.equal(field('clear').hidden, true);
   assert.deepEqual(calls.filter(m => !['status', 'tick'].includes(m.action)), [
     { type: 'perpsLiveAuto', action: 'start', market: 'GUM:JUP', symbol: 'JUP', rule: 'volty', planId: 'a'.repeat(32), entries: 1, collateral: '10', confirmed: true },
     { type: 'perpsLiveAuto', action: 'stop', id: 'jup' },

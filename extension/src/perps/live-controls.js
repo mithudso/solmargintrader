@@ -7,15 +7,17 @@ const phases = {
   off: 'Off', starting: 'Starting', waiting: 'Waiting for a signal', opening: 'Opening',
   holding: 'Position open', closing: 'Closing', blocked: 'Check Jupiter', stopped: 'Stopped',
 };
+const REVIEW = 'Review real 10× orders and automatic exits';
 const canStart = state => !state?.recovery && ['off', 'stopped'].includes(state?.phase);
 
 // Perps answers with one session per coin. Classic answers with its only one.
 export const sessionsOf = state => state?.sessions ?? (state ? [state] : []);
 
 // A session occupies its own coin. A record that names none could be any coin.
+const occupying = (state, symbol) => sessionsOf(state).find(s => !canStart(s) && (!s.symbol || s.symbol === symbol));
 export function coinFree(state, symbol) {
   if (!state?.sessions) return canStart(state);
-  return Boolean(symbol) && state.sessions.every(s => canStart(s) || (s.symbol && s.symbol !== symbol));
+  return Boolean(symbol) && !occupying(state, symbol);
 }
 
 /** One button per session on a page that has several. A status poll replaces
@@ -145,35 +147,49 @@ export function mountLiveControls({ rows, showProfile }) {
   let selection, review, consent, recoveryId, state, pending = 'status', focus, acting;
   const free = symbol => !pending && coinFree(state, symbol);
   // The panel follows the session started or chosen here. Otherwise it shows
-  // the first one the worker lists, which is what needs the owner first.
+  // the first one that the worker lists.
   const current = () => sessionsOf(state).find(s => String(s.symbol) === focus) ??
     (pending === 'start' ? { symbol: focus, phase: 'starting' } : state);
   function update(id, text) {
     const target = field(id);
     if (target.textContent !== text) target.textContent = text;
   }
+  // Why a coin is closed. The panel may be showing another session.
+  function closed(symbol) {
+    const s = occupying(state, symbol);
+    if (!s) return '';
+    if (!s.recovery) return symbol + ' already has a live session. See Live auto.';
+    return (s.symbol ? symbol + ' has an interrupted session.' : 'A session record cannot be read.') +
+      ' Review it in Live auto before a new trade.';
+  }
+  function gate(button, symbol, title) {
+    button.disabled = !free(symbol);
+    button.title = closed(symbol) || title;
+  }
   function buttons() {
-    const open = Boolean(selection && free(selection.symbol));
-    top.disabled = profile.disabled = !open;
-    hype.disabled = !free('HYPE');
-    for (const button of document.querySelectorAll('.row-live')) button.disabled = !free(button.dataset.symbol);
-    field('selection').hidden = selection ? !open : !state || Boolean(pending);
+    const symbol = selection?.symbol;
+    for (const button of [top, profile])
+      gate(button, symbol, selection ? 'Review real trades for ' + describe(selection) : 'Choose a profile first');
+    for (const button of [hype, ...document.querySelectorAll('.row-live')]) gate(button, button.dataset.symbol, REVIEW);
+    field('selection').hidden = selection ? !free(symbol) : !state || Boolean(pending);
+    update('reason', selection && occupying(state, symbol)?.symbol !== current()?.symbol ? closed(symbol) : '');
   }
   function show() {
-    const s = current(), recovery = s?.recovery === true, idle = canStart(s);
+    const s = current(), all = sessionsOf(state), recovery = s?.recovery === true, idle = canStart(s);
     buttons();
     if (dialog.open && !free(review.symbol)) dialog.close();
     const busy = acting === focus && ['start', 'stop'].includes(pending) ? pending : '';
-    const active = Boolean(busy) || !idle && !recovery;
+    const running = Boolean(busy) || !idle && !recovery;
+    const active = running || all.some(x => !canStart(x) && !x.recovery);
     const wasActive = field('state').classList.contains('active');
     field('state').classList.toggle('active', active);
     const phase = busy === 'start' ? 'starting' : busy === 'stop' ? 'stopping' : s?.phase ?? 'unknown';
     field('phase').dataset.phase = phase;
     update('phase', 'Live auto · ' + (busy === 'start' ? 'Starting…' : busy === 'stop' ? 'Stopping…'
       : phases[phase] ?? 'Status unknown'));
-    const running = s?.symbol && s.rule ? describe(s) : '';
+    const name = s?.symbol && s.rule ? describe(s) : '';
     const budget = s?.collateral && s.entries ? ' · ' + s.collateral + ' USDC each · ' + entryCounts(s) : '';
-    update('current', busy === 'start' ? '' : running + budget);
+    update('current', busy === 'start' ? '' : name + budget);
     update('window', busy ? '' : entryWindow(s, Date.now()));
     const elsewhere = s?.owner === false || (s?.market && recovery);
     const where = s?.market ? 'the strategy monitor' : 'the original Perps tab';
@@ -181,19 +197,20 @@ export function mountLiveControls({ rows, showProfile }) {
       ? 'Cannot confirm live status. Check Jupiter before taking further action.'
       : [elsewhere && 'Manage this session in ' + where + '.',
         s.message || (idle && 'Starting live auto opens a review before you authorize trades.'),
-        recovery && s.symbol && 'Other coins can still trade.', orderNotice(s)].filter(Boolean).join(' '));
-    stop.hidden = !active || elsewhere;
-    stop.disabled = !active || elsewhere || busy === 'stop';
+        recovery && all.every(x => x.symbol) && 'Other coins can still trade.', orderNotice(s)].filter(Boolean).join(' '));
+    stop.hidden = !running || elsewhere;
+    stop.disabled = !running || elsewhere || busy === 'stop';
     const nextId = recovery && !pending && !elsewhere ? s.id : null;
     if (nextId !== recoveryId) resolved.checked = false;
     recoveryId = nextId;
     field('recovery').hidden = !recovery || elsewhere;
     resolved.disabled = !recoveryId;
     clear.disabled = !recoveryId || !resolved.checked;
-    const others = sessionsOf(state).filter(x => x.symbol !== s?.symbol && !canStart(x));
+    const others = all.filter(x => x.symbol !== s?.symbol && !canStart(x));
     sessionButtons(field('sessions'), [s, ...others].filter(Boolean).map(x => ({ id: String(x.symbol), current: x === s,
       text: (x.market ?? x.symbol ?? 'Unknown record') + ' · ' + phases[x === s && busy === 'start' ? 'starting' : x.phase] }))
       .sort((a, b) => a.id < b.id ? -1 : 1), symbol => { focus = symbol; show(); });
+    update('stop', 'Stop live auto' + (others.length ? ' · ' + s.symbol : ''));
     if (wasActive && !active) field('state').scrollIntoView({ block: 'nearest' });
   }
   function render(next, action) {
@@ -201,8 +218,8 @@ export function mountLiveControls({ rows, showProfile }) {
     pending = action;
     show();
   }
-  function act(symbol, action, args) {
-    focus = acting = String(symbol);
+  function act(coin, action, args) {
+    focus = acting = coin;
     void send(action, args);
   }
   const send = liveSession({ request: args => call({ type: 'perpsLiveAuto', ...args }), render });
@@ -264,8 +281,10 @@ export function mountLiveControls({ rows, showProfile }) {
   };
   stop.onclick = () => {
     if (stop.disabled) return;
-    const { id, symbol } = current();
-    act(symbol, 'stop', pending === 'start' ? { symbol } : { id });
+    const s = current();
+    // Without a status there is no name to send. That stops every session here.
+    if (!s) act(focus, 'stop');
+    else act(s.symbol, 'stop', pending === 'start' ? { symbol: s.symbol } : { id: s.id });
   };
   resolved.onchange = event => {
     if (!event.isTrusted) resolved.checked = false;
@@ -273,7 +292,7 @@ export function mountLiveControls({ rows, showProfile }) {
   };
   clear.onclick = event => {
     if (event.isTrusted && !clear.disabled && resolved.checked && recoveryId)
-      act(current().symbol, 'clear', { id: recoveryId, confirmed: true });
+      act(String(current().symbol), 'clear', { id: recoveryId, confirmed: true });
   };
   const ready = send('tick');
   setInterval(() => void send('tick'), 5000);
@@ -288,7 +307,7 @@ export function mountLiveControls({ rows, showProfile }) {
       return el('button', {
         class: 'real row-live', type: 'button', text: 'Start live trade', disabled: !free(row.symbol), dataset: { symbol: row.symbol },
         'aria-label': 'Start live trade for ' + describe(row), 'aria-haspopup': 'dialog',
-        title: 'Review real 10× orders and automatic exits for ' + describe(row),
+        title: closed(row.symbol) || REVIEW,
         onclick(event) {
           event.stopPropagation();
           if (!event.isTrusted || event.detail > 1 || !free(row.symbol) || dialog.open) return;
@@ -309,7 +328,6 @@ export function mountLiveControls({ rows, showProfile }) {
       selection = row;
       update('selection', row ? 'Change profile · ' + describe(row) : 'Choose a profile');
       top.textContent = profile.textContent = row ? 'Start live trade · ' + row.symbol : 'Start live trade';
-      top.title = profile.title = row ? 'Review real trades for ' + describe(row) : 'Choose a profile first';
       buttons();
     },
   };

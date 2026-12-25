@@ -184,7 +184,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     const open = sessions().filter(e => !settled(e)), symbol = market?.split(':')[1];
     const taken = open.find(({ state }) => !market || !state.symbol || state.symbol === symbol);
     if (taken) return !taken.state.recovery ? 'A live session is in progress on ' + taken.state.symbol + '. See Live auto above.'
-      : taken.state.id ? 'Recovery required for ' + taken.name + '. See Live auto above.' : lost;
+      : !taken.state.id ? lost
+      : 'Recovery required for ' + (taken.state.symbol ? taken.name : 'an unreadable record') + '. See Live auto above.';
     return market?.startsWith('1000x:') && open.some(e => e.type === types[1])
       ? 'Classic runs one live session at a time. See Live auto above.' : '';
   }
@@ -298,12 +299,15 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     sessionButtons($('sessions'), all.filter(e => e.key === session.key || !settled(e))
       .map(e => ({ id: e.key, text: e.name + ' · ' + label(e), current: e.key === session.key }))
       .sort((a, b) => a.text < b.text ? -1 : 1), key => { focus = key; render(); });
+    const title = 'Stop live automation' + ($('sessions').hidden || !session.key ? '' : ' · ' + session.key.split(':')[1]);
+    if ($('stop').textContent !== title) $('stop').textContent = title;
     const budget = s && type === 'perpsLiveAuto' ? entryCounts(s)
       : Number.isInteger(s?.used) && Number.isInteger(s?.entries) ? s.used + '/' + s.entries + ' entries used' : '';
     const description = s?.rule ? [s.market || s.symbol, s.rule, s.collateral + ' USDC', budget, entryWindow(s, Date.now())] : [];
     const message = pending ? 'Updating live session…'
       : phase === 'unknown' ? 'Status unavailable. Check Jupiter before trading.'
-      : s?.recovery ? [s.message, recoveryText(session), s.symbol && 'Other coins can still trade.'].filter(Boolean).join(' ')
+      : s?.recovery ? [s.message, recoveryText(session), !sessionIssue('GUM:') &&
+        (type === types[1] ? 'Perps can still trade other coins.' : 'Other coins can still trade.')].filter(Boolean).join(' ')
       : s?.owner === false && !idle(s) ? 'Managed in another tab. ' + s.message
       : s?.message || 'Paper Auto runs separately.';
     const text = [...description, message, !pending && orderNotice(s)].filter(Boolean).join(' · ');
