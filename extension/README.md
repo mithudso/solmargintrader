@@ -60,8 +60,8 @@ top of **Live auto** choose the coin to watch, stop or review. Classic runs one
 session at a time, and a coin cannot run on both at once.
 
 **Strategy activity → Live order attempts** shows the latest 20 Perps
-requests in this browser, including attempted exits. Expand a row to see
-UTC timestamps and what the page reported. The monitor counts attempts
+requests in this browser, plus the last ones on every other coin, including
+attempted exits. Expand a row to see UTC timestamps and what the page reported. The monitor counts attempts
 and confirmed entries separately. A press can use an entry before the
 position appears. Only a matching position confirms an entry.
 

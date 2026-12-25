@@ -45,9 +45,9 @@ monitor or dashboard, choose the coin and then **Review interrupted session**
 if available. Clearing removes that coin's automation record. It cannot cancel
 an order, close a position or resume trading. Records of other coins stay.
 
-This separate local log retains the latest 20 attempts, plus the last one on
-every other coin, with up to 64 events each. It survives worker restarts and
-recovery. Times are UTC. It observes a limited
+This separate local log retains the latest 20 attempts, plus the last attempt
+and the last entry on every other coin, with up to 64 events each. It survives
+worker restarts and recovery. Times are UTC. It observes a limited
 set of English notices on the dedicated Jupiter page for up to 90 seconds.
 Unrelated page activity, changes to Jupiter's layout, a separate wallet
 window or a lost connection can make the evidence incomplete. No raw notice
@@ -249,10 +249,12 @@ requires reconciliation and never triggers an automatic retry.
 Each coin can run one session with a single profile. Sessions on different
 coins run side by side, each in its own Jupiter tab. Keep all of those tabs
 open. An interrupted session blocks a new start only on its own coin. A saved
-record that names no readable coin blocks every start until you review it.
+record that names no readable coin blocks every start until you check Jupiter
+and clear it in the Perps dashboard.
 
 Only one Jupiter tab can be in front. A new entry waits while another coin has
-an order that Jupiter has not confirmed. A due exit waits at most five seconds
+an order that Jupiter has not confirmed. That takes 90 seconds at most, also
+when the session of that order has ended. A due exit waits at most five seconds
 for another coin's press and never for its confirmation. All sessions share the
 wallet's free USDC. A session cannot open if the balance no longer covers its
 entry.
