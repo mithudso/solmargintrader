@@ -28,6 +28,9 @@ const GONE_MS = 30000;
 const AWAY_MS = 60000;
 // A page that keeps refusing an exit may not take the focus more often.
 const REFOCUS_MS = 30000;
+// A press needs its tab in front. One that takes longer than this is stuck, and
+// an exit on another coin takes over.
+const TURN_MS = 5000;
 // The page answers these before any press and keeps running the session.
 const RECHECK = new Set(['page_changed', 'page_busy', 'wallet_unverified']);
 const CHECK = 'Inspect Jupiter positions, orders and wallet requests before continuing.';
@@ -134,7 +137,7 @@ const held = s => Boolean(s.position && !s.intent);
 
 export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, monitorSignal,
   now = Date.now, uuid = () => crypto.randomUUID(), snapshot = readSnapshot, exitPrices = readExitPrices, minutes = readMinutes,
-  key = CHECKPOINT, log = createOrderLog(storage, now, hints), orderElsewhere = () => false }) {
+  key = CHECKPOINT, log = createOrderLog(storage, now, hints), others = () => [] }) {
   let current, pending, stopping, last = OFF;
   const keyCoin = key.slice(CHECKPOINT.length + 1);
   // Only display fields survive a stopped session in this worker. Never
@@ -269,9 +272,11 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   }
 
   // Discarding either tab destroys the document that holds the session.
-  // This is a request to Chrome, never a condition for monitoring.
+  // This is a request to Chrome, never a condition for monitoring. Sessions on
+  // several coins can share one monitor tab.
   function keepLoaded(s, keep = true) {
     for (const id of [s.tab, s.source]) {
+      if (!keep && others().some(o => o.source === id)) continue;
       try { void tabs.update(id, { autoDiscardable: !keep })?.catch(() => {}); }
       catch { /* Not supported here. */ }
     }
@@ -453,14 +458,21 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   async function press(s, action, reason, price, side, until, retry) {
     if (!active(s)) return;
     if (s.exitOnly && action !== 'close') return finish(s, 'Exit-only session cannot open a position.');
-    // Two unconfirmed orders could spend the same collateral. An exit never waits.
-    if (action === 'open' && orderElsewhere()) {
+    // Two unconfirmed orders could spend the same collateral. An exit gives
+    // another coin's press its turn, but never waits for an order to confirm.
+    if (action === 'open' && others().some(o => o.ordering)) {
       s.message = 'Waiting for an order on another coin to finish before a new entry.';
+      return;
+    }
+    if (action === 'close' && others().some(o => now() - o.sentAt < TURN_MS)) {
+      s.due = { ...s.due, reason, at: now() };
+      s.message = 'Exit due: ' + reason + '. Another coin is sending an order. Trying again.';
       return;
     }
     const expires = Math.min(now() + PAGE_TIMEOUT, until);
     if (expires - now() < 1000) return;
     s.intent = { action, price, side, reason, at: now(), expires };
+    s.sentAt = s.intent.at;
     s.due = null;
     log.begin(s);
     if (action === 'open') s.used++;
@@ -485,7 +497,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       log.add(s, 'no_reply');
       return finish(s, 'The Jupiter tab did not acknowledge the ' + action + ' request. No retry.', { stopCode: 'request_unconfirmed' });
     } finally {
-      s.grant = null;
+      s.grant = s.sentAt = null;
     }
     if (!active(s)) return;
     if (authorizedClick && result?.ok === true && result.clicked === true) log.add(s, 'clicked');
@@ -507,7 +519,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (action === 'close' && !authorizedClick && result?.ok === false && result.clicked === undefined && RECHECK.has(result.reason)) {
       log.finish(s, 'refused');
       s.intent = null;
-      s.due = { reason, at: now() };
+      s.due = { reason, at: now(), refused: true };
       state(s, 'holding', 'Exit due: ' + reason + '. Nothing was sent. ' + hints[result.reason] +
         ' Trying again. Close it on Jupiter if this message stays.');
       return save(s);
@@ -840,9 +852,9 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     // A touched stop, a spent signal or an ended hold stays due while the
     // page cannot take the close. After an outage the current price decides.
     if (s.position && s.due && now() - s.due.at <= 75000) {
-      if (s.hidden && now() - s.frontAt < REFOCUS_MS) return;
+      if (s.due.refused && s.hidden && now() - s.frontAt < REFOCUS_MS) return;
       s.cursor.time = mark.time;
-      return close(s.due.reason, true);
+      return close(s.due.reason, s.due.refused);
     }
     const protection = s.position && priceExit(s, quote, rule, now());
     if (protection) {
@@ -976,7 +988,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (current && (current.tab === id || current.source === id)) void stop('A live session tab closed.', 'tab_closed');
   }
   tabs.onRemoved?.addListener(removed);
-  const live = () => current && { id: current.id, symbol: current.symbol, tab: current.tab, ordering: Boolean(current.intent) };
+  const live = () => current && { id: current.id, symbol: current.symbol, tab: current.tab, source: current.source,
+    ordering: Boolean(current.intent), sentAt: current.sentAt };
   return { command, stop, beat, coin, live, serves: dashboard,
     starting: () => pending?.symbol, active: () => Boolean(current || pending) };
 }

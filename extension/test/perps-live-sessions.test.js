@@ -27,11 +27,18 @@ const interrupted = (coin, patch) => ({ ...plan(coin), id: 'old-session-' + coin
 const filled = (coin, at = (t - 5000) * 1000) => ({ at, action: 'open', side: 'long', symbol: coin, rule: 'tv.signal', result: 'opened',
   events: ['requested', 'submit', 'clicked', 'opened'].map(code => ({ at, code })) });
 
+// The worker's own 12 s page deadline must not keep this process alive.
+const wait = globalThis.setTimeout;
+globalThis.setTimeout = (callback, ms) => {
+  const timer = wait(callback, ms);
+  return ms > 1000 ? timer.unref() : timer;
+};
+
 // One worker, one wallet and a separate Jupiter tab for each coin.
 function desk(data = {}) {
   let ids = 0;
   // The fixture advances in whole seconds, as the monitor's own clock does.
-  const f = { data, time: t * 1000, price: {}, positions: {}, tabs: new Map(), presses: [], sent: [], frozen: new Set(), contexts: [monitor, dashboard] };
+  const f = { data, time: t * 1000, price: {}, positions: {}, tabs: new Map(), presses: [], sent: [], frozen: new Set(), kept: new Map(), contexts: [monitor, dashboard] };
   const deps = {
     now: () => f.time, uuid: () => 'session-0000000000' + ++ids,
     runtime: { id: 'example', getURL: path => 'chrome-extension://example/' + path,
@@ -62,7 +69,11 @@ function desk(data = {}) {
         f.tabs.set(id, { url, coin: url.split('-').at(-1) });
         return { id };
       },
-      update: async id => ({ id, windowId: 7 }),
+      async update(id, { active, autoDiscardable }) {
+        if (active) f.front = id;
+        else f.kept.set(id, !autoDiscardable);
+        return { id, windowId: 7 };
+      },
       async sendMessage(id, msg) {
         const { coin } = f.tabs.get(id);
         f.sent.push([coin, msg.action]);
@@ -71,13 +82,14 @@ function desk(data = {}) {
         if (msg.action === 'bind') return { ok: true, bound: true };
         if (msg.action === 'read') return { ok: true, wallet: '8HkS…4kPz', position: structuredClone(f.positions[coin] ?? null), balance: 100, side: 'long' };
         if (!['open', 'close'].includes(msg.action)) return { ok: true };
+        if (f.stuck === coin) return new Promise(() => {});
         const stages = msg.action === 'open' ? ['submit'] : ['quick', 'confirm'];
         for (const stage of stages) {
           const other = [...f.tabs].find(([, tab]) => tab.coin !== coin);
           if (other) assert.equal((await f.send({ action: 'permit', stage, id: msg.permit }, f.venue(other[1].coin))).permitted, false, 'another coin’s tab cannot use this permit');
           if (!(await f.send({ action: 'permit', stage, id: msg.permit }, f.venue(coin))).permitted) return { ok: false, reason: 'session_stopped' };
         }
-        f.presses.push(coin + ' ' + msg.action);
+        f.presses.push(coin + ' ' + msg.action + (f.front === id ? '' : ' behind another tab'));
         return { ok: true, clicked: true };
       },
     },
@@ -234,6 +246,50 @@ test('an entry waits for another coin’s unconfirmed order, an exit never waits
   await f.tick();
   await f.tick();
   assert.equal(f.presses.at(-1), 'HYPE open');
+});
+
+test('exits due on two coins at once go out in turn, each with its own tab in front', async () => {
+  const f = desk();
+  await f.hold('ZEC');
+  await f.hold('JUP');
+  f.price.ZEC = f.price.JUP = 96;
+  await f.tick();
+  assert.equal(f.presses.length, 3);
+  const [first] = f.presses[2].split(' '), second = first === 'ZEC' ? 'JUP' : 'ZEC';
+  const waiting = (await f.read())[second];
+  assert.equal(waiting.phase, 'holding');
+  assert.match(waiting.message, /Exit due: stop loss\. Another coin/);
+  // The first order is still unconfirmed and the price came back. Neither holds the exit up.
+  f.price.ZEC = f.price.JUP = 100;
+  await f.tick();
+  assert.deepEqual(f.presses.slice(2), [first + ' close', second + ' close']);
+});
+
+test('a press stuck in a frozen tab holds back an exit on another coin for five seconds at most', async () => {
+  const f = desk();
+  await f.hold('ZEC');
+  await f.hold('JUP');
+  f.stuck = 'ZEC';
+  f.price.ZEC = 96;
+  void f.tick();
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal((await f.read()).ZEC.phase, 'closing');
+  f.price.JUP = 96;
+  await f.tick(3);
+  assert.equal((await f.read()).JUP.phase, 'holding');
+  await f.tick(3);
+  assert.deepEqual(f.presses.slice(2), ['JUP close']);
+});
+
+test('the monitor tab stays loaded until its last session ends', async () => {
+  const f = desk();
+  await f.hold('ZEC');
+  await f.hold('JUP');
+  assert.deepEqual([...f.kept], [[20, true], [3, true], [21, true]]);
+  await f.send({ action: 'stop', symbol: 'ZEC' });
+  assert.deepEqual([...f.kept], [[20, false], [3, true], [21, true]]);
+  await f.send({ action: 'stop' });
+  assert.deepEqual([...f.kept], [[20, false], [3, false], [21, false]]);
 });
 
 test('Stop ends the named session, one coin or every session of its own page', async () => {

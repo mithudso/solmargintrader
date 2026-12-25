@@ -23,7 +23,7 @@ export function createPerpsSessions({ grace = 1500, ...deps }) {
     let session = sessions.get(key);
     if (!session) {
       session = createPerpsAuto({ ...deps, key, log,
-        orderElsewhere: () => all().some(other => other !== session && other.live()?.ordering) });
+        others: () => all().filter(other => other !== session).map(other => other.live()).filter(Boolean) });
       sessions.set(key, session);
     }
     return session;
