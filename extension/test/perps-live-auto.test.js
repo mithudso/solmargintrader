@@ -680,6 +680,35 @@ test('dashboard ignores a pre-order mark and still protects a confirmed position
   assert.equal(f.presses[1].checkpoint.intent.price, 99);
 });
 
+test('an earlier pause does not let a price from before the next order close the next position', async () => {
+  for (const paused of [false, true]) {
+    const f = setup();
+    await f.holdLong({ entries: 2 });
+    if (paused) {
+      f.unreachable = true;
+      assert.match((await f.tick(100)).message, PAUSED);
+      f.unreachable = false;
+      assert.equal((await f.tick(100)).phase, 'holding');
+    }
+    assert.equal((await f.tick(104)).phase, 'closing');
+    f.account.position = null;
+    await f.tick(104);
+    assert.equal((await f.tick(104)).phase, 'waiting');
+    for (let i = 0; i < 125; i++) await f.tick(99);
+    f.markTime = f.time / 1000 + 4;
+    assert.equal((await f.tick(100)).phase, 'opening');
+    f.account.position = { ...row };
+    // Newer than the last price this session used, but older than its order.
+    f.markTime = f.presses.at(-1).checkpoint.intent.at / 1000 - 0.5;
+    const held = await f.tick(98);
+    assert.equal(held.phase, 'holding', 'paused before: ' + paused);
+    assert.match(held.message, /newer price/);
+    assert.deepEqual(f.presses.map(p => p.msg.action), ['open', 'close', 'open']);
+    f.markTime = null;
+    assert.equal((await f.tick(98)).phase, 'closing');
+  }
+});
+
 test('startup distinguishes a connection prompt from unreadable or conflicting wallet labels and stops on loss', async () => {
   for (const [reason, hint] of [
     ['wallet_disconnected', /Connect Wallet.*Jupiter tab/],
@@ -1444,10 +1473,10 @@ test('an unreadable account after wake, in a throttled tab or through an outage 
 });
 
 test('a transient Chrome failure in the permission check, tab message or journal does not end a holding', async () => {
-  for (const fault of ['contextFailure', 'unreachable']) {
+  for (const [fault, checks] of [['contextFailure', 20], ['unreachable', 12]]) {
     const f = await heldMonitor();
     f[fault] = true;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < checks; i++) {
       const paused = await f.advance(90);
       assert.equal(paused.phase, 'holding', fault);
       assert.match(paused.message, PAUSED);
@@ -1470,6 +1499,26 @@ test('a transient Chrome failure in the permission check, tab message or journal
   assert.equal((await f.advance()).phase, 'holding');
   assert.equal(f.data.perpsLiveCheckpoint.phase, 'holding', 'the confirmed holding reaches storage on recovery');
   assert.equal(f.data.perpsLiveCheckpoint.intent, undefined);
+});
+
+test('a Jupiter tab that stays open with nothing to answer for a minute has lost the session', async () => {
+  const f = await heldMonitor();
+  f.unreachable = true;
+  // A night of sleep is not a minute without a page.
+  for (let i = 0; i < 4; i++) {
+    f.time += 8 * HOURS;
+    assert.equal((await f.advance(90)).phase, 'holding');
+  }
+  for (let i = 0; i < 10; i++) assert.equal((await f.advance(90)).phase, 'holding');
+  f.unreachable = false;
+  assert.doesNotMatch((await f.advance()).message, PAUSED);
+  f.unreachable = true;
+  for (let i = 0; i < 12; i++) assert.equal((await f.advance(90)).phase, 'holding');
+  const ended = await f.advance(90);
+  assert.equal(ended.phase, 'blocked');
+  assert.match(ended.message, /crashed or left Jupiter.*Inspect Jupiter/);
+  assert.equal(f.data.perpsLiveCheckpoint.message, ended.message);
+  assert.equal(f.presses.length, 1);
 });
 
 test('a clock correction to before the fill pauses a holding and keeps its exits', async () => {
@@ -1513,6 +1562,31 @@ test('a missing position ends the session only after half a minute of verified e
     assert.equal(done.stopCode, 'complete');
     assert.match(done.message, /complete/);
     assert.equal(f.data.perpsLiveCheckpoint, undefined);
+    assert.equal(f.presses.length, 1);
+  }
+});
+
+test('an empty table beside a redrawn wallet button needs half a minute too, and never counts as a verified close', async () => {
+  for (const hold of [heldMonitor, heldDashboard]) {
+    const f = await hold();
+    const unlisted = async count => {
+      f.read = { ok: false, reason: 'position_unlisted' };
+      for (let i = 0; i < count; i++) {
+        const missing = await f.advance(90);
+        assert.equal(missing.phase, 'holding');
+        assert.match(missing.message, /lists no position.*paused/);
+      }
+    };
+    await unlisted(6);
+    f.read = null;
+    assert.doesNotMatch((await f.advance()).message, PAUSED);
+    await unlisted(6);
+    f.time += 5 * HOURS;
+    await unlisted(6);
+    const ended = await f.advance(90);
+    assert.equal(ended.phase, 'blocked');
+    assert.match(ended.message, /lists no position.*Inspect Jupiter/);
+    assert.equal(f.data.perpsLiveCheckpoint.holding.sizeBase, '1');
     assert.equal(f.presses.length, 1);
   }
 });
@@ -1594,6 +1668,31 @@ test('the dedicated tab comes to the front for each press, and a refusal by Chro
   await f.advance(96);
   assert.deepEqual(f.front, [9, 9]);
   assert.deepEqual(f.focused, [[7, { focused: true }], [7, { focused: true }]]);
+  assert.equal(f.presses.length, 2);
+});
+
+test('a page that keeps refusing a close cannot keep taking the focus, and nothing is pressed while it is hidden', async () => {
+  const f = await heldMonitor();
+  f.refusal = 'page_changed';
+  const closes = () => f.actions.filter(action => action === 'close').length;
+  await f.advance(96);
+  assert.equal(f.front.length, 2);
+  for (let i = 0; i < 12; i++) await f.advance(96);
+  assert.equal(closes(), 13, 'a visible page is asked again at every check');
+  assert.equal(f.front.length, 2);
+  // The owner moved to another tab. It comes back twice a minute at most.
+  f.account.hidden = true;
+  for (let i = 0; i < 24; i++) {
+    const before = [closes(), f.front.length];
+    assert.match((await f.advance(96)).message, /Exit due: stop loss/);
+    assert.equal(closes() - before[0], f.front.length - before[1]);
+  }
+  assert.equal(f.front.length, 6);
+  // Back in view, the exit goes out at the next check.
+  f.account.hidden = undefined;
+  f.refusal = null;
+  assert.equal((await f.advance(96)).phase, 'closing');
+  assert.equal(f.front.length, 6);
   assert.equal(f.presses.length, 2);
 });
 
@@ -1744,10 +1843,13 @@ test('Chrome is asked to keep both session tabs loaded, and a refusal changes no
   await f.startMonitor();
   await f.advance();
   assert.deepEqual(f.kept, [[9, { autoDiscardable: false }], [3, { autoDiscardable: false }]]);
+  await f.send({ action: 'stop' }, monitor);
+  assert.deepEqual(f.kept.slice(2), [[9, { autoDiscardable: true }], [3, { autoDiscardable: true }]], 'only while the session runs');
   for (const mode of ['throw', 'reject']) {
     const g = monitorSetup();
     g.keepFailure = mode;
     await g.startMonitor();
     assert.equal((await g.advance()).phase, 'opening');
+    assert.equal((await g.send({ action: 'stop' }, monitor)).phase, 'blocked');
   }
 });

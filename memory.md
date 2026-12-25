@@ -7,6 +7,8 @@ Delta: v1010 to v1011. Pause the exits of a confirmed Perps position instead of 
 
 Sleep, a frozen Jupiter tab, a failed permission check or a disconnected wallet used to end the watch and leave a funded position with its exits off. With a confirmed position and no request in flight the session now pauses and resumes once the same wallet and exact position are read again. Entries and requests in flight still end. A close that the page refuses before permission stays due and goes out on the next check. A position that disappears without a request needs 30 seconds of empty reads before the session ends. Worker loss still blocks and needs the owner's review.
 
+An independent review confirmed five defects, each now covered by a test. A price bound left over from a pause could let a price from before the next order close the next position. An empty table beside a redrawn wallet button ended the watch at once. A crashed or navigated tab left it paused without end. A page that kept refusing took the window focus at every check. Both tabs stayed exempt from Chrome's memory saver after the session.
+
 Next: give each coin its own session so that one interrupted trade cannot block another coin. A running session defers the extension's automatic reload, so a new release loads only after that session stops.
 
 ## Interrupted holdings can be recovered after funding

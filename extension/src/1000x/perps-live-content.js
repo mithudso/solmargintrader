@@ -254,6 +254,7 @@
     existing_positions_and_orders: 'This coin has a position and the account has open orders.',
     existing_positions: 'This coin already has an open position.',
     positions_unverified: 'Jupiter has not shown a complete Positions table.',
+    position_unlisted: 'Jupiter redrew its wallet button and lists no position for this coin.',
     position_mismatch: 'The position does not match the approved exit.',
     compact_layout: 'Jupiter hides the table in narrow views. Undock DevTools or widen this tab to 1440 pixels.',
     account_read_failed: 'Jupiter could not load positions or orders. Check the selected Perps account.',
@@ -337,7 +338,8 @@
     }
     if (Number.isSafeInteger(message.readAt) && message.readAt > 0) reportAt = message.readAt;
     if (recovering) status.textContent = symbol + ' live auto · Account verified. Checking strategy…';
-    return { ok: true, wallet, position, balance: parts.balance, side: parts.side };
+    return { ok: true, wallet, position, balance: parts.balance, side: parts.side,
+      ...(document.visibilityState === 'hidden' && { hidden: true }) };
   }
 
   async function receive(message) {

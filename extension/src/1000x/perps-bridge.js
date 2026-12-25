@@ -552,6 +552,7 @@
   // Jupiter can redraw its header after a sleep or a reconnect. The same short
   // label and icon on a new control do not prove the account. The exact
   // position a session already holds does, so only a holding can adopt it.
+  // Until the table lists it again the account is neither proven nor changed.
   function inspectLive(doc, symbol, confirming = false, starting = false, held = null) {
     const { wallet, reason, control } = walletState(doc);
     const redrawn = held && control;
@@ -576,7 +577,8 @@
       return { reason: 'positions_unverified' };
     }
     if (redrawn) {
-      if (!position || !samePosition(position, held)) return { reason };
+      if (!position) return { reason: 'position_unlisted' };
+      if (!samePosition(position, held)) return { reason };
       compactControls.set(doc, control);
     }
     return { parts, wallet: wallet ?? control.text, position, uncounted: live.uncounted };

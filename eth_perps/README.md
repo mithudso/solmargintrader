@@ -188,6 +188,7 @@ stopped session requires a fresh review.
   They resume once the same wallet, coin, side, entry and quantity are read
   again. The next fresh price decides. Prices missed during the gap are not
   replayed. Without a position, or with an order in flight, the session ends.
+  It also ends when the open Jupiter tab has no page to answer for a minute.
 * **Exit due** means the page could not take a close yet. Nothing was sent.
   The next check tries again. Close the position on Jupiter if it stays.
 

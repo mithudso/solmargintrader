@@ -174,7 +174,8 @@ test('only a fresh worker request can bind one visible dedicated USDC page witho
   v.account.hidden = false;
   v.focused = false;
   v.doc.visibilityState = 'hidden';
-  assert.equal((await v.send('read', { label: token })).wallet, wallet);
+  const hidden = await v.send('read', { label: token });
+  assert.deepEqual([hidden.wallet, hidden.hidden], [wallet, true]);
   assert.equal(JSON.stringify(v.banners).includes(token), false);
   assert.equal((await v.send('bind')).ok, false);
   assert.equal((await v.send('read', { token: 'different' })).ok, false);
@@ -656,6 +657,14 @@ test('a redrawn wallet button keeps a held position only while label, icon and t
   redraw(v);
   const { position } = await v.send('read');
   assert.equal(position?.sizeBase, '0.06');
+  // The new button can appear before the table has any rows again.
+  redraw(v);
+  const rows = v.doc.querySelectorAll('.perps-position-table-row'), listed = rows.splice(0);
+  v.positions.textContent = 'Positions (0)';
+  for (let i = 0; i < 2; i++) assert.deepEqual(await v.send('read'), { ok: false, reason: 'position_unlisted' });
+  rows.push(...listed);
+  v.positions.textContent = 'Positions (1)';
+  assert.equal((await v.send('read')).ok, true);
   assert.equal((await v.close(position, label)).clicked, true);
   assert.deepEqual(v.actions, ['quick', 'confirm']);
 

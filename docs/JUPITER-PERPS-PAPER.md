@@ -275,11 +275,15 @@ price from before the gap cannot trigger an exit, and prices missed during the
 gap are not replayed. A redrawn wallet button counts as the same wallet only
 while that exact position is listed beside the same address label and icon.
 The same gap ends a session that is waiting for an entry or a confirmation.
+A dedicated tab that stays open but has no Jupiter page to answer for a minute
+has crashed or been navigated away. That ends the session and needs a review.
 
 **Exit due** means the page refused a close before permission, for example
 while it was redrawing. Nothing was sent. The next check tries again. Close
-the position on Jupiter if the message stays. A position that disappears
-without a close request ends the session after 30 seconds of empty reads.
+the position on Jupiter if the message stays. The dedicated tab comes to the
+front for the first request. If you hide it, it returns at most every 30
+seconds while the exit stays due. A position that disappears without a close
+request ends the session after 30 seconds of empty reads.
 
 **Stop live auto** in either tab ends entries and exit monitoring. It leaves
 positions, orders and wallet requests intact. A manual form edit, tab closure,

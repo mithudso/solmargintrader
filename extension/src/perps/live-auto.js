@@ -22,6 +22,11 @@ const PAGE_TIMEOUT = 12000;
 const READ_MAX_AGE = 20000;
 // After a wake or a reconnect Jupiter can show an empty table for a while.
 const GONE_MS = 30000;
+// An open tab with nothing in it to answer has crashed or left Jupiter. The
+// document that held the session does not come back.
+const AWAY_MS = 60000;
+// A page that keeps refusing an exit may not take the focus more often.
+const REFOCUS_MS = 30000;
 // The page answers these before any press and keeps running the session.
 const RECHECK = new Set(['page_changed', 'page_busy', 'wallet_unverified']);
 const CHECK = 'Inspect Jupiter positions, orders and wallet requests before continuing.';
@@ -90,6 +95,7 @@ const hints = {
   existing_positions: 'This coin already has an open position.',
   open_orders: 'Jupiter shows open orders.',
   positions_unverified: 'Jupiter has not shown a complete Positions table.',
+  position_unlisted: 'Jupiter redrew its wallet button and lists no position for this coin.',
   compact_layout: 'Jupiter hides the table in narrow views. Undock DevTools or widen the Jupiter tab to 1440 pixels.',
   account_read_failed: 'Jupiter could not load positions or orders. Check the selected Perps account.',
   orders_unverified: 'Waiting for the Jupiter open order count.',
@@ -240,15 +246,17 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       if (!tab || tab.discarded) {
         return finish(s, tab ? 'Chrome unloaded the dedicated Jupiter tab.' : 'The dedicated Jupiter tab closed.', { stopCode: 'tab_closed' });
       }
-    }
+      s.awayAt ??= now();
+      if (now() - s.awayAt >= AWAY_MS) return finish(s, 'The dedicated Jupiter tab crashed or left Jupiter.', { stopCode: 'tab_closed' });
+    } else s.awayAt = null;
     pause(s, failures[cause]);
   }
 
   // Discarding either tab destroys the document that holds the session.
   // This is a request to Chrome, never a condition for monitoring.
-  function keepLoaded(s) {
+  function keepLoaded(s, keep = true) {
     for (const id of [s.tab, s.source]) {
-      try { void tabs.update(id, { autoDiscardable: false })?.catch(() => {}); }
+      try { void tabs.update(id, { autoDiscardable: !keep })?.catch(() => {}); }
       catch { /* Not supported here. */ }
     }
   }
@@ -256,6 +264,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   // Chrome runs the timers of a long hidden tab once a minute. The page needs
   // several short waits to verify and press, and the wallet may prompt there.
   function toFront(s) {
+    s.frontAt = now();
     try {
       void tabs.update(s.tab, { active: true })?.then(tab => windows?.update?.(tab.windowId, { focused: true })).catch(() => {});
     } catch { /* The page still enforces the deadline of this request. */ }
@@ -276,6 +285,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     // Revoke in the venue document immediately, including during UI hydration.
     // Only a fixed reason code goes to the site. Checkpoint text stays in the extension.
     if (Number.isInteger(s.tab)) void page(s, 'stop', { stopCode }).catch(() => {});
+    if (s.bound) keepLoaded(s, false);
     stopping = (async () => {
       try {
         if (uncertain) await save(s);
@@ -423,7 +433,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     }
   }
 
-  async function press(s, action, reason, price, side, until) {
+  async function press(s, action, reason, price, side, until, retry) {
     if (!active(s)) return;
     if (s.exitOnly && action !== 'close') return finish(s, 'Exit-only session cannot open a position.');
     const expires = Math.min(now() + PAGE_TIMEOUT, until);
@@ -441,7 +451,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       return finish(s, 'Order deadline passed.');
     }
     const fields = action === 'open' ? { side, collateral: s.collateral, reference: price } : { position: s.position };
-    toFront(s);
+    if (!retry || s.hidden) toFront(s);
     // Round-trip back to this worker immediately before each funded press.
     // A service worker replacement cannot inherit the ephemeral grant.
     s.grant = { id: uuid(), stage: action === 'open' ? 'submit' : 'quick' };
@@ -551,6 +561,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         s.confirmedEntries++;
         s.position = row;
         s.opened = s.intent.at;
+        s.resumed = null;
         s.confirmedAt = now();
         s.intent = null;
         state(s, 'holding', 'Watching ' + row.side + ' from ' + row.entryText + '.');
@@ -676,6 +687,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (gap) {
       if (!safeTime(at) || !held(s)) return finish(s, 'Clock or monitoring interrupted.');
       pause(s, failures.gap);
+      s.awayAt = null;
     }
     if ((!gap && at - s.lastTick < 3000) || !await authorized(s)) return;
     s.lastTick = at;
@@ -699,13 +711,16 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     try { account = await page(s, 'read', { readAt: at }); }
     catch (error) { log.add(s, 'read_failed'); throw error; }
     if (!active(s)) return;
+    s.awayAt = null;
+    s.hidden = account?.hidden === true;
     const readAt = now();
     log.observe(s, account);
     if (account?.ok !== true || typeof account.wallet !== 'string' || !account.wallet) {
       s.cursor.missing = true;
       s.reverse = null;
-      s.flatAt = null;
       const stopCode = Object.hasOwn(hints, account?.reason) ? account.reason : 'account_unavailable';
+      const unlisted = held(s) && stopCode === 'position_unlisted';
+      s.flatAt = unlisted ? s.flatAt ?? at : null;
       log.add(s, stopCode === 'account_unavailable' ? 'no_account' : 'page_' + stopCode);
       if (s.intent && now() - s.intent.at > CONFIRM_MS) {
         return finish(s, 'Order outcome is unknown. No retry.', { stopCode: 'confirmation_timeout' });
@@ -723,7 +738,10 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         return finish(s, problems.join(' ') + ' Nothing was changed.', { stopCode });
       }
       if (held(s)) {
-        if (['wallet_changed', 'page_changed'].includes(stopCode)) return finish(s, why, { stopCode });
+        // An empty table next to an unproven account never completes a session.
+        if (['wallet_changed', 'page_changed'].includes(stopCode) || (unlisted && at - s.flatAt >= GONE_MS)) {
+          return finish(s, why, { stopCode });
+        }
         // A document without this session's token answers every read this way.
         // Ask twice, because a clock correction can also expire one request.
         const lost = account?.reason === 'session_unavailable';
@@ -796,12 +814,13 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     }
     // An exit from an observed price does not depend on indicator history.
     s.lastMark = { price: mark.price, time: mark.time };
-    const close = reason => press(s, 'close', reason, mark.price, s.position.side, Math.floor(mark.time * 1000) + 20000);
+    const close = (reason, retry) => press(s, 'close', reason, mark.price, s.position.side, Math.floor(mark.time * 1000) + 20000, retry);
     // A touched stop, a spent signal or an ended hold stays due while the
     // page cannot take the close. After an outage the current price decides.
     if (s.position && s.due && now() - s.due.at <= 75000) {
+      if (s.hidden && now() - s.frontAt < REFOCUS_MS) return;
       s.cursor.time = mark.time;
-      return close(s.due.reason);
+      return close(s.due.reason, true);
     }
     const protection = s.position && priceExit(s, quote, rule, now());
     if (protection) {
