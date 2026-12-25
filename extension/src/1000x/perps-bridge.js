@@ -72,6 +72,18 @@
     } };
   }
 
+  // The position's USD amount changes with the mark. The second visible
+  // element carries the quantity. Keep its digits exact, even for small lots.
+  function baseQuantity(cell, coin) {
+    const parts = cell.children;
+    if (parts?.length !== 2 || parts[0] !== cell.firstElementChild || !visible(parts[0]) || !visible(parts[1])) return null;
+    const match = /^([\d,.]+) ([A-Z][A-Z0-9]{0,11})$/.exec(clean(parts[1].textContent));
+    if (!match || match[2] !== coin || !money(match[1])) return null;
+    const [whole, fraction = ''] = match[1].replaceAll(',', '').split('.');
+    const digits = fraction.replace(/0+$/, '');
+    return whole.replace(/^0+(?=\d)/, '') + (digits ? '.' + digits : '');
+  }
+
   // One net position per market and side on this venue, so the leverage figure is not needed to tell rows apart.
   const sameRow = (row, expect) => row.coin === expect.coin && row.side === expect.side && row.entryText === expect.entryText;
 
@@ -113,10 +125,10 @@
         close: quick.length !== 1 ? { state: 'none', label: '' } : { state: off(quick[0]) ? 'disabled' : 'ready', label: 'Quick close' },
       });
       if (parsed.ok && detailed) {
-        // The cell can contain both "$100.00" and "1 SOL". Its combined
-        // text is useful for identity, but cannot be parsed as a USD value.
+        // The cell contains both "$100.00" and "1 SOL" on separate lines.
         const usd = cell => money(cell.firstElementChild?.textContent ?? cell.textContent);
         parsed.row.sizeUsd = usd(cells[4]);
+        parsed.row.sizeBase = baseQuantity(cells[4], parsed.row.coin);
         parsed.row.collateralUsd = usd(cells[5]);
       }
       if (parsed.ok) entries.push({ row: parsed.row, button: quick.length === 1 ? quick[0] : null });
@@ -553,7 +565,7 @@
     if (problem) return { reason: problem };
     if (parts.leverage === null || !visible(parts.input) || !visible(parts.range)) return { reason: 'invalid_form' };
     const position = matches[0] ?? null;
-    if (position && (!position.mark || !position.bust || !position.sizeUsd || !position.collateralUsd)) {
+    if (position && (!position.mark || !position.bust || !position.sizeUsd || !position.sizeBase || !position.collateralUsd)) {
       return { reason: 'positions_unverified' };
     }
     return { parts, wallet, position, uncounted: live.uncounted };
@@ -577,7 +589,8 @@
   function sameAccount(a, b) {
     return a?.parts && b?.parts && a.wallet === b.wallet && a.uncounted === b.uncounted
       && ['side', 'input', 'range', 'balance'].every(key => a.parts[key] === b.parts[key])
-      && ['coin', 'side', 'entryText', 'size', 'collateral'].every(key => a.position?.[key] === b.position?.[key]);
+      && ['coin', 'side', 'entryText', 'entry', 'sizeBase', 'collateral', 'collateralUsd']
+        .every(key => a.position?.[key] === b.position?.[key]);
   }
 
   async function verifiedAccount(doc, symbol, valid, starting = false) {

@@ -99,6 +99,30 @@ export function startArgs(choice, collateral) {
 const duration = s => s % 86400 === 0 ? s / 86400 + 'd' : s % 3600 === 0 ? s / 3600 + 'h' : s / 60 + 'm';
 const percent = fraction => Number((100 * fraction).toFixed(4)) + '%';
 
+// Bind the exit grant to the original fill and deadline. A fresh quote or a
+// different strategy selection must never start a new holding period.
+function exitReview(channel) {
+  const s = channel?.state, info = s?.exitReview;
+  if (channel?.type !== 'perpsLiveAuto' || channel.pending || !s?.recovery || s.phase !== 'blocked' ||
+      !s.id || !s.market || !s.symbol || !s.rule || !info) return null;
+  const { entry, side, opened, sl, tp, hold, sizeBase, collateral } = info;
+  if (!['long', 'short'].includes(side) || ![entry, sl, tp].every(n => Number.isFinite(n) && n > 0) ||
+      !Number.isSafeInteger(opened) || opened <= 0 || !Number.isSafeInteger(hold) || hold <= 0 ||
+      opened + hold * 1000 > 8.64e15) return null;
+  const terms = { entry, side, opened, sl, tp, hold };
+  const key = JSON.stringify([s.id, s.market, s.symbol, s.rule, s.planId, terms, sizeBase, collateral]);
+  return { terms, sizeBase, collateral, key };
+}
+
+function exitRequest(review, units, deposit) {
+  if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(units) || units.length > 24 || !(Number(units) > 0) ||
+      !/^(?:[0-9]|10)(?:\.\d{1,2})?$/.test(deposit) || !(Number(deposit) > 0 && Number(deposit) <= 10)) return null;
+  const sizeBase = units.includes('.') ? units.replace(/0+$/, '').replace(/\.$/, '') : units;
+  if ((review.sizeBase !== undefined && sizeBase !== review.sizeBase) ||
+      (review.collateral !== undefined && Number(deposit) !== Number(review.collateral))) return null;
+  return { ...review.terms, sizeBase, collateral: deposit };
+}
+
 // Don't replace focused selectors on every status poll. The public strategy
 // name alone must never transfer a choice to a new plan or another contract.
 function choices(select, items, selected) {
@@ -116,6 +140,7 @@ function choices(select, items, selected) {
 
 export function mountLive(snapshot, onSessionChange = () => {}) {
   const dialog = $('review'), consent = $('consent'), amount = $('collateral');
+  const units = $('exit-units'), deposit = $('exit-collateral');
   const channels = new Map();
   let choice, recovery, selected, agreed, timer;
   const active = () => [...channels.values()].find(c => c.pending || (c.state && !idle(c.state)));
@@ -124,6 +149,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     const channel = active();
     if (channel?.state?.recovery) {
       if (!channel.state.id) return 'Recovery required. Check Jupiter. The session record is unavailable.';
+      if (exitReview(channel)) return 'Check Jupiter. If the same position is open, choose Review exits only.';
       return channel.state.market
         ? 'Recovery required. Check Jupiter, then choose Review interrupted session.'
         : 'Recovery required. Check Jupiter, then review the interrupted session in the Perps dashboard.';
@@ -191,6 +217,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
 
   function dismiss(message) {
     choice = recovery = agreed = null;
+    $('exit').hidden = true;
+    units.value = deposit.value = '';
     consent.checked = false;
     $('start').disabled = true;
     dialog.close();
@@ -198,6 +226,12 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   }
 
   function validate() {
+    if (recovery?.exit) {
+      const valid = exitRequest(recovery.exit, units.value, deposit.value);
+      $('exit-help').textContent = valid ? '' : 'Enter matching positive amounts without currency symbols. Use up to two decimals for collateral.';
+      $('start').disabled = !valid || !consent.checked || agreed !== JSON.stringify(valid);
+      return;
+    }
     const args = startArgs(choice, amount.value);
     if (choice) {
       $('size').textContent = args ? choice.leverage + '× · ' +
@@ -218,6 +252,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     $('panel').dataset.active = String(Boolean(active()));
     $('stop').hidden = !(own && !s?.recovery && (pending === 'start' || !idle(s))) || pending === 'stop';
     $('clear').hidden = !(s?.recovery && s.market && s.id && !pending);
+    const exit = exitReview(c);
+    $('resume').hidden = !exit;
     const budget = s && c.type === 'perpsLiveAuto' ? entryCounts(s)
       : Number.isInteger(s?.used) && Number.isInteger(s?.entries) ? s.used + '/' + s.entries + ' entries used' : '';
     const description = s?.rule ? [s.market || s.symbol, s.rule, s.collateral + ' USDC', budget, entryWindow(s, Date.now())] : [];
@@ -238,7 +274,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     }
     showLaunch();
     if (dialog.open && choice && active()) dismiss(issue);
-    if (dialog.open && recovery && (s?.id !== recovery.id || !s.recovery)) dismiss(issue);
+    if (dialog.open && recovery && (s?.id !== recovery.id || !s.recovery ||
+        (recovery.exit && recovery.exit.key !== exit?.key))) dismiss(issue);
     validate();
   }
 
@@ -297,17 +334,27 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     channels.set(type, channel);
   }
 
-  amount.oninput = () => { agreed = null; consent.checked = false; validate(); };
+  amount.oninput = units.oninput = deposit.oninput = () => { agreed = null; consent.checked = false; validate(); };
   consent.onchange = event => {
     if (!event.isTrusted) return;
-    agreed = consent.checked ? amount.value : null;
+    agreed = !consent.checked ? null : recovery?.exit
+      ? JSON.stringify(exitRequest(recovery.exit, units.value, deposit.value)) : amount.value;
     validate();
   };
   $('cancel').onclick = () => dismiss();
   dialog.oncancel = () => dismiss();
   $('start').onclick = event => {
     if (!event.isTrusted || event.detail > 1 || !dialog.open || !consent.checked || $('start').disabled) return;
-    if (recovery) {
+    if (recovery?.exit) {
+      const c = active(), { id, exit } = recovery;
+      const exitOnly = exitRequest(exit, units.value, deposit.value);
+      if (!exitOnly || agreed !== JSON.stringify(exitOnly) || exit.key !== exitReview(c)?.key) {
+        return dismiss('The position or terms changed. Check Jupiter and review the exits again.');
+      }
+      selected = c.type;
+      dismiss();
+      void c.send('start', { id, confirmed: true, exitOnly });
+    } else if (recovery) {
       const { type, id } = recovery;
       dismiss();
       void channels.get(type).send('clear', { id, confirmed: true });
@@ -325,6 +372,30 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     const c = active();
     if (!event.isTrusted || $('stop').hidden || !c) return;
     void c.send('stop', c.state?.id ? { id: c.state.id } : {});
+  };
+  $('resume').onclick = event => {
+    const c = active(), exit = exitReview(c);
+    if (!event.isTrusted || event.detail > 1 || !exit || dialog.open) return;
+    const s = c.state, { entry, side, opened, sl, tp, hold } = exit.terms;
+    const sign = side === 'long' ? 1 : -1;
+    const price = pct => '$' + Number((entry * (1 + sign * pct / 100)).toPrecision(12));
+    const deadline = new Date(opened + hold * 1000).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+    recovery = { id: s.id, exit };
+    notice('');
+    $('title').textContent = 'Exits only · ' + s.market + ' · ' + s.rule;
+    $('terms').textContent = [side.toUpperCase() + ' from $' + entry, 'Stop ' + price(-sl) + ' (' + sl + '%)',
+      'Target ' + price(tp) + ' (' + tp + '%)', 'Original hold ' + duration(hold), 'Exit by ' + deadline].join(' · ');
+    $('order').hidden = true;
+    $('exit').hidden = false;
+    $('exit-label').textContent = s.symbol + ' quantity';
+    units.value = deposit.value = '';
+    $('risk').textContent = 'No new entries. This can close the entire matching position immediately if an exit is due. Keep both tabs open. Watch for wallet prompts. Exits can slip or fail.';
+    $('ack').textContent = 'I verified this wallet, position and orders on Jupiter. Authorize exits only.';
+    $('start').textContent = 'Confirm exits only';
+    consent.checked = false;
+    agreed = null;
+    validate();
+    dialog.showModal();
   };
   $('clear').onclick = event => {
     const c = active(), s = c?.state;

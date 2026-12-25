@@ -380,7 +380,8 @@ try {
     !document.body.innerText.includes('fixture-private-ref') &&
     document.querySelector('#events').textContent.includes('New long signal')`);
   await browser.call('Target.activateTarget', { targetId: dedicated.targetId });
-  await browser.evaluate(page, 'document.getElementById("mark-SOL").textContent = "$104.00"');
+  await browser.evaluate(page, `document.getElementById("mark-SOL").textContent = "$104.00";
+    document.getElementById("row-SOL").children[4].firstElementChild.textContent = "$104.00"`);
   mark = 104; // Beyond the 3% target, still a long signal.
   assert.ok(await browser.waitFor(() => browser.evaluate(page, 'window.audit.includes("yes")'), 25000),
     'expected the exact position close and its confirmation');

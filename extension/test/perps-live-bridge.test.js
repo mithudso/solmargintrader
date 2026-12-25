@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { samePosition } from '../src/perps/live-strategy.js';
 
 const sources = ['perps-bridge', 'perps-live-content'].map(name =>
   readFileSync(new URL('../src/1000x/' + name + '.js', import.meta.url), 'utf8'));
@@ -83,6 +84,7 @@ function venue(symbol = 'SOL') {
       '$100.001 ' + coin, '$10.00', '--', 'Close'].map(t => node(t));
     cells[0].querySelectorAll = () => [node(coin)];
     cells[4].firstElementChild = node('$100.00');
+    cells[4].children = [cells[4].firstElementChild, node('1 ' + coin)];
     const quick = node('', { 'aria-label': 'Quick close ' + coin });
     quick.onclick = () => {
       actions.push('quick');
@@ -480,6 +482,143 @@ test('live reads require an unambiguous wallet, complete venue state and availab
     assert.equal((await v.open()).ok, false);
     assert.deepEqual(v.actions, []);
   }
+});
+
+function setSize(cells, usd, units) {
+  cells[4].firstElementChild.textContent = usd;
+  cells[4].children[1].textContent = units;
+  cells[4].textContent = usd + units;
+}
+
+test('Perps tracks exact ZEC ownership through USD mark changes, including during order checks and close', async () => {
+  const v = venue('ZEC');
+  bareOrders(v);
+  await v.ready();
+  assert.equal((await v.open()).clicked, true);
+  const cells = v.addPosition();
+  cells[2].textContent = '$815.34 / $814.25';
+  cells[3].textContent = '$745.60';
+  cells[5].textContent = '$4.98';
+  setSize(cells, '$48.86', '0.06 ZEC');
+  const { position } = await v.send('read');
+  cells[2].textContent = '$815.34 / $812.86';
+  setSize(cells, '$48.77', '0.06 ZEC');
+  const next = await v.send('read');
+  assert.equal(samePosition(next.position, position), true);
+  assert.equal(next.position.sizeBase, '0.06');
+  assert.equal(next.position.sizeUsd, 48.77);
+  for (const change of [{ sizeBase: '0.061' }, { sizeBase: undefined }, { collateral: '$4.99' },
+    { entryText: '$815.35' }, { entry: 815.35 }, { side: 'short' }, { coin: 'BTC' }]) {
+    const changed = { ...position, ...change };
+    assert.equal(samePosition(changed, position), false);
+    assert.equal((await v.close(changed)).ok, false);
+  }
+  v.wait = () => setSize(cells, '$48.76', '0.0600 ZEC');
+  v.permit = stage => {
+    setSize(cells, stage === 'quick' ? '$48.72' : '$48.70', '0.06 ZEC');
+    return allowed;
+  };
+  assert.equal((await v.close(position)).clicked, true);
+  assert.deepEqual(v.actions.slice(1), ['quick', 'confirm']);
+});
+
+test('Perps cannot infer base quantity from USD or use ambiguous, hidden or malformed size labels', async () => {
+  for (const invalid of [
+    size => { size.children.pop(); }, size => { size.children.push(size.children[1]); },
+    size => { size.children[1].hidden = true; }, size => { size.firstElementChild.hidden = true; },
+    ...['0 SOL', '-1 SOL', '0.1 BTC', '1.3', '1.00 SOL 2 SOL', '1,23 SOL', '1e2 SOL', '$2 SOL'].map(value =>
+      size => { size.children[1].textContent = value; }),
+  ]) {
+    const v = venue();
+    await v.ready();
+    const cells = v.addPosition();
+    invalid(cells[4]);
+    assert.equal((await v.send('read')).reason, 'positions_unverified');
+    assert.deepEqual(v.actions, []);
+  }
+});
+
+test('a base quantity change at a constant USD size cancels Perps close authorization', async () => {
+  for (const stage of ['quick', 'confirm']) {
+    const v = venue();
+    await v.ready();
+    assert.equal((await v.open()).clicked, true);
+    const cells = v.addPosition();
+    const { position } = await v.send('read');
+    v.permit = current => {
+      if (stage === current) setSize(cells, '$100.00', '1.000000000000000001 SOL');
+      return allowed;
+    };
+    assert.equal((await v.close(position)).ok, false);
+    assert.deepEqual(v.actions.slice(1), stage === 'quick' ? [] : ['quick']);
+  }
+});
+
+const exitOnly = { entry: 815.34, side: 'long', sizeBase: '0.06', collateral: '4.98' };
+function zecHolding(v) {
+  const cells = v.addPosition('ZEC');
+  cells[2].textContent = '$815.34 / $812.86';
+  cells[3].textContent = '$745.60';
+  cells[5].textContent = '$4.98';
+  setSize(cells, '$48.77', '0.06 ZEC');
+  return cells;
+}
+
+test('exit-only grant binds one matching existing position, never opens and cannot bind to a later replacement', async () => {
+  const v = venue('ZEC');
+  bareOrders(v);
+  const cells = zecHolding(v);
+  v.addPosition('ETH');
+  assert.equal((await v.send('bind', { exitOnly })).bound, true);
+  assert.equal((await v.open()).ok, false);
+  const { position } = await v.send('read');
+  assert.equal(position?.sizeBase, '0.06');
+  assert.equal((await v.open()).ok, false);
+  setSize(cells, '$48.66', '0.06 ZEC');
+  assert.equal((await v.close(position)).clicked, true);
+  assert.equal((await v.send('read')).position, null);
+  assert.equal((await v.open()).ok, false);
+  zecHolding(v);
+  await v.send('read');
+  assert.equal((await v.close(position)).ok, false);
+  assert.deepEqual(v.actions, ['quick', 'confirm']);
+});
+
+test('exit-only requires a complete exact match and keeps normal order, account and wallet checks', async () => {
+  for (const change of [{ entry: 815.33 }, { side: 'short' }, { sizeBase: '0.061' }, { collateral: '4.97' }, null]) {
+    const v = venue('ZEC');
+    await v.send('bind', { exitOnly: { ...exitOnly, ...change } });
+    if (change) zecHolding(v);
+    assert.equal((await v.send('read')).reason, 'position_mismatch');
+    assert.equal((await v.send('read')).ok, false);
+    assert.equal((await v.open()).ok, false);
+    assert.deepEqual(v.actions, []);
+  }
+  for (const bad of [false, null, {}, { ...exitOnly, entry: '815.34' }, { ...exitOnly, collateral: '4.98x' },
+    { ...exitOnly, sizeBase: '0' }, { ...exitOnly, side: 'buy' }]) {
+    const v = venue('ZEC');
+    assert.equal((await v.send('bind', { exitOnly: bad })).reason, 'bind_refused');
+  }
+  for (const change of [
+    v => { v.orders.textContent = 'Open Orders (1)'; },
+    v => { v.account.textContent = 'Connect Wallet'; },
+    v => { v.input.value = '1'; },
+    v => { v.doc.body.innerText = 'Failed to load positions'; },
+  ]) {
+    const v = venue('ZEC');
+    zecHolding(v);
+    await v.send('bind', { exitOnly });
+    change(v);
+    assert.equal((await v.send('read')).ok, false);
+    assert.deepEqual(v.actions, []);
+  }
+  const v = venue('ZEC');
+  zecHolding(v);
+  await v.send('bind', { exitOnly });
+  const { position } = await v.send('read');
+  v.account.textContent = '9XZZ…8QzY';
+  assert.equal((await v.close(position)).ok, false);
+  assert.deepEqual(v.actions, []);
 });
 
 test('every live market supports an exact entry, matched quick close and another entry after flat reconciliation', async () => {

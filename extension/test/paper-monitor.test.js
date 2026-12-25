@@ -124,19 +124,19 @@ test('quote timeout and candle rollover expire the displayed entry for every mon
   }
 });
 
-test('picker and open review follow the selected entry range without changing the grant or starting a session', async t => {
+function liveFixture(t, status = () => ({ phase: 'off' })) {
   const calls = [], fields = {};
   const field = id => fields[id] ??= {
     dataset: {}, options: [], replaceChildren(...items) { this.options = items; },
-    showModal() { this.open = true; }, close() { this.open = false; },
+    showModal() { this.open = true; }, close() { this.open = false; }, scrollIntoView() {},
   };
   const mocks = {
     window: { addEventListener() {} },
     document: { getElementById: id => field(id.slice('live-'.length)) },
     Option: class { constructor(text, value) { this.textContent = text; this.value = value; } },
     chrome: { runtime: { id: 'fixture', sendMessage: async m => {
-      calls.push(m.action);
-      return { ok: true, result: { phase: 'off' } };
+      calls.push(m);
+      return { ok: true, result: status(m) };
     } } },
   };
   for (const [key, value] of Object.entries(mocks)) {
@@ -144,8 +144,14 @@ test('picker and open review follow the selected entry range without changing th
     t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key]);
     globalThis[key] = value;
   }
-  t.mock.method(globalThis, 'setInterval', () => 0);
+  let poll;
+  t.mock.method(globalThis, 'setInterval', fn => { poll = fn; return 0; });
   t.mock.method(Date, 'now', () => 1767225605000);
+  return { field, calls, refresh: async () => { poll(); await new Promise(resolve => setImmediate(resolve)); } };
+}
+
+test('picker and open review follow the selected entry range without changing the grant or starting a session', async t => {
+  const { field, calls } = liveFixture(t);
   const plan = { planId: 'a'.repeat(32), side: 'long', interval: 86400, bar: 1767139200, hold: 86400, stop: 0.03, target: 0.06, on_flat: false };
   const row = { ...markets[1], market: 'GUM:JUP', symbol: 'JUP', at: Math.floor(Date.now() / 1000), details: [
     { id: 'leader', side: 'long', live: { ...plan, planId: 'b'.repeat(32), eligible: true } },
@@ -181,7 +187,88 @@ test('picker and open review follow the selected entry range without changing th
   refresh();
   assert.equal(field('review').open, false);
   assert.equal(field('consent').checked, false);
-  assert.deepEqual(calls, ['status', 'status']);
+  assert.deepEqual(calls.map(m => m.action), ['status', 'status']);
+});
+
+test('exit review requires fresh matching position terms and can only submit the selected exit grant', async t => {
+  const terms = { side: 'long', entry: 123.45, sl: 5, tp: 20, hold: 24 * 86400, opened: Date.UTC(2026, 0, 1) };
+  const blocked = { phase: 'blocked', id: 'hold', market: 'GUM:ZEC', symbol: 'ZEC', rule: 'breakout',
+    recovery: true, exitReview: { ...terms, sizeBase: '0.06', collateral: '4.98' } };
+  const { field, calls, refresh } = liveFixture(t, m => m.type === 'perpsLiveAuto' ? structuredClone(blocked) : { phase: 'off' });
+  mountLive(() => state);
+  await new Promise(resolve => setImmediate(resolve));
+  const click = id => field(id).onclick({ isTrusted: true, detail: 1 });
+  const enter = (id, value) => {
+    field(id).value = value;
+    field(id).oninput();
+    assert.equal(field('consent').checked, false);
+  };
+  const consent = () => {
+    field('consent').checked = true;
+    field('consent').onchange({ isTrusted: true });
+  };
+  assert.equal(field('resume').hidden, false);
+  field('resume').onclick({ isTrusted: false });
+  assert.ok(!field('review').open);
+  click('resume');
+  assert.equal(field('review').open, true);
+  assert.match(field('title').textContent, /GUM:ZEC.*breakout/);
+  assert.match(field('terms').textContent, /LONG.*123\.45.*117\.2775.*148\.14.*24d.*2026-01-25 00:00:00 UTC/);
+  assert.equal(field('order').hidden, true);
+  assert.equal(field('exit').hidden, false);
+  assert.equal(field('consent').checked, false);
+  enter('exit-collateral', '4.98');
+  for (const invalid of ['0', '1e2', '-1', '$4.98', '0.05', '0.0601']) {
+    enter('exit-units', invalid);
+    consent();
+    assert.equal(field('start').disabled, true);
+  }
+  enter('exit-units', '0.060');
+  for (const invalid of ['0', '1e0', '4.980', '$4.98', '4.99', '10.01']) {
+    enter('exit-collateral', invalid);
+    consent();
+    assert.equal(field('start').disabled, true);
+  }
+  enter('exit-collateral', '4.98');
+  assert.equal(field('start').disabled, true);
+  consent();
+  assert.equal(field('start').disabled, false);
+  await refresh();
+  assert.equal(field('start').disabled, false);
+  blocked.exitReview = { ...terms, side: 'short' };
+  await refresh();
+  assert.equal(field('review').open, false);
+  assert.equal(field('consent').checked, false);
+  click('resume');
+  assert.match(field('terms').textContent, /SHORT.*129\.6225.*98\.76/);
+  assert.equal(field('exit-units').value, '');
+  enter('exit-units', '0.06');
+  enter('exit-collateral', '4.98');
+  consent();
+  click('start');
+  click('start');
+  assert.deepEqual(calls.filter(m => m.action !== 'status'), [{
+    type: 'perpsLiveAuto', action: 'start', id: 'hold', confirmed: true,
+    exitOnly: { ...blocked.exitReview, sizeBase: '0.06', collateral: '4.98' },
+  }]);
+});
+
+test('interrupted sessions without a confirmed holding still offer separate verified clearing only', async t => {
+  const blocked = { phase: 'blocked', recovery: true, id: 'unfinished', market: 'GUM:ZEC', symbol: 'ZEC', rule: 'breakout' };
+  const { field, calls } = liveFixture(t, m => m.type === 'perpsLiveAuto' ? blocked : { phase: 'off' });
+  mountLive(() => state);
+  await new Promise(resolve => setImmediate(resolve));
+  const press = { isTrusted: true, detail: 1 };
+  assert.equal(field('resume').hidden, true);
+  field('resume').onclick(press);
+  assert.ok(!field('review').open);
+  field('clear').onclick(press);
+  field('consent').checked = true;
+  field('consent').onchange(press);
+  field('start').onclick(press);
+  assert.deepEqual(calls.filter(m => m.action !== 'status'), [
+    { type: 'perpsLiveAuto', action: 'clear', id: 'unfinished', confirmed: true },
+  ]);
 });
 
 test('native signal lookup is observation only and computes loss against the held direction', async () => {

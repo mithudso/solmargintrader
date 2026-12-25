@@ -92,8 +92,10 @@ const positive = n => Number.isFinite(n) && n > 0;
 
 export function validPosition(row, symbol) {
   return row?.coin === symbol && ['long', 'short'].includes(row.side) &&
-    [row.entry, row.mark, row.bust, row.leverage].every(positive) &&
+    [row.entry, row.mark, row.bust, row.leverage, row.sizeUsd, row.collateralUsd].every(positive) &&
+    typeof row.sizeBase === 'string' && /^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(row.sizeBase) && positive(Number(row.sizeBase)) &&
     [row.entryText, row.size, row.collateral].every(x => typeof x === 'string' && x.trim()) &&
+    row.size.endsWith(' ' + symbol) &&
     (row.side === 'long' ? row.bust < row.entry : row.bust > row.entry);
 }
 
@@ -103,8 +105,7 @@ export function matchesEntry(row, session) {
   // Allow normal display rounding, fees and GUM lot rounding, never an
   // oversized, unrelated or unparseable row. Size and collateral must come
   // from separate fields on the page, not a concatenation of USD and units.
-  return positive(row.sizeUsd) && positive(row.collateralUsd) &&
-    row.sizeUsd <= amount * 10 + 0.01 && row.sizeUsd >= amount * 9 &&
+  return row.sizeUsd <= amount * 10 + 0.01 && row.sizeUsd >= amount * 9 &&
     row.collateralUsd <= amount + 0.01 && row.collateralUsd >= amount * 0.9 &&
     Math.abs(row.entry / session.intent.price - 1) <= 0.02;
 }
@@ -112,5 +113,6 @@ export function matchesEntry(row, session) {
 export function samePosition(row, owned) {
   return owned && validPosition(row, owned.coin) && row.side === owned.side &&
     row.entry === owned.entry && row.entryText === owned.entryText &&
-    row.size === owned.size && row.collateral === owned.collateral;
+    // Dollar value moves every tick. Only a change of base lots is a resize.
+    row.sizeBase === owned.sizeBase && row.collateral === owned.collateral && row.collateralUsd === owned.collateralUsd;
 }
