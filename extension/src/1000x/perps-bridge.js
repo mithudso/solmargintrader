@@ -521,9 +521,10 @@
     const [icon] = icons, [label] = labels;
     const source = icon.getAttribute('src');
     if (!source) return unreadable;
-    if (prior && (prior.node !== node || prior.icon !== icon || prior.label !== label ||
-        prior.source !== source || prior.text !== text)) return { reason: 'wallet_changed' };
-    if (!prior) compactControls.set(doc, { node, icon, label, text, source });
+    const control = { node, icon, label, text, source };
+    if (prior && (prior.source !== source || prior.text !== text)) return { reason: 'wallet_changed' };
+    if (prior && (prior.node !== node || prior.icon !== icon || prior.label !== label)) return { reason: 'wallet_changed', control };
+    if (!prior) compactControls.set(doc, control);
     return { wallet: text };
   }
 
@@ -546,9 +547,15 @@
       /\b(?:failed to|unable to|could not|error) (?:load|loading|fetch|fetching|retrieve|retrieving) (?:your )?(?:open )?(?:orders|positions)\b/i.test(text);
   }
 
-  function inspectLive(doc, symbol, confirming = false, starting = false) {
-    const { wallet, reason } = walletState(doc);
-    if (reason) return { reason };
+  const samePosition = (a, b) => ['coin', 'side', 'entryText', 'entry', 'sizeBase'].every(key => a?.[key] === b?.[key]);
+
+  // Jupiter can redraw its header after a sleep or a reconnect. The same short
+  // label and icon on a new control do not prove the account. The exact
+  // position a session already holds does, so only a holding can adopt it.
+  function inspectLive(doc, symbol, confirming = false, starting = false, held = null) {
+    const { wallet, reason, control } = walletState(doc);
+    const redrawn = held && control;
+    if (reason && !redrawn) return { reason };
     if (accountReadFailed(doc)) return { reason: 'account_read_failed' };
     const matches = positionsFor(doc, symbol, true);
     const conflict = starting && startupConflict(doc, matches);
@@ -568,7 +575,11 @@
     if (position && (!position.mark || !position.bust || !position.sizeUsd || !position.sizeBase || !position.collateralUsd)) {
       return { reason: 'positions_unverified' };
     }
-    return { parts, wallet, position, uncounted: live.uncounted };
+    if (redrawn) {
+      if (!position || !samePosition(position, held)) return { reason };
+      compactControls.set(doc, control);
+    }
+    return { parts, wallet: wallet ?? control.text, position, uncounted: live.uncounted };
   }
 
   // Jupiter sometimes omits the count. Search only the active tab's smallest
@@ -591,14 +602,14 @@
   function sameAccount(a, b) {
     return a?.parts && b?.parts && a.wallet === b.wallet && a.uncounted === b.uncounted
       && ['side', 'input', 'range', 'balance'].every(key => a.parts[key] === b.parts[key])
-      && ['coin', 'side', 'entryText', 'entry', 'sizeBase'].every(key => a.position?.[key] === b.position?.[key]);
+      && samePosition(a.position, b.position);
   }
 
-  async function verifiedAccount(doc, symbol, valid, starting = false) {
+  async function verifiedAccount(doc, symbol, valid, starting = false, held = null) {
     // Jupiter can replace the header while hydrating. Until the first
     // complete read, a failed attempt may retry with the remounted control.
     if (starting) compactControls.delete(doc);
-    const before = inspectLive(doc, symbol, false, starting);
+    const before = inspectLive(doc, symbol, false, starting, held);
     const orders = before.uncounted;
     if (!orders) return before;
     const positions = positionsTab(doc);
@@ -727,7 +738,7 @@
     if (reserved.has(doc) || opening || closing || asked || lastOpenMs !== -Infinity || clicks.size || reviewed.has(doc)) return null;
     reserved.add(doc);
     return Object.freeze({
-      read: (symbol, valid, starting) => verifiedAccount(doc, symbol, valid, starting),
+      read: (symbol, valid, starting, held) => verifiedAccount(doc, symbol, valid, starting, held),
       check: (symbol, verified, confirming) => {
         const next = inspectLive(doc, symbol, confirming);
         return verifiedStill(verified, next) ? next : null;

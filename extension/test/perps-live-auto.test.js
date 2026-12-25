@@ -116,8 +116,12 @@ function setup(overrides = {}) {
   const deps = {
     now: () => f.time, uuid: () => 'session-0000000000' + ++seq,
     runtime: { id: 'example', getURL: path => 'chrome-extension://example/' + path,
-      getContexts: async () => [{ documentId: f.document, tabId: 3, frameId: 0 }] },
+      getContexts: async () => {
+        if (f.contextFailure) throw new Error('private-text');
+        return [{ documentId: f.document, tabId: 3, frameId: 0 }];
+      } },
     configStore: { getRuntime: async () => f.settings, get: async key => key === 'limits' ? { killSwitch: f.halt ?? false } : null },
+    windows: { update: async (id, props) => { (f.focused ??= []).push([id, props]); } },
     storage: {
       get: async () => structuredClone(data),
       set: async update => {
@@ -128,11 +132,26 @@ function setup(overrides = {}) {
     },
     tabs: {
       onRemoved: { addListener(callback) { f.removeTab = callback; } },
-      get: async id => ({ id, active: true, windowId: 7, status: 'complete', url: id === 9 ? f.tabUrl : f.url ?? url }),
-      create: async arg => { tabs.push(arg); return { id: 9 }; },
+      get: async id => {
+        if (id === 9 && f.tabGone) throw new Error('No tab with id: 9.');
+        return { id, active: true, windowId: 7, status: 'complete', discarded: id === 9 && Boolean(f.discarded),
+          url: id === 9 ? f.tabUrl : f.url ?? url };
+      },
+      create: async arg => {
+        if (f.createFailure) throw new Error('private-text');
+        tabs.push(arg);
+        return { id: 9 };
+      },
       getZoom: async () => 1,
       setZoomSettings: async (id, opts) => { f.scope = [id, opts]; },
       getZoomSettings: async () => ({ scope: f.zoomScope ?? 'per-tab' }),
+      update(id, props) {
+        if (f.keepFailure === 'throw') throw new Error('Unsupported');
+        if (f.keepFailure) return Promise.reject(new Error('Unsupported'));
+        if (props.active) (f.front ??= []).push(id);
+        else (f.kept ??= []).push([id, props]);
+        return Promise.resolve({ id, windowId: 7 });
+      },
       setZoom: async (id, value) => { (f.zoom ??= []).push([id, value]); },
       async sendMessage(tab, msg, options) {
         assert.equal(tab, 9);
@@ -142,6 +161,7 @@ function setup(overrides = {}) {
         if (msg.action === 'bind') { f.bound = msg; return f.binding ?? { ok: true, bound: true }; }
         if (msg.action === 'read') {
           f.lastRead = msg;
+          if (f.unreachable) throw new Error('private-text');
           return f.read ?? structuredClone(f.account);
         }
         if (msg.action === 'report') {
@@ -883,9 +903,12 @@ test('a nonresponding venue cannot keep a tick or Stop pending indefinitely', as
   t.mock.timers.tick(12001);
   await new Promise(done => setImmediate(done));
   const result = await Promise.race([tick, Promise.resolve(null)]);
-  assert.equal(result?.phase, 'blocked');
+  assert.equal(result?.phase, 'holding');
+  assert.match(result.message, /did not answer.*paused/i);
   assert.equal(f.presses.length, 1);
+  assert.equal((await f.send({ action: 'stop' })).phase, 'blocked');
   assert.equal(f.manager.active(), false);
+  t.mock.timers.tick(12001);
 });
 
 test('final permit must match this order, stage, tab, generation and a still-running worker', async () => {
@@ -1305,5 +1328,426 @@ test('exit recovery refuses edited terms, stale evidence, an unverified row and 
     }
     assert.equal(f.presses.length, 1);
     assert.ok(f.data.perpsLiveCheckpoint.holding);
+  }
+});
+
+// Each way a confirmed holding with nothing in flight can lose its monitor
+// although the position never changed.
+const HOURS = 3600000;
+const PAUSED = /Exit monitoring is paused/;
+
+async function heldMonitor(patch, overrides) {
+  const f = monitorSetup({ hold: 24 * 86400, ...patch }, overrides);
+  await f.startMonitor();
+  assert.equal((await f.advance()).phase, 'opening');
+  f.account.position = { ...row };
+  assert.equal((await f.advance()).phase, 'holding');
+  return f;
+}
+async function heldDashboard() {
+  const f = setup();
+  await f.holdLong();
+  f.advance = (price = 100) => f.tick(price);
+  return f;
+}
+// The computer sleeps after the request leaves and before the reply arrives.
+function sleepDuringRead(f, ms, reply = structuredClone(f.account)) {
+  f.read = { then(resolve) { f.read = null; f.time += ms; resolve(reply); } };
+}
+
+test('a holding outlasts sleep between checks and still takes its approved exits on a fresh read', async () => {
+  for (const hold of [heldMonitor, heldDashboard]) for (const [price, reason] of [[96, 'stop loss'], [107, 'take profit']]) {
+    const f = await hold();
+    f.time += 14 * HOURS;
+    const awake = await f.advance();
+    assert.equal(awake.phase, 'holding');
+    assert.doesNotMatch(awake.message, PAUSED, 'the same check verified the wallet and position again');
+    assert.ok((await activity(f)).events.some(e => /computer slept/.test(e.message) && PAUSED.test(e.message)));
+    assert.equal(f.presses.length, 1);
+    assert.equal((await f.advance(price)).phase, 'closing');
+    assert.equal(f.presses[1].checkpoint.intent.reason, reason);
+    f.account.position = null;
+    await f.advance();
+    assert.equal((await f.advance()).phase, 'stopped');
+    assert.deepEqual(f.presses.map(p => p.msg.action), ['open', 'close']);
+  }
+});
+
+test('sleep or a frozen tab during a page read pauses a holding and discards the late reply', async () => {
+  for (const hold of [heldMonitor, heldDashboard]) for (const ms of [12000, 40000, 8 * HOURS]) {
+    const f = await hold();
+    // The reply describes the page before the gap. Nothing in it may count.
+    sleepDuringRead(f, ms, { ...f.account, wallet: 'other', position: null });
+    const paused = await f.advance(90);
+    assert.equal(paused.phase, 'holding');
+    assert.match(paused.message, PAUSED);
+    assert.equal(f.data.perpsLiveCheckpoint.phase, 'holding');
+    assert.equal(f.presses.length, 1);
+    const resumed = await f.advance();
+    assert.equal(resumed.phase, 'holding');
+    assert.doesNotMatch(resumed.message, PAUSED);
+    assert.equal((await f.advance(96)).phase, 'closing');
+  }
+});
+
+test('a night of short wakes that each cut a check off keeps one holding and presses once at the end', async () => {
+  const f = await heldMonitor();
+  for (let i = 0; i < 52; i++) {
+    f.time += 900000;
+    if (i % 2) sleepDuringRead(f, 900000);
+    else f.unreachable = true;
+    assert.equal((await f.advance(90)).phase, 'holding');
+    f.unreachable = false;
+  }
+  assert.equal(f.presses.length, 1);
+  assert.equal((await f.advance(90)).phase, 'closing');
+  assert.deepEqual(f.presses.map(p => p.msg.action), ['open', 'close']);
+});
+
+test('a Jupiter tab that answers nothing for minutes leaves the holding paused until it answers', async t => {
+  const f = await heldMonitor();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (let i = 0; i < 20; i++) {
+    f.read = new Promise(() => {});
+    const tick = f.advance(90);
+    await new Promise(done => setImmediate(done));
+    f.time += 12000;
+    t.mock.timers.tick(12001);
+    const paused = await tick;
+    assert.equal(paused.phase, 'holding');
+    assert.match(paused.message, /did not answer.*Keep it visible.*paused/);
+  }
+  t.mock.timers.reset();
+  f.read = null;
+  assert.equal(f.presses.length, 1);
+  assert.doesNotMatch((await f.advance()).message, PAUSED);
+  assert.equal((await f.advance(107)).phase, 'closing');
+});
+
+test('an unreadable account after wake, in a throttled tab or through an outage never ends a holding', async () => {
+  for (const reason of ['positions_unverified', 'account_read_failed', 'orders_unverified', 'dialog_open', 'wallet_unverified',
+    'wallet_ambiguous', 'wallet_disconnected', 'page_busy', 'compact_layout', 'open_orders', 'other_position', undefined]) {
+    const f = await heldMonitor();
+    f.time += 5 * HOURS;
+    f.read = { ok: false, reason };
+    for (let i = 0; i < 30; i++) {
+      const paused = await f.advance(90);
+      assert.equal(paused.phase, 'holding', reason);
+      assert.match(paused.message, PAUSED);
+      f.time += 57000; // Hidden tabs can run their timers once a minute.
+    }
+    assert.equal(f.presses.length, 1);
+    f.read = null;
+    assert.doesNotMatch((await f.advance()).message, PAUSED);
+    assert.equal((await f.advance(96)).phase, 'closing');
+  }
+});
+
+test('a transient Chrome failure in the permission check, tab message or journal does not end a holding', async () => {
+  for (const fault of ['contextFailure', 'unreachable']) {
+    const f = await heldMonitor();
+    f[fault] = true;
+    for (let i = 0; i < 20; i++) {
+      const paused = await f.advance(90);
+      assert.equal(paused.phase, 'holding', fault);
+      assert.match(paused.message, PAUSED);
+      assert.doesNotMatch(JSON.stringify([paused, f.data]), /private-text/);
+    }
+    assert.equal(f.presses.length, 1);
+    f[fault] = false;
+    assert.doesNotMatch((await f.advance()).message, PAUSED);
+    assert.equal((await f.advance(96)).phase, 'closing');
+  }
+  const f = monitorSetup();
+  await f.startMonitor();
+  await f.advance();
+  f.account.position = { ...row };
+  f.writeFailure = true;
+  const paused = await f.advance(90);
+  assert.equal(paused.phase, 'holding');
+  assert.match(paused.message, /could not save.*paused/i);
+  f.writeFailure = false;
+  assert.equal((await f.advance()).phase, 'holding');
+  assert.equal(f.data.perpsLiveCheckpoint.phase, 'holding', 'the confirmed holding reaches storage on recovery');
+  assert.equal(f.data.perpsLiveCheckpoint.intent, undefined);
+});
+
+test('a clock correction to before the fill pauses a holding and keeps its exits', async () => {
+  const f = await heldMonitor();
+  f.time -= 15000;
+  for (let i = 0; i < 3; i++) {
+    assert.equal((await f.advance(96)).phase, 'holding', 'no price older than the last one can act');
+    assert.equal(f.presses.length, 1);
+  }
+  assert.ok((await activity(f)).events.some(e => PAUSED.test(e.message)));
+  assert.equal((await f.advance(96)).phase, 'closing');
+});
+
+// Jupiter can render an empty table for a while after a wake or a reconnect.
+// Nothing here asked for a close, so only a lasting absence ends the watch.
+async function absent(f) {
+  for (let i = 0; i < 6; i++) {
+    const missing = await f.advance(90);
+    assert.equal(missing.phase, 'holding');
+    assert.match(missing.message, /not listed.*again/i);
+  }
+}
+
+test('a missing position ends the session only after half a minute of verified empty reads', async () => {
+  for (const hold of [heldMonitor, heldDashboard]) {
+    const f = await hold();
+    f.account.position = null;
+    await absent(f);
+    f.account.position = { ...row };
+    assert.equal((await f.advance()).phase, 'holding');
+    f.account.position = null;
+    await absent(f);
+    // An unreadable check in between resets the count.
+    f.read = { ok: false, reason: 'positions_unverified' };
+    await f.advance(90);
+    f.read = null;
+    await absent(f);
+    const done = await f.advance(90);
+    assert.equal(done.phase, 'stopped');
+    assert.equal(done.recovery, false);
+    assert.equal(done.stopCode, 'complete');
+    assert.match(done.message, /complete/);
+    assert.equal(f.data.perpsLiveCheckpoint, undefined);
+    assert.equal(f.presses.length, 1);
+  }
+});
+
+test('a failure to open the Jupiter tab ends the start with a plain cause', async () => {
+  const f = monitorSetup();
+  f.createFailure = true;
+  const ended = await f.startMonitor();
+  assert.equal(ended.phase, 'stopped');
+  assert.match(ended.message, /could not open the dedicated Jupiter tab/);
+  assert.doesNotMatch(JSON.stringify([ended, f.data]), /private-text/);
+});
+
+test('an owner close of an exit-only holding also completes', async () => {
+  const f = await pausedHolding();
+  await f.send(f.resume, monitor);
+  assert.equal((await f.advance(101)).phase, 'holding');
+  f.time += 9 * HOURS;
+  assert.equal((await f.advance(101)).phase, 'holding');
+  f.account.position = null;
+  await absent(f);
+  assert.equal((await f.advance()).phase, 'stopped');
+  assert.equal(f.data.perpsLiveCheckpoint, undefined);
+  assert.equal(f.presses.length, 1);
+});
+
+test('a close the page refused before permission keeps the exits and is decided again on fresh data', async () => {
+  for (const reason of ['page_changed', 'page_busy', 'wallet_unverified']) {
+    const f = await heldMonitor();
+    f.refusal = reason;
+    for (let i = 0; i < 30; i++) {
+      const kept = await f.advance(96);
+      assert.equal(kept.phase, 'holding', reason);
+      assert.match(kept.message, /Exit due: stop loss\. Nothing was sent\..*again/);
+      assert.equal(f.data.perpsLiveCheckpoint.intent, undefined);
+    }
+    assert.equal(f.presses.length, 1);
+    // The checks share one row, so the confirmed entry stays in the log.
+    const { attempts } = await activity(f);
+    assert.deepEqual(attempts.map(a => [a.action, a.events.at(-1).code]), [['close', 'refused'], ['open', 'opened']]);
+    f.refusal = null;
+    // A bounce does not undo a stop that was touched.
+    assert.equal((await f.advance(100)).phase, 'closing');
+    assert.equal(f.presses[1].checkpoint.intent.reason, 'stop loss');
+    assert.equal(f.presses[1].checkpoint.intent.price, 100, 'the request carries the current price');
+    f.account.position = null;
+    await f.advance();
+    assert.equal((await f.advance()).phase, 'stopped');
+    assert.deepEqual(f.presses.map(p => p.msg.action), ['open', 'close']);
+  }
+});
+
+test('an exit that came due before an outage is decided on the price after it', async () => {
+  for (const [price, phase] of [[100, 'holding'], [96, 'closing']]) {
+    const f = await heldMonitor();
+    f.refusal = 'page_changed';
+    assert.equal((await f.advance(96)).phase, 'holding');
+    f.refusal = null;
+    f.time += HOURS;
+    assert.equal((await f.advance(100)).phase, 'holding');
+    assert.equal((await f.advance(price)).phase, phase);
+  }
+});
+
+test('a refused reversal exit on the dashboard is not forgotten', async () => {
+  const f = setup();
+  await f.holdLong({ rule: 'channel-600-flip' });
+  f.refusal = 'page_changed';
+  assert.match((await f.tick(97)).message, /Exit due: opposite signal/);
+  f.refusal = null;
+  // The channel trigger is spent and the price is back inside the channel.
+  assert.equal((await f.tick(99)).phase, 'closing');
+  assert.equal(f.presses[1].checkpoint.intent.reason, 'opposite signal');
+});
+
+test('the dedicated tab comes to the front for each press, and a refusal by Chrome changes nothing', async () => {
+  const f = await heldMonitor();
+  assert.deepEqual(f.front, [9]);
+  await f.advance(96);
+  assert.deepEqual(f.front, [9, 9]);
+  assert.deepEqual(f.focused, [[7, { focused: true }], [7, { focused: true }]]);
+  assert.equal(f.presses.length, 2);
+});
+
+test('a refused close leaves the holding recoverable after a restart', async () => {
+  const f = await heldMonitor();
+  f.refusal = 'page_changed';
+  assert.equal((await f.advance(96)).phase, 'holding');
+  f.restart();
+  const status = await f.send({ action: 'status' }, monitor);
+  assert.equal(status.phase, 'blocked');
+  assert.equal(status.exitReview?.sizeBase, '1');
+});
+
+test('a close that got permission, or a page that lost the session, still ends without a retry', async () => {
+  for (const [refusal, permitted] of [['page_changed', true], ['position_mismatch', false], ['session_unavailable', false], ['request_unverified', false]]) {
+    const f = await heldMonitor();
+    f.refusal = refusal;
+    if (permitted) f.hook = grant => grant('quick');
+    const ended = await f.advance(96);
+    assert.equal(ended.phase, 'blocked', refusal);
+    assert.match(ended.message, /No retry/);
+    assert.equal(f.data.perpsLiveCheckpoint.intent.action, 'close');
+    f.refusal = f.hook = null;
+    assert.equal((await f.advance(96)).phase, 'blocked');
+    assert.equal(f.presses.length, 1);
+  }
+});
+
+test('no exit uses an account read or price from before a gap', async () => {
+  // Sleep while the price loads. The quote is current, the account read is not.
+  let f, nap = 0;
+  const exitPrices = async () => {
+    f.time += nap;
+    nap = 0;
+    return { mark: { time: f.markTime ?? f.time / 1000, price: f.price } };
+  };
+  f = monitorSetup({}, { exitPrices });
+  await f.startMonitor();
+  await f.advance();
+  f.account.position = { ...row };
+  await f.advance();
+  nap = HOURS;
+  const paused = await f.advance(96);
+  assert.equal(paused.phase, 'holding');
+  assert.match(paused.message, PAUSED);
+  assert.match(f.reports.at(-1).label, /paused/, 'the Jupiter banner cannot keep saying Watching');
+  assert.equal(f.presses.length, 1);
+  assert.equal((await f.advance(96)).phase, 'closing');
+
+  // A short gap leaves an older price inside the 20 s freshness window.
+  const g = await heldMonitor();
+  sleepDuringRead(g, 12000);
+  await g.advance();
+  g.markTime = g.time / 1000 - 13;
+  assert.equal((await g.advance(96)).phase, 'holding');
+  assert.equal(g.presses.length, 1);
+  g.markTime = null;
+  assert.equal((await g.advance(96)).phase, 'closing');
+});
+
+test('an entry cannot use an account read from before a gap', async () => {
+  let f;
+  f = monitorSetup({}, { snapshot: async () => {
+    f.time += 60000;
+    return { mark: { time: f.time / 1000, price: 100 }, long: terms, short: terms };
+  } });
+  await f.startMonitor();
+  assert.equal((await f.advance()).phase, 'stopped');
+  assert.deepEqual(f.presses, []);
+});
+
+test('definite changes after a gap still end a holding without a press', async () => {
+  for (const [change, message] of Object.entries({
+    wallet: /wallet changed/, wallet_changed: /wallet changed/, page_changed: /page changed/,
+    size: /changed/, side: /changed/, permission: /permission was revoked/, owner: /closed or reloaded/,
+    reloaded: /Jupiter tab.*reloaded/, discarded: /unloaded.*Jupiter tab/, gone: /Jupiter tab.*closed/, removed: /tab closed/,
+  })) {
+    const f = await heldMonitor();
+    f.time += 6 * HOURS;
+    if (change === 'wallet') f.account.wallet = 'other';
+    if (change === 'size') f.account.position.sizeBase = '2';
+    if (change === 'side') Object.assign(f.account.position, { side: 'short', bust: 110 });
+    if (change.includes('_')) f.read = { ok: false, reason: change };
+    if (change === 'permission') f.settings.stopGeneration++;
+    if (change === 'owner') f.document = 'replacement';
+    if (change === 'reloaded') {
+      f.read = { ok: false, reason: 'session_unavailable' };
+      await f.advance(90);
+    }
+    if (['discarded', 'gone'].includes(change)) {
+      f.unreachable = true;
+      f[change === 'gone' ? 'tabGone' : 'discarded'] = true;
+    }
+    if (change === 'removed') f.removeTab(9);
+    const ended = await f.advance(90);
+    assert.equal(ended.phase, 'blocked', change);
+    assert.match(ended.message, message, change);
+    assert.match(ended.message, /Inspect Jupiter/);
+    assert.equal(f.data.perpsLiveCheckpoint.message, ended.message);
+    assert.equal(f.presses.length, 1, change);
+    f.read = null;
+    assert.equal((await f.advance(90)).phase, 'blocked');
+    assert.equal(f.presses.length, 1);
+  }
+});
+
+test('a starting or waiting session and a pending request still end on a gap with a plain cause', async () => {
+  for (const phase of ['starting', 'waiting', 'opening', 'closing']) for (const gap of ['between', 'during', 'unreachable']) {
+    const f = monitorSetup({ eligible: phase === 'opening' || phase === 'closing' });
+    await f.startMonitor();
+    if (phase !== 'starting') await f.advance();
+    if (phase === 'closing') {
+      f.account.position = { ...row };
+      await f.advance();
+      await f.advance(96);
+    }
+    assert.equal((await f.send({ action: 'status' }, monitor)).phase, phase);
+    const presses = f.presses.length;
+    if (gap === 'between') f.time += HOURS;
+    if (gap === 'during') sleepDuringRead(f, HOURS);
+    if (gap === 'unreachable') f.unreachable = true;
+    const ended = await f.advance();
+    const pending = ['opening', 'closing'].includes(phase);
+    assert.equal(ended.phase, pending ? 'blocked' : 'stopped', phase + ' ' + gap);
+    assert.match(ended.message, { between: /Clock or monitoring interrupted/, during: /slept|suspended/, unreachable: /could not reach/ }[gap]);
+    assert.doesNotMatch(JSON.stringify([ended, f.data]), /private-text/);
+    f.unreachable = false;
+    await f.advance();
+    assert.equal(f.presses.length, presses);
+  }
+});
+
+test('a paused holding never survives the worker, and Stop still works while paused', async () => {
+  for (const end of ['restart', 'stop']) {
+    const f = await heldMonitor();
+    f.unreachable = true;
+    assert.match((await f.advance()).message, PAUSED);
+    f.unreachable = false;
+    if (end === 'restart') f.restart();
+    else await f.send({ action: 'stop' }, monitor);
+    assert.equal((await f.advance(90)).phase, 'blocked');
+    assert.equal(f.presses.length, 1);
+  }
+});
+
+test('Chrome is asked to keep both session tabs loaded, and a refusal changes nothing', async () => {
+  const f = monitorSetup();
+  await f.startMonitor();
+  await f.advance();
+  assert.deepEqual(f.kept, [[9, { autoDiscardable: false }], [3, { autoDiscardable: false }]]);
+  for (const mode of ['throw', 'reject']) {
+    const g = monitorSetup();
+    g.keepFailure = mode;
+    await g.startMonitor();
+    assert.equal((await g.advance()).phase, 'opening');
   }
 });

@@ -295,7 +295,7 @@
     const recovering = !verified;
     reportAt = null;
     verified = false;
-    const view = await reservation.read(symbol, valid, !wallet && !exitOnly);
+    const view = await reservation.read(symbol, valid, !wallet && !exitOnly, pending || closing ? null : owned);
     if (!valid()) return refuse('page_changed');
     if (view.reason) {
       // Below Jupiter's desktop breakpoint the same account uses cards,
