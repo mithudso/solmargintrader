@@ -1,5 +1,12 @@
 # Prompt history
 
+## Portfolio auto-investing design
+
+Version: 512
+Delta: v511 to v512. Record the request for a repository-based application design.
+
+> Using all of the available information, research, and strategies in this repo, design a maximmally profitable auto-investing application
+
 ## Continuous forward tests
 
 Version: 511
