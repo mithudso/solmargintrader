@@ -16,10 +16,11 @@ or the dedicated live banner. Markets without a workbench have a
 standalone button. The new tab displays the live strategy even when you
 inspect a different paper profile. Look for the current decision, the last
 account check, the mark time and any applicable stop, target or time exit.
+With live sessions on several coins, choose the coin at the top.
 The newest decision changes appear first. The worker keeps up to 40 in
-memory for the latest session. A restart clears the list, and an interrupted
-checkpoint still requires checking Jupiter. The viewer sends no heartbeats
-or orders. Keep the original session tabs open.
+memory for the latest session of each coin. A restart clears the list, and an
+interrupted checkpoint still requires checking Jupiter. The viewer sends no
+heartbeats or orders. Keep the original session tabs open.
 
 ### Investigate a live request
 
@@ -40,12 +41,13 @@ confirm a position. Paper Auto and its results remain separate.
 
 Check the original Jupiter account's Positions, Open Orders and History
 and any wallet requests before clearing a blocked record. In the original
-monitor or dashboard, choose **Review interrupted session** if available.
-Clearing removes the automation record. It cannot cancel an order, close
-a position or resume trading.
+monitor or dashboard, choose the coin and then **Review interrupted session**
+if available. Clearing removes that coin's automation record. It cannot cancel
+an order, close a position or resume trading. Records of other coins stay.
 
-This separate local log retains up to 20 attempts and 64 events per attempt
-across worker restarts and recovery. Times are UTC. It observes a limited
+This separate local log retains the latest 20 attempts, plus the last one on
+every other coin, with up to 64 events each. It survives worker restarts and
+recovery. Times are UTC. It observes a limited
 set of English notices on the dedicated Jupiter page for up to 90 seconds.
 Unrelated page activity, changes to Jupiter's layout, a separate wallet
 window or a lost connection can make the evidence incomplete. No raw notice
@@ -206,8 +208,8 @@ by this check. Every new entry still requires current market terms.
 4. Check the authorization box and choose **Confirm live trade**. Keep the dashboard
    and the new Jupiter tab open and Chrome awake. Check the connected account.
    Start with no position on the selected coin and no open Perps orders on the
-   account. Other coins can stay open. Keep the market form and Positions
-   table visible and watch for wallet approval prompts.
+   account. Other coins can stay open, with or without a live session. Keep the
+   market form and Positions table visible and watch for wallet approval prompts.
 
 **Where to connect.** Use the wallet button at the top right of the Jupiter
 tab opened by **Start live trade**. For HYPE this is https://jup.ag/perps/long/USDC-HYPE
@@ -244,7 +246,18 @@ account errors or an incomplete list prevent entry. A refusal before
 the extension authorizes a click uses no entry. An uncertain submission
 requires reconciliation and never triggers an automatic retry.
 
-One session can trade a single profile on SOL, ETH, BTC, HYPE or ZEC. Each
+Each coin can run one session with a single profile. Sessions on different
+coins run side by side, each in its own Jupiter tab. Keep all of those tabs
+open. An interrupted session blocks a new start only on its own coin. A saved
+record that names no readable coin blocks every start until you review it.
+
+Only one Jupiter tab can be in front. A new entry waits while another coin has
+an order that Jupiter has not confirmed. A due exit waits at most five seconds
+for another coin's press and never for its confirmation. All sessions share the
+wallet's free USDC. A session cannot open if the balance no longer covers its
+entry.
+
+The dashboard offers profiles on SOL, ETH, BTC, HYPE and ZEC. Each
 market offers 32 rules on 10- or 15-minute bars. The worker needs 32 complete
 bars and a fresh mark. It skips existing signals on startup and after data gaps.
 A new signal can submit a real long or short market order. The session checks
@@ -285,10 +298,12 @@ front for the first request. If you hide it, it returns at most every 30
 seconds while the exit stays due. A position that disappears without a close
 request ends the session after 30 seconds of empty reads.
 
-**Stop live auto** in either tab ends entries and exit monitoring. It leaves
-positions, orders and wallet requests intact. A manual form edit, tab closure,
-restart or emergency stop also ends automation. Inspect
-Jupiter immediately and manage any remaining exposure yourself. An uncertain
+**Stop live auto** ends entries and exit monitoring for one coin: the one
+chosen at the top of the panel, or the one in that Jupiter tab. It leaves
+positions, orders and wallet requests intact. A manual form edit or closing a
+Jupiter tab also ends that coin's automation. Closing the monitor or dashboard
+ends every session it started. A restart or the emergency stop ends all of
+them. Inspect Jupiter immediately and manage any remaining exposure yourself. An uncertain
 submission is never retried. After an interruption, reconcile positions,
 orders and wallet requests before choosing **Clear after verification**.
 Starting again requires fresh consent. Paper bots and the spot grid keep

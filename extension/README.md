@@ -52,7 +52,12 @@ Markets table shows the first actionable strategy in the same ranking beside
 each coin. The popup, workbench and 1000x panels link to Opportunities. The default sort accounts for
 sample size. Scores describe past wins and cannot predict a fill or profit.
 
-## Live auto (0.70.0)
+## Live auto (0.72.0)
+
+Perps runs one live session per coin, each in its own Jupiter tab. An
+interrupted trade blocks only its own coin. With more than one, buttons at the
+top of **Live auto** choose the coin to watch, stop or review. Classic runs one
+session at a time, and a coin cannot run on both at once.
 
 **Strategy activity → Live order attempts** shows the latest 20 Perps
 requests in this browser, including attempted exits. Expand a row to see
@@ -70,8 +75,8 @@ popup. An unknown outcome requires checking Jupiter and the wallet.
 A visible Jupiter dialog pauses Perps trading. The session keeps checking
 the account. Once the check succeeds, the banner clears the warning and
 shows the current strategy result. A waiting session can still trade when
-its signal arrives. **Stop live auto** ends automation and leaves positions
-and orders on Jupiter untouched.
+its signal arrives. **Stop live auto** ends automation for the chosen coin and
+leaves positions and orders on Jupiter untouched.
 
 Open **Paper monitor** and choose the coin, venue and strategy at the top.
 **Start live trade** opens the review for this selection. The same button
@@ -83,7 +88,7 @@ The terminal opens this same review. Only an explicit
 can use up to 10 USDC collateral within 24 hours. Perps uses 10× and
 Classic uses 500× with a 15-second exit lock. Both venues block an entry
 if a long or short is already open on that coin. Positions in other coins
-can stay open. Keep the monitor and Jupiter
+can stay open. Keep the monitor and its Jupiter
 tabs open. Stopping automation leaves positions open. The
 [monitor guide](../eth_perps/README.md#run-one-selected-strategy-live)
 describes venue restrictions and recovery. Automated order checks use

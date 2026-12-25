@@ -10,7 +10,7 @@ import { closedIndicators, RULE_BY_ID, SYMBOLS } from './portfolio-signals.js';
 import { liveSignal, exitReason, matchesEntry, samePosition, validPosition, monitorDeadline, monitorPlan, entryStatus } from './live-strategy.js';
 import { createOrderLog } from './order-log.js';
 
-// Releases before 0.71 kept one record for all coins under this exact key.
+// Releases before 0.72 kept one record for all coins under this exact key.
 export const CHECKPOINT = 'perpsLiveCheckpoint';
 const CONFIRM_MS = 90000;
 const DASHBOARD = 'src/perps/portfolio.html';

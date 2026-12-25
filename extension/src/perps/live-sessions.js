@@ -20,7 +20,7 @@ export function createPerpsSessions({ grace = 1500, ...deps }) {
   const { storage, now = Date.now } = deps;
   const log = createOrderLog(storage, now, hints);
   // By storage key, oldest start first. The first key is the single record of
-  // releases before 0.71. It keeps working in place and is never migrated.
+  // releases before 0.72. It keeps working in place and is never migrated.
   const sessions = new Map();
   let listed, admission;
 
