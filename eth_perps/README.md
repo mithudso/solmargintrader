@@ -161,6 +161,16 @@ stopped session requires a fresh review.
   interruption. Resolve them before clearing an interrupted session.
   Restarting cannot restore consent or retry an uncertain submission.
 
+**Review exits only** appears for interrupted, confirmed single-entry Perps
+positions with an unchanged fixed exit plan and a verified opening record.
+First check the connected account, entry, base units, collateral and outstanding
+orders on Jupiter. Enter the current base quantity and collateral and confirm
+the original stop, target and holding deadline. The extension checks the row
+again on a new Jupiter tab. Wait for **Holding**. A changing dollar valuation
+does not change the position's identity. A different quantity, entry, side
+or collateral stops the watch. This review cannot place a new entry or
+retry an uncertain close. Wallet approval may still be required at exit.
+
 ## Paper sizing and simulation
 
 Paper collateral stays at or below $10. Perps model 10× and up to $100

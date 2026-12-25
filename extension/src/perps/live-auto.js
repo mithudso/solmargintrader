@@ -5,7 +5,7 @@ import { matchesOpening, monitorEntryDeadline, perpsEntryBlock, perpsRuntimeRead
 import { monitorMarket, readExitPrices, readSnapshot, readMinutes } from './market.js';
 import { MARKETS } from './model.js';
 import { closedIndicators, RULE_BY_ID, SYMBOLS } from './portfolio-signals.js';
-import { liveSignal, exitReason, matchesEntry, samePosition, monitorDeadline, monitorPlan, entryStatus } from './live-strategy.js';
+import { liveSignal, exitReason, matchesEntry, samePosition, validPosition, monitorDeadline, monitorPlan, entryStatus } from './live-strategy.js';
 import { createOrderLog } from './order-log.js';
 
 const KEY = 'perpsLiveCheckpoint';
@@ -13,7 +13,7 @@ const CONFIRM_MS = 90000;
 const DASHBOARD = 'src/perps/portfolio.html';
 const ACTIVITY = 'src/perps/activity.html';
 const MONITOR = 'src/ui/paper-monitor.html';
-const entryUrl = s => 'https://jup.ag/perps/' + (s.opening?.side ?? 'long') + '/USDC-' + s.symbol;
+const entryUrl = s => 'https://jup.ag/perps/' + (s.exitOnly?.side ?? s.opening?.side ?? 'long') + '/USDC-' + s.symbol;
 const PAGE_TIMEOUT = 12000;
 const CHECK = 'Inspect Jupiter positions, orders and wallet requests before continuing.';
 const OFF = { phase: 'off', message: '' };
@@ -56,7 +56,9 @@ function checkpoint(s) {
   // Never persist page capabilities, wallet labels, DOM contents or balances.
   const record = summary(s);
   if (s.intent) record.intent = { ...s.intent };
-  if (s.position) record.holding = { side: s.position.side, entry: s.position.entry };
+  if (s.position) record.holding = { side: s.position.side, entry: s.position.entry, opened: s.opened,
+    sizeBase: s.position.sizeBase, collateral: String(s.position.collateralUsd) };
+  else if (s.exitOnly) record.holding = s.exitOnly;
   return record;
 }
 
@@ -70,6 +72,7 @@ function matchesCheckpoint(s, saved) {
 }
 
 const hints = {
+  position_mismatch: 'The position no longer matches the reviewed holding. Exit monitoring is off.',
   wallet_disconnected: 'Use Connect Wallet at the top of the new Jupiter tab.',
   wallet_unverified: 'Cannot read the wallet button in the new Jupiter tab. If connected, keep the account label visible.',
   wallet_ambiguous: 'Multiple wallet controls are visible in the new Jupiter tab. Check the selected account.',
@@ -152,8 +155,15 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (!saved || typeof saved.id !== 'string' || !saved.id || !validProfile(saved, Boolean(saved.market))) {
       return { phase: 'blocked', recovery: true, message: 'Invalid live checkpoint. ' + CHECK };
     }
-    return summary({ ...saved, phase: 'blocked',
+    const blocked = summary({ ...saved, phase: 'blocked',
       message: saved.phase === 'blocked' ? saved.message : 'Interrupted live session. ' + CHECK });
+    // Review is read-only and never creates a grant. Recheck all evidence at start.
+    if (sender && fromMonitor(sender)) {
+      const recovery = await exitEvidence(saved);
+      if (current) return running();
+      if (recovery) blocked.exitReview = recovery.review;
+    }
+    return blocked;
   }
 
   async function page(s, action, extra = {}, expires = now() + PAGE_TIMEOUT) {
@@ -182,7 +192,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     return storage.set({ [KEY]: checkpoint(s) });
   }
 
-  function finish(s, message, { uncertain = Boolean(s.intent || s.position), stopCode = 'interrupted' } = {}) {
+  function finish(s, message, { uncertain = Boolean(s.intent || s.position || s.exitOnly), stopCode = 'interrupted' } = {}) {
     if (!active(s)) return stopping;
     s.cancelled = true;
     if (s.intent) {
@@ -224,13 +234,61 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     return false;
   }
 
+  // A single confirmed monitor entry, never an ambiguous press or a position
+  // found by scanning the account. Older checkpoints need the owner's exact
+  // base quantity and collateral. The original clock comes from the order log.
+  async function exitEvidence(saved) {
+    const h = saved?.holding;
+    if (!h || saved.intent || !['holding', 'blocked', 'starting'].includes(saved.phase) ||
+        !validProfile(saved, true) || saved.used !== 1 || saved.entries !== 1 || saved.confirmedEntries !== 1 ||
+        !['long', 'short'].includes(h.side) || !Number.isFinite(h.entry) || h.entry <= 0 ||
+        !safeTime(saved.entryDeadline) || !monitorSignal) return null;
+    const latest = (await log.read())[0];
+    if (latest?.action !== 'open' || latest.events.at(-1)?.code !== 'opened' ||
+        latest.symbol !== saved.symbol || latest.side !== h.side || latest.rule !== saved.rule ||
+        latest.at > now() || latest.at >= saved.entryDeadline || latest.at < saved.entryDeadline - 86400000 ||
+        (h.opened !== undefined && h.opened !== latest.at)) return null;
+    const s = await observation(saved);
+    const contract = monitorMarket(saved.market);
+    if (!monitorDeadline(saved, s, now()) || s.planId !== saved.planId || s.on_flat !== false ||
+        ![s.stop, s.target].every(n => Number.isFinite(n) && n > 0 && n < 1) ||
+        !Number.isSafeInteger(s.hold) || s.hold <= 0 || !safeTime(latest.at + s.hold * 1000) ||
+        (contract.venue === 'GUM' && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s.address ?? ''))) return null;
+    const plan = { sl: s.stop * 100, tp: s.target * 100, hold: s.hold, onFlat: false, bar: s.bar,
+      interval: s.interval, address: s.address, feed: contract.feed };
+    return { plan, review: { side: h.side, entry: h.entry, opened: latest.at, sl: plan.sl, tp: plan.tp,
+      hold: plan.hold, sizeBase: h.sizeBase, collateral: h.collateral } };
+  }
+
+  async function reviewExit(args) {
+    const saved = (await storage.get(KEY))[KEY], x = args.exitOnly;
+    const proof = saved && saved.id === args.id && await exitEvidence(saved);
+    const base = x?.sizeBase, collateral = x?.collateral;
+    if (!proof || args.confirmed !== true || !x || typeof base !== 'string' || base.length > 24 ||
+        !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(base) || !(Number(base) > 0) ||
+        typeof collateral !== 'string' || !/^(?:[0-9]|10)(?:\.\d{1,2})?$/.test(collateral) ||
+        !['entry','side','opened','sl','tp','hold'].every(k => x[k] === proof.review[k])) return null;
+    const sizeBase = base.includes('.') ? base.replace(/0+$/, '').replace(/\.$/, '') : base;
+    const amount = Number(saved.collateral), exposure = Number(sizeBase) * x.entry;
+    if (exposure < amount * 9 || exposure > amount * 10 + 0.01 ||
+        Number(collateral) < amount * 0.9 || Number(collateral) > amount + 0.01 ||
+        (proof.review.sizeBase !== undefined && proof.review.sizeBase !== sizeBase) ||
+        (proof.review.collateral !== undefined && Number(proof.review.collateral) !== Number(collateral))) return null;
+    const exitOnly = { entry: x.entry, side: x.side, opened: x.opened, sizeBase, collateral };
+    return { saved, exitOnly, plan: proof.plan };
+  }
+
   async function start(sender, args, request) {
+    const resume = args.exitOnly !== undefined;
+    const recovery = resume && !current && fromMonitor(sender) && await reviewExit(args);
+    if (resume && !recovery) throw new Error('Cannot verify the interrupted holding. Check Jupiter.');
+    if (resume) args = { ...recovery.saved, confirmed: true };
     const { symbol, rule, entries, collateral, confirmed } = args;
     const monitor = fromMonitor(sender);
     validatePerpsSession(args);
     if (!validProfile(args, monitor)) throw new Error('Choose a Perps profile on this page.');
     if (monitor && typeof monitorSignal !== 'function') throw new Error('The live strategy monitor is unavailable.');
-    if (current || (await status()).recovery) return;
+    if (current || (!resume && (await status()).recovery)) return;
     const [source, settings, limits] = await Promise.all([
       tabs.get(sender.tab.id), configStore.getRuntime(), configStore.get('limits', null),
     ]);
@@ -245,10 +303,14 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     }
     const started = now();
     if (!safeTime(started)) throw new Error('Invalid clock.');
-    const entryDeadline = monitorEntryDeadline(args, started);
+    if (resume && JSON.stringify((await storage.get(KEY))[KEY]) !== JSON.stringify(recovery.saved)) return;
+    if (request.cancelled || current) return;
+    const entryDeadline = resume ? args.entryDeadline : monitorEntryDeadline(args, started);
     const s = current = {
       id: uuid(), token: uuid(), symbol, rule, entries, collateral, confirmed, used: 0, confirmedEntries: 0, started, entryDeadline,
       opening: args.opening,
+      ...(resume ? { exitOnly: recovery.exitOnly, plan: recovery.plan, used: 1, confirmedEntries: 1,
+        opened: recovery.exitOnly.opened, observed: { ...recovery.plan, side: recovery.exitOnly.side } } : {}),
       ...(monitor ? { market: args.market, planId: args.planId } : {}),
       source: sender.tab.id, document: sender.documentId, generation: settings.stopGeneration,
       phase: 'starting', message: 'Opening the dedicated Jupiter tab. Keep both tabs open.',
@@ -296,6 +358,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
 
   async function press(s, action, reason, price, side, until) {
     if (!active(s)) return;
+    if (s.exitOnly && action !== 'close') return finish(s, 'Exit-only session cannot open a position.');
     const expires = Math.min(now() + PAGE_TIMEOUT, until);
     if (expires - now() < 1000) return;
     s.intent = { action, price, side, reason, at: now(), expires };
@@ -373,6 +436,19 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
 
   async function reconcile(s, account) {
     const row = account.position;
+    if (s.exitOnly && !s.position && !s.intent) {
+      const h = s.exitOnly;
+      if (!validPosition(row, s.symbol) || row.entry !== h.entry || row.side !== h.side ||
+          row.sizeBase !== h.sizeBase || row.collateralUsd !== Number(h.collateral)) {
+        await finish(s, hints.position_mismatch);
+        return false;
+      }
+      s.position = row;
+      s.confirmedAt = now();
+      state(s, 'holding', 'Exit-only monitoring active.');
+      await save(s);
+      return active(s);
+    }
     if (s.intent) {
       if (now() - s.intent.at > CONFIRM_MS) {
         // Surface a late match without restarting automation past its deadline.
@@ -417,14 +493,14 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         s.intent = null;
         s.position = null;
         if (s.used >= s.entries || now() >= s.entryDeadline) {
-          await finish(s, 'Position closed. Session complete.', { stopCode: 'complete' });
+          await finish(s, 'Position closed. Session complete.', { uncertain: false, stopCode: 'complete' });
           return false;
         }
         state(s, 'waiting', 'Position closed. Waiting for a fresh signal.');
       }
       await save(s);
     } else if (s.position ? !samePosition(row, s.position) : row !== null) {
-      await finish(s, 'Unexpected position or external change. No trade attempted.', { uncertain: true });
+      await finish(s, 'Position missing or changed. Exit monitoring stopped. No close attempted.', { uncertain: true });
       return false;
     }
     return active(s);
@@ -518,7 +594,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         ? 'The Jupiter tab did not receive focus. Keep it in front during startup.' : 'Jupiter did not finish loading.');
       const tab = await tabs.get(s.tab);
       if (!active(s) || tab.status !== 'complete' || tab.pendingUrl) return;
-      const result = await page(s, 'bind');
+      const result = await page(s, 'bind', s.exitOnly ? { exitOnly: s.exitOnly } : {});
       if (!active(s)) return;
       if (result?.reason === 'focus_required' && result.ok === false) {
         s.needsFocus = true;
@@ -543,6 +619,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         return finish(s, 'Order outcome is unknown. No retry.', { stopCode: 'confirmation_timeout' });
       }
       const why = hints[stopCode] ?? 'Jupiter account unavailable.';
+      if (s.exitOnly && stopCode === 'position_mismatch') return finish(s, why, { stopCode });
       if (s.phase === 'starting' && stopCode === 'compact_layout' && await fitTable(s, account.width)) {
         s.accountWarning = 'Fitting the Positions table in the dedicated Jupiter tab. Checking the account again.';
         return;

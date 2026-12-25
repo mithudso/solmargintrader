@@ -68,7 +68,12 @@ export function liveSession({ request, render }) {
     // can replace a passive read, while a control action always takes priority.
     if (!write && reading && (!tick || reading === 'tick')) return;
     if (pending && !(pending === 'start' && action === 'stop')) return;
-    if (action === 'start' && !canStart(state)) return;
+    if (action === 'start') {
+      if (args.exitOnly !== undefined) {
+        if (!state?.recovery || state.phase !== 'blocked' || !state.exitReview || !state.id ||
+            state.id !== args.id || !args.exitOnly || args.confirmed !== true) return;
+      } else if (!canStart(state)) return;
+    }
     if (action === 'clear' && (!state?.recovery || !state.id || state.id !== args.id)) return;
     const current = ++revision;
     reading = write ? '' : action;

@@ -200,6 +200,7 @@ const liveParams = [
   { name: 'market', type: TYPE.STRING },
   { name: 'planId', type: TYPE.STRING },
   { name: 'opening', type: TYPE.JSON, describe: 'Only the selected opportunity candle, interval and side.' },
+  { name: 'exitOnly', type: TYPE.JSON, describe: 'Recheck a confirmed Perps holding for exits only.' },
   { name: 'collateral', type: TYPE.STRING },
   { name: 'entries', type: TYPE.NUMBER },
   { name: 'confirmed', type: TYPE.BOOL },

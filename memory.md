@@ -1,5 +1,19 @@
 # Work continuation
 
+## Exit-only verification
+
+Version: 1004
+Delta: v1003 to v1004. Recover a confirmed single entry with fixed exits and the original deadline in Chrome 0.70.1.
+
+Compare exact base quantity, entry, collateral and side on the worker and page. Check a fresh plan and the most recent confirmed entry. Block every new entry on both sides of exit-only recovery. Validate the loaded release after merge. The private operator record holds venue receipts and remaining exit checks.
+
+## Stable Perps position identity
+
+Version: 1003
+Delta: v1002 to v1003. Keep confirmed positions under exit monitoring across mark changes.
+
+Perps stopped a live watch because the USD value in the size cell changed with the mark. Bind base units and provide an explicit exit-only review for a matching interrupted holding. Never reopen, retry or restore an order on startup. Reconcile the venue before recovery. Keep private execution details outside the repository.
+
 ## Live opening verification
 
 Version: 1002

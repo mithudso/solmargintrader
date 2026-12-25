@@ -1,5 +1,14 @@
 # Prompt history
 
+## Funded test scope
+
+Version: 510
+Delta: v509 to v510. Record single-entry authorization and the simulation condition.
+
+> Use the best active backtest even without forward trades. Cap collateral at 10 USDC with the tested exit rules.
+
+> Verified off. Open the wallet review and leave it unsigned until simulation is checked.
+
 ## One funded test
 
 Version: 509

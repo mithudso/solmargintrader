@@ -8,14 +8,19 @@
   // The worker resolves the venue and verifies the catalog. Bind only to
   // that exact symbol, including for newly listed GUM contracts.
   const route = () => /^https:\/\/jup\.ag\/perps\/(long|short)\/USDC-([A-Z][A-Z0-9]{0,11})$/.exec(location.href);
-  let token, symbol, wallet, reservation, stopped = false, busy = false;
+  let token, symbol, wallet, reservation, exitOnly, stopped = false, busy = false;
   const permitId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   let host, status, button, written, pending, owned, closing = false;
   let timer, ticking = false, verified = false;
   let reportAt = null;
   let startupBlock = '';
-  const same = (a, b) => Boolean(a && b && ['coin', 'side', 'entryText', 'entry', 'size', 'collateral']
-    .every(key => a[key] === b[key]));
+  const same = (a, b) => Boolean(a?.sizeBase && b && ['coin', 'side', 'entryText', 'entry', 'sizeBase', 'collateral', 'collateralUsd']
+    .every(key => a[key] === b[key]) && typeof b.size === 'string' && b.size.endsWith(' ' + b.coin));
+  const validExit = row => row && ['long', 'short'].includes(row.side) && Number.isFinite(row.entry) && row.entry > 0 &&
+    typeof row.sizeBase === 'string' && /^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(row.sizeBase) &&
+    Number.isFinite(Number(row.sizeBase)) && Number(row.sizeBase) > 0 &&
+    typeof row.collateral === 'string' && /^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(row.collateral) &&
+    Number.isFinite(Number(row.collateral)) && Number(row.collateral) > 0;
   const owns = input => /^(?:0(?:\.0+)?)?$/.test(input.value) || (written?.input === input
     && /^(?:0|[1-9]\d{0,2})(?:\.\d{1,2})?$/.test(input.value) && Number(input.value) === written.amount);
 
@@ -250,6 +255,7 @@
     existing_positions_and_orders: 'This coin has a position and the account has open orders.',
     existing_positions: 'This coin already has an open position.',
     positions_unverified: 'Jupiter has not shown a complete Positions table.',
+    position_mismatch: 'The position does not match the approved exit.',
     compact_layout: 'Jupiter hides the table in narrow views. Undock DevTools or widen this tab to 1440 pixels.',
     account_read_failed: 'Jupiter could not load positions or orders. Check the selected Perps account.',
     other_position: 'Multiple positions are listed for this coin.',
@@ -290,7 +296,7 @@
     const recovering = !verified;
     reportAt = null;
     verified = false;
-    const view = await reservation.read(symbol, valid, !wallet);
+    const view = await reservation.read(symbol, valid, !wallet && !exitOnly);
     if (!valid()) return refuse('page_changed');
     if (view.reason) {
       // Below Jupiter's desktop breakpoint the same account uses cards,
@@ -310,6 +316,16 @@
     const { parts, position } = view;
     if (route()?.[1] !== parts.side) return accountIssue('side_mismatch');
     if (!owns(parts.input)) return accountIssue('amount_not_empty');
+    // A fresh exit-only review can claim only the first complete, matching
+    // position. Once flat it cannot adopt a new position, even at the same price.
+    if (exitOnly && !wallet) {
+      if (position?.coin !== symbol || position.side !== exitOnly.side || position.entry !== exitOnly.entry ||
+          position.sizeBase !== exitOnly.sizeBase || position.collateralUsd !== Number(exitOnly.collateral)) {
+        stop(false, 'position_mismatch');
+        return refuse('position_mismatch');
+      }
+      owned = position;
+    }
     wallet = view.wallet;
     verified = true;
     if (pending && position && position.side === pending) {
@@ -335,17 +351,20 @@
     if (!bridge || stopped || startupBlock || !fresh()) return refuse('session_unavailable');
     if (action === 'bind') {
       if (token || typeof message.token !== 'string' || !/^[A-Za-z0-9_-]{16,160}$/.test(message.token)
+          || (message.exitOnly !== undefined && !validExit(message.exitOnly))
           || !route() || message.symbol !== route()[2] || !document.body) return refuse('bind_refused');
       if (document.visibilityState !== 'visible' || !document.hasFocus()) return refuse('focus_required');
       reservation = bridge.reserveLive(document);
       if (!reservation) return refuse('page_busy');
       token = message.token;
       symbol = message.symbol;
+      exitOnly = message.exitOnly;
       banner();
       timer = setInterval(heartbeat, 5000);
       return { ok: true, bound: true };
     }
     if (!token || message.token !== token || message.symbol !== symbol) return refuse('session_unavailable');
+    if (exitOnly && action === 'open') return refuse('exit_only');
     const valid = side => {
       const current = route();
       return !stopped && chrome.runtime.id && message.token === token && message.symbol === symbol &&

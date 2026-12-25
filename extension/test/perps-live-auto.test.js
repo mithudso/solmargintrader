@@ -17,7 +17,7 @@ const terms = { ...MARKETS.SOL, baseBps: 6, maxImpactBps: 50, maintenanceBps: 20
 const candles = (from, end) => Array.from({ length: (end - from) / 60 }, (_, i) =>
   ({ time: from + 60 * i, high: 100, low: 98, open: 99, close: 99, closed: true }));
 const row = { coin: 'SOL', side: 'long', entry: 100, entryText: '$100.00', mark: 100, bust: 90.5,
-  leverage: 10, collateral: '$10.00', collateralUsd: 10, size: '$100.001 SOL', sizeUsd: 100 };
+  leverage: 10, collateral: '$10.00', collateralUsd: 10, size: '$100.001 SOL', sizeBase: '1', sizeUsd: 100 };
 const settings = () => ({ stopGeneration: 3, killSwitch: false });
 const monitor = { ...sender, url: 'chrome-extension://example/src/ui/paper-monitor.html#market=JLP%3ASOL', documentId: 'monitor' };
 const selected = { ...start, market: 'JLP:SOL', rule: 'tv.signal', planId: 'a'.repeat(32) };
@@ -139,7 +139,7 @@ function setup(overrides = {}) {
         assert.deepEqual(options, { frameId: 0 });
         assert.equal(msg.type, 'perpsLiveSession');
         actions.push(msg.action);
-        if (msg.action === 'bind') return f.binding ?? { ok: true, bound: true };
+        if (msg.action === 'bind') { f.bound = msg; return f.binding ?? { ok: true, bound: true }; }
         if (msg.action === 'read') {
           f.lastRead = msg;
           return f.read ?? structuredClone(f.account);
@@ -608,7 +608,7 @@ for (const [market, dashboard] of [['JLP:SOL', false], ['GUM:NEAR', false], ['JL
     assert.equal((await f.advance()).phase, 'opening');
     const expected = dashboard ? 3 : 2;
     assert.equal(termReads, expected);
-    f.account.position = { ...row, coin: symbol };
+    f.account.position = { ...row, coin: symbol, size: '$100.001 ' + symbol };
     termsDown = changed = true;
     assert.equal((await f.advance(95)).phase, 'holding');
     changed = false;
@@ -998,7 +998,7 @@ test('pre-existing, mismatched and externally modified positions never get adopt
     if (field === 'wallet') f.account.wallet = 'other';
     else if (field === 'replacement') {
       await f.tick(100);
-      f.account.position.size = '$124.00';
+      Object.assign(f.account.position, { size: '$124.001.24 SOL', sizeBase: '1.24', sizeUsd: 124 });
     } else f.account.position[field] = { side: 'short', coin: 'HYPE', sizeUsd: 140, collateralUsd: undefined, entry: 80 }[field];
     assert.equal((await f.tick(104)).phase, 'blocked', field);
     assert.equal(f.presses.filter(p => p.msg.action === 'close').length, 0);
@@ -1213,4 +1213,70 @@ test('order history retains the newest 20 attempts and discards unknown stored d
   assert.equal(s.attempts.length, 19);
   assert.equal(s.attempts[0].at, f.time);
   assert.doesNotMatch(JSON.stringify(s), /private-data|bad\/identifier/);
+});
+
+async function pausedHolding(legacy = false) {
+  const f = monitorSetup();
+  await f.startMonitor();
+  assert.equal((await f.advance()).phase, 'opening');
+  f.account.position = { ...row };
+  assert.equal((await f.advance()).phase, 'holding');
+  f.account.position = { ...row, size: '$101.001 SOL', sizeUsd: 101, mark: 101 };
+  assert.equal((await f.advance(101)).phase, 'holding');
+  await f.send({ action: 'stop' }, monitor);
+  if (legacy) f.data.perpsLiveCheckpoint.holding = { entry: row.entry, side: row.side };
+  f.restart();
+  const status = await f.send({ action: 'status' }, monitor);
+  assert.equal(status.phase, 'blocked');
+  assert.equal(status.exitReview.opened, (t + 5) * 1000);
+  f.resume = { action: 'start', confirmed: true, id: status.id,
+    exitOnly: { ...status.exitReview, sizeBase: '1', collateral: '10.00' } };
+  return f;
+}
+
+test('explicit exit-only review checks the fill and original clock and can only close once', async () => {
+  for (const legacy of [true, false]) {
+    const f = await pausedHolding(legacy);
+    assert.equal((await f.send(f.resume, monitor)).phase, 'starting');
+    assert.equal((await f.advance(101)).phase, 'holding');
+    assert.equal(f.bound.exitOnly.sizeBase, '1');
+    f.account.position.size = '$97.001 SOL';
+    f.account.position.sizeUsd = 97;
+    assert.equal((await f.advance(97)).phase, 'closing');
+    f.account.position = null;
+    await f.advance();
+    assert.equal((await f.advance()).phase, 'stopped');
+    assert.deepEqual(f.presses.map(p => p.msg.action), ['open', 'close']);
+    await assert.rejects(f.send(f.resume, monitor));
+  }
+});
+
+test('exit recovery refuses edited terms, stale evidence, an unverified row and a failed close', async () => {
+  for (const patch of [{ entry: 101 }, { side: 'short' }, { opened: 2 }, { sl: 0.001 }, { sizeBase: '0.99' },
+    { collateral: '9.99' }, { sizeBase: 'NaN' }, { hold: 900 }, { tp: 20 }]) {
+    const f = await pausedHolding();
+    Object.assign(f.resume.exitOnly, patch);
+    await assert.rejects(f.send(f.resume, monitor));
+    assert.equal(f.tabs.length, 1);
+  }
+  for (const fault of ['missing', 'wrong', 'orders', 'price', 'plan', 'intent', 'log', 'wallet', 'halt']) {
+    const f = await pausedHolding(true);
+    if (fault === 'plan') f.signal.planId = 'f'.repeat(32);
+    if (fault === 'intent') f.data.perpsLiveCheckpoint.intent = { action: 'close' };
+    if (fault === 'log') { delete f.data.perpsOrderLog; f.restart(); }
+    if (['plan', 'intent', 'log'].includes(fault)) {
+      await assert.rejects(f.send(f.resume, monitor));
+    } else {
+      if (fault === 'halt') f.halt = true;
+      await f.send(f.resume, monitor);
+      if (fault === 'missing') f.account.position = null;
+      if (fault === 'wrong') f.account.position.sizeBase = '0.9';
+      if (fault === 'price') f.account.position.entry = 99;
+      if (fault === 'orders') f.read = { ok: false, reason: 'open_orders' };
+      if (fault === 'wallet') { await f.advance(); f.account.wallet = 'different'; }
+      assert.equal((await f.advance(92)).phase, 'blocked', fault);
+    }
+    assert.equal(f.presses.length, 1);
+    assert.ok(f.data.perpsLiveCheckpoint.holding);
+  }
 });
