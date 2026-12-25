@@ -56,7 +56,7 @@ function desk(data = {}) {
         return structuredClone(Object.fromEntries(wanted.filter(k => Object.hasOwn(data, k)).map(k => [k, data[k]])));
       },
       async set(update) {
-        if (f.writeFailure) throw new Error('private-text');
+        if (f.writeFailure === true || Object.hasOwn(update, LEGACY + '.' + f.writeFailure)) throw new Error('private-text');
         Object.assign(data, structuredClone(update));
       },
       remove: async key => { delete data[key]; },
@@ -287,16 +287,25 @@ test('an entry waits for the unconfirmed order of a session that has ended', asy
   await g.tick();
   assert.deepEqual(g.presses, ['HYPE open']);
 
-  // An earlier worker may have sent an order that this one did not see.
-  const intent = { action: 'open', side: 'long', price: 100, reason: 'Selected long signal', at: t * 1000, expires: t * 1000 + 12000 };
-  for (const key of [LEGACY, LEGACY + '.ZEC']) {
+  // An earlier worker may have sent an order that this one did not see. A clock
+  // that was set back since then cannot prolong the wait.
+  for (const key of [LEGACY, LEGACY + '.ZEC']) for (const at of [t, t + HOUR]) {
+    const intent = { action: 'open', side: 'long', price: 100, reason: 'Selected long signal', at: at * 1000, expires: at * 1000 + 12000 };
     const h = desk({ [key]: interrupted('ZEC', { phase: 'opening', confirmedEntries: 0, holding: undefined, intent }) });
     await h.start('HYPE');
-    while (h.time < (t + 85) * 1000) await h.tick();
-    assert.deepEqual(h.presses, [], key);
-    await h.tick();
-    assert.deepEqual(h.presses, ['HYPE open'], key);
+    while (!h.presses.length && h.time < (t + 200) * 1000) await h.tick();
+    const seconds = h.time / 1000 - t;
+    assert.ok(seconds >= 90 && seconds <= 100, key + ' ' + seconds);
   }
+
+  // An order that never went to Jupiter holds nothing back.
+  const n = desk();
+  await n.start('ZEC');
+  await n.start('HYPE');
+  n.writeFailure = 'ZEC';
+  await n.tick();
+  await n.tick();
+  assert.deepEqual(n.presses, ['HYPE open']);
 });
 
 test('exits due on two coins at once go out in turn, each with its own tab in front', async () => {
@@ -348,6 +357,14 @@ test('the monitor tab stays loaded until its last session ends', async () => {
     await end(g);
     assert.deepEqual([...g.kept], [[20, false], [3, false], [21, false]], 'sessions that end together');
   }
+  // A session that ends before its Jupiter page answers lets go of it as well.
+  const h = desk();
+  await h.hold('ZEC');
+  await h.start('JUP');
+  await h.send({ action: 'stop', symbol: 'ZEC' });
+  assert.equal(h.kept.get(3), true);
+  await h.send({ action: 'stop', symbol: 'JUP' });
+  assert.equal(h.kept.get(3), false);
 });
 
 test('Stop ends the named session, one coin or every session of its own page', async () => {
@@ -525,6 +542,8 @@ test('a refused exit keeps the evidence of its entry and is logged again when it
   // entry is still the last thing that happened.
   s.intent = { action: 'close', side: 'long', at: ++time };
   log.begin(s);
+  const times = (await log.read()).map(r => r.at);
+  assert.deepEqual(times, times.toSorted((a, b) => b - a), 'newest first');
   others();
   log.finish(s, 'refused');
   assert.deepEqual(await zec(), ['open opened']);
@@ -533,6 +552,30 @@ test('a refused exit keeps the evidence of its entry and is logged again when it
   others();
   assert.deepEqual(await zec(), ['close closed', 'open opened']);
   assert.equal(data.perpsOrderLog.length, 22);
+});
+
+test('a confirmed entry that storage refused is written later, but unreadable history is never replaced', async () => {
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  for (const [broken, before] of [['get'], ['set'], [null, 'unreadable']]) {
+    const data = before ? { perpsOrderLog: before } : {};
+    let failing = broken;
+    const attempt = name => { if (failing === name) throw new Error('private-text'); };
+    const log = createOrderLog({ get: async () => { attempt('get'); return structuredClone(data); },
+      set: async update => { attempt('set'); Object.assign(data, structuredClone(update)); } }, () => t * 1000, hints);
+    const s = { symbol: 'ZEC', rule: 'tv.signal', intent: { action: 'open', side: 'long', at: t * 1000 } };
+    log.begin(s);
+    log.finish(s, 'opened');
+    await settle();
+    assert.equal(data.perpsOrderLog, before);
+    assert.equal(log.warning, true);
+    assert.equal((await log.read())[0].events.at(-1).code, 'opened');
+    // Nothing else is logged while the position is held.
+    failing = null;
+    log.retry();
+    await settle();
+    if (before) assert.equal(data.perpsOrderLog, before);
+    else assert.equal(data.perpsOrderLog[0].result, 'opened', broken);
+  }
 });
 
 test('a record without a readable coin blocks every start, a damaged coin record blocks that coin', async () => {

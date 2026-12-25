@@ -45,9 +45,9 @@ monitor or dashboard, choose the coin and then **Review interrupted session**
 if available. Clearing removes that coin's automation record. It cannot cancel
 an order, close a position or resume trading. Records of other coins stay.
 
-This separate local log retains the latest 20 attempts, plus the last attempt
-and the last entry on every other coin, with up to 64 events each. It survives
-worker restarts and recovery. Times are UTC. It observes a limited
+This separate local log retains the latest 20 attempts, plus the last order and
+the last entry on every other coin, with up to 64 events each. It survives
+worker restarts and recovery. A failed write is repeated while a session runs. Times are UTC. It observes a limited
 set of English notices on the dedicated Jupiter page for up to 90 seconds.
 Unrelated page activity, changes to Jupiter's layout, a separate wallet
 window or a lost connection can make the evidence incomplete. No raw notice
@@ -309,7 +309,8 @@ them. Inspect Jupiter immediately and manage any remaining exposure yourself. An
 submission is never retried. After an interruption, reconcile positions,
 orders and wallet requests before choosing **Clear after verification**.
 Starting again requires fresh consent. Paper bots and the spot grid keep
-their own settings.
+their own settings. While the live status cannot be read, the dashboard offers
+**Stop all live auto**, which ends every session that page started.
 
 ### Review a live trade
 

@@ -41,7 +41,7 @@
           <p id="live-reason"></p>
         </div>
         <a id="live-selection" href="#profiles" hidden>Choose a profile</a>
-        <button id="live-stop" hidden disabled title="Stop this live session. Manage any open trade or request on Jupiter.">Stop live auto</button>
+        <button id="live-stop" hidden disabled title="Ends entries and exit monitoring. Manage any open trade or request on Jupiter.">Stop live auto</button>
       </div>
       <div id="live-recovery" hidden>
         <p class="warning">Verify the wallet, orders, open positions and pending requests on Jupiter.
@@ -209,7 +209,7 @@
           <h3 id="detail-name" tabindex="-1" aria-live="polite">Loading profiles…</h3>
           <button id="hype-profile" hidden disabled>Set up HYPE paper bot</button>
           <div class="buttons row">
-            <button id="live-profile" class="real" aria-haspopup="dialog" disabled>Start live trade</button>
+            <button id="live-profile" class="real" aria-haspopup="dialog" aria-describedby="live-reason" disabled>Start live trade</button>
             <button id="trade-profile" class="quiet" disabled>Prepare live trade</button>
           </div>
           <p id="criteria"></p>

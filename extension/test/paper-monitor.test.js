@@ -293,6 +293,44 @@ test('an interrupted ZEC trade leaves JUP free to trade, and every session stays
   ]);
 });
 
+test('the monitor keeps the shown session in place and claims nothing while a status is missing', async t => {
+  const session = (symbol, patch) => ({ id: symbol, market: 'GUM:' + symbol, symbol, rule: 'volty', phase: 'waiting',
+    recovery: false, owner: true, collateral: '5', message: 'Waiting.', ...patch });
+  const interrupted = { phase: 'blocked', recovery: true, message: 'Interrupted.' };
+  let perps = [session('JUP')], classic = { phase: 'off' };
+  const { field, refresh } = liveFixture(t, m => {
+    const reply = m.type === 'perpsLiveAuto' ? perps && { ...(perps[0] ?? { phase: 'off' }), sessions: perps } : classic;
+    if (!reply) throw new Error('Unavailable');
+    return structuredClone(reply);
+  });
+  const ui = mountLive(() => state);
+  await new Promise(resolve => setImmediate(resolve));
+  const status = () => field('status').textContent;
+  assert.equal(field('stop').textContent, 'Stop live automation', 'a single session needs no name');
+  // JUP is interrupted, so the worker lists ZEC first. ZEC must not take its place under the pointer.
+  perps = [session('ZEC'), session('JUP', interrupted)];
+  await refresh();
+  assert.match(status(), /^GUM:JUP.*Interrupted.*Other coins can still trade/);
+  assert.equal(field('stop').hidden, true);
+  classic = null;
+  await refresh();
+  assert.match(status(), /^GUM:JUP/);
+  assert.doesNotMatch(status(), /still trade/);
+  // The other product stands in while the status is lost, and gives the place back.
+  perps = null;
+  classic = session('SOL', { market: '1000x:SOL', ...interrupted });
+  await refresh();
+  assert.match(status(), /^1000x:SOL.*Interrupted/);
+  assert.doesNotMatch(status(), /still trade/);
+  perps = [session('ZEC'), session('JUP', interrupted)];
+  await refresh();
+  assert.match(status(), /^GUM:JUP.*Other coins can still trade/);
+  // Classic cannot name a record that it cannot read.
+  classic = { phase: 'blocked', recovery: true, message: 'Invalid Classic checkpoint.' };
+  await refresh();
+  assert.match(ui.sessionIssue('GUM:NEAR'), /The session record is unavailable/);
+});
+
 test('a start on one coin is cancelled by its coin, and a lost status opens no market', async t => {
   let reply = { phase: 'off', sessions: [] };
   const live = { planId: 'a'.repeat(32), side: 'long', interval: 86400, bar: 1767139200, hold: 86400, stop: 0.03, target: 0.06, on_flat: false, eligible: true };

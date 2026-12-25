@@ -147,19 +147,27 @@ test('Stop reaches a second session while the first Stop is still out, but goes 
   assert.deepEqual(requests.slice(1).map(r => r.args.id), ['zec', 'sol']);
 });
 
-// The dashboard panel on stand-in elements. The worker answers from `sessions`.
+// The dashboard panel on stand-ins for the elements that its page really has.
+// The worker answers from `sessions`.
+const markup = readFileSync(new URL('../src/perps/portfolio.html', import.meta.url), 'utf8');
 async function panel(t, sessions) {
   const fields = {}, p = { sessions, calls: [] };
-  const element = () => {
+  const element = (symbol = '') => {
     const classes = new Set();
-    return { dataset: {}, items: [], replaceChildren(...items) { this.items = items; }, scrollIntoView() {},
+    return { dataset: symbol && { symbol }, items: [], replaceChildren(...items) { this.items = items; }, scrollIntoView() {},
+      showModal() { this.open = true; }, close() { this.open = false; }, setAttribute() {}, addEventListener() {},
       classList: { contains: c => classes.has(c), toggle: (c, on) => on ? classes.add(c) : classes.delete(c) } };
   };
-  p.field = id => fields[id] ??= element();
+  p.field = id => {
+    const tag = markup.match(new RegExp('<[^>]* id="' + id + '"[^>]*>'))?.[0];
+    return tag ? fields[id] ??= element(tag.match(/data-symbol="([A-Z]+)"/)?.[1] ?? {}) : null;
+  };
+  p.rows = ['SOL', 'ZEC', 'ETH'].map(element);
   const mocks = {
-    document: { getElementById: p.field, querySelectorAll: () => [], createElement: element, addEventListener() {} },
+    document: { getElementById: p.field, querySelectorAll: s => s === '.row-live' ? p.rows : [], createElement: () => element({}), addEventListener() {} },
     chrome: { runtime: { sendMessage: async ({ type, ...args }) => {
       p.calls.push(args);
+      if (args.action === 'start') await p.gate;
       if (!p.sessions) return { ok: false, error: 'Unavailable' };
       if (args.action === 'stop') p.sessions = p.sessions.map(s => !args.id || s.id === args.id ? { ...s, phase: 'stopped' } : s);
       return { ok: true, result: { ...(p.sessions[0] ?? { phase: 'off' }), sessions: p.sessions } };
@@ -176,20 +184,23 @@ async function panel(t, sessions) {
   p.refresh = () => { poll(); return p.settle(); };
   p.text = id => p.field(id).textContent;
   p.tabs = () => p.field('live-sessions').items.map(b => b.textContent + (b.ariaPressed === 'true' ? ' *' : ''));
-  p.live = mountLiveControls({ rows: [], showProfile() {} });
+  p.live = mountLiveControls({ rows: ['SOL', 'ZEC', 'ETH'].map(profile), showProfile() {} });
   await p.settle();
   return p;
 }
 const trading = symbol => ({ id: symbol.toLowerCase(), symbol, rule: 'channel-600-guard', phase: 'waiting', recovery: false,
   collateral: '10', entries: 1, used: 0, confirmedEntries: 0, message: 'Waiting for a new signal.' });
 const broken = symbol => ({ ...trading(symbol), phase: 'blocked', recovery: true, message: 'Monitoring interrupted.' });
-const profile = symbol => ({ symbol, rule: 'channel-600-guard' });
+const profile = symbol => ({ symbol, rule: 'channel-600-guard', rank: 1, eligible: true,
+  test: { trades: 3, net: 1, dd: 2 }, stress: { net: 1 } });
+const click = { isTrusted: true, detail: 1 };
 
 test('Stop works without a status and then ends every session of the page', async t => {
   const p = await panel(t, null);
   assert.match(p.text('live-message'), /Cannot confirm live status/);
   const stop = p.field('live-stop');
   assert.ok(!stop.hidden && !stop.disabled);
+  assert.equal(stop.textContent, 'Stop all live auto');
   p.sessions = [trading('SOL'), trading('ZEC')];
   stop.onclick();
   assert.match(p.text('live-phase'), /Stopping/);
@@ -206,6 +217,7 @@ test('Stop names and ends the shown session, and the panel stays in view for the
   assert.match(p.text('live-current'), /^ZEC/);
   assert.match(p.text('live-stop'), /ZEC$/);
   p.field('live-stop').onclick();
+  assert.match(p.text('live-phase'), /Stopping/);
   await p.settle();
   assert.deepEqual(p.calls.at(-1), { action: 'stop', id: 'zec' });
   assert.match(p.text('live-current'), /^ZEC/, 'the result of the stopped session stays on screen');
@@ -215,6 +227,72 @@ test('Stop names and ends the shown session, and the panel stays in view for the
   await p.refresh();
   assert.match(p.text('live-current'), /^SOL/);
   assert.doesNotMatch(p.text('live-stop'), /SOL/, 'a single session needs no name');
+});
+
+test('a poll never puts another running session under the pointer', async t => {
+  const p = await panel(t, [trading('SOL'), trading('ZEC')]);
+  assert.match(p.text('live-stop'), /SOL$/);
+  // SOL is interrupted, so the worker lists ZEC first.
+  p.sessions = [trading('ZEC'), broken('SOL')];
+  await p.refresh();
+  assert.match(p.text('live-current'), /^SOL/);
+  assert.equal(p.field('live-stop').hidden, true);
+  p.sessions = null;
+  await p.refresh();
+  p.sessions = [trading('ZEC'), broken('SOL')];
+  await p.refresh();
+  assert.match(p.text('live-current'), /^SOL/, 'also after a lost status');
+});
+
+test('Stop cancels exactly the start that is still out', async t => {
+  const p = await panel(t, [trading('SOL'), trading('ZEC')]);
+  p.gate = new Promise(() => {});
+  p.live.select(profile('ETH'));
+  p.field('live-top').onclick();
+  p.field('live-collateral').value = '10';
+  p.field('live-collateral').oninput();
+  p.field('live-check').checked = true;
+  p.field('live-check').onchange(click);
+  p.field('live-start').onclick(click);
+  assert.match(p.text('live-phase'), /Starting/);
+  assert.match(p.text('live-stop'), /ETH$/);
+  p.field('live-stop').onclick();
+  assert.deepEqual(p.calls.slice(-2), [
+    { action: 'start', symbol: 'ETH', rule: 'channel-600-guard', collateral: '10', entries: 1, confirmed: true },
+    { action: 'stop', symbol: 'ETH' }]);
+});
+
+test('an interrupted session is cleared by its own identifier after a trusted confirmation', async t => {
+  const p = await panel(t, [broken('ZEC')]);
+  const resolved = p.field('live-resolved'), clear = p.field('live-clear');
+  resolved.checked = true;
+  resolved.onchange({ isTrusted: false });
+  assert.equal(clear.disabled, true);
+  clear.onclick(click);
+  assert.equal(p.calls.at(-1).action, 'tick');
+  resolved.checked = true;
+  resolved.onchange(click);
+  clear.onclick(click);
+  assert.deepEqual(p.calls.at(-1), { action: 'clear', id: 'zec', confirmed: true });
+});
+
+test('every start button is closed with its reason for a coin in use and open for the others', async t => {
+  const hype = { ...broken('HYPE'), market: 'GUM:HYPE' };
+  const p = await panel(t, [trading('SOL'), broken('ZEC'), hype]);
+  p.live.select(profile('ETH'));
+  const [sol, zec, eth] = p.rows, top = p.field('live-top'), side = p.field('live-profile');
+  assert.deepEqual([sol, zec, eth, top, side, p.field('hype-live')].map(b => b.disabled), [true, true, false, false, false, true]);
+  assert.match(sol.title, /SOL already has a live session/);
+  assert.match(zec.title, /ZEC has an interrupted session.*in Live auto/);
+  assert.match(eth.title, /Review real/);
+  // A record of the monitor is reviewed there.
+  assert.match(p.field('hype-live').title, /HYPE has an interrupted session.*in the strategy monitor/);
+  assert.deepEqual([top.title, side.title].map(title => /Review real trades for ETH/.test(title)), [true, true]);
+  for (const id of ['live-top', 'live-profile'])
+    assert.match(markup, new RegExp('<button id="' + id + '"[^>]*aria-describedby="[^"]*live-reason'));
+  p.sessions = [];
+  await p.refresh();
+  assert.ok(![...p.rows, top, side, p.field('hype-live')].some(b => b.disabled));
 });
 
 test('a coin that cannot start says why, also while the panel shows another session', async t => {

@@ -7,7 +7,7 @@ const phases = {
   off: 'Off', starting: 'Starting', waiting: 'Waiting for a signal', opening: 'Opening',
   holding: 'Position open', closing: 'Closing', blocked: 'Check Jupiter', stopped: 'Stopped',
 };
-const REVIEW = 'Review real 10× orders and automatic exits';
+const REVIEW = 'Review real 10× orders and automatic exits', MONITOR = 'the strategy monitor';
 const canStart = state => !state?.recovery && ['off', 'stopped'].includes(state?.phase);
 
 // Perps answers with one session per coin. Classic answers with its only one.
@@ -147,7 +147,8 @@ export function mountLiveControls({ rows, showProfile }) {
   let selection, review, consent, recoveryId, state, pending = 'status', focus, acting;
   const free = symbol => !pending && coinFree(state, symbol);
   // The panel follows the session started or chosen here. Otherwise it shows
-  // the first one that the worker lists.
+  // the first one that the worker lists, and stays there while that one is open.
+  // A status poll must not put another session under the pointer.
   const current = () => sessionsOf(state).find(s => String(s.symbol) === focus) ??
     (pending === 'start' ? { symbol: focus, phase: 'starting' } : state);
   function update(id, text) {
@@ -160,7 +161,7 @@ export function mountLiveControls({ rows, showProfile }) {
     if (!s) return '';
     if (!s.recovery) return symbol + ' already has a live session. See Live auto.';
     return (s.symbol ? symbol + ' has an interrupted session.' : 'A session record cannot be read.') +
-      ' Review it in Live auto before a new trade.';
+      ' Review it in ' + (s.market ? MONITOR : 'Live auto') + ' before a new trade.';
   }
   function gate(button, symbol, title) {
     button.disabled = !free(symbol);
@@ -176,6 +177,7 @@ export function mountLiveControls({ rows, showProfile }) {
   }
   function show() {
     const s = current(), all = sessionsOf(state), recovery = s?.recovery === true, idle = canStart(s);
+    if (s && !idle) focus = String(s.symbol);
     buttons();
     if (dialog.open && !free(review.symbol)) dialog.close();
     const busy = acting === focus && ['start', 'stop'].includes(pending) ? pending : '';
@@ -192,7 +194,7 @@ export function mountLiveControls({ rows, showProfile }) {
     update('current', busy === 'start' ? '' : name + budget);
     update('window', busy ? '' : entryWindow(s, Date.now()));
     const elsewhere = s?.owner === false || (s?.market && recovery);
-    const where = s?.market ? 'the strategy monitor' : 'the original Perps tab';
+    const where = s?.market ? MONITOR : 'the original Perps tab';
     update('message', busy ? '' : !s
       ? 'Cannot confirm live status. Check Jupiter before taking further action.'
       : [elsewhere && 'Manage this session in ' + where + '.',
@@ -210,7 +212,8 @@ export function mountLiveControls({ rows, showProfile }) {
     sessionButtons(field('sessions'), [s, ...others].filter(Boolean).map(x => ({ id: String(x.symbol), current: x === s,
       text: (x.market ?? x.symbol ?? 'Unknown record') + ' · ' + phases[x === s && busy === 'start' ? 'starting' : x.phase] }))
       .sort((a, b) => a.id < b.id ? -1 : 1), symbol => { focus = symbol; show(); });
-    update('stop', 'Stop live auto' + (others.length ? ' · ' + s.symbol : ''));
+    // Without a status there is no name to send. That stops every session here.
+    update('stop', s ? 'Stop live auto' + (others.length ? ' · ' + s.symbol : '') : 'Stop all live auto');
     if (wasActive && !active) field('state').scrollIntoView({ block: 'nearest' });
   }
   function render(next, action) {
@@ -282,7 +285,6 @@ export function mountLiveControls({ rows, showProfile }) {
   stop.onclick = () => {
     if (stop.disabled) return;
     const s = current();
-    // Without a status there is no name to send. That stops every session here.
     if (!s) act(focus, 'stop');
     else act(s.symbol, 'stop', pending === 'start' ? { symbol: s.symbol } : { id: s.id });
   };

@@ -160,7 +160,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   }
 
   // The panel follows the session started or chosen here. Otherwise it shows
-  // the first one that is not finished.
+  // the first one that is not finished, and stays there. A status poll must not
+  // put another session under the pointer.
   function shown() {
     const all = sessions();
     return all.find(e => e.key === focus) ?? all.find(e => !settled(e)) ?? {};
@@ -288,6 +289,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
 
   function render() {
     const session = shown(), { type, state: s, pending, busy } = session, all = sessions();
+    if (session.key && !settled(session) && states().every(Boolean)) focus = session.key;
     const phase = label(session) ?? (states().every(Boolean) ? 'off' : 'unknown');
     $('phase').textContent = (s?.phase === 'blocked' && s.symbol ? s.symbol + ' ' : '') + phase;
     $('panel').dataset.active = String(all.some(e => !settled(e)));

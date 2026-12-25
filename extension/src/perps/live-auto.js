@@ -282,7 +282,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   // several coins can share one monitor tab.
   function keepLoaded(s, keep = true) {
     for (const id of [s.tab, s.source]) {
-      if (!keep && others().some(o => o.uses(id))) continue;
+      if (!Number.isInteger(id) || (!keep && others().some(o => o.uses(id)))) continue;
       try { void tabs.update(id, { autoDiscardable: !keep })?.catch(() => {}); }
       catch { /* Not supported here. */ }
     }
@@ -304,7 +304,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (!active(s)) return stopping;
     s.cancelled = true;
     if (s.intent) {
-      unresolved = s.intent.at;
+      if (s.asked) unresolved = s.intent.at;
       const end = { user: 'stopped', venue_stopped: 'stopped', disabled: 'disabled',
         dashboard_closed: 'tab_closed', tab_closed: 'tab_closed', confirmation_timeout: 'timeout',
         request_unconfirmed: 'unconfirmed' };
@@ -316,7 +316,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     // Revoke in the venue document immediately, including during UI hydration.
     // Only a fixed reason code goes to the site. Checkpoint text stays in the extension.
     if (Number.isInteger(s.tab)) void page(s, 'stop', { stopCode }).catch(() => {});
-    if (s.bound) keepLoaded(s, false);
+    keepLoaded(s, false);
     stopping = (async () => {
       try {
         if (uncertain) await save(s);
@@ -483,6 +483,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (expires - now() < 1000) return;
     s.intent = { action, price, side, reason, at: now(), expires };
     s.sentAt = s.intent.at;
+    s.asked = false;
     s.due = null;
     log.begin(s);
     if (action === 'open') s.used++;
@@ -499,6 +500,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     // Round-trip back to this worker immediately before each funded press.
     // A service worker replacement cannot inherit the ephemeral grant.
     s.grant = { id: uuid(), stage: action === 'open' ? 'submit' : 'quick' };
+    // From here on the order may exist, whatever the reply says.
+    s.asked = true;
     let result, authorizedClick;
     try {
       result = await page(s, action, { wallet: s.wallet, ...fields, permit: s.grant.id, generation: s.generation }, expires);
@@ -735,6 +738,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     }
     if ((!gap && at - s.lastTick < 3000) || !await authorized(s)) return;
     s.lastTick = at;
+    log.retry();
     if (!s.bound) {
       if (at - s.started > 60000) return finish(s, s.needsFocus
         ? 'The Jupiter tab did not receive focus. Keep it in front during startup.' : 'Jupiter did not finish loading.');
@@ -1010,7 +1014,11 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   return { command, stop, beat, coin, live, serves: dashboard,
     // An earlier worker may have sent an order that this one never saw.
     recall(saved) { unresolved = saved?.intent?.at ?? 0; },
-    ordering: () => Boolean(current?.intent) || now() - unresolved < CONFIRM_MS,
+    ordering() {
+      // A clock that was set back must not prolong the wait.
+      unresolved = Math.min(unresolved, now());
+      return Boolean(current?.intent) || now() - unresolved < CONFIRM_MS;
+    },
     uses: tab => Boolean(current) && !current.cancelled && current.source === tab,
     starting: () => pending, active: () => Boolean(current || pending) };
 }

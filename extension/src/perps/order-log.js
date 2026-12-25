@@ -1,6 +1,7 @@
-/** A private, bounded audit trail for Perps UI requests. Never used for authorization,
- * recovery, retry or order decisions. Only the fixed codes below cross into storage.
- * A venue notice is evidence of what the page displayed, never proof of a fill. */
+/** A private, bounded audit trail for Perps UI requests. It never authorizes, sends
+ * or retries an order. After an interruption, an exits-only review reads the confirmed
+ * entry here. Only the fixed codes below cross into storage. A venue notice is evidence
+ * of what the page displayed, never proof of a fill. */
 const KEY = 'perpsOrderLog';
 const MAX_ATTEMPTS = 20, MAX_EVENTS = 64;
 const notices = {
@@ -108,14 +109,17 @@ export function createOrderLog(storage, now, hints) {
   }
 
   async function load() {
-    try {
-      const records = (await storage.get(KEY))?.[KEY];
-      if (records === undefined) return [];
-      if (Array.isArray(records)) return recent(records.slice(0, 200).map(restore).filter(Boolean));
-    } catch { /* Preserve inaccessible history. */ }
+    const records = (await storage.get(KEY))?.[KEY];
+    if (records === undefined) return [];
+    if (Array.isArray(records)) return recent(records.slice(0, 200).map(restore).filter(Boolean));
+    // Preserve inaccessible history.
     warning = true;
     return null;
   }
+  const stored = () => archive ??= load().catch(error => {
+    archive = undefined;
+    throw error;
+  });
 
   // Coalesce updates while a write is pending. No logging I/O on the critical
   // path of a permit, Stop, checkpoint, or protective exit.
@@ -124,13 +128,13 @@ export function createOrderLog(storage, now, hints) {
     if (writing) return;
     writing = true;
     try {
-      const previous = await (archive ??= load());
+      const previous = await stored();
       if (!previous) return;
       while (dirty) {
         dirty = false;
         await storage.set({ [KEY]: recent([...rows, ...previous]) });
       }
-    } catch { warning = true; }
+    } catch { dirty = warning = true; }
     finally { writing = false; }
   }
 
@@ -152,9 +156,8 @@ export function createOrderLog(storage, now, hints) {
       // An exit refused before permission is decided again on the next check.
       // Keep those checks in one row. They must not push the confirmed entry,
       // which recovery depends on, out of the log.
-      if (action === 'close' && s.attempt?.action === action && s.attempt.result === 'refused') {
+      if (action === 'close' && s.attempt?.action === action && s.attempt.result === 'refused' && rows.includes(s.attempt)) {
         delete s.attempt.result;
-        if (!rows.includes(s.attempt)) rows.unshift(s.attempt);
         return add(s, 'requested', at);
       }
       s.attempt = { at, action, side, symbol: s.symbol, rule: s.rule, events: [] };
@@ -163,6 +166,9 @@ export function createOrderLog(storage, now, hints) {
       add(s, 'requested', at);
     },
     add,
+    // For each heartbeat. A held position may log nothing else after a failed
+    // write, and its recovery needs the confirmed entry in storage.
+    retry() { if (dirty) void flush(); },
     finish(s, code) { add(s, code, now(), true); },
     observe(s, response) {
       if (!s.intent || !Array.isArray(response?.observations)) return;
@@ -173,7 +179,7 @@ export function createOrderLog(storage, now, hints) {
       }
     },
     async read() {
-      const previous = await (archive ??= load());
+      const previous = await stored().catch(() => { warning = true; });
       return recent([...rows, ...(previous ?? [])]).map(row => ({
         at: row.at, action: row.action, symbol: row.symbol, rule: row.rule, side: row.side,
         outcome: description(row, labels),

@@ -247,6 +247,24 @@ test('only the active top-level Perps dashboard can authorize exact reviewed lim
   assert.deepEqual(f.tabs, []);
 });
 
+test('an order on another coin holds back a reversal but never the exit before it', async () => {
+  for (const seconds of [20, 80]) {
+    let busy = false;
+    const f = setup({ others: () => [{ ordering: () => busy, uses: () => false, live: () => null }] });
+    await f.holdLong({ entries: 2, rule: 'channel-600-flip' });
+    busy = true;
+    assert.equal((await f.tick(97)).phase, 'closing');
+    assert.equal(f.presses[1].checkpoint.intent.reason, 'opposite signal');
+    f.account.position = null;
+    for (let i = 0; i < seconds / 5; i++) await f.tick(97);
+    assert.equal(f.presses.length, 2);
+    busy = false;
+    for (let i = 0; i < 3; i++) await f.tick(97);
+    // After more than 75 seconds without a reading the signal is out of date.
+    assert.deepEqual(f.presses.slice(2).map(p => p.msg.action + ' ' + p.msg.side), seconds === 20 ? ['open short'] : []);
+  }
+});
+
 test('a new signal is not spent while an order on another coin holds back entries', async () => {
   let busy = true;
   const f = setup({ others: () => [{ ordering: () => busy, uses: () => false, live: () => null }] });
@@ -1265,6 +1283,22 @@ test('diagnostic storage failure is visible and cannot change permission, Stop o
   assert.equal(f.data.perpsLiveCheckpoint.phase, 'blocked');
   assert.equal(f.data.perpsOrderLog, undefined);
   assert.equal((await activity(f)).attempts[0].events.at(-1).code, 'stopped');
+});
+
+test('the heartbeat of a held position writes an entry that storage refused earlier', async () => {
+  const f = monitorSetup();
+  f.logFailure = true;
+  await f.startMonitor();
+  await f.advance();
+  f.account.position = { ...row };
+  assert.equal((await f.advance()).phase, 'holding');
+  await f.advance();
+  assert.equal(f.data.perpsOrderLog, undefined);
+  f.logFailure = false;
+  await f.advance();
+  await new Promise(resolve => setImmediate(resolve));
+  f.restart();
+  assert.ok((await f.send({ action: 'status' }, monitor)).exitReview, 'a restart keeps the exits recoverable');
 });
 
 test('worker interruption marks an in-flight request unknown and never restores its grant', async () => {
