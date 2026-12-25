@@ -1,6 +1,6 @@
 import { extensionConnected, versionLabel } from '../core/page-runtime.js';
 import { columnView, stamp } from './monitor-columns.js';
-import { mountOpportunities } from './paper-monitor-opportunities.js';
+import { mountOpportunities, openingFor, opportunityRows, tradeButton } from './paper-monitor-opportunities.js';
 import { mountLive, reviewLink, reviewOptions, routeIssue } from './monitor-live-controls.js';
 
 const COMMAND = 'paper.monitor';
@@ -141,10 +141,11 @@ function strategyRows(row, d, issue) {
     line.append(node('b', label + ' '), text || '—');
     el.append(line);
   }
-  const review = node('button', 'Start live auto');
+  const review = node('button', 'Start live trade');
   review.className = 'review';
   review.disabled = Boolean(issue);
-  review.setAttribute('aria-label', 'Start live auto for ' + d.id + ' on ' + row.market);
+  review.setAttribute('aria-label', 'Start live trade for ' + d.id + ' on ' + row.market);
+  review.setAttribute('aria-haspopup', 'dialog');
   el.append(review);
   if (issue) {
     review.title = issue;
@@ -227,7 +228,12 @@ function mount() {
   const initial = location.hash.slice(1);
   let link = reviewLink(location.hash);
   selected = link?.market;
-  const live = mountLive(() => failed || stopped ? null : state, detail);
+  const snapshot = () => failed || stopped ? state && { ...state, online: false } : state;
+  const live = mountLive(() => failed || stopped ? null : state, () => {
+    if (!state) return;
+    markets();
+    opportunities();
+  });
   $('results').addEventListener('click', event => {
     const button = event.target.closest('button[data-live-rule]');
     if (!event.isTrusted || event.detail > 1 || !button || proposal) return;
@@ -236,7 +242,10 @@ function mount() {
   });
   if (['perps', '1000x'].includes(initial)) $('venue').value = initial;
 
-  const opportunities = mountOpportunities(() => failed || stopped ? state && { ...state, online: false } : state);
+  const reviewOpening = target => {
+    if (!proposal && !dialog.open) live.review(target);
+  };
+  const opportunities = mountOpportunities(snapshot, live, reviewOpening);
   const current = () => state?.markets.find(row => row.market === selected);
   const marketView = columnView('market', markets);
   const testView = columnView('test', detail);
@@ -275,11 +284,31 @@ function mount() {
     $('confirm').disabled = busy || !proposal;
   }
 
+  // Use the first executable opportunity in the same ranking shown on the
+  // Opportunities page. Its exact name and side stay beside its own action.
+  let openingTimer;
+  function bestOpenings() {
+    clearTimeout(openingTimer);
+    const current = snapshot(), best = new Map();
+    let until = Infinity;
+    for (const r of opportunityRows(current)) {
+      if (best.has(r.market)) continue;
+      const target = openingFor(current, r);
+      if (!target) continue;
+      best.set(r.market, { row: r, target });
+      until = Math.min(until, r.until);
+    }
+    if (Number.isFinite(until)) openingTimer = setTimeout(() => {
+      if (!stopped && !document.hidden) { markets(); live.check(); }
+    }, Math.max(0, until - Date.now()));
+    return best;
+  }
+
   // Reuse buttons so background polling cannot lose keyboard focus or scroll.
   function markets() {
     if (!state) return;
     const list = marketView.apply(marketList(state.markets, $('venue').value, $('search').value, $('signals').checked));
-    const rows = $('markets');
+    const rows = $('markets'), openings = bestOpenings(), issue = live.sessionIssue();
     const focused = rows.contains(document.activeElement) ? document.activeElement : null;
     if (!list.some(row => row.market === selected)) {
       selected = list.find(row => row.market === state.position?.market)?.market ?? list[0]?.market;
@@ -299,6 +328,19 @@ function mount() {
       }
       if (rows.rows[i] !== tr) rows.insertBefore(tr, rows.rows[i] ?? null);
       tr.querySelector('button').setAttribute('aria-pressed', String(row.market === selected));
+      const match = openings.get(row.market), old = tr.querySelector('.opening');
+      const identity = match && JSON.stringify([match.target, issue]);
+      if (identity !== old?.dataset.identity) {
+        old?.remove();
+        if (match) {
+          const box = node('div'), launch = tradeButton(match.row, match.target, issue, reviewOpening);
+          box.className = 'opening';
+          box.dataset.identity = identity;
+          launch.dataset.marketLive = row.market;
+          box.append(node('span', match.row.side.toUpperCase() + ' · ' + match.row.id), launch);
+          tr.cells[0].append(box);
+        }
+      }
       set(tr.cells[1], price(row.price));
       set(tr.cells[2], row.signal || '—', row.signal === 'long' ? 'up' : row.signal === 'short' ? 'down' : '');
       set(tr.cells[3], String(row.tests));
@@ -384,7 +426,7 @@ function mount() {
       failed = true;
       opportunities();
       live.check();
-      detail();
+      markets();
       if (!extensionConnected()) stopped = true;
       if (proposal) dismiss();
       if (writing) $('receipt').textContent = 'Request unconfirmed. Check the activity log before retrying.';
@@ -457,7 +499,7 @@ function mount() {
     if (document.hidden && $('live-review').open) $('live-cancel').click();
     if (!document.hidden) void update();
   });
-  window.addEventListener('pagehide', () => { stopped = true; clearTimeout(timer); });
+  window.addEventListener('pagehide', () => { stopped = true; clearTimeout(timer); clearTimeout(openingTimer); });
   window.addEventListener('pageshow', event => {
     if (event.persisted) { stopped = false; void update(); }
   });

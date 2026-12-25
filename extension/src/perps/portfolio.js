@@ -1,5 +1,5 @@
 import { mountHype } from './hype-auto.js';
-import { mountLiveControls } from './live-controls.js';
+import { linkedProfile, mountLiveControls } from './live-controls.js';
 import { estimateTicket } from './portfolio-ticket.js';
 import { readSnapshot } from './market.js';
 import { profitFactors } from './portfolio-factors.js';
@@ -171,7 +171,7 @@ function mountTicket() {
   };
 }
 
-function mountProfiles(study, selectHype) {
+function mountProfiles(study, selectHype, live) {
   const { rows, start, split, end, portfolio, portfolioStress } = study;
   const market = $('profile-market'), family = $('profile-family'), scope = $('profile-role');
   for (const id of new Set(rows.map(row => row.symbol))) market.add(new Option(id, id));
@@ -189,7 +189,6 @@ function mountProfiles(study, selectHype) {
   $('combined').replaceChildren(...outcomes(portfolio, portfolioStress));
 
   const compare = mountComparison(rows), ticket = mountTicket();
-  const live = mountLiveControls({ rows, showProfile });
   const activity = $('strategy-activity');
   activity.addEventListener('click', async () => {
     try {
@@ -253,7 +252,7 @@ function mountProfiles(study, selectHype) {
         row.symbol, el('span', { class: 'compact', text: ' · #' + row.rank + ' · ' + role(row) }),
         el('small', { text: name(row) }));
       return el('tr', { dataset: { rank: row.rank }, onclick: () => inspect(row) },
-        cell(row.rank), el('td', {}, link), cell(role(row), row.auto ? 'accent' : ''),
+        cell(row.rank), el('td', {}, link, live.rowButton(row, () => inspect(row))), cell(role(row), row.auto ? 'accent' : ''),
         value(row.validation.net), value(row.test.net));
     }));
     inspect(selection ?? page[0]);
@@ -267,9 +266,19 @@ function mountProfiles(study, selectHype) {
   $('previous').onclick = () => { offset -= size; render(); };
   $('next').onclick = () => { offset += size; render(); };
   function openMarket() {
-    if (!location.hash.startsWith('#profiles-')) return false;
+    const hash = location.hash;
+    const review = new URLSearchParams(hash.slice(1)).has('review');
+    if (!review && !hash.startsWith('#profiles-')) return false;
+    if (review) {
+      const row = linkedProfile(rows, hash);
+      if (row) {
+        showProfile(row, { focus: false, marketOnly: true });
+        void live.reviewLink(row);
+        return true;
+      }
+    }
     // A stale link must never offer a different market as its fallback trade.
-    const symbol = location.hash.slice('#profiles-'.length);
+    const symbol = review ? null : hash.slice('#profiles-'.length);
     market.value = rows.some(row => row.symbol === symbol) ? symbol : 'unavailable';
     family.value = scope.value = '';
     filter();
@@ -345,7 +354,7 @@ export function matchingBots(bots, scope) {
   return bots.filter(b => !scope || (scope === 'held' ? b.position : scope === 'auto' ? b.auto : !b.auto));
 }
 
-function renderBots(state, showProfile, now) {
+function renderBots(state, showProfile, now, live) {
   const rows = matchingBots(state?.bots ?? [], $('bot-filter').value);
   renderPositions(rows, state?.lastTick, now);
   const open = rows.filter(bot => bot.position).length;
@@ -358,10 +367,12 @@ function renderBots(state, showProfile, now) {
     const key = [bot.auto, bot.symbol, bot.rule].join('/');
     const link = el('button', { class: 'link bot', dataset: { key }, onclick: () => showProfile(bot) },
       bot.symbol + (bot.auto ? ' · Auto' : ' · Bot'), el('small', { text: name(bot) }));
+    const review = live.rowButton(bot);
+    if (review) review.dataset.key = 'live/' + key;
     const age = Math.floor(now - bot.lastPoint);
     const stale = staleMark(bot, state.lastTick, now);
     const net = bot.pnl + bot.unrealized;
-    return el('tr', {}, el('td', {}, link),
+    return el('tr', {}, el('td', {}, link, review),
       el('td', { class: signClass(net) }, money(net),
         stale && bot.position ? el('small', { class: 'warn', text: 'Stale mark' }) : null),
       el('td', { class: stale ? 'warn' : '' }, usd(bot.mark), el('small', {
@@ -391,7 +402,7 @@ function renderJournal(recent) {
   renderedJournal = signature;
 }
 
-function renderForward(state, now, showProfile) {
+function renderForward(state, now, showProfile, live) {
   const a = state?.auto;
   const realized = Number.isFinite(a?.equity) ? a.equity - CAPITAL : null;
   const count = state?.bots.filter(bot => bot.auto && bot.position).length;
@@ -402,7 +413,7 @@ function renderForward(state, now, showProfile) {
     metric('Open positions', state ? count + ' / ' + MAX_OPEN : '—'),
     metric('Wins / closed', a ? a.wins + ' / ' + a.trades : '—'),
     metric('Max drawdown', usd(a?.dd)), metric('Fees / carry', a ? usd(a.fees) + ' / ' + usd(a.carry) : '—'));
-  renderBots(state, showProfile, now);
+  renderBots(state, showProfile, now, live);
   renderJournal(state?.recent ?? []);
 }
 
@@ -458,12 +469,14 @@ async function mount() {
   const { STUDY } = await import('./portfolio-study.js');
   const { readPortfolio, controlPortfolio, readHypeStatus, controlHypeTrial } = await import('./portfolio-store.js');
   let showProfile;
+  const select = (...args) => showProfile?.(...args);
+  const live = mountLiveControls({ rows: STUDY.rows, showProfile: select });
   const hype = mountHype({ rows: STUDY.rows, read: readHypeStatus, control: controlHypeTrial, renderLedger,
-    showProfile: (...args) => showProfile?.(...args) });
+    showProfile: select, live });
   const ready = hype.refresh();
   // A slow saved HYPE selection must not replace a later profile review.
   if (location.hash === '#hype') await ready;
-  showProfile = mountProfiles(STUDY, hype.select);
+  showProfile = mountProfiles(STUDY, hype.select, live);
   if (location.hash === '#hype') hype.show();
   const [start, pause, resume, save] = ['start', 'pause', 'resume', 'export'].map(id => $('portfolio-' + id));
   const controls = [start, pause, resume, save];
@@ -481,7 +494,7 @@ async function mount() {
     pause.hidden = !state?.running;
     resume.hidden = !state || state.running;
     for (const button of controls) button.disabled = button.hidden || Boolean(error);
-    renderForward(state, now(), showProfile);
+    renderForward(state, now(), showProfile, live);
   }
   const session = portfolioSession({ read: readPortfolio, control: controlPortfolio, render });
   for (const button of [start, pause, resume]) {
@@ -492,7 +505,7 @@ async function mount() {
     };
   }
   save.onclick = () => { if (!save.disabled) download(state, STUDY); };
-  $('bot-filter').onchange = () => renderBots(state, showProfile, now());
+  $('bot-filter').onchange = () => renderBots(state, showProfile, now(), live);
   const visible = () => {
     if (!document.hidden) {
       void session.refresh();

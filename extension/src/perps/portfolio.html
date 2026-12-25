@@ -20,11 +20,12 @@
       <nav aria-label="On this page">
         <a href="#hype">HYPE Auto</a><a href="#profiles">Profiles</a><a href="#auto">Portfolio</a><a href="#bots">Bots</a><a href="#history">Journal</a>
         <a href="../ui/paper-monitor.html#perps" target="_blank" rel="noopener">Paper monitor ↗</a>
+        <a href="../ui/paper-monitor.html#opportunities" target="_blank" rel="noopener">Opportunities ↗</a>
       </nav>
       <div class="row buttons">
         <button id="strategy-activity" type="button" class="quiet" title="See the active session and selected profile in a new tab">Strategy activity ↗</button>
         <button id="trade-top" class="quiet" disabled>Manual live trade</button>
-        <button id="live-top" class="real" aria-haspopup="dialog" aria-describedby="live-selection" disabled>Start live auto</button>
+        <button id="live-top" class="real" aria-haspopup="dialog" aria-describedby="live-selection" disabled>Start live trade</button>
       </div>
     </div>
   </header>
@@ -75,7 +76,7 @@
         Manage any remaining positions and requests on Jupiter yourself.</p>
       <label class="accept"><input id="live-check" type="checkbox" autocomplete="off" disabled>
         <span>I authorize real 10× long and short trades.<strong id="live-terms"></strong></span></label>
-      <button id="live-start" class="real" disabled>Start live auto</button>
+      <button id="live-start" class="real" disabled>Start live trade</button>
     </dialog>
 
     <section id="hype" class="panel" aria-labelledby="hype-title">
@@ -93,7 +94,7 @@
           <button id="hype-pause" hidden disabled>Pause HYPE entries</button>
           <button id="hype-resume" hidden disabled>Resume HYPE entries</button>
           <button id="hype-review" class="quiet" disabled>View profile</button>
-          <button id="hype-live" class="real" aria-haspopup="dialog" disabled>Start live auto · HYPE</button>
+          <button id="hype-live" class="real" aria-haspopup="dialog" disabled>Start live trade · HYPE</button>
         </div>
       </div>
       <div class="row hype-state">
@@ -180,7 +181,7 @@
         </div>
       </div>
       <p id="dates"></p>
-      <p>Choose a profile, then select <strong>Start live auto</strong> to review it. Paper bots run separately.
+      <p>Select <strong>Start live trade</strong> on a strategy to review real 10× orders and automatic exits. Paper bots run separately.
         <a id="jump-profile" href="#detail-name" hidden>Selected profile ↓</a></p>
       <div class="profile-layout">
         <div class="panel">
@@ -206,7 +207,7 @@
           <h3 id="detail-name" tabindex="-1" aria-live="polite">Loading profiles…</h3>
           <button id="hype-profile" hidden disabled>Set up HYPE paper bot</button>
           <div class="buttons row">
-            <button id="live-profile" class="real" aria-haspopup="dialog" disabled>Start live auto</button>
+            <button id="live-profile" class="real" aria-haspopup="dialog" disabled>Start live trade</button>
             <button id="trade-profile" class="quiet" disabled>Prepare live trade</button>
           </div>
           <p id="criteria"></p>

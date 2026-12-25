@@ -240,14 +240,15 @@
     if (canDetach) void changeWindow('status');
   }
 
-  // Newly listed Perps contracts may have no paper workbench. Give
-  // them the read-only entry point without attaching any order controls.
+  // Newly listed contracts may have no paper workbench. Both shortcuts
+  // open extension pages. They never authorize the venue to start a trade.
   function mountActivity() {
     host = document.createElement('aside');
     host.id = 'smt-perps-activity';
     host.style.cssText = 'all:initial;position:fixed;bottom:12px;left:12px;z-index:2147483600;' +
       'background:#142f34;color:#effaf6;border-radius:6px;font:600 14px/1.4 system-ui';
-    host.attachShadow({ mode: 'open' }).append(globalThis.__smtPerpsActivityButton());
+    host.attachShadow({ mode: 'open' }).append(globalThis.__smtPerpsActivityButton(),
+      globalThis.__smtPerpsActivityButton('opportunities'));
     document.documentElement.append(host);
     fitMovedPanel = onWindowClosed = null;
   }

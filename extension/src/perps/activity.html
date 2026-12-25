@@ -10,7 +10,7 @@
 <body class="activity">
   <header>
     <div class="frame row">
-      <div><h1>Strategy activity</h1>Jupiter Perps · Read only</div>
+      <div><h1>Strategy activity</h1>Jupiter Perps · Execution history</div>
       <nav aria-label="Trading tools">
         <a href="../ui/paper-monitor.html#opportunities" target="_blank" rel="noopener">Opportunities ↗</a>
         <a href="portfolio.html" target="_blank" rel="noopener">Perps dashboard ↗</a>
@@ -21,6 +21,8 @@
     <section class="panel" aria-labelledby="strategy">
       <div class="row"><p class="kicker">Live auto · 10×</p><strong id="phase">Connecting</strong></div>
       <h2 id="strategy">Checking for a session…</h2>
+      <button id="activity-launch" type="button" class="real" aria-describedby="launch-note" disabled>Start live trade ↗</button>
+      <p id="launch-note">Checking live status…</p>
       <p id="decision" role="status" aria-atomic="true"></p>
       <p id="diagnostic" role="status" aria-atomic="true"></p>
       <p class="warn" id="delayed" role="alert"></p>

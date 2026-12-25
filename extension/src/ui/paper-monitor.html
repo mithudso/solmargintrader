@@ -38,7 +38,7 @@
       <div class="live-picker">
         <label>Coin and venue<select id="live-market" disabled></select></label>
         <label>Strategy<select id="live-strategy" disabled></select></label>
-        <button id="live-launch" disabled aria-describedby="live-help">Start live auto</button>
+        <button id="live-launch" disabled aria-haspopup="dialog" aria-describedby="live-help">Start live trade</button>
       </div>
       <p id="live-help">Real funds · Review and confirm before trading.</p>
       <p id="live-notice" role="alert"></p>
@@ -47,9 +47,10 @@
     <section class="card" id="opportunities" aria-labelledby="opportunity-title" hidden>
       <div class="row heading">
         <h2 id="opportunity-title">Opportunities</h2>
-        <span class="tag">Read only</span>
+        <span class="tag" data-tone="warn">Real funds · Jupiter</span>
       </div>
-      <p>Across all venues, these strategies matched the last closed candle and made money after costs in backtests.</p>
+      <p>These strategies matched the last closed candle and made money after costs in backtests.
+        Choose <strong>Start live trade</strong> to review one real entry on the displayed signal and its automated exit.</p>
       <p id="opportunity-count" role="status">Waiting for monitor data…</p>
       <div class="row filters">
         <select id="opportunity-phase" aria-label="Filter opportunities by status">
@@ -131,7 +132,7 @@
           <h3>Strategy results</h3>
           <p id="leader"></p>
           <p id="tested"></p>
-          <p>Active means the last closed candle matched the rule. Select a strategy in Live auto to check its entry conditions.</p>
+          <p>Active means the last closed candle matched the rule. Start live trade opens the selected strategy for review. It can enter immediately or wait for its signal.</p>
           <input type="search" id="rule-search" aria-label="Filter this coin’s strategies" placeholder="Find a strategy on this coin">
           <p id="live-availability" role="status"></p>
           <div id="test-table">

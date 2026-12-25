@@ -1,6 +1,15 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.69.6 · Inspect live order attempts, decisions and market signals.
+Extension 0.70.0 · Review real trades directly from a profile or opening.
+
+On **Opportunities**, choose **Start live trade** beside a ready match.
+The review is tied to the venue, coin, side, strategy, plan and signal bar.
+**Confirm live trade** permits one entry with up to 10 USDC collateral.
+The monitor checks the current signal again before submission. An expired
+opening cannot roll into the next bar. Keep both tabs open for automated
+exits. On the dashboard, each live profile, HYPE trial and comparison bot
+also has a button for its own live strategy. The workbench's paper presets
+have different rules, so its shortcut opens that coin's Opportunities.
 
 Choose **Strategy activity ↗** in the Perps workbench, the 10× dashboard
 or the dedicated live banner. Markets without a workbench have a
@@ -170,7 +179,7 @@ a comparison rule here creates a separate trial and preserves its original
 comparison history. Portfolio pause and start controls have no effect on these
 independent runs.
 
-HYPE Auto runs on paper. **Start live auto · HYPE** opens a separate real-money
+HYPE Auto runs on paper. **Start live trade · HYPE** opens a separate real-money
 review for the selected HYPE rule. Starting or pausing the paper bot has no
 effect on a live session.
 
@@ -186,7 +195,7 @@ by this check. Every new entry still requires current market terms.
 1. Open **Perps 10×** or use **live auto profiles ↗** in the floating Perps panel.
    The shortcut filters by the current coin. Select a strategy in the dashboard.
    The paper workbench has different presets and keeps its own settings.
-2. Choose **Start live auto** in the header or on the profile. Check the coin,
+2. Choose **Start live trade** in the header or on the profile. Check the coin,
    indicator, interval, exit rule and historical validation warning. The two
    replay results used $250 target exposure and cannot predict a fill. Browsing
    other profiles later cannot redirect a running session.
@@ -194,14 +203,14 @@ by this check. Every new entry still requires current market terms.
    The total requested collateral is limited to 100 USDC across all entries.
    A 10 USDC entry targets 100 USDC of exposure. Venue minimums, rounding and
    fees apply. You can lose the full collateral plus fees.
-4. Check the authorization and confirm **Start live auto**. Keep the dashboard
+4. Check the authorization box and choose **Confirm live trade**. Keep the dashboard
    and the new Jupiter tab open and Chrome awake. Check the connected account.
    Start with no position on the selected coin and no open Perps orders on the
    account. Other coins can stay open. Keep the market form and Positions
    table visible and watch for wallet approval prompts.
 
 **Where to connect.** Use the wallet button at the top right of the Jupiter
-tab opened by **Start live auto**. For HYPE this is https://jup.ag/perps/long/USDC-HYPE
+tab opened by **Start live trade**. For HYPE this is https://jup.ag/perps/long/USDC-HYPE
 
 If that tab shows **Connect Wallet**, select the intended wallet there. If the
 button already shows your account, leave it connected. The extension needs no

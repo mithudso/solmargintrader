@@ -2,18 +2,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validatePerpsSession } from '../src/core/risk.js';
-import { entryWindow, liveLimits, liveSession, reviewTerms } from '../src/perps/live-controls.js';
+import { entryWindow, linkedProfile, liveLimits, liveSession, reviewTerms } from '../src/perps/live-controls.js';
 
 test('live timing distinguishes a cutoff, exhausted entries and inactive or unknown states', () => {
   const entryDeadline = Date.UTC(2026, 11, 21, 17, 20);
   const session = { phase: 'holding', entryDeadline, used: 1, entries: 2 };
   assert.equal(entryWindow(session, entryDeadline - 1), 'Entry cutoff 2026-12-21 17:20:00 UTC');
-  assert.match(entryWindow(session, entryDeadline), /24 hours elapsed/);
+  assert.equal(entryWindow(session, entryDeadline), 'Entry cutoff passed · No further entries');
   assert.match(entryWindow({ ...session, used: 2 }, entryDeadline - 500), /limit reached/);
   for (const phase of ['off', 'blocked', 'stopped', 'unknown'])
     assert.equal(entryWindow({ ...session, phase }, entryDeadline), '');
   for (const value of [undefined, NaN, -1, '123', Number.MAX_SAFE_INTEGER])
     assert.equal(entryWindow({ ...session, entryDeadline: value }, entryDeadline), '');
+});
+
+test('activity deep links resolve a single exact live profile and never import authorization', () => {
+  const row = { symbol: 'SOL', rule: 'channel-600-guard' };
+  const rows = [{ ...row, symbol: 'BTC' }, { ...row, rule: 'channel-600-flip' }, row];
+  const link = '#review=SOL&rule=channel-600-guard';
+  assert.equal(linkedProfile(rows, link), row);
+  for (const hash of ['#review=SOL', '#review=BNB&rule=channel-600-guard', '#review=SOL&rule=other',
+    link + '&review=BTC', link + '&rule=channel-600-flip', link + '&confirmed=true', link + '&collateral=20'])
+    assert.equal(linkedProfile(rows, hash), null);
+  assert.equal(linkedProfile([...rows, row], link), null);
 });
 
 test('consent restates the exact strategy and full collateral limit and clears on invalid edits', () => {

@@ -40,7 +40,7 @@ test('missing storage, synchronous throws and rejected writes share a catchable 
   assert.deepEqual(await readLocal('setting'), { setting: true });
 });
 
-test('ordinary BNB Perps pages have a standalone activity button until a live banner takes over', () => {
+test('ordinary BNB Perps pages have activity and trade shortcuts until a live banner takes over', () => {
   const source = readFileSync(new URL('../src/1000x/content.js', import.meta.url), 'utf8');
   const listeners = {}, nodes = [], button = {};
   const location = { href: 'https://jup.ag/perps/short/USDC-BNB?view=chart' };
@@ -50,12 +50,12 @@ test('ordinary BNB Perps pages have a standalone activity button until a live ba
     getElementById: id => id === 'smt-perps-live' && banner,
     createElement: tag => {
       assert.equal(tag, 'aside');
-      return { style: {}, attachShadow() { return { append: child => { this.child = child; } }; },
+      return { style: {}, attachShadow() { return { append: (...children) => { this.children = children; } }; },
         remove() { this.isConnected = false; nodes.splice(nodes.indexOf(this), 1); } };
     },
   };
   runInNewContext(source, {
-    URL, location, document, __smtPerpsActivityButton: () => button,
+    URL, location, document, __smtPerpsActivityButton: action => action || button,
     window: { addEventListener(name, callback) { listeners[name] = callback; } },
     chrome: { runtime: { id: 'fixture', getManifest: () => ({ version: '1' }), onMessage: { addListener() {} } } },
     setInterval: callback => { listeners.route = callback; return 1; }, clearInterval() {},
@@ -63,7 +63,7 @@ test('ordinary BNB Perps pages have a standalone activity button until a live ba
   listeners.resize();
   listeners.route();
   assert.equal(nodes.length, 1);
-  assert.equal(nodes[0].child, button);
+  assert.deepEqual(nodes[0].children, [button, 'opportunities']);
   banner = {};
   listeners.route();
   assert.equal(nodes.length, 0);

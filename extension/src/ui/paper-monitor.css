@@ -169,8 +169,20 @@ dialog .row { justify-content: flex-end; }
 .pages a { min-height: 40px; padding: 9px 10px; text-decoration: none; color: var(--muted); font-weight: 650; }
 .pages a[aria-current] { color: var(--mint); border-bottom: 3px solid; }
 .pages a:hover { color: var(--text); }
-.opportunity-view main > section:not(#opportunities, #live-panel[data-active=true]),
+.opportunity-view main > section:not(#opportunities, #live-panel),
 .opportunity-view #live-panel :is(.live-picker, #live-help) { display: none; }
+.opportunity-view #live-panel { padding-block: 12px; }
+#markets button.review, button.review {
+  display: block; color: #30230e; background: var(--gold); border-color: var(--gold);
+  text-align: center; line-height: 1.25; white-space: normal;
+}
+button.review:disabled { color: var(--muted); background: #1a2c40; border-color: var(--line); opacity: .9; }
+#markets .opening { max-width: 148px; padding: 4px; white-space: normal; overflow-wrap: anywhere; }
+#markets .opening span { font-size: 12px; }
+#markets .opening button { font-size: 12px; margin-top: 4px; }
+#opportunity-rows td:nth-child(2) { white-space: normal; max-width: 205px; }
+#opportunity-rows .review { min-width: min(122px, 100%); }
+#opportunity-rows small { margin-top: 4px; font-size: 12px; }
 #opportunity-count { margin: 14px 0; font-weight: 650; color: var(--mint); }
 #opportunity-search { flex: 1 1 230px; }
 #opportunity-table { container-type: inline-size; margin-bottom: 12px; }
@@ -188,6 +200,9 @@ dialog .row { justify-content: flex-end; }
   #opportunity-table td { padding: 6px 3px; white-space: normal; overflow-wrap: anywhere; text-align: left; }
   #opportunity-table td:nth-child(-n+4) { grid-column: span 2; border-bottom: 0; align-self: center; }
   #opportunity-table td:is(:nth-child(2), :nth-child(4), :last-child:not([colspan])) { text-align: right; }
+  #opportunity-table td:nth-child(2) { max-width: none; }
+  #opportunity-rows .review { margin-left: auto; }
+  #markets .opening { max-width: none; }
   #opportunity-table td[colspan] { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
   #opportunity-table td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 11px; }
 }

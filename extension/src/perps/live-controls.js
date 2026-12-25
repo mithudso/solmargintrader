@@ -1,6 +1,6 @@
 /** Live authorization is separate from paper accounts and the manual draft.
  * Nothing in this page stores consent or resumes a previous session. */
-import { call, usd } from '../ui/ui-kit.js';
+import { call, el, usd } from '../ui/ui-kit.js';
 import { RULE_BY_ID } from './portfolio-signals.js';
 
 const phases = {
@@ -35,7 +35,7 @@ export function entryWindow(state, now) {
   if (Number.isInteger(entries) && entries > 0 && Number.isInteger(used) && used >= entries)
     return 'Entry limit reached · No further entries';
   if (!Number.isSafeInteger(entryDeadline) || entryDeadline <= 0 || entryDeadline > 8.64e15) return '';
-  if (now >= entryDeadline) return '24 hours elapsed · No further entries';
+  if (now >= entryDeadline) return 'Entry cutoff passed · No further entries';
   return 'Entry cutoff ' + new Date(entryDeadline).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
 }
 
@@ -93,6 +93,15 @@ export function liveSession({ request, render }) {
   return send;
 }
 
+// Activity links identify one immutable dashboard row. Ignore neither a
+// duplicate rule nor extra terms supplied by a stale or modified link.
+export function linkedProfile(rows, hash) {
+  const params = new URLSearchParams(hash.slice(1));
+  if (params.size !== 2 || !params.has('review') || !params.has('rule')) return null;
+  const matches = rows.filter(r => r.symbol === params.get('review') && r.rule === params.get('rule'));
+  return matches.length === 1 ? matches[0] : null;
+}
+
 export function mountLiveControls({ rows, showProfile }) {
   const field = id => document.getElementById('live-' + id);
   const top = field('top'), profile = field('profile'), hype = document.getElementById('hype-live');
@@ -107,6 +116,7 @@ export function mountLiveControls({ rows, showProfile }) {
   function buttons() {
     top.disabled = profile.disabled = !available || !selection;
     hype.disabled = !available;
+    for (const button of document.querySelectorAll('.row-live')) button.disabled = !available;
     field('selection').hidden = !available;
   }
   function render(state, pending) {
@@ -171,7 +181,7 @@ export function mountLiveControls({ rows, showProfile }) {
       ' closes · Net ' + money(review.test.net) + ' · Stress net ' + money(review.stress.net) +
       ' · Max drawdown ' + usd(review.test.dd) + '.';
     field('rule').textContent = RULE_BY_ID.get(review.rule).description;
-    start.textContent = 'Start live auto · ' + review.symbol;
+    start.textContent = 'Confirm live trade · ' + review.symbol;
     amount.value = '';
     entries.value = '1';
     edit();
@@ -210,18 +220,40 @@ export function mountLiveControls({ rows, showProfile }) {
     if (event.isTrusted && !clear.disabled && resolved.checked && recoveryId)
       void send('clear', { id: recoveryId, confirmed: true });
   };
-  void send('tick');
+  const ready = send('tick');
   setInterval(() => void send('tick'), 5000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && dialog.open) edit();
     void send('status');
   });
   return {
+    rowButton(item, select) {
+      const row = rows.find(r => r.symbol === item.symbol && r.rule === item.rule);
+      if (!row) return null;
+      return el('button', {
+        class: 'real row-live', type: 'button', text: 'Start live trade', disabled: !available,
+        'aria-label': 'Start live trade for ' + describe(row), 'aria-haspopup': 'dialog',
+        title: 'Review real 10× orders and automatic exits for ' + describe(row),
+        onclick(event) {
+          event.stopPropagation();
+          if (!event.isTrusted || event.detail > 1 || !available || dialog.open) return;
+          if (select) select();
+          else showProfile(row, { focus: false, marketOnly: true });
+          if (selection === row) open();
+        },
+      });
+    },
+    async reviewLink(row) {
+      // Consume this once, after the first status read. No queued start when
+      // another owner later stops, or after a different profile is selected.
+      await ready;
+      if (selection === row && available && !document.hidden) open();
+    },
     select(row) {
       if (dialog.open) dialog.close();
       selection = row;
       update('selection', row ? 'Change profile · ' + describe(row) : 'Choose a profile');
-      top.textContent = profile.textContent = row ? 'Start live auto · ' + row.symbol : 'Start live auto';
+      top.textContent = profile.textContent = row ? 'Start live trade · ' + row.symbol : 'Start live trade';
       top.title = profile.title = row ? 'Review real trades for ' + describe(row) : 'Choose a profile first';
       buttons();
     },

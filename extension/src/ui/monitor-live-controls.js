@@ -15,13 +15,22 @@ export function routeIssue(row) {
   return 'Live unavailable. Jupiter cannot route this contract separately by ticker.';
 }
 
-export function liveChoice(state, market, rule, planId) {
+export function liveChoice(state, market, rule, planId, opening) {
   if (state?.mode !== 'paper' || state.online !== true) return null;
   const rows = state.markets.filter(m => m.market === market);
   if (rows.length !== 1) return null;
   const row = rows[0], matches = row.details.filter(d => d.id === rule);
   if (matches.length !== 1 || matches[0].live?.planId !== planId) return null;
-  return choiceFor(row, matches[0]);
+  const d = matches[0], choice = choiceFor(row, d);
+  if (!choice || opening === undefined) return choice;
+  // The visible opening may have disappeared while the review was open.
+  // Never turn a lapsed opportunity into a grant for a future candle.
+  const plan = d.live;
+  if (opening?.side !== d.side || opening.bar !== plan.bar ||
+      (opening.interval !== undefined && opening.interval !== plan.interval) ||
+      d.active !== true || !(d.trades > 0 && d.net > 0) || !Number.isFinite(row.price) || row.price <= 0 ||
+      plan.eligible !== true || plan.entryWait || observationWindow(row.at, plan, Date.now()).reason) return null;
+  return { ...choice, opening: { bar: plan.bar, side: plan.side, interval: plan.interval } };
 }
 
 function choiceFor(row, d) {
@@ -72,14 +81,19 @@ export function entryReadiness(at, plan, now = Date.now()) {
 export function reviewLink(hash) {
   const params = new URLSearchParams(hash.slice(1));
   if (!params.has('market')) return null;
-  return { market: params.get('market'), rule: params.get('strategy'), planId: params.get('planId') };
+  const target = { market: params.get('market'), rule: params.get('strategy'), planId: params.get('planId') };
+  if (params.has('opportunity') || params.has('bar') || params.has('side')) {
+    target.opening = { side: params.get('side'), bar: Number(params.get('bar')) };
+  }
+  return target;
 }
 
 export function startArgs(choice, collateral) {
   if (!choice || typeof collateral !== 'string' || !/^(?:[0-9]|10)(?:\.\d{1,2})?$/.test(collateral) ||
       Number(collateral) > 10 || Number(collateral) < (choice.leverage === 500 ? 5 : 0.01)) return null;
   const { market, symbol, rule, planId } = choice;
-  return { market, symbol, rule, planId, entries: 1, collateral, confirmed: true };
+  return { market, symbol, rule, planId, entries: 1, collateral, confirmed: true,
+    ...(choice.opening && { opening: choice.opening }) };
 }
 
 const duration = s => s % 86400 === 0 ? s / 86400 + 'd' : s % 3600 === 0 ? s / 3600 + 'h' : s / 60 + 'm';
@@ -120,7 +134,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   };
   let lastIssue = sessionIssue();
   const notice = text => { $('notice').textContent = text; };
-  const resolve = c => liveChoice(snapshot(), c.market, c.rule, c.planId);
+  const resolve = c => liveChoice(snapshot(), c.market, c.rule, c.planId, c.opening);
+  const changed = c => c.opening ? 'This opening changed or expired. Choose a Ready now opportunity.' : stale;
   const coin = $('market'), strategy = $('strategy'), launch = $('launch');
   let picked = null, blocked = '', plans = new Map();
 
@@ -229,7 +244,9 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
 
   function reviewRisk() {
     const { leverage, symbol } = choice;
-    const text = readiness(choice) + ' One entry within 24 hours. A current signal can trade immediately. ' +
+    const text = readiness(choice) + (choice.opening
+      ? ' One entry on this signal only. It can trade immediately after confirmation. '
+      : ' One entry within 24 hours. A current signal can trade immediately. ') +
       (leverage === 500 ? 'Classic locks exits for 15 seconds. A small move can liquidate the full stake. ' : '') +
       'An existing long or short on ' + symbol + ' blocks entry. Positions in other coins can stay open. ' +
       (leverage === 500 ? '' : 'Open orders anywhere on this Perps account block entry. ') +
@@ -243,7 +260,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     choice = resolve(target);
     if (!choice) {
       const row = snapshot()?.markets.find(m => m.market === target.market);
-      return notice((row && routeIssue(row)) || stale);
+      return notice((row && routeIssue(row)) || changed(target));
     }
     const { market, rule, entry, side, interval, hold, stop, target: take, onFlat } = choice;
     const visible = plans.get(rule);
@@ -260,7 +277,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     reviewRisk();
     $('ack').textContent = 'I authorize one real ' + side + ' on ' + market + ' with these settings and its automated exit.';
     $('order').hidden = false;
-    $('start').textContent = 'Confirm and start live auto';
+    $('start').textContent = choice.opening ? 'Confirm live trade' : 'Confirm and start live auto';
     amount.value = '10';
     consent.checked = false;
     agreed = null;
@@ -297,7 +314,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     } else {
       const args = startArgs(choice, amount.value);
       if (!args || agreed !== args.collateral || !available() ||
-          JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) return dismiss(stale);
+          JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) return dismiss(changed(choice));
       selected = choice.type;
       dismiss();
       void channels.get(selected).send('start', args);
@@ -345,6 +362,6 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   connect();
   return { review, markets, picker, sessionIssue, check() {
     showLaunch();
-    if (dialog.open && choice && JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) dismiss(stale);
+    if (dialog.open && choice && JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) dismiss(changed(choice));
   } };
 }

@@ -173,19 +173,20 @@
     }
   }
 
-  function activityButton() {
+  function activityButton(action = 'activity') {
     const activity = document.createElement('button');
+    const label = action === 'opportunities' ? 'Start live trade ↗' : 'Strategy activity ↗';
     activity.type = 'button';
-    activity.textContent = 'Strategy activity ↗';
+    activity.textContent = label;
     activity.style.cssText = 'padding:10px;border:1px solid #ffcf79;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer';
     activity.addEventListener('click', async event => {
-      if (!event.isTrusted || activity.disabled) return;
+      if (!event.isTrusted || event.detail > 1 || activity.disabled) return;
       activity.disabled = true;
       try {
-        const reply = await chrome.runtime.sendMessage({ type: 'perpsLiveAuto', action: 'activity' });
+        const reply = await chrome.runtime.sendMessage({ type: 'perpsLiveAuto', action });
         if (!reply?.result?.opened) throw new Error();
-        activity.textContent = 'Strategy activity ↗';
-      } catch { activity.textContent = 'Retry activity ↗'; }
+        activity.textContent = label;
+      } catch { activity.textContent = 'Retry ' + label; }
       finally { activity.disabled = false; }
     });
     return activity;

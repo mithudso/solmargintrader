@@ -9,6 +9,26 @@
 
 export const VERDICT = { ALLOW: 'allow', BLOCK: 'block' };
 
+// A single opportunity is narrower than permission to wait for a future
+// strategy signal. Its entry grant expires with the selected candle.
+export function monitorEntryDeadline({ opening, market, rule }, now) {
+  const end = now + 86_400_000;
+  if (opening === undefined) return end;
+  const { bar, side, interval } = opening ?? {};
+  const classic = market?.startsWith('1000x:');
+  if (!market || !Number.isSafeInteger(bar) || bar <= 0 || !['long', 'short'].includes(side) ||
+      !(classic ? interval === 60 && rule.split('.')[2] === side : [3600, 86400].includes(interval)) ||
+      bar % interval || bar + interval !== Math.floor(now / (interval * 1000)) * interval) {
+    throw new Error('This opening expired or changed. Review the latest opportunity.');
+  }
+  return Math.min(end, (bar + 2 * interval) * 1000);
+}
+
+export function matchesOpening({ opening }, signal) {
+  return !opening || (signal?.bar === opening.bar && signal.interval === opening.interval &&
+    signal.side === opening.side && signal.eligible === true && signal.tradable === true && !signal.entryWait);
+}
+
 // The Perps dashboard authorizes a bounded sequence of USDC collateral
 // requests, independently of the spot grid. No balance fractions or top-ups.
 export function validatePerpsSession({ collateral, entries, confirmed, market, planId }) {
@@ -395,9 +415,14 @@ export function classicEntryBlock(session, account, signal, now) {
   validateClassicSession(session);
   if (session.used !== 0 || !Number.isSafeInteger(now) || !Number.isSafeInteger(session.started) ||
       now < session.started || now - session.started >= 86_400_000) return 'Entry budget or time limit reached.';
-  const amount = Number(session.collateral), margin = Math.round(amount * 1_000_000);
+  const amount = Number(session.collateral);
   if (account?.ok !== true || account.position !== null || !session.wallet || session.wallet !== account.wallet ||
       !Number.isFinite(account.balance) || account.balance < amount) return 'Check wallet, positions and available USDC.';
+  return classicSignalBlock(session, signal, now);
+}
+
+export function classicSignalBlock(session, signal, now) {
+  const margin = Math.round(Number(session.collateral) * 1_000_000);
   if (signal?.market !== session.market || signal.id !== session.rule || signal.planId !== session.planId ||
       signal.side !== session.rule.split('.')[2] || signal.interval !== 60 || signal.stop !== 0.001 ||
       signal.target !== 0.002 || signal.hold !== 300 || signal.on_flat !== false ||
@@ -407,7 +432,7 @@ export function classicEntryBlock(session, account, signal, now) {
       now - signal.at * 1000 > 12000 || signal.at * 1000 > now || !Number.isFinite(signal.price) || signal.price <= 0) {
     return 'Waiting for a fresh closed candle and oracle price.';
   }
-  if (signal.eligible !== true) return 'Waiting for the selected strategy to signal.';
+  if (signal.eligible !== true || !matchesOpening(session, signal)) return 'Waiting for the selected strategy to signal.';
   if (signal.tradable !== true || !Number.isSafeInteger(signal.min_margin) || signal.min_margin <= 0 ||
       signal.min_margin > margin || !Number.isSafeInteger(signal.room?.[signal.side]) ||
       signal.room[signal.side] < margin * 500) return 'Check Classic market availability, margin and open interest.';

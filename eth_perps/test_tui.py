@@ -126,7 +126,11 @@ def opportunity_sample():
     )
     classic["details"] = [
         dict(
-            leader, net=2, wins=5, score=0.43, live=dict(plan, bar=99900, interval=60)
+            leader,
+            net=2,
+            wins=5,
+            score=0.43,
+            live=dict(plan, bar=99900, interval=60, hold=300),
         ),
         dict(
             leader,
@@ -334,7 +338,8 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.app.table.row_count, 4)
             self.assertIn("Ready now 3 · Waiting 1 · Stale 0", self.label("live-state"))
             self.assertIn("43.0%", [str(cell) for cell in self.app.table.get_row_at(0)])
-            self.assertFalse(self.app.query_one("#review").display)
+            self.assertTrue(self.app.query_one("#review").display)
+            self.assertFalse(self.app.query_one("#review").disabled)
             self.assertFalse(self.app.query_one("#buttons").display)
             await pilot.press("down")
             for text in (
@@ -349,7 +354,9 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
                 "Wilson 95% lower bound 43.0%",
             ):
                 self.assertIn(text, self.label("detail"))
-            await pilot.press("v", "a", "l", "s", "x", "u", "y")
+            await pilot.press("v")
+            self.assertIn("JLP:BTC · SHORT 10× · Pivot", self.app.screen.description)
+            await pilot.press("escape", "a", "l", "s", "x", "u", "y")
             self.assertIs(self.app.screen, self.app.default_screen)
             self.assertEqual(self.app._page, "opportunities")
             await pilot.press("m")
@@ -360,6 +367,90 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("JLP:BTC · Pivot", self.label("detail"))
             self.assertEqual(self.api.writes, [])
             self.review.assert_not_awaited()
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_opportunities_after_tests_and_log_use_the_new_rows(self, _time):
+        self.api.state = opportunity_sample()
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            for key, page in (("t", "tests"), ("g", "events")):
+                await pilot.press(key)
+                self.assertEqual(self.app._page, page)
+                self.assertTrue(self.app._current())
+                self.assertNotIn("market", self.app._current())
+                await pilot.press("o")
+                self.assertEqual(self.app._page, "opportunities")
+                self.assertEqual(self.app._market_row()["market"], "1000x:BTC")
+                self.assertFalse(self.app.query_one("#review").disabled)
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_live_button_launches_exact_opening_across_venues(self, _time):
+        self.api.state = opportunity_sample()
+        self.api.state["position"] = position()
+        async with self.app.run_test(size=(52, 20)) as pilot:
+            await self.ready(pilot)
+            await pilot.press("slash", "a", "n", "t", "enter", "o")
+            button = self.app.query_one("#review")
+            self.assertEqual(str(button.label), "V Start live trade")
+            self.assertGreaterEqual(button.content_size.width, len(str(button.label)))
+            counts = self.app.query_one("#live-state")
+            self.assertIn("Stale 0", self.label("live-state"))
+            self.assertLessEqual(
+                len(self.label("live-state")), counts.content_size.width
+            )
+            self.assertTrue(await pilot.click("#review"))
+            self.assertIn(
+                "1000x:BTC · SHORT 500× · Momentum", self.app.screen.description
+            )
+            self.assertIn("real funds", self.app.screen.description)
+            self.review.assert_not_awaited()
+            self.assertTrue(await pilot.click("#accept"))
+            await self.ready(pilot)
+            self.review.assert_awaited_once_with(
+                "1000x:BTC", "Momentum", "a" * 32, bar=99900, side="short"
+            )
+            self.review.reset_mock()
+            await pilot.press("down", "v", "y")
+            await self.ready(pilot)
+            self.review.assert_awaited_once_with(
+                "JLP:BTC", "Pivot", "a" * 32, bar=93600, side="short"
+            )
+            self.assertEqual(self.app._page, "opportunities")
+            self.assertEqual(self.app._market, "GUM:ANT")
+            self.assertEqual(self.api.writes, [])
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_opportunity_review_requires_same_ready_opening(self, clock):
+        self.api.state = opportunity_sample()
+        classic = self.api.state["markets"][1]
+        plan = classic["details"][0]["live"]
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            self.app._timer.pause()
+            await pilot.press("o", "down", "down", "down")
+            self.assertEqual(self.app._current()["state"], "Waiting")
+            self.assertTrue(self.app.query_one("#review").disabled)
+            await pilot.press("v")
+            self.assertIs(self.app.screen, self.app.default_screen)
+            await pilot.press("up", "up", "up", "v")
+            self.assertIn("1000x:BTC", self.app.screen.description)
+            clock.return_value = 100020
+            classic["at"] = 100020
+            plan["bar"] = 99960
+            await pilot.press("y")
+            await self.ready(pilot)
+            self.assertIn("Monitor changed", self.label("notice"))
+            self.assertFalse(self.app.query_one("#review").disabled)
+            await pilot.press("v")
+            plan.update(eligible=False, entryWait="basis")
+            await pilot.press("y")
+            await self.ready(pilot)
+            self.assertIn("Monitor changed", self.label("notice"))
+            self.assertTrue(self.app.query_one("#review").disabled)
+            self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
 
     @patch("eth_perps.tui.time", return_value=100000)
     async def test_opportunities_filter_refresh_and_expire_without_a_new_snapshot(
@@ -394,6 +485,9 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             clock.return_value = 100012
             await pilot.pause(0.25)
             self.assertIn("Stale · Waiting for a fresh", self.label("detail"))
+            self.assertTrue(self.app.query_one("#review").disabled)
+            await pilot.press("v")
+            self.assertIs(self.app.screen, self.app.default_screen)
             self.assertIsNone(self.app._expiry)
             self.assertEqual(len(self.api.calls), before)
             self.assertIn("Ready now 0 · Waiting 0 · Stale 4", self.label("live-state"))
@@ -617,9 +711,11 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
         async with self.app.run_test(size=(52, 20)) as pilot:
             await self.ready(pilot)
             button = self.app.query_one("#review")
-            self.assertEqual(str(button.label), "V Start live auto")
+            self.assertEqual(str(button.label), "V Start live trade")
             self.assertTrue(button.display)
-            self.assertGreaterEqual(button.content_size.width, len("V Start live auto"))
+            self.assertGreaterEqual(
+                button.content_size.width, len("V Start live trade")
+            )
             self.assertIn("paper auto", str(self.app.query_one("#auto").label))
             await pilot.press("down")
             self.assertIn("1000x:BTC · Choose a strategy", self.label("live-state"))
@@ -790,6 +886,15 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
                 url,
                 f"chrome-extension://{extension}/src/ui/paper-monitor.html#market=JLP%3ABTC&strategy=test%26live%3D%23&planId={plan}",
             )
+            await open_review("JLP:BTC", "Pivot", plan, bar=93600, side="short")
+            self.assertTrue(
+                launch.await_args.args[-1].endswith(
+                    f"#market=JLP%3ABTC&strategy=Pivot&planId={plan}&opportunity=1&bar=93600&side=short"
+                )
+            )
+            with self.assertRaises(ValueError):
+                await open_review("JLP:BTC", "Pivot", plan, bar=93600)
+            self.assertEqual(launch.await_count, 2)
             proc.returncode = 1
             proc.communicate.return_value = (None, b"denied")
             with self.assertRaises(CalledProcessError) as failure:

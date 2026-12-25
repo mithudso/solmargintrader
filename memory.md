@@ -1,5 +1,21 @@
 # Work continuation
 
+## Live opening verification
+
+Version: 1002
+Delta: v1001 to v1002. Bind each launch to the selected strategy and verify Chrome 0.70.0 and terminal 2.4.5 in isolation.
+
+Ready opportunities carry the displayed candle and direction through review, with a fresh check before submission. A regular strategy can still wait for its signal. The Perps dashboard, activity and market shortcuts expose real-order reviews. The terminal opens Chrome for consent. Paper trading remains independent.
+
+Passed 1,402 extension tests, 210 Python tests, six daily cases, lint, 31 browser checks and both Perps browser fixtures. No funded order ran during those tests. Finish publication and check installed controls. For the separate funded request, compare same-strategy closed forward results with the active signals and verify the venue quote, simulation and exit path before placing any order. Keep private records outside version control. Track delivery and test outcome in the project tracker.
+
+## Selected live strategy launch
+
+Version: 1001
+Delta: v1000 to v1001. Add direct live trading controls to Opportunities and strategy pages.
+
+Trace each strategy selection to the existing funded executor. Keep the reviewed coin, side, timeframe and exit rules together. Recheck opening signals and preserve trading limits, paper independence, explicit consent and recovery. Verify with isolated orders and inspect the installed controls without placing a funded order. Implementation, tests and delivery pending.
+
 ## Perps order log verification
 
 Version: 1000

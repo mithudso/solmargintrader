@@ -67,10 +67,16 @@ test('monitor activity records the selected conditions, missing signal and bound
   assert.equal(f.presses.length, 0);
 });
 
-test('venue activity button opens only the read-only page without starting a session', async () => {
+test('venue shortcuts open only internal views without starting a session', async () => {
   const f = setup();
   assert.deepEqual(await f.send({ action: 'activity' }, venue), { opened: true });
   assert.equal(f.tabs[0].url, url.replace('portfolio.html', 'activity.html'));
+  const bnb = { ...venue, url: 'https://jup.ag/perps/short/USDC-BNB?other=1#strategy=unknown' };
+  assert.deepEqual(await f.send({ action: 'opportunities', symbol: 'BTC', confirmed: true }, bnb), { opened: true });
+  assert.equal(f.tabs[1].url, 'chrome-extension://example/src/ui/paper-monitor.html#opportunities?coin=BNB');
+  await assert.rejects(f.send({ action: 'opportunities' }, { ...bnb, frameId: 2 }));
+  await assert.rejects(f.send({ action: 'opportunities' }, { ...bnb, url: 'https://jup.ag/swap' }));
+  assert.equal(f.tabs.length, 2);
   assert.equal((await f.send({ action: 'status' })).phase, 'off');
   assert.deepEqual(f.actions, []);
 });
@@ -263,6 +269,52 @@ test('the monitor can arm only one reviewed 10× entry of at most 10 USDC, tied 
   await assert.rejects(f.send(clear), /reconciliation/);
   assert.equal((await f.send(clear, monitor)).phase, 'off');
   assert.equal(f.presses.length, 1);
+});
+
+test('a reviewed Perps opening acts on its own candle and side once and keeps its exits after expiry', async () => {
+  const f = monitorSetup({ side: 'short' });
+  const opening = { side: 'short', interval: 3600, bar: t - 3600 };
+  f.time += 3580000;
+  const started = await f.startMonitor({ opening });
+  assert.equal(started.entryDeadline, (t + 3600) * 1000);
+  assert.equal(f.tabs[0].url, 'https://jup.ag/perps/short/USDC-SOL');
+  assert.equal((await f.advance()).phase, 'opening');
+  assert.equal(f.presses[0].msg.side, 'short');
+  f.account.position = { ...row, side: 'short', bust: 109.5 };
+  assert.equal((await f.advance()).phase, 'holding');
+  f.time = started.entryDeadline;
+  assert.equal((await f.advance(104)).phase, 'closing');
+  assert.deepEqual(f.presses.map(p => p.msg.action), ['open', 'close']);
+});
+
+test('Perps declines changed and expired openings without waiting for a future entry', async () => {
+  const opening = { side: 'long', interval: 3600, bar: t - 3600 };
+  for (const patch of [{ side: 'other' }, { bar: t }, { bar: t - 7200 }, { interval: 60 }]) {
+    const f = monitorSetup();
+    await assert.rejects(f.startMonitor({ opening: { ...opening, ...patch } }), /expired or changed/);
+    assert.deepEqual(f.tabs, []);
+  }
+  for (const patch of [{ side: 'short' }, { eligible: false }, { entryWait: 'basis' }]) {
+    const f = monitorSetup(patch);
+    await f.startMonitor({ opening });
+    assert.equal((await f.advance()).phase, 'stopped');
+    assert.equal(f.presses.length, 0);
+  }
+  const f = monitorSetup();
+  f.time += 3598000;
+  await f.startMonitor({ opening });
+  f.signal.bar = t;
+  assert.match((await f.advance()).message, /opening expired/);
+  assert.deepEqual(f.presses, []);
+});
+
+test('Perps rechecks the selected opening at the final submit permission', async () => {
+  const f = monitorSetup();
+  await f.startMonitor({ opening: { side: 'long', interval: 3600, bar: t - 3600 } });
+  f.hook = () => { f.signal.entryWait = 'basis'; };
+  await f.advance();
+  assert.equal(f.presses.length, 0);
+  assert.equal(f.actions.filter(a => a === 'open').length, 1);
 });
 
 test('a compact monitor gets a separate wide window, fits only its own tab and requires a fresh account read', async () => {

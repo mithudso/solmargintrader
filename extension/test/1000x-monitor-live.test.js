@@ -142,6 +142,34 @@ function fixture() {
   return v;
 }
 
+test('a Classic opportunity rechecks its exact opening at submit and never rolls to the next candle', async () => {
+  const opening = { bar: 1_800_000_000 - 60, side: 'short', interval: 60 };
+  const v = fixture();
+  const s = await v.command('start', { ...selected, opening });
+  assert.equal(s.entryDeadline, 1_800_000_060_000);
+  assert.equal((await v.tick()).phase, 'opening');
+  assert.equal(v.signals.length, 2);
+  assert.deepEqual(v.actions, [['short', '10', 'true']]);
+  const later = fixture();
+  await later.command('start', { ...selected, opening });
+  assert.match((await later.tick(57000)).message, /opening expired/);
+  assert.deepEqual(later.actions, []);
+  const invalid = fixture();
+  await assert.rejects(invalid.command('start', { ...selected, opening: { ...opening, side: 'long' } }), /changed/);
+  assert.equal(invalid.created, undefined);
+});
+
+test('a change during Classic form preparation cannot submit a stale or different opportunity', async () => {
+  for (const patch of [{ eligible: false }, { side: 'long' }, { planId: 'b'.repeat(32) }, { feed: 9 }, { bar: 1800000000 }]) {
+    const v = fixture();
+    await v.command('start', { ...selected, opening: { bar: 1799999940, side: 'short', interval: 60 } });
+    v.beforePermit = () => Object.assign(v.signal, patch);
+    await v.tick();
+    assert.deepEqual(v.permits, [['submit', false]]);
+    assert.deepEqual(v.actions, []);
+  }
+});
+
 test('Classic selects one exact strategy, verifies the fill, waits for unlock and closes once at target', async () => {
   const v = fixture();
   assert.equal((await v.start()).owner, true);

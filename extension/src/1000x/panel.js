@@ -51,6 +51,7 @@ const oracle = new OracleController({ store: new MirroredOracleStore(new OracleS
 document.querySelector('header .tag').textContent = 'Paper default';
 $('api-attribution').textContent = `${POWERED_BY} — 1000x public catalog; Pyth oracle history and stream.`;
 const SYMBOL = new URLSearchParams(location.hash.slice(1)).get('market') || '';
+if (/^[A-Z][A-Z0-9]{0,11}$/.test(SYMBOL)) $('openings').hash = 'opportunities?venue=1000x&coin=' + SYMBOL;
 const swings = mountSwings($('price-swings'), SYMBOL);
 if (detachedPanel && SYMBOL) document.title = `${SYMBOL} · Jupiter 1000x indicators`;
 const STORAGE = 'jupiter1000xIndicatorView';

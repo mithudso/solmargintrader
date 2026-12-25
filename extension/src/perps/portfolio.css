@@ -195,6 +195,8 @@ footer { border-top: 1px solid var(--line); margin: 28px 0; padding: 18px 0; }
 
 /* Live drafts have their own confirmation surface, separate from paper controls. */
 .real { background: #ffcf79; color: #40240d; }
+.row-live { display: block; width: fit-content; margin-top: 5px; min-height: 32px; padding: 5px 9px; font-size: 13px; white-space: normal; }
+.activity #launch-note { font-size: 14px; }
 #trade-profile { color: var(--warn); border-color: var(--warn); }
 #ticket, #live-dialog {
   width: min(535px, 94vw); padding: 22px; border-radius: 20px; border: 1px solid var(--line);

@@ -1,6 +1,7 @@
 // One Classic monitor grant belongs to one dashboard document and one new
 // Jupiter tab. The checkpoint blocks restarts. It cannot authorize a click.
-import { classicEntryBlock, classicMarketBlock, perpsRuntimeReady, validateClassicSession } from '../core/risk.js';
+import { classicEntryBlock, classicMarketBlock, classicSignalBlock, matchesOpening,
+  monitorEntryDeadline, perpsRuntimeReady, validateClassicSession } from '../core/risk.js';
 import { readJson } from '../perps/market.js';
 import { JUPITER_ENDPOINTS } from './feed.js';
 
@@ -164,7 +165,7 @@ export function createClassicAuto({ runtime, storage, tabs, configStore, monitor
     const s = current = {
       id: uuid(), token: uuid(), source: sender.tab.id, document: sender.documentId, generation: settings.stopGeneration,
       market, symbol, rule, planId, collateral, entries, confirmed, side: rule.split('.')[2], used: 0,
-      started, entryDeadline: started + 86_400_000, lastTick: started,
+      started, opening: args.opening, entryDeadline: monitorEntryDeadline(args, started), lastTick: started,
       phase: 'starting', message: 'Opening Jupiter Classic. Keep both tabs open.',
     };
     await save(s);
@@ -181,7 +182,15 @@ export function createClassicAuto({ runtime, storage, tabs, configStore, monitor
     const valid = () => active(s) && pending && grant && s.grant === grant && grant.id === id &&
       grant.stage === stage && sender.documentId && (!s.pageDocument || sender.documentId === s.pageDocument) &&
       now() >= s.intent.at && now() < s.intent.expires;
-    if (!valid() || !await authorized(s)) return { permitted: false };
+    if (!valid()) return { permitted: false };
+    if (s.opening && stage === 'submit') {
+      // The user authorized this one signal. Recheck after preparing
+      // the Jupiter form, before the one-use submit permission.
+      const signal = await observation(s);
+      if (!valid() || classicSignalBlock(s, signal, now()) ||
+          classicMarketBlock(s, signal, grant.catalog, now())) return { permitted: false };
+    }
+    if (!await authorized(s)) return { permitted: false };
     const saved = (await storage.get(KEY))[KEY];
     if (!valid() || !matches(saved, checkpoint(s))) return { permitted: false };
     s.pageDocument = sender.documentId;
@@ -189,7 +198,7 @@ export function createClassicAuto({ runtime, storage, tabs, configStore, monitor
     return { permitted: true };
   }
 
-  async function press(s, action, price, until, reason) {
+  async function press(s, action, price, until, reason, catalog) {
     const expires = Math.min(now() + 8000, Math.floor(until));
     if (expires - now() < 1000) { s.message = 'Waiting for a fresh price.'; return; }
     s.intent = { action, price, side: s.side, at: now(), expires };
@@ -198,26 +207,31 @@ export function createClassicAuto({ runtime, storage, tabs, configStore, monitor
     await save(s);
     if (!active(s) || !await authorized(s)) return;
     const fields = action === 'open' ? { side: s.side, collateral: s.collateral } : { position: s.position };
-    s.grant = { id: uuid(), stage: action === 'open' ? 'submit' : 'close' };
+    s.grant = { id: uuid(), stage: action === 'open' ? 'submit' : 'close', catalog };
     const reply = await page(s, action, { ...fields, wallet: s.wallet, permit: s.grant.id, generation: s.generation }, expires);
     if (!active(s)) return;
     if (s.grant || reply?.ok !== true || reply.clicked !== true) return finish(s, 'Unverified ' + action + ' request. No retry.');
     s.message = 'Waiting for Jupiter to confirm the ' + action + '. No automatic retry.';
   }
 
-  async function enter(s, account) {
-    let timer, signal;
+  async function observation(s) {
+    let timer;
     try {
-      signal = await Promise.race([
+      return await Promise.race([
         monitorSignal({ market: s.market, rule: s.rule, planId: s.planId }),
         new Promise(resolve => { timer = setTimeout(resolve, 5000); }),
       ]);
     } catch { /* The next heartbeat may have a fresh report. */ }
     finally { clearTimeout(timer); }
+  }
+
+  async function enter(s, account) {
+    const signal = await observation(s);
     if (!active(s)) return;
     if (signal && signal.market === s.market && signal.id === s.rule && signal.planId !== s.planId) {
       return finish(s, 'The selected plan changed. Review it again before trading.');
     }
+    if (signal && !matchesOpening(s, signal)) return finish(s, 'The selected opening is no longer active. No trade sent.');
     const blocked = classicEntryBlock(s, account, signal, now());
     if (blocked) { s.message = blocked; return; }
     const catalog = await read(JUPITER_ENDPOINTS.markets, AbortSignal.timeout(4000)).catch(() => null);
@@ -227,7 +241,7 @@ export function createClassicAuto({ runtime, storage, tabs, configStore, monitor
     s.plan = { feed: signal.feed, stop: signal.stop, target: signal.target, hold: signal.hold };
     const closes = catalog.markets.find(m => m.symbol === s.symbol).closesAt;
     const until = Math.min(s.entryDeadline, (signal.bar + 120) * 1000, signal.at * 1000 + 12000, closes === null ? Infinity : closes * 1000);
-    return press(s, 'open', signal.price, until, 'Selected ' + s.side + ' signal');
+    return press(s, 'open', signal.price, until, 'Selected ' + s.side + ' signal', catalog);
   }
 
   async function exit(s, row) {
@@ -316,7 +330,8 @@ export function createClassicAuto({ runtime, storage, tabs, configStore, monitor
       return finish(s, 'Unexpected Classic position change.', true);
     }
     if (s.position) return exit(s, row);
-    if (now() >= s.entryDeadline) return finish(s, 'The 24-hour entry window ended.');
+    if (now() >= s.entryDeadline) return finish(s, s.opening
+      ? 'The selected opening expired. No trade sent.' : 'The 24-hour entry window ended.');
     state(s, 'waiting', 'Checking the selected strategy.');
     return enter(s, account);
   }

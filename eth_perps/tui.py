@@ -26,7 +26,7 @@ from textual.worker import WorkerCancelled
 from .columns import LABELS, NUMERIC, TableView, predicate
 from .market import MAX_AGE
 
-UI_VERSION = "2.4.4"
+UI_VERSION = "2.4.5"
 _CLASSIC_LIVE_HOLD_S = 300
 _CLASSIC_HOLD_NOTE = "Paper only · Classic live requires a 300s hold"
 _AMBIGUOUS = {"GUM:BTC", "GUM:ETH", "GUM:SOL"}
@@ -45,12 +45,17 @@ _REVIEW_TAB = """on run argv
 end run"""
 
 
-async def open_review(market, strategy, plan_id):
+async def open_review(market, strategy, plan_id, *, bar=None, side=None):
     """Open a review only. Chrome resolves the selection and owns live consent."""
     extension = os.environ.get("JUPMONITOR_EXTENSION_ID", "")
     if not re.fullmatch("[a-p]{32}", extension):
         raise ValueError("Missing or invalid JUPMONITOR_EXTENSION_ID")
-    fragment = urlencode({"market": market, "strategy": strategy, "planId": plan_id})
+    fields = {"market": market, "strategy": strategy, "planId": plan_id}
+    if bar is not None or side is not None:
+        if type(bar) is not int or bar <= 0 or side not in ("long", "short"):
+            raise ValueError("Invalid opportunity")
+        fields.update(opportunity="1", bar=str(bar), side=side)
+    fragment = urlencode(fields)
     url = f"chrome-extension://{extension}/src/ui/paper-monitor.html#{fragment}"
     # Pass the URL as one argument, never as part of the AppleScript source.
     proc = await asyncio.create_subprocess_exec(
@@ -340,7 +345,7 @@ class Confirm(ModalScreen[bool]):
     def compose(self) -> ComposeResult:
         with Vertical(id="confirm-box"):
             yield Static(
-                "Start live auto · Review in Chrome"
+                "Start live trade · Review in Chrome"
                 if self.review
                 else "Confirm paper action",
                 id="confirm-title",
@@ -471,7 +476,7 @@ class MonitorApp(App):
         ("m", "page('markets')", "Markets"),
         ("o", "page('opportunities')", "Opportunities"),
         ("t", "page('tests')", "Tests"),
-        ("v", "ask('review')", "Start live auto"),
+        ("v", "ask('review')", "Start live trade"),
         ("g", "page('events')", "Log"),
         ("slash", "search", "Filter"),
         ("f", "columns", "Sort and filter"),
@@ -566,7 +571,7 @@ class MonitorApp(App):
             yield Input(placeholder="/ Filter", id="find", compact=True, max_length=80)
         with Horizontal(id="live-bar"):
             yield Button(
-                "V Start live auto",
+                "V Start live trade",
                 id="review",
                 variant="warning",
                 compact=True,
@@ -711,7 +716,14 @@ class MonitorApp(App):
 
     async def _launch_review(self, params):
         try:
-            await self._review(params["market"], params["strategy"], params["planId"])
+            signal = (
+                {"bar": params["bar"], "side": params["side"]}
+                if "bar" in params
+                else {}
+            )
+            await self._review(
+                params["market"], params["strategy"], params["planId"], **signal
+            )
         except ValueError:
             message = "Check JUPMONITOR_EXTENSION_ID in the terminal launcher."
         except TimeoutError:
@@ -781,8 +793,16 @@ class MonitorApp(App):
             top.update(f"JUPITER / PAPER {UI_VERSION}   OFFLINE   Retrying…")
         self._draw_table(follow=True)
 
+    def _market_key(self):
+        # Scans can select a different contract, even with the same ticker.
+        # Leave the Markets selection and its filters untouched.
+        if self._page == "opportunities":
+            row = self._current()
+            return row.get("market") if row else None
+        return self._market
+
     def _market_row(self):
-        return self._market_index.get(self._market)
+        return self._market_index.get(self._market_key())
 
     def _expire_matches(self):
         # A poll can be in flight. Age the last observation locally, with no
@@ -798,7 +818,6 @@ class MonitorApp(App):
         if self._expiry:
             self._expiry.stop()
             self._expiry = None
-        market = self._market_row()
         data = self._snapshot
         width = self.size.width
         view = self._views[self._page]
@@ -862,6 +881,8 @@ class MonitorApp(App):
                     _percent(r["score_pct"]),
                 ]
         elif self._page == "tests":
+            # Until the table is rebuilt, the cursor belongs to the old page.
+            market = self._market_row()
             source = (market or {}).get("details", [])
             widths = (
                 [max(13, width - 42), 9, 7, 5, 7]
@@ -897,10 +918,17 @@ class MonitorApp(App):
         summary = [f"{len(rows)}/{len(source)} rows"]
         if self._page == "opportunities":
             counts = Counter(r["state"] for r in source)
-            overview = f"Ready now {counts['Ready']} · Waiting {counts['Waiting']} · Stale {counts['Stale']}"
-            if width >= 66:
-                overview += f" · {len(data.get('markets', []))} markets tracked"
-            _set_text(self.query_one("#live-state", Static), overview)
+            counts_text = f"Ready now {counts['Ready']} · Waiting {counts['Waiting']} · Stale {counts['Stale']}"
+            overview = (
+                counts_text + f" · {len(data.get('markets', []))} markets tracked"
+            )
+            # Reserve space for the live button and the state label's padding.
+            room = width - 21
+            if len(counts_text) > room:
+                counts_text = f"Ready {counts['Ready']}  Wait {counts['Waiting']}  Stale {counts['Stale']}"
+            status = self.query_one("#live-state", Static)
+            _set_text(status, overview if len(overview) <= room else counts_text)
+            status.tooltip = overview
             if not view.sort:
                 summary.append("By readiness, Wilson score and net")
         if view.sort:
@@ -991,8 +1019,9 @@ class MonitorApp(App):
                 and type(plan.get("interval")) is int
             ):
                 closed = plan["bar"] + plan["interval"]
+            reason = self._live_block() or row["reason"]
             text = (
-                f"{row['market']} · {row['id']} · {row['side'].upper()} · {row['state']} · {row['reason']}\n"
+                f"{row['market']} · {row['id']} · {row['side'].upper()} · {row['state']} · {reason}\n"
                 f"History after costs {_net(row['net']).plain} · {row['trades']} trades · Wins {_percent(row['win_pct'])}\n"
                 f"Wilson 95% lower bound {_percent(row['score_pct'])} · Historical ranking only\n"
                 f"Entry  {row.get('entry') or '—'}\nExit   {row.get('exit') or '—'}\n"
@@ -1098,23 +1127,24 @@ class MonitorApp(App):
 
     def _live_block(self):
         """One explanation for the button, its shortcut and the pre-launch recheck."""
-        if self._page not in ("markets", "tests"):
+        if self._page not in ("markets", "tests", "opportunities"):
             return "Choose a market first"
         if not self._available or not self._snapshot.get("online"):
             return "Monitor offline"
         if self._busy not in (None, "status") or self._queued:
             return "Request in progress"
+        key = self._market_key()
         market = self._market_row()
         if not market:
-            if self._market in self._market_index:
+            if key in self._market_index:
                 return "Duplicate market"
             return "No market selected"
-        if self._market in _AMBIGUOUS:
-            return f"{self._market} routes to JLP"
+        if key in _AMBIGUOUS:
+            return f"{key} routes to JLP"
         if market.get("tradable") is not True:
             return f"Unavailable · {market['status']}"
         # Chrome's existing live review only supports these two profiles.
-        expected = 500 if self._market.startswith("1000x:") else 10
+        expected = 500 if key.startswith("1000x:") else 10
         if market["leverage"] != expected:
             return f"Paper only · Live review requires {expected}×"
         if not market["details"]:
@@ -1136,6 +1166,11 @@ class MonitorApp(App):
             return "Missing strategy ID"
         if sum(item["id"] == row["id"] for item in market["details"]) != 1:
             return "Duplicate strategy"
+        if self._page == "opportunities":
+            # The quote or signal candle can expire between screen updates.
+            state, reason = _opportunity_state(market, row, True, time())
+            if state != "Ready":
+                return reason
         plan = row.get("live")
         if not isinstance(plan, dict):
             return "No live plan · Pick another row"
@@ -1152,15 +1187,11 @@ class MonitorApp(App):
         return None
 
     def _params(self, key):
-        if self._page == "opportunities":
-            return None
         if key == "review":
-            # A paper position and the presence of a signal are independent
-            # of reviewing a specific live plan. Markets can only navigate.
-            if self._page != "tests" or self._live_block():
+            if self._page not in ("tests", "opportunities") or self._live_block():
                 return None
             m, row = self._market_row(), self._current()
-            return {
+            params = {
                 "market": m["market"],
                 "leverage": m["leverage"],
                 "strategy": row["id"],
@@ -1169,6 +1200,11 @@ class MonitorApp(App):
                 "entry": row["entry"],
                 "exit": row["exit"],
             }
+            if self._page == "opportunities":
+                params.update(bar=row["live"]["bar"], interval=row["live"]["interval"])
+            return params
+        if self._page == "opportunities":
+            return None
         d = self._snapshot
         if (
             not self._available
@@ -1222,17 +1258,16 @@ class MonitorApp(App):
     def _live_controls(self):
         scanning = self._page == "opportunities"
         review = self.query_one("#review", Button)
-        review.display = self.query_one("#buttons").display = not scanning
+        self.query_one("#buttons").display = not scanning
         self.query_one("#live-bar").display = self._page != "events"
+        reason = self._live_block()
+        review.disabled = bool(reason)
         if scanning:
-            review.disabled = True
-            self.query_one(
-                "#live-state", Static
-            ).tooltip = "Active matches with positive historical net across all markets"
+            review.tooltip = reason or "Review this opening in Chrome for real funds"
             keys = (
-                "↑↓ Inspect   T Tests   / Filter   Esc Back   Q Quit"
-                if self.size.width >= 52
-                else "↑↓ Inspect   T Tests   / Filter   Q Quit"
+                "↑↓ Select   V Start live trade   T Tests   / Filter   Esc Back   Q Quit"
+                if self.size.width >= 72
+                else "↑↓ Select   V Live   T Tests   / Filter   Q Quit"
             )
             _set_text(self.query_one("#keys", Static), keys)
             return
@@ -1242,7 +1277,7 @@ class MonitorApp(App):
                 if self.size.width < 51
                 else "↑↓ Choose a strategy · V Review · Esc Back · Q Quit"
                 if self.size.width < 84
-                else "↑↓ Choose a strategy   V Review live auto   / Filter   Esc Back   R Refresh   Q Quit"
+                else "↑↓ Choose a strategy   V Start live trade   / Filter   Esc Back   R Refresh   Q Quit"
             )
         else:
             keys = (
@@ -1251,8 +1286,6 @@ class MonitorApp(App):
                 else "↑↓ Select   Enter Tests   / Filter   Esc Back   R Refresh   Q Quit"
             )
         _set_text(self.query_one("#keys", Static), keys)
-        reason = self._live_block()
-        review.disabled = bool(reason)
         if reason:
             hint = reason
         elif self._page == "markets":
@@ -1268,12 +1301,14 @@ class MonitorApp(App):
         )
 
     def action_ask(self, key):
-        if self._page == "opportunities":
-            return
         if key == "review":
             if self._live_block():
                 # The persistent bar explains blocks. Keep an in-flight request's notice.
-                if self._market in _AMBIGUOUS and not self._busy and not self._queued:
+                if (
+                    self._market_key() in _AMBIGUOUS
+                    and not self._busy
+                    and not self._queued
+                ):
                     self._notice(_ROUTE_NOTE)
                 return
             if self._page == "markets":
@@ -1284,6 +1319,8 @@ class MonitorApp(App):
             return
         terms = self._confirmation_terms(key)
         if key == "review":
+            # Return arrow-key focus to the selected strategy after a mouse launch.
+            self.table.focus()
             title = (
                 f"{params['market']} · {params['side'].upper()} {params['leverage']}× · {params['strategy']}\n"
                 f"At review open · {_entry_status(self._current()['live'], self._market_row().get('at'), time())}\n"
