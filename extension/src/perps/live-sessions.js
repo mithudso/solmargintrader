@@ -11,8 +11,10 @@ const running = s => ['starting', 'waiting', 'opening', 'holding', 'closing'].in
 // record, a session of another page, then the result of an ended one.
 const rank = s => running(s) ? s.owner === false ? 2 : 0 : s.recovery ? 1 : 3;
 
-// A stop names a session or a coin. Without a name it means every one.
-export const stops = ({ id, symbol }, session) => Boolean(session) && (id ? session.id === id : !symbol || session.symbol === symbol);
+// A stop names a session, its coin or both. Without a name it means every one.
+// A resumed session gets a new identifier, so its start is stopped by both.
+export const stops = ({ id, symbol }, session) => Boolean(session) &&
+  ((!id && !symbol) || (Boolean(id) && session.id === id) || (Boolean(symbol) && session.symbol === symbol));
 
 export function createPerpsSessions({ grace = 1500, ...deps }) {
   const { storage, now = Date.now } = deps;

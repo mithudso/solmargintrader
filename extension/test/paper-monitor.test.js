@@ -303,7 +303,20 @@ test('a start on one coin is cancelled by its coin, and a lost status opens no m
   field('consent').onchange(trusted);
   field('start').onclick(trusted);
   field('stop').onclick(trusted);
-  assert.deepEqual(calls.filter(m => !['status', 'tick'].includes(m.action)).map(m => [m.action, m.symbol]), [['start', 'JUP'], ['stop', 'JUP']]);
+  // Resuming exits is a start too. The new session has another identifier, so the coin goes along.
+  const zec = { phase: 'blocked', id: 'saved', market: 'GUM:ZEC', symbol: 'ZEC', rule: 'volty', recovery: true,
+    exitReview: { side: 'long', entry: 100, sl: 5, tp: 20, hold: 86400, opened: Date.UTC(2026, 0, 1), sizeBase: '0.06' } };
+  await refresh();
+  reply = { ...zec, sessions: [zec] };
+  await refresh();
+  field('resume').onclick(trusted);
+  field('consent').checked = true;
+  field('consent').onchange(trusted);
+  field('start').onclick(trusted);
+  assert.equal(field('stop').hidden, false);
+  field('stop').onclick(trusted);
+  assert.deepEqual(calls.filter(m => !['status', 'tick'].includes(m.action)).map(m => [m.action, m.id, m.symbol]),
+    [['start', undefined, 'JUP'], ['stop', undefined, 'JUP'], ['start', 'saved', undefined], ['stop', 'saved', 'ZEC']]);
 });
 
 test('exit review requires fresh matching position terms and can only submit the selected exit grant', async t => {
@@ -421,6 +434,16 @@ test('live admission excludes concurrent starts, interrupted sessions and late s
   await sessions.classicLive.command(sender, { action: 'stop' });
   release(false);
   await assert.rejects(next, /cancelled/);
+  // A stop that names another coin or session leaves this start alone.
+  const third = sessions.perpsLive.command(sender, start);
+  for (const other of [{ symbol: 'JUP' }, { id: 'jup' }]) await sessions.perpsLive.command(sender, { action: 'stop', ...other });
+  release(false);
+  await third;
+  const fourth = sessions.perpsLive.command(sender, start);
+  await sessions.perpsLive.command(sender, { action: 'stop', symbol: 'ZEC' });
+  release(false);
+  await assert.rejects(fourth, /cancelled/);
+  assert.deepEqual(calls.splice(0), ['stop', 'stop', 'stop', 'start', 'stop']);
   // Only an explicit answer that the other product is clear of this coin admits a start.
   for (const answer of [true, undefined, null]) {
     mock.holds = async () => answer;
@@ -429,11 +452,11 @@ test('live admission excludes concurrent starts, interrupted sessions and late s
   }
   mock.holds = async () => { throw new Error('Unavailable'); };
   await assert.rejects(sessions.perpsLive.command(sender, start), /Unavailable/);
-  assert.deepEqual(calls, ['stop']);
+  assert.deepEqual(calls, []);
   assert.equal(sessions.active(), false);
   // An exits-only review adds no exposure, so the other product cannot block it.
   await sessions.perpsLive.command(sender, { action: 'start', id: 'saved', exitOnly: {} });
-  assert.deepEqual(calls, ['stop', 'start']);
+  assert.deepEqual(calls, ['start']);
 });
 
 test('both overlays, scalp, portfolio and toolbar open the same private monitor', () => {

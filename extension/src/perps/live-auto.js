@@ -173,7 +173,9 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   }
   const active = s => current === s && !s.cancelled;
   const fromMonitor = sender => sender.url?.split('#')[0] === runtime.getURL(MONITOR);
-  const owner = (s, sender) => sender.tab.id === s.source && sender.documentId === s.document && Boolean(s.market) === fromMonitor(sender);
+  // A pending exits-only request names a saved record and no market yet.
+  const owner = (s, sender) => sender.tab.id === s.source && sender.documentId === s.document &&
+    (s === pending || Boolean(s.market) === fromMonitor(sender));
   const dashboard = sender => sender?.id === runtime.id && sender.frameId === 0 &&
     Number.isInteger(sender.tab?.id) && Boolean(sender.documentId) &&
     (sender.url?.split('#')[0] === runtime.getURL(DASHBOARD) || fromMonitor(sender));

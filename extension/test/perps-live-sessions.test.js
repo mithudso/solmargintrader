@@ -428,6 +428,33 @@ test('a stop during a slow admission cancels the start before a tab opens', asyn
   assert.equal(f.tabs.size, 1, 'another page or coin cannot cancel it');
 });
 
+test('a stop reaches the start it names at every saved record that start still reads', async () => {
+  const cases = {
+    exits: ({ id, exitReview }) => [{ action: 'start', id, confirmed: true, exitOnly: exitReview }, { action: 'stop', id, symbol: 'ZEC' }],
+    entry: () => [{ ...plan('JUP'), action: 'start', collateral: '10', entries: 1, confirmed: true }, { action: 'stop', symbol: 'JUP' }],
+  };
+  for (const [name, make] of Object.entries(cases)) {
+    for (let n = 0, held = true; held; n++) {
+      const f = desk({ [LEGACY + '.ZEC']: interrupted('ZEC'), perpsOrderLog: [filled('ZEC')] });
+      const [start, stop] = make((await f.read()).ZEC);
+      let reads = 0;
+      held = null;
+      f.slow = { push(done) { if (reads++ === n) held = done; else done(); } };
+      const starting = f.send(start);
+      await new Promise(resolve => setImmediate(resolve));
+      if (!held) assert.ok(n > 3, name + ' made ' + n + ' reads');
+      const opened = f.tabs.size;
+      const stopping = f.send(stop);
+      f.slow = null;
+      held?.();
+      await Promise.all([starting, stopping]);
+      assert.equal(f.tabs.size, opened, name + ' opened a tab after a stop during read ' + n);
+      assert.equal(f.sessions.active(), false, name + ' kept running after a stop during read ' + n);
+      assert.ok((await f.read()).ZEC.exitReview, 'the interrupted holding can still be reviewed');
+    }
+  }
+});
+
 test('a stop status that could not be saved keeps its coin closed and leaves the others free', async () => {
   const f = desk();
   await f.hold('ZEC');

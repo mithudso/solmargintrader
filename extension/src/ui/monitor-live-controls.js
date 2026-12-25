@@ -373,11 +373,11 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   }
 
   const find = id => sessions().find(e => e.state?.id === id);
-  // A stop during a start names what that start named.
-  function act({ type, key, name }, action, args) {
+  function act({ type, key, name }, symbol, action, args) {
     const channel = channels.get(type);
     focus = key;
-    channel.target = { key, name, args: args.id ? { id: args.id } : { symbol: args.symbol } };
+    // What stops this action while it is still pending.
+    channel.target = { key, name, args: { symbol, ...(args.id && { id: args.id }) } };
     void channel.send(action, args);
   }
 
@@ -411,21 +411,21 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
         return dismiss('The position or terms changed. Check Jupiter and review the exits again.');
       }
       dismiss();
-      act(session, exit ? 'start' : 'clear', { id, confirmed: true, ...(exit && { exitOnly }) });
+      act(session, session.state.symbol, exit ? 'start' : 'clear', { id, confirmed: true, ...(exit && { exitOnly }) });
     } else {
       const args = startArgs(choice, amount.value);
       if (!args || agreed !== args.collateral || sessionIssue(choice.market) ||
           JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) return dismiss(changed(choice));
       const { type, symbol, market } = choice;
       dismiss();
-      act({ type, key: type + ':' + symbol, name: market }, 'start', args);
+      act({ type, key: type + ':' + symbol, name: market }, symbol, 'start', args);
     }
     $('panel').scrollIntoView({ block: 'center' });
   };
   $('stop').onclick = event => {
     const session = shown();
     if (!event.isTrusted || $('stop').hidden) return;
-    act(session, 'stop', session.pending === 'start' ? channels.get(session.type).target.args : { id: session.state.id });
+    act(session, session.state?.symbol, 'stop', session.pending === 'start' ? channels.get(session.type).target.args : { id: session.state.id });
   };
   $('resume').onclick = event => {
     const { state: s } = shown(), exit = exitReview(shown());
