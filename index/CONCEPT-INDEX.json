@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T02:40:33+00:00",
+  "generatedAt": "2026-12-25T17:52:20+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4706,
+      "matchingFiles": 4708,
       "shown": 30,
       "files": [
         {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4624,
+      "matchingFiles": 4628,
       "shown": 30,
       "files": [
         {
@@ -245,6 +245,10 @@
           "hits": 122
         },
         {
+          "path": "design/auto_invest/index.html",
+          "hits": 122
+        },
+        {
           "path": "extension/test/market-recorder.test.js",
           "hits": 119
         },
@@ -279,10 +283,6 @@
         {
           "path": "research/papers/CROSS-ASSET-TRANSFER.md",
           "hits": 60
-        },
-        {
-          "path": "llms-infra.txt",
-          "hits": 59
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 4046,
+      "matchingFiles": 4047,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2205,
+      "matchingFiles": 2206,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1876,
+      "matchingFiles": 1879,
       "shown": 30,
       "files": [
         {
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1862,
+      "matchingFiles": 1865,
       "shown": 30,
       "files": [
         {
@@ -905,6 +905,10 @@
         {
           "path": "docs/TRADINGVIEW-CARD-READINESS.md",
           "hits": 77
+        },
+        {
+          "path": "design/auto_invest/index.html",
+          "hits": 75
         },
         {
           "path": "archive/root-docs/indexes/FILES.md",
@@ -969,10 +973,6 @@
         {
           "path": "research/strategy_experiment/candidate/strategy_cards/incomplete/tv_ghocsiv7_gap_filling_strategy.md",
           "hits": 40
-        },
-        {
-          "path": "research/strategy_experiment/original/strategy_cards/incomplete/tv_ghocsiv7_gap_filling_strategy.md",
-          "hits": 40
         }
       ],
       "source": "curated-from-repo-vocabulary"
@@ -990,7 +990,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1861,
+      "matchingFiles": 1862,
       "shown": 30,
       "files": [
         {
@@ -1003,7 +1003,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 873
+          "hits": 874
         },
         {
           "path": "llms-filemap.txt",
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 1029,
+      "matchingFiles": 1032,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 855,
+      "matchingFiles": 857,
       "shown": 30,
       "files": [
         {

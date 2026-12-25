@@ -1,5 +1,14 @@
 # Work continuation
 
+## Auto-invest delivery checks
+
+Version: 1009
+Delta: v1008 to v1009. Refresh the packaged overview and offline search artifacts for the new design.
+
+The first CI run flagged the stale wiki and tracked search index. The wiki rebuild changed only the overview page and its provenance. Eleven wiki tests passed. Rebuild the offline text, metadata and concept indexes with automatic dispatch disabled. Verify the index against the staged and committed tree and check the final CI run before merging https://github.com/mithudso/solmargintrader/pull/549
+
+Preserve the other session’s checkout and existing semantic vectors. Keep the design independent of the installed control room and funded operation.
+
 ## Portfolio design and historical replay
 
 Version: 1008
