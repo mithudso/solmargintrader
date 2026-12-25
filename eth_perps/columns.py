@@ -47,6 +47,45 @@ LABELS = {
     },
     "events": {"at": "Time UTC", "kind": "Event", "message": "Message"},
 }
+
+# Use field keys because headings can include a sort arrow or a market name.
+_HELP = {
+    "market": "The Jupiter venue and asset. The same asset can trade on several venues.",
+    "price": "Latest mark price in USD, used to value a position. A dash means no fresh quote.",
+    "signal": "Long or short shows the current paper entry direction. A dash means no entry qualifies.",
+    "approved": "Profitable strategies out of all tested. For example, 3/10 means three of ten made money after modeled costs.",
+    "status": "Whether entries are available or the monitor is waiting for a quote, test or signal.",
+    "leader": "Strategy with the best backtest result after costs, even if all lost money.",
+    "tests": "Number of strategy results for this market, including those with no trades.",
+    "venue": "Which Jupiter market lists the contract (JLP, GUM or 1000x).",
+    "id": "Strategy tested on this market. Highlight the row to see its entry and exit rules.",
+    "net": "Total backtest profit or loss in USD after modeled costs.",
+    "trades": "Number of trades that closed in the historical backtest.",
+    "side": "Trade direction. Long gains when the price rises. Short gains when it falls.",
+    "active": "Yes means the pattern matched the last tested candle. Entry checks may still be pending.",
+    "paper_trades": "Number of closed paper trades for this strategy on this market.",
+    "paper_net": "Total profit or loss in USD from this strategy’s closed paper trades.",
+    "open_net": "Estimated profit or loss in USD if the open paper trade closed at the latest mark.",
+    "entry": "Conditions the strategy looks for before opening a trade.",
+    "exit": "Rules for closing the trade, such as a stop, target or time limit.",
+    "state": "Ready means entry checks passed. Waiting means a condition is unmet. Stale means data is missing or outdated.",
+    "win_pct": "Percentage of closed backtest trades that earned a profit after costs.",
+    "score_pct": "A conservative ranking of past win rates. The 95% Wilson lower bound gives less weight to small samples.",
+    "reason": "Why the opportunity is ready, waiting or stale.",
+    "at": "When the monitor recorded the event, in UTC (month-day and time).",
+    "kind": "Type of paper activity, such as an entry, exit or request result.",
+    "message": "What happened in the paper account or how the monitor handled a request.",
+    "variant": "The original strategy or a version with different entry filters or exits.",
+    "match": "Matched means the entry signal and this variant’s filters agree. A paper trade may already be open.",
+}
+
+
+def column_help(page: str, key: str) -> str:
+    if page == "markets" and key == "net":
+        return "Best total profit or loss in USD after costs among strategies with a closed backtest trade."
+    return _HELP[key]
+
+
 NUMERIC = {
     "price",
     "net",

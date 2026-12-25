@@ -16,17 +16,18 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 from rich.text import Text
+from textual import events
 from textual.app import App, ComposeResult
 from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.coordinate import Coordinate
 from textual.screen import ModalScreen
-from textual.widgets import Button, DataTable, Input, Static
+from textual.widgets import Button, DataTable, Input, Static, Tooltip
 from textual.worker import WorkerCancelled
 
-from .columns import LABELS, NUMERIC, TableView, predicate
+from .columns import LABELS, NUMERIC, TableView, column_help, predicate
 from .market import MAX_AGE
 
-UI_VERSION = "2.6.0"
+UI_VERSION = "2.6.1"
 _CLASSIC_LIVE_HOLD_S = 300
 _CLASSIC_HOLD_NOTE = "Paper only · Classic live requires a 300s hold"
 _AMBIGUOUS = {"GUM:BTC", "GUM:ETH", "GUM:SOL"}
@@ -407,6 +408,37 @@ def _valid_variant(row):
     )
 
 
+class MonitorTable(DataTable):
+    """Show help only over real header cells, including fixed and scrolled columns."""
+
+    page: str
+
+    def on_mouse_move(self, event: events.MouseMove) -> None:
+        # Textual marks headers as row -1 and empty space to their right as column 0.
+        meta = event.style.meta
+        index = meta.get("column", -1)
+        help_text = None
+        if (
+            meta.get("row") == -1
+            and not meta.get("out_of_bounds")
+            and 0 <= index < len(self.columns)
+        ):
+            help_text = column_help(self.page, self.ordered_columns[index].key.value)
+        # Textual dismisses an open tooltip on the next move within the same
+        # widget. Keep it visible when crossing directly to another heading.
+        if (
+            help_text
+            and self.tooltip
+            and (tip := self.screen.query_one_optional(Tooltip)) is not None
+        ):
+            tip.display = True
+        if help_text or self.tooltip:
+            self.tooltip = help_text
+
+    def on_leave(self) -> None:
+        self.tooltip = None
+
+
 class PaperComparison(ModalScreen):
     """Poll one pinned strategy. Never use these observations to launch a review."""
 
@@ -446,7 +478,7 @@ class PaperComparison(ModalScreen):
                 markup=False,
             )
             yield Static("Reading comparisons…", id="compare-status", markup=False)
-            yield DataTable(id="comparison", cursor_type="row", fixed_columns=1)
+            yield MonitorTable(id="comparison", cursor_type="row", fixed_columns=1)
             with VerticalScroll(id="compare-inspect"):
                 yield Static("", id="compare-detail", markup=False)
             with Horizontal():
@@ -454,17 +486,18 @@ class PaperComparison(ModalScreen):
                 yield Button("Esc Back", id="compare-back", compact=True)
 
     def on_mount(self):
-        self.table = self.query_one(DataTable)
-        for name, width in (
-            ("Variant", 12),
-            ("Signal", 8),
-            ("History", 10),
-            ("Realized", 10),
-            ("Open P&L", 10),
-            ("Hist. n", 7),
-            ("Closed", 6),
+        self.table = self.query_one(MonitorTable)
+        self.table.page = "comparison"
+        for key, name, width in (
+            ("variant", "Variant", 12),
+            ("match", "Signal", 8),
+            ("net", "History", 10),
+            ("paper_net", "Realized", 10),
+            ("open_net", "Open P&L", 10),
+            ("trades", "Hist. n", 7),
+            ("paper_trades", "Closed", 6),
         ):
-            self.table.add_column(name, width=width)
+            self.table.add_column(name, width=width, key=key)
         self.set_interval(2, self.action_refresh_data)
         self.action_refresh_data()
 
@@ -665,7 +698,12 @@ class ColumnEditor(ModalScreen):
             with VerticalScroll(id="column-fields"):
                 for key, label in self.labels.items():
                     with Horizontal():
-                        yield Button(self._heading(key), id=f"sort-{key}", compact=True)
+                        yield Button(
+                            self._heading(key),
+                            id=f"sort-{key}",
+                            compact=True,
+                            tooltip=column_help(self.page, key),
+                        )
                         yield Input(
                             self.draft.filters.get(key, ""),
                             placeholder=self._hint(key),
@@ -841,7 +879,7 @@ class MonitorApp(App):
                 "F Columns",
                 id="columns",
                 compact=True,
-                tooltip="Sort and filter columns. Click a table heading to sort directly.",
+                tooltip="Hover over a heading for help. Click it to sort or use Columns to filter.",
             )
             yield Static("", id="view-state", markup=False)
             yield Button(
@@ -850,7 +888,7 @@ class MonitorApp(App):
                 compact=True,
                 tooltip="Compare paper variants of the highlighted strategy.",
             )
-        yield DataTable(
+        yield MonitorTable(
             id="table", cursor_type="row", zebra_stripes=True, fixed_columns=1
         )
         with VerticalScroll(id="inspect"):
@@ -871,7 +909,7 @@ class MonitorApp(App):
         )
 
     def on_mount(self):
-        self.table = self.query_one(DataTable)
+        self.table = self.query_one(MonitorTable)
         self.search = self.query_one(Input)
         self.table.focus()
         self._timer = self.set_interval(2, self.action_reload)
@@ -923,7 +961,8 @@ class MonitorApp(App):
         label.update(message)
 
     def action_reload(self):
-        if self.screen is not self.default_screen:
+        # App timers can still fire while Textual removes the screen's children.
+        if not self.is_running or self.screen is not self.default_screen:
             return
         if self._page == "tests":
             # Quote and candle validity expire even while a read is outstanding.
@@ -1073,6 +1112,7 @@ class MonitorApp(App):
         # request and no change to the selected market or strategy.
         if (
             self._timer
+            and self.is_running
             and self._page == "opportunities"
             and self.screen is self.default_screen
         ):
@@ -1225,6 +1265,9 @@ class MonitorApp(App):
             for r in rows
         ]
         if headings != self._columns or ids != self._ids:
+            if headings != self._columns:
+                table.tooltip = None
+                table.page = self._page
             table.clear(columns=True)
             self._columns = headings
             for key, label, size in headings:
@@ -1331,7 +1374,7 @@ class MonitorApp(App):
 
     def on_data_table_header_selected(self, event: DataTable.HeaderSelected):
         key = event.column_key.value
-        if key in LABELS[self._page]:
+        if event.data_table is self.table and key in LABELS[self._page]:
             self._views[self._page].toggle(key)
             self._draw_table()
 
