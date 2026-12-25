@@ -434,6 +434,7 @@ def prepare_foreground(home: Path) -> str | None:
                 supervisor_started_at=time.time(),
             )
             state.pop("error", None)
+            state.pop("error_cause", None)
             save(home / "state.json", state)
             return token
     except BlockingIOError:
@@ -569,15 +570,8 @@ def supervise(home: Path, token: str, *, max_cycles: int | None = None) -> int:
             save(home / "state.json", state)
             return 0
         sync_registrations(home, batch_id, home / "batches")
-        batch = f5_batch.status(batch_id, root=home / "batches")
-        with recovery_guard(home) as allowed:
-            if (
-                allowed
-                and runtime_settings(home)["batch_enabled"]
-                and not batch["running"]
-                and batch["phase"] != "failed"
-            ):
-                f5_batch.start(batch_id, root=home / "batches")
+        # Open the archives before starting the worker. An unreadable archive ends this
+        # run, and launchd retries it: each retry would start and stop another worker.
         feeds = {
             asset: RecorderFeed(instrument=f"{asset}/USD") for asset in cfg["coins"]
         }
@@ -587,6 +581,15 @@ def supervise(home: Path, token: str, *, max_cycles: int | None = None) -> int:
             )
             for asset in cfg["coins"]
         }
+        batch = f5_batch.status(batch_id, root=home / "batches")
+        with recovery_guard(home) as allowed:
+            if (
+                allowed
+                and runtime_settings(home)["batch_enabled"]
+                and not batch["running"]
+                and batch["phase"] != "failed"
+            ):
+                f5_batch.start(batch_id, root=home / "batches")
         cycle = 0
         next_recorder_check = 0.0
         oracle_generation = runtime_settings(home)["oracle_generation"]
