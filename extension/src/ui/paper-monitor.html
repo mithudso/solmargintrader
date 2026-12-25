@@ -26,6 +26,7 @@
   <main>
     <p id="error" role="alert" hidden></p>
     <section class="card live" id="live-panel" aria-labelledby="live-label">
+      <div id="live-sessions" class="row" role="group" aria-label="Choose a live session" hidden></div>
       <div class="row heading">
         <div>
           <h2 id="live-label">Live auto <span id="live-phase" class="tag">Checking</span></h2>
@@ -36,7 +37,6 @@
         <button id="live-resume" aria-haspopup="dialog" hidden>Review exits only</button>
         <button id="live-clear" hidden>Review interrupted session</button>
       </div>
-      <div id="live-sessions" class="row" role="group" aria-label="Choose a live session" hidden></div>
       <div class="live-picker">
         <label>Coin and venue<select id="live-market" disabled></select></label>
         <label>Strategy<select id="live-strategy" disabled></select></label>

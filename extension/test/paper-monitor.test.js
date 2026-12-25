@@ -245,7 +245,7 @@ test('an interrupted ZEC trade leaves JUP free to trade, and every session stays
   assert.equal(field('clear').hidden, true);
   assert.deepEqual(rows.map(r => ui.sessionIssue(r.market) === ''), [false, false, true, false, true]);
   assert.match(ui.sessionIssue('GUM:JUP'), /live session is in progress on JUP/);
-  assert.match(ui.sessionIssue('GUM:ZEC'), /ZEC needs a review.*Choose it in Live auto/);
+  assert.match(ui.sessionIssue('GUM:ZEC'), /Recovery required for GUM:ZEC. See Live auto above/);
   assert.ok(changes);
 
   // The old record opens from the panel, and Stop still names one session.

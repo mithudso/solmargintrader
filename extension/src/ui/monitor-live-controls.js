@@ -166,13 +166,10 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     return all.find(e => e.key === focus) ?? all.find(e => !settled(e)) ?? {};
   }
 
-  // What a session means for a new trade on its coin, and where to act.
-  function sessionText(session) {
-    const s = session.state;
-    if (!s?.recovery) return 'A live session is in progress on ' + s?.symbol + '. See Live auto above.';
-    if (!s.id) return 'Recovery required. Check Jupiter. The session record is unavailable.';
-    if (session.key !== shown().key) return session.name + ' needs a review. Choose it in Live auto above.';
-    const exit = exitReview(session);
+  const lost = 'Recovery required. Check Jupiter. The session record is unavailable.';
+  function recoveryText(session) {
+    const s = session.state, exit = exitReview(session);
+    if (!s.id) return lost;
     if (exit) return 'Automated exits are off for the ' + s.market + ' trade. If the ' + holding(s, exit) +
       ' is still open on Jupiter, choose Review exits only. If it is closed, choose Review interrupted session.';
     return s.market
@@ -185,8 +182,9 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   function conflict(market) {
     if ([...channels.values()].some(c => c.pending)) return 'Updating live session…';
     const open = sessions().filter(e => !settled(e)), symbol = market?.split(':')[1];
-    const session = open.find(({ state }) => !market || !state.symbol || state.symbol === symbol);
-    if (session) return sessionText(session);
+    const taken = open.find(({ state }) => !market || !state.symbol || state.symbol === symbol);
+    if (taken) return !taken.state.recovery ? 'A live session is in progress on ' + taken.state.symbol + '. See Live auto above.'
+      : taken.state.id ? 'Recovery required for ' + taken.name + '. See Live auto above.' : lost;
     return market?.startsWith('1000x:') && open.some(e => e.type === types[1])
       ? 'Classic runs one live session at a time. See Live auto above.' : '';
   }
@@ -305,7 +303,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     const description = s?.rule ? [s.market || s.symbol, s.rule, s.collateral + ' USDC', budget, entryWindow(s, Date.now())] : [];
     const message = pending ? 'Updating live session…'
       : phase === 'unknown' ? 'Status unavailable. Check Jupiter before trading.'
-      : s?.recovery ? [s.message, sessionText(session), s.symbol && 'Other coins can still trade.'].filter(Boolean).join(' ')
+      : s?.recovery ? [s.message, recoveryText(session), s.symbol && 'Other coins can still trade.'].filter(Boolean).join(' ')
       : s?.owner === false && !idle(s) ? 'Managed in another tab. ' + s.message
       : s?.message || 'Paper Auto runs separately.';
     const text = [...description, message, !pending && orderNotice(s)].filter(Boolean).join(' · ');
@@ -317,7 +315,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     // Keep row actions synchronized even when the paper snapshot has not
     // changed since the last heartbeat.
     const now = JSON.stringify([[...channels.values()].map(c => [c.pending, c.state === null, !c.state]),
-      all.filter(e => !settled(e)).map(e => [e.key, sessionText(e)])]);
+      all.filter(e => !settled(e)).map(e => [e.key, e.name, e.state?.recovery, e.state?.id])]);
     if (now !== seen) {
       seen = now;
       onSessionChange();

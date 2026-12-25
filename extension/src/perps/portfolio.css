@@ -239,7 +239,8 @@ footer { border-top: 1px solid var(--line); margin: 28px 0; padding: 18px 0; }
   position: sticky; top: 6px; z-index: 2; border-color: var(--warn);
   box-shadow: 0 5px 18px #07191c22;
 }
-#live-state.active ~ section, #live-state.active ~ section :is(button, select, summary, [tabindex]) { scroll-margin-top: 135px; }
+main:has(#live-state.active .sessions:not([hidden])) { --sessions: 50px; }
+#live-state.active ~ section, #live-state.active ~ section :is(button, select, summary, [tabindex]) { scroll-margin-top: calc(135px + var(--sessions, 0px)); }
 #live-state.active #live-phase { color: var(--warn); }
 #live-stop { background: #a12b32; color: white; }
 #live-current { margin-left: 8px; }
@@ -259,7 +260,8 @@ footer { border-top: 1px solid var(--line); margin: 28px 0; padding: 18px 0; }
   #live-stop { grid-column: 2; grid-row: 1; }
   #live-current, #live-message, #live-window { grid-column: 1 / -1; overflow-wrap: anywhere; }
   #live-current:empty, #live-message:empty, #live-window:empty { display: none; }
-  #live-state.active ~ section, #live-state.active ~ section :is(button, select, summary, [tabindex]) { scroll-margin-top: 225px; }
+  main:has(#live-state.active .sessions:not([hidden])) { --sessions: 95px; }
+  #live-state.active ~ section, #live-state.active ~ section :is(button, select, summary, [tabindex]) { scroll-margin-top: calc(225px + var(--sessions, 0px)); }
   #live-stop { padding-inline: 10px; max-width: 110px; }
 }
 
