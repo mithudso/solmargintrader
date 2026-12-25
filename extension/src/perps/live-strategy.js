@@ -110,9 +110,11 @@ export function matchesEntry(row, session) {
     Math.abs(row.entry / session.intent.price - 1) <= 0.02;
 }
 
+// Coin, side, entry price and base quantity identify a holding. The dollar
+// value moves with every mark, and GUM settles hourly funding straight into
+// an isolated position's collateral, so neither may end the watch. Both only
+// have to stay readable.
 export function samePosition(row, owned) {
   return owned && validPosition(row, owned.coin) && row.side === owned.side &&
-    row.entry === owned.entry && row.entryText === owned.entryText &&
-    // Dollar value moves every tick. Only a change of base lots is a resize.
-    row.sizeBase === owned.sizeBase && row.collateral === owned.collateral && row.collateralUsd === owned.collateralUsd;
+    row.entry === owned.entry && row.entryText === owned.entryText && row.sizeBase === owned.sizeBase;
 }

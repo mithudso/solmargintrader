@@ -57,7 +57,7 @@ function checkpoint(s) {
   const record = summary(s);
   if (s.intent) record.intent = { ...s.intent };
   if (s.position) record.holding = { side: s.position.side, entry: s.position.entry, opened: s.opened,
-    sizeBase: s.position.sizeBase, collateral: String(s.position.collateralUsd) };
+    sizeBase: s.position.sizeBase };
   else if (s.exitOnly) record.holding = s.exitOnly;
   return record;
 }
@@ -236,7 +236,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
 
   // A single confirmed monitor entry, never an ambiguous press or a position
   // found by scanning the account. Older checkpoints need the owner's exact
-  // base quantity and collateral. The original clock comes from the order log.
+  // base quantity. The original clock comes from the order log.
   async function exitEvidence(saved) {
     const h = saved?.holding;
     if (!h || saved.intent || !['holding', 'blocked', 'starting'].includes(saved.phase) ||
@@ -257,24 +257,21 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     const plan = { sl: s.stop * 100, tp: s.target * 100, hold: s.hold, onFlat: false, bar: s.bar,
       interval: s.interval, address: s.address, feed: contract.feed };
     return { plan, review: { side: h.side, entry: h.entry, opened: latest.at, sl: plan.sl, tp: plan.tp,
-      hold: plan.hold, sizeBase: h.sizeBase, collateral: h.collateral } };
+      hold: plan.hold, sizeBase: h.sizeBase } };
   }
 
   async function reviewExit(args) {
     const saved = (await storage.get(KEY))[KEY], x = args.exitOnly;
     const proof = saved && saved.id === args.id && await exitEvidence(saved);
-    const base = x?.sizeBase, collateral = x?.collateral;
+    const base = x?.sizeBase;
     if (!proof || args.confirmed !== true || !x || typeof base !== 'string' || base.length > 24 ||
         !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(base) || !(Number(base) > 0) ||
-        typeof collateral !== 'string' || !/^(?:[0-9]|10)(?:\.\d{1,2})?$/.test(collateral) ||
         !['entry','side','opened','sl','tp','hold'].every(k => x[k] === proof.review[k])) return null;
     const sizeBase = base.includes('.') ? base.replace(/0+$/, '').replace(/\.$/, '') : base;
     const amount = Number(saved.collateral), exposure = Number(sizeBase) * x.entry;
     if (exposure < amount * 9 || exposure > amount * 10 + 0.01 ||
-        Number(collateral) < amount * 0.9 || Number(collateral) > amount + 0.01 ||
-        (proof.review.sizeBase !== undefined && proof.review.sizeBase !== sizeBase) ||
-        (proof.review.collateral !== undefined && Number(proof.review.collateral) !== Number(collateral))) return null;
-    const exitOnly = { entry: x.entry, side: x.side, opened: x.opened, sizeBase, collateral };
+        (proof.review.sizeBase !== undefined && proof.review.sizeBase !== sizeBase)) return null;
+    const exitOnly = { entry: x.entry, side: x.side, opened: x.opened, sizeBase };
     return { saved, exitOnly, plan: proof.plan };
   }
 
@@ -438,8 +435,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     const row = account.position;
     if (s.exitOnly && !s.position && !s.intent) {
       const h = s.exitOnly;
-      if (!validPosition(row, s.symbol) || row.entry !== h.entry || row.side !== h.side ||
-          row.sizeBase !== h.sizeBase || row.collateralUsd !== Number(h.collateral)) {
+      if (!validPosition(row, s.symbol) || row.entry !== h.entry || row.side !== h.side || row.sizeBase !== h.sizeBase) {
         await finish(s, hints.position_mismatch);
         return false;
       }

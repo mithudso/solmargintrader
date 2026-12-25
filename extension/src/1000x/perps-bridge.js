@@ -586,11 +586,12 @@
     return false;
   }
 
+  // Funding can settle between two reads of one check, so the collateral of
+  // an open position has to be readable but not constant.
   function sameAccount(a, b) {
     return a?.parts && b?.parts && a.wallet === b.wallet && a.uncounted === b.uncounted
       && ['side', 'input', 'range', 'balance'].every(key => a.parts[key] === b.parts[key])
-      && ['coin', 'side', 'entryText', 'entry', 'sizeBase', 'collateral', 'collateralUsd']
-        .every(key => a.position?.[key] === b.position?.[key]);
+      && ['coin', 'side', 'entryText', 'entry', 'sizeBase'].every(key => a.position?.[key] === b.position?.[key]);
   }
 
   async function verifiedAccount(doc, symbol, valid, starting = false) {

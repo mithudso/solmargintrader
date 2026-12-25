@@ -921,6 +921,24 @@ test('a long wait for a reversal exit invalidates reopening even inside the same
   assert.equal(f.presses.length, 2);
 });
 
+test('funding can move the collateral of a held position without ending its exits', async () => {
+  const f = setup();
+  await f.holdLong();
+  const settle = usd => Object.assign(f.account.position, { collateral: '$' + usd.toFixed(2), collateralUsd: usd });
+  for (const usd of [9.99, 9.4, 6.05, 10.2]) {
+    settle(usd);
+    assert.equal((await f.tick(100)).phase, 'holding', String(usd));
+  }
+  assert.equal((await f.tick(104)).phase, 'closing');
+  settle(10.19);
+  assert.equal((await f.tick(104)).phase, 'closing');
+  f.account.position = null;
+  await f.tick(104);
+  assert.equal((await f.tick(104)).phase, 'stopped');
+  assert.deepEqual(f.presses.map(p => p.msg.action), ['open', 'close']);
+  assert.equal(f.data.perpsLiveCheckpoint, undefined);
+});
+
 test('unreadable orders between empty frames reset the flat confirmation', async () => {
   const f = setup();
   await f.holdLong();
@@ -1224,22 +1242,31 @@ async function pausedHolding(legacy = false) {
   f.account.position = { ...row, size: '$101.001 SOL', sizeUsd: 101, mark: 101 };
   assert.equal((await f.advance(101)).phase, 'holding');
   await f.send({ action: 'stop' }, monitor);
-  if (legacy) f.data.perpsLiveCheckpoint.holding = { entry: row.entry, side: row.side };
+  const { holding } = f.data.perpsLiveCheckpoint;
+  assert.deepEqual(holding, { side: 'long', entry: 100, opened: (t + 5) * 1000, sizeBase: '1' });
+  if (legacy === true) f.data.perpsLiveCheckpoint.holding = { entry: row.entry, side: row.side };
+  // Release 0.70.1 also saved the collateral at the fill.
+  if (legacy === '0.70.1') holding.collateral = '10';
   f.restart();
   const status = await f.send({ action: 'status' }, monitor);
   assert.equal(status.phase, 'blocked');
   assert.equal(status.exitReview.opened, (t + 5) * 1000);
+  assert.equal(status.exitReview.sizeBase, legacy === true ? undefined : '1');
+  assert.ok(!('collateral' in status.exitReview));
+  // Funding settled while nothing was watching.
+  Object.assign(f.account.position, { collateral: '$9.97', collateralUsd: 9.97 });
   f.resume = { action: 'start', confirmed: true, id: status.id,
-    exitOnly: { ...status.exitReview, sizeBase: '1', collateral: '10.00' } };
+    exitOnly: { ...status.exitReview, sizeBase: '1' } };
   return f;
 }
 
 test('explicit exit-only review checks the fill and original clock and can only close once', async () => {
-  for (const legacy of [true, false]) {
+  for (const legacy of [true, false, '0.70.1']) {
     const f = await pausedHolding(legacy);
     assert.equal((await f.send(f.resume, monitor)).phase, 'starting');
     assert.equal((await f.advance(101)).phase, 'holding');
-    assert.equal(f.bound.exitOnly.sizeBase, '1');
+    assert.deepEqual(f.bound.exitOnly, { entry: 100, side: 'long', opened: (t + 5) * 1000, sizeBase: '1' });
+    Object.assign(f.account.position, { collateral: '$9.96', collateralUsd: 9.96 });
     f.account.position.size = '$97.001 SOL';
     f.account.position.sizeUsd = 97;
     assert.equal((await f.advance(97)).phase, 'closing');
@@ -1253,7 +1280,7 @@ test('explicit exit-only review checks the fill and original clock and can only 
 
 test('exit recovery refuses edited terms, stale evidence, an unverified row and a failed close', async () => {
   for (const patch of [{ entry: 101 }, { side: 'short' }, { opened: 2 }, { sl: 0.001 }, { sizeBase: '0.99' },
-    { collateral: '9.99' }, { sizeBase: 'NaN' }, { hold: 900 }, { tp: 20 }]) {
+    { sizeBase: '1.01' }, { sizeBase: 'NaN' }, { hold: 900 }, { tp: 20 }]) {
     const f = await pausedHolding();
     Object.assign(f.resume.exitOnly, patch);
     await assert.rejects(f.send(f.resume, monitor));

@@ -14,13 +14,12 @@
   let timer, ticking = false, verified = false;
   let reportAt = null;
   let startupBlock = '';
-  const same = (a, b) => Boolean(a?.sizeBase && b && ['coin', 'side', 'entryText', 'entry', 'sizeBase', 'collateral', 'collateralUsd']
+  // Collateral is not identity. Funding changes it while the trade stays the same.
+  const same = (a, b) => Boolean(a?.sizeBase && b && ['coin', 'side', 'entryText', 'entry', 'sizeBase']
     .every(key => a[key] === b[key]) && typeof b.size === 'string' && b.size.endsWith(' ' + b.coin));
   const validExit = row => row && ['long', 'short'].includes(row.side) && Number.isFinite(row.entry) && row.entry > 0 &&
     typeof row.sizeBase === 'string' && /^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(row.sizeBase) &&
-    Number.isFinite(Number(row.sizeBase)) && Number(row.sizeBase) > 0 &&
-    typeof row.collateral === 'string' && /^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(row.collateral) &&
-    Number.isFinite(Number(row.collateral)) && Number(row.collateral) > 0;
+    Number.isFinite(Number(row.sizeBase)) && Number(row.sizeBase) > 0;
   const owns = input => /^(?:0(?:\.0+)?)?$/.test(input.value) || (written?.input === input
     && /^(?:0|[1-9]\d{0,2})(?:\.\d{1,2})?$/.test(input.value) && Number(input.value) === written.amount);
 
@@ -320,7 +319,7 @@
     // position. Once flat it cannot adopt a new position, even at the same price.
     if (exitOnly && !wallet) {
       if (position?.coin !== symbol || position.side !== exitOnly.side || position.entry !== exitOnly.entry ||
-          position.sizeBase !== exitOnly.sizeBase || position.collateralUsd !== Number(exitOnly.collateral)) {
+          position.sizeBase !== exitOnly.sizeBase) {
         stop(false, 'position_mismatch');
         return refuse('position_mismatch');
       }
