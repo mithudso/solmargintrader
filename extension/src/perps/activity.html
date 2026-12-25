@@ -19,6 +19,7 @@
   </header>
   <main class="frame">
     <section class="panel" aria-labelledby="strategy">
+      <div id="sessions" class="sessions" role="group" aria-label="Choose a live session" hidden></div>
       <div class="row"><p class="kicker">Live auto · 10×</p><strong id="phase">Connecting</strong></div>
       <h2 id="strategy">Checking for a session…</h2>
       <button id="activity-launch" type="button" class="real" aria-describedby="launch-note" disabled>Start live trade ↗</button>
@@ -32,7 +33,7 @@
     </section>
     <section class="panel" aria-labelledby="attempts-title">
       <h2 id="attempts-title">Live order attempts</h2>
-      <p>This browser keeps up to 20 attempts across sessions, newest first. Expand an attempt to see what Jupiter displayed.</p>
+      <p>This browser keeps the latest 20 attempts, plus the last ones on every other coin, newest first. Expand an attempt to see what Jupiter displayed.</p>
       <p>An attempt can count toward the limit before Jupiter shows a position. Check your wallet for signatures and Jupiter for fills.</p>
       <p class="warn" id="log-warning" role="alert"></p>
       <p id="attempts-empty">Checking the order log…</p>

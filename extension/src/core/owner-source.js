@@ -99,6 +99,7 @@ export const OWNER_SOURCE_FILES = [
   "src/perps/hype-auto.js",
   "src/perps/live-auto.js",
   "src/perps/live-controls.js",
+  "src/perps/live-sessions.js",
   "src/perps/live-strategy.js",
   "src/perps/managed-exits.js",
   "src/perps/market.js",

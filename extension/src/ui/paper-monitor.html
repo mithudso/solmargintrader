@@ -26,12 +26,13 @@
   <main>
     <p id="error" role="alert" hidden></p>
     <section class="card live" id="live-panel" aria-labelledby="live-label">
+      <div id="live-sessions" class="row" role="group" aria-label="Choose a live session" hidden></div>
       <div class="row heading">
         <div>
           <h2 id="live-label">Live auto <span id="live-phase" class="tag">Checking</span></h2>
           <p id="live-status" role="status">Checking for a session…</p>
         </div>
-        <a href="../perps/activity.html" target="_blank" rel="noopener">Perps strategy activity ↗</a>
+        <a id="live-activity" href="../perps/activity.html" target="_blank" rel="noopener">Perps strategy activity ↗</a>
         <button id="live-stop" hidden>Stop live automation</button>
         <button id="live-resume" aria-haspopup="dialog" hidden>Review exits only</button>
         <button id="live-clear" hidden>Review interrupted session</button>

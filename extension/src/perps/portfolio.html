@@ -25,21 +25,23 @@
       <div class="row buttons">
         <button id="strategy-activity" type="button" class="quiet" title="See the active session and selected profile in a new tab">Strategy activity ↗</button>
         <button id="trade-top" class="quiet" disabled>Manual live trade</button>
-        <button id="live-top" class="real" aria-haspopup="dialog" aria-describedby="live-selection" disabled>Start live trade</button>
+        <button id="live-top" class="real" aria-haspopup="dialog" aria-describedby="live-selection live-reason" disabled>Start live trade</button>
       </div>
     </div>
   </header>
   <main class="frame">
-    <aside id="live-state" class="panel" aria-label="Live trading session">
+    <aside id="live-state" class="panel" aria-label="Live trading sessions">
+      <div id="live-sessions" class="sessions" role="group" aria-label="Choose a live session" hidden></div>
       <div class="row">
         <div role="status" aria-atomic="true">
           <strong id="live-phase">Checking live auto…</strong>
           <span id="live-current"></span>
           <span id="live-window"></span>
           <p id="live-message"></p>
+          <p id="live-reason"></p>
         </div>
         <a id="live-selection" href="#profiles" hidden>Choose a profile</a>
-        <button id="live-stop" hidden disabled title="Stop this live session. Manage any open trade or request on Jupiter.">Stop live auto</button>
+        <button id="live-stop" hidden disabled title="Ends entries and exit monitoring. Manage any open trade or request on Jupiter.">Stop live auto</button>
       </div>
       <div id="live-recovery" hidden>
         <p class="warning">Verify the wallet, orders, open positions and pending requests on Jupiter.
@@ -94,7 +96,7 @@
           <button id="hype-pause" hidden disabled>Pause HYPE entries</button>
           <button id="hype-resume" hidden disabled>Resume HYPE entries</button>
           <button id="hype-review" class="quiet" disabled>View profile</button>
-          <button id="hype-live" class="real" aria-haspopup="dialog" disabled>Start live trade · HYPE</button>
+          <button id="hype-live" class="real" aria-haspopup="dialog" data-symbol="HYPE" disabled>Start live trade · HYPE</button>
         </div>
       </div>
       <div class="row hype-state">
@@ -207,7 +209,7 @@
           <h3 id="detail-name" tabindex="-1" aria-live="polite">Loading profiles…</h3>
           <button id="hype-profile" hidden disabled>Set up HYPE paper bot</button>
           <div class="buttons row">
-            <button id="live-profile" class="real" aria-haspopup="dialog" disabled>Start live trade</button>
+            <button id="live-profile" class="real" aria-haspopup="dialog" aria-describedby="live-reason" disabled>Start live trade</button>
             <button id="trade-profile" class="quiet" disabled>Prepare live trade</button>
           </div>
           <p id="criteria"></p>

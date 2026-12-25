@@ -92,7 +92,7 @@ export function mountOpportunities(snapshot, live, review) {
     if (pane.hidden || document.hidden) return;
     const state = snapshot();
     if (!state) return;
-    const all = opportunityRows(state), issue = live.sessionIssue();
+    const all = opportunityRows(state);
     const text = query.value.trim().toLowerCase();
     const rows = view.apply(all.filter(r => (!phase.value || r.phase === phase.value) &&
       [r.market, r.id, r.side].join(' ').toLowerCase().includes(text)), all.length);
@@ -110,8 +110,8 @@ export function mountOpportunities(snapshot, live, review) {
     const selected = expanded && rows.find(r => key(r) === expanded);
     if (!selected) expanded = null;
     // Keep inspection buttons attached when only the quote timestamp changed.
-    const targets = rows.map(r => openingFor(state, r));
-    const signature = JSON.stringify([expanded, issue, targets, selected && [selected.entry, selected.exit],
+    const targets = rows.map(r => openingFor(state, r)), issues = rows.map(r => live.sessionIssue(r.market));
+    const signature = JSON.stringify([expanded, issues, targets, selected && [selected.entry, selected.exit],
       rows.map(r => [r.market, r.id, r.side, r.phase, r.reason, r.score, r.winRate, r.trades, r.net])]);
     if (previous === signature) {
       if (selected) $('opportunity-clock').textContent = quoteTime(selected);
@@ -135,13 +135,14 @@ export function mountOpportunities(snapshot, live, review) {
       }
       for (const [i, label] of ['Score', 'Wins', 'Trades', 'Net USD'].entries()) tr.cells[i + 4].dataset.label = label;
       tr.cells[1].dataset.tone = r.phase === 'Ready now' ? 'up' : r.phase === 'Waiting' ? 'warn' : '';
-      const problem = r.phase !== 'Ready now' ? r.reason : issue || (!targets[i] &&
+      const problem = r.phase !== 'Ready now' ? r.reason : issues[i] || (!targets[i] &&
         (routeIssue(r) || 'No unique live plan for this strategy.'));
       const launch = tradeButton(r, targets[i], problem, review);
       launch.dataset.opportunityLive = key(r);
       if (focus?.opportunityLive === key(r)) restore = launch;
       tr.cells[1].append(launch);
-      if (problem && !issue) {
+      // A state that lasts a moment must not move the rows under the pointer.
+      if (problem && !problem.endsWith('…')) {
         const why = document.createElement('small');
         why.textContent = problem;
         tr.cells[1].append(why);

@@ -1,7 +1,7 @@
 /** Activity can open a review. Only the dashboard or monitor can start a session. */
 import { call, el } from '../ui/ui-kit.js';
 import { extensionConnected } from '../core/page-runtime.js';
-import { entryWindow } from './live-controls.js';
+import { coinFree, entryWindow, sessionButtons } from './live-controls.js';
 import { RULE_BY_ID } from './portfolio-signals.js';
 import { MARKETS } from './model.js';
 import { staleMark } from './portfolio-engine.js';
@@ -14,6 +14,8 @@ const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.hash.slice(1));
 const symbol = params.get('market');
 const profile = RULE_BY_ID.get(params.get('rule'));
+// The live session to show. Without one for this coin the worker picks one.
+let chosen = params.get('session') ?? symbol ?? undefined;
 const launch = $('activity-launch');
 // A workbench preset is a distinct paper strategy. Carry only its market
 // into Opportunities. A dashboard link carries the exact rule and market.
@@ -113,8 +115,16 @@ function render(s) {
   set('strategy', s.symbol ? (s.market ?? s.symbol) + ' · ' + name
     : phase === 'off' ? 'No live Perps session' : 'Live session status');
   set('phase', phases[phase]);
-  launch.disabled = !['off', 'stopped'].includes(phase);
-  set('launch-note', launch.disabled ? active ? 'A live session is already running.' : 'Check Jupiter before starting another session.' : launchNote);
+  const own = selected && s.sessions?.find(x => x.symbol === symbol);
+  launch.disabled = phase === 'unknown' || Boolean(selected && !coinFree(s, symbol));
+  set('launch-note', !launch.disabled ? launchNote : !own ? 'Check Jupiter before starting another session.'
+    : own.phase === 'blocked' ? 'Check Jupiter before starting another session on ' + symbol + '.'
+      : 'A live session is already running on ' + symbol + '.');
+  sessionButtons($('sessions'), (s.sessions ?? []).map(x => ({ id: String(x.symbol), current: x.symbol === s.symbol,
+    text: (x.market ?? x.symbol ?? 'Unknown record') + ' · ' + phases[x.phase] })), coin => {
+    chosen = coin;
+    void refresh();
+  });
   $('phase').dataset.warning = String(Boolean(warning) || ['unknown', 'blocked'].includes(phase));
   set('decision', s.message || 'Live auto is off. Open Opportunities to see current signals.');
   set('diagnostic', s.diagnostic && s.diagnostic !== s.message ? s.diagnostic : '');
@@ -191,6 +201,8 @@ async function paper() {
 let timer, disposed = false, readingPaper = false;
 async function refresh() {
   if (disposed) return;
+  clearTimeout(timer);
+  const asked = chosen;
   if (!readingPaper) {
     readingPaper = true;
     void paper().catch(() => {
@@ -199,9 +211,9 @@ async function refresh() {
     }).finally(() => { readingPaper = false; });
   }
   let state;
-  try { state = await call({ type: 'perpsLiveAuto', action: 'status' }); }
+  try { state = await call({ type: 'perpsLiveAuto', action: 'status', symbol: asked }); }
   catch { /* A failed read cannot establish that a session stopped. */ }
-  if (disposed) return;
+  if (disposed || asked !== chosen) return;
   render(Object.hasOwn(phases, state?.phase) ? state
     : { phase: 'unknown', message: 'Status unavailable. Check Jupiter and reopen Strategy activity.' });
   if (extensionConnected()) timer = setTimeout(refresh, 2000);

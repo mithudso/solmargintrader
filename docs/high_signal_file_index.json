@@ -861,7 +861,7 @@
       "component": "research",
       "kind": "python",
       "summary": "Causal OHLC price-path labels, shape intervals and train-only spot strategy routing with execution-cost sensitivity",
-      "lines": 671
+      "lines": 679
     },
     {
       "path": "research/scripts/shape_report.py",
@@ -1026,7 +1026,7 @@
       "component": "extension",
       "kind": "markdown",
       "summary": "Includes the Verification status section; read it before extending",
-      "lines": 1122
+      "lines": 1136
     },
     {
       "path": "extension/src/1000x/feed.js",
@@ -1117,7 +1117,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Page bridge for the Perps beta markets (HYPE, ZEC): strict reads of the positions list and order form, one Long or Short press, one Quick close with its confirmation",
-      "lines": 757
+      "lines": 758
     },
     {
       "path": "extension/src/1000x/scalp-experiments.js",
@@ -1425,7 +1425,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "MV3 service worker and its timer constraints",
-      "lines": 653
+      "lines": 652
     },
     {
       "path": "extension/src/jupiter/http.js",

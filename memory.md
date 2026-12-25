@@ -1,5 +1,18 @@
 # Work continuation
 
+## One live Perps session per coin
+
+Version: 1014
+Delta: v1013 to v1014. Let every coin run, stop and recover its own live Perps session in Chrome 0.72.0.
+
+One session and one saved record served all coins, so an interrupted ZEC trade blocked a start on JUP. Each coin now has its own record, Jupiter tab and one-use grant. An interrupted trade blocks only its own coin. The record of earlier releases keeps working in place and is never migrated. A record that names no readable coin blocks every start. Classic still runs one session, and a coin cannot run on Classic and Perps together.
+
+Two coins share one front tab and one USDC balance. An entry waits while another coin has an unconfirmed order, also after that session ended, for at most 90 seconds. A due exit waits at most five seconds for another coin's press and never for its confirmation. The order log keeps the latest attempt and the latest entry of every coin, so attempts on one coin cannot remove the evidence another coin needs for recovery. A failed log write is repeated on the next message from a page. The monitor and dashboard show a running session of their own first, then a record that needs review, and offer the others as buttons. The panel keeps an open session in view until the owner chooses another, so a status poll cannot swap the Stop button under the pointer. The result of a finished session gives way to a newly interrupted one. A disabled start names the session that closes its coin.
+
+Stop used to be ignored while an exits-only review was starting, because that request names no market yet. It now cancels the start it names and leaves starts on other coins alone. A stop that matches no session does nothing. Without a readable status, Stop on the dashboard ends every session of that page.
+
+Automated checks use stand-in pages. Wallet prompts, fills and exits with two funded sessions remain unverified. A running session still defers the extension's automatic reload.
+
 ## Market-aware paper comparisons
 
 Version: 1013

@@ -32,7 +32,8 @@ function display(t, state) {
     document: { getElementById: field, createElement: () => new Element() },
     chrome: { runtime: { id: 'fixture', sendMessage: async m => {
       calls.push(m.action);
-      return { ok: true, result: m.type === 'perpsLiveAuto' ? state : { phase: 'off' } };
+      display.asked = m.symbol;
+      return { ok: true, result: m.type === 'perpsLiveAuto' ? typeof state === 'function' ? state(m) : state : { phase: 'off' } };
     } } },
   };
   for (const [key, value] of Object.entries(mocks)) {
@@ -99,4 +100,29 @@ test('activity keeps the last observed attempt visible after clear and preserves
   assert.equal(first.open, false);
   assert.equal(list.children.length, 2);
   assert.match(field('log-warning').textContent, /incomplete/);
+});
+
+test('activity switches between the sessions of several coins and leaves another coin free to start', async t => {
+  let refresh;
+  const zec = { symbol: 'ZEC', market: 'GUM:ZEC', rule: 'volty', phase: 'blocked' };
+  const jup = { symbol: 'JUP', market: 'GUM:JUP', rule: 'volty', phase: 'waiting' };
+  const field = display(t, ({ symbol }) => {
+    const sessions = [jup, zec], shown = sessions.find(s => s.symbol === symbol) ?? jup;
+    return { ...shown, message: 'Shown ' + shown.symbol, attempts: [], sessions };
+  });
+  location.hash = '#session=ZEC';
+  t.mock.method(globalThis, 'setTimeout', callback => { refresh = callback; return 1; });
+  await import('../src/perps/activity.js?sessions');
+  await wait();
+  assert.equal(display.asked, 'ZEC', 'a Jupiter tab opens the activity of its own coin');
+  assert.match(field('strategy').textContent, /GUM:ZEC/);
+  assert.equal(field('sessions').hidden, false);
+  assert.deepEqual(field('sessions').children.map(b => [b.textContent, b.ariaPressed]), [['GUM:JUP · Waiting', 'false'], ['GUM:ZEC · Check Jupiter', 'true']]);
+  assert.equal(field('activity-launch').disabled, false, 'Opportunities can start on a third coin');
+  field('sessions').children[0].onclick();
+  await wait();
+  assert.equal(display.asked, 'JUP');
+  assert.equal(field('decision').textContent, 'Shown JUP');
+  await refresh();
+  assert.equal(display.asked, 'JUP');
 });

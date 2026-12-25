@@ -68,7 +68,7 @@ repository root, run its offline tests and Ruff gate with:
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1734 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1440 tests
+cd extension && npm test                                # 1486 tests
 python3 scripts/check_docs.py                           # these counts, and the retrieval indexes
 ```
 
@@ -78,14 +78,14 @@ locally with the command above, or manually dispatch CI with the boolean
 enabled. The full local suite was run during the 2026-11-12 audit. Its source
 binding and skipped tests are recorded in the audit report.
 
-4680 tests total in the four counted suites: backtester, soltui, mongo and extension. Additional component gates are listed below. `liquidity/` additionally has its own pytest suite in its own virtualenv; see `liquidity/README.md`.
+4726 tests total in the four counted suites: backtester, soltui, mongo and extension. Additional component gates are listed below. `liquidity/` additionally has its own pytest suite in its own virtualenv; see `liquidity/README.md`.
 
 Every count on this page is checked by `scripts/check_docs.py`, which counts the suites by
 discovery and fails on a stale figure. That exists because these numbers were wrong for
 several commits — the docs claimed 250 backtester tests while the suite had grown to 454, and
 nothing caught it.
 
-## Extension — what the 1440 tests cover
+## Extension — what the 1486 tests cover
 
 The five-market Perps 10× tests verify candle continuity, cross timing, conservative
 gap handling, leverage, position caps, isolated accounting, recovery, alarm dispatch,
@@ -118,6 +118,8 @@ node /Users/mitch/dev/solmargintrader/extension/tools/perps-ticket-e2e.mjs
 The separate live auto fixture intercepts Jupiter and market reads in an
 isolated Chrome profile. It verifies consent, a new SOL signal, one simulated
 entry, an unchanged live selection while browsing BTC, a target exit and Stop.
+While SOL is held it starts a second session on HYPE. That session ends on its
+own existing position and SOL keeps running.
 The grid stays disarmed. The general harness forbids live session commands.
 Unit tests also cover missing account data, quote mismatch, revocation,
 uncertain submissions and recovery. No funded wallet is involved.

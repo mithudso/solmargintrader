@@ -308,7 +308,7 @@ function showDetail(row, state, view, live, renderResults) {
     (row.tested_at ? stamp(row.tested_at) + ' UTC' : 'Awaiting update');
   const issue = routeIssue(row) || (!state.online || !row.tradable ? 'Live auto requires an online monitor and a tradable market.'
     : !row.details.some(d => d.live) ? 'Waiting for tested live settings.' : '');
-  const session = live.sessionIssue();
+  const session = live.sessionIssue(row.market);
   set($('live-availability'), issue || session);
   const query = $('rule-search').value;
   const focused = document.activeElement?.dataset;
@@ -431,7 +431,7 @@ function mount() {
   function markets() {
     if (!state) return;
     const list = marketView.apply(marketList(state.markets, $('venue').value, $('search').value, $('signals').checked));
-    const rows = $('markets'), openings = bestOpenings(), issue = live.sessionIssue();
+    const rows = $('markets'), openings = bestOpenings();
     const focused = rows.contains(document.activeElement) ? document.activeElement : null;
     if (!list.some(row => row.market === selected)) {
       selected = list.find(row => row.market === state.position?.market)?.market ?? list[0]?.market;
@@ -452,6 +452,7 @@ function mount() {
       if (rows.rows[i] !== tr) rows.insertBefore(tr, rows.rows[i] ?? null);
       tr.querySelector('button').setAttribute('aria-pressed', String(row.market === selected));
       const match = openings.get(row.market), old = tr.querySelector('.opening');
+      const issue = match && live.sessionIssue(row.market);
       const identity = match && JSON.stringify([match.target, issue]);
       if (identity !== old?.dataset.identity) {
         old?.remove();

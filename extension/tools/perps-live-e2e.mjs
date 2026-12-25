@@ -215,7 +215,7 @@ try {
     assert.ok(await browser.waitFor(() => browser.evaluate(tab, ready + ' && (' + check + ')')),
       'Expected activity, saw ' + await browser.evaluate(tab, 'document.body?.innerText.slice(0, 600)'));
     assert.ok(await browser.evaluate(tab, `document.documentElement.scrollWidth <= innerWidth &&
-      !document.querySelector('button:not(#activity-launch),input')`));
+      !document.querySelector('button:not(#activity-launch, [data-session]),input')`), 'Strategy activity only reads');
     if (review) {
       assert.ok(await browser.waitFor(() => browser.evaluate(tab, 'document.hasFocus()')));
       await click('activity-launch', tab, target.url);
@@ -367,18 +367,29 @@ try {
   assert.equal(await browser.evaluate(page, 'document.getElementById("leverage").getAttribute("aria-valuetext")'), '10x');
   await edit('profile-market', 'BTC');
   assert.ok(await view(`byId('detail-name').textContent.startsWith('BTC') &&
-    byId('live-current').textContent.startsWith('SOL') && byId('live-profile').disabled`),
-    'browsing another profile cannot retarget the session');
+    byId('live-current').textContent.startsWith('SOL') && !byId('live-profile').disabled`),
+    'browsing another profile cannot retarget the session, and its own coin is free');
   await inspectActivity(() => view("byId('strategy-activity').click()"), `document.querySelector('#strategy').textContent.startsWith('SOL · Price Channel') &&
     document.querySelector('#selected').textContent.startsWith('BTC') &&
-    document.querySelector('#phase').textContent === 'Holding' &&
-    document.querySelector('#activity-launch').disabled &&
+    document.querySelector('#phase').textContent === 'Holding' && document.querySelector('#sessions').hidden &&
+    !document.querySelector('#activity-launch').disabled &&
     document.querySelector('#checks').textContent.includes('$103') &&
     document.querySelector('#checks').textContent.includes('Confirmed entries1') &&
     document.querySelector('#attempts').textContent.includes('submission_reported') &&
     document.querySelector('#attempts').textContent.includes('Matching open position confirmed') &&
     !document.body.innerText.includes('fixture-private-ref') &&
     document.querySelector('#events').textContent.includes('New long signal')`);
+  // A second coin starts, fails its own account check and ends. The first
+  // position stays held by its own session in its own tab.
+  await checkVeto(await startHype({ rows: [position('HYPE', 'Short')] }), '1 HYPE position',
+    /A position is already open for HYPE\..*Nothing was changed\./);
+  assert.deepEqual(await view(`[...byId('live-sessions').children].map(b => [b.textContent, b.ariaPressed])`),
+    [['HYPE · Stopped', 'true'], ['SOL · Position open', 'false']]);
+  assert.ok(await view(`byId('live-stop').hidden && !byId('hype-live').disabled`));
+  await view(`byId('live-sessions').children[1].click()`);
+  await waitPhase('holding');
+  assert.ok(await view(`byId('live-current').textContent.startsWith('SOL') && !byId('live-stop').hidden && byId('live-sessions').hidden`));
+  assert.deepEqual(await audit(), [['action', 10, 10]]);
   await browser.call('Target.activateTarget', { targetId: dedicated.targetId });
   await browser.evaluate(page, `document.getElementById("mark-SOL").textContent = "$104.00";
     document.getElementById("row-SOL").children[4].firstElementChild.textContent = "$104.00"`);
@@ -420,7 +431,7 @@ try {
   await click('live-stop');
   await waitPhase('stopped');
   assert.deepEqual(await audit(), [['action', 10, 10], 'quick-SOL', 'yes', 'smt-perps-live']);
-  assert.equal(pages, 1);
+  assert.equal(pages, 2);
   assert.ok(await view(`byId('portfolio-status').textContent === 'Off' && !byId('ticket').open`));
   async function startHype(options) {
     occupiedPage = fixture(options);
@@ -476,7 +487,7 @@ try {
   for (const options of [{ orders: 1 }, { rows: [], count: 3, orders: 1 }]) {
     await checkVeto(await startHype(options), '1 open order', /Jupiter shows open orders\..*Nothing was changed\./);
   }
-  assert.equal(pages, 4);
+  assert.equal(pages, 5);
   assert.ok(await dryGrid());
   // The paper workbench must distinguish marked equity from realized balance.
   // Drop the SOL mark after a paper fill and then restore it on the same book.
@@ -559,12 +570,12 @@ try {
     } finally { Date.now = clock; }
   })()`), 'Foregrounding must expire stale quotes before waiting for the poll');
   await browser.call('Target.closeTarget', { targetId: paper.targetId });
-  assert.equal(pages, 4);
+  assert.equal(pages, 5);
   isolation.assertHealthy();
   assert.deepEqual(errors, []);
   console.log(browser.version, '· selected SOL 10m channel · narrow table recovered · consent reset · no entry on launch',
     '· modal paused trading and first clean read restored the current strategy message',
-    '· one 10 USDC × 10 long · SOL target exit preserved BTC · partial list, HYPE short and open orders blocked',
+    '· one 10 USDC × 10 long · HYPE started and refused while SOL stayed held · SOL target exit preserved BTC · partial list, HYPE short and open orders blocked',
     '· strategy activity from dashboard, banner and paper panel · compact market focus · stale link blocked',
     '· missing paper mark and recovery · close race · foreground expiry · isolated fixtures only');
 } finally {

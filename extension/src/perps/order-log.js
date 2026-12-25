@@ -1,6 +1,7 @@
-/** A private, bounded audit trail for Perps UI requests. Never used for authorization,
- * recovery, retry or order decisions. Only the fixed codes below cross into storage.
- * A venue notice is evidence of what the page displayed, never proof of a fill. */
+/** A private, bounded audit trail for Perps UI requests. It never authorizes, sends
+ * or retries an order. After an interruption, an exits-only review reads the confirmed
+ * entry here. Only the fixed codes below cross into storage. A venue notice is evidence
+ * of what the page displayed, never proof of a fill. */
 const KEY = 'perpsOrderLog';
 const MAX_ATTEMPTS = 20, MAX_EVENTS = 64;
 const notices = {
@@ -55,6 +56,19 @@ const finalOutcomes = new Set(['opened', 'closed', 'expired', 'checkpoint_failed
 const terminalCodes = new Set([...finalOutcomes, 'timeout', 'refused', 'interrupted', 'stopped', 'tab_closed', 'disabled', 'unconfirmed']);
 const safeTime = n => Number.isSafeInteger(n) && n > 0 && n <= 8.64e15;
 
+// Recovery of a holding needs the last attempt on its coin, however many
+// attempts on other coins followed. A refused close pressed nothing. One that is
+// still out may yet be refused, so the last entry stays as well.
+function recent(rows) {
+  const kept = new Set();
+  const first = key => !kept.has(key) && Boolean(kept.add(key));
+  return rows.filter((row, i) => {
+    const last = !(row.action === 'close' && row.result === 'refused') && first(row.symbol);
+    const entry = row.action === 'open' && first(row.symbol + ' open');
+    return last || entry || i < MAX_ATTEMPTS;
+  });
+}
+
 function description(row, labels) {
   const outcome = labels[row.result];
   if (finalOutcomes.has(row.result)) return outcome;
@@ -72,7 +86,8 @@ export function createOrderLog(storage, now, hints) {
   for (const [code, hint] of Object.entries(hints)) labels['page_' + code] = 'Earlier page check reported “' + hint + '”';
   labels.page_dialog_open = notices.dialog_open;
   const rows = [];
-  let archive, writing = false, dirty = false, warning = false;
+  // Damaged history stays incomplete. A failed access lasts until one succeeds.
+  let archive, writing = false, dirty = false, damaged = false, failed = false;
 
   // Read previous versions as data. Drop extra properties, malformed values and
   // unknown codes. A previous worker's unfinished row can never resume.
@@ -88,21 +103,24 @@ export function createOrderLog(storage, now, hints) {
     const validResult = terminalCodes.has(row.result) && events.at(-1).code === row.result &&
       (row.result !== 'opened' || (row.action === 'open' && has('submit') && has('clicked'))) &&
       (row.result !== 'closed' || (row.action === 'close' && has('quick') && has('clicked') && has('first_flat')));
-    if (!validResult && row.result !== undefined) warning = true;
+    if (!validResult && row.result !== undefined) damaged = true;
     const result = validResult ? row.result : 'interrupted';
     const { at, action, side, symbol, rule } = row;
     return { at, action, side, symbol, rule, events, result };
   }
 
   async function load() {
-    try {
-      const records = (await storage.get(KEY))?.[KEY];
-      if (records === undefined) return [];
-      if (Array.isArray(records)) return records.slice(0, MAX_ATTEMPTS).map(restore).filter(Boolean);
-    } catch { /* Preserve inaccessible history. */ }
-    warning = true;
+    const records = (await storage.get(KEY))?.[KEY];
+    if (records === undefined) return [];
+    if (Array.isArray(records)) return recent(records.slice(0, 200).map(restore).filter(Boolean));
+    // Preserve inaccessible history.
+    damaged = true;
     return null;
   }
+  const stored = () => archive ??= load().catch(error => {
+    archive = undefined;
+    throw error;
+  });
 
   // Coalesce updates while a write is pending. No logging I/O on the critical
   // path of a permit, Stop, checkpoint, or protective exit.
@@ -111,13 +129,14 @@ export function createOrderLog(storage, now, hints) {
     if (writing) return;
     writing = true;
     try {
-      const previous = await (archive ??= load());
+      const previous = await stored();
       if (!previous) return;
       while (dirty) {
         dirty = false;
-        await storage.set({ [KEY]: [...rows, ...previous].slice(0, MAX_ATTEMPTS) });
+        await storage.set({ [KEY]: recent([...rows, ...previous]) });
       }
-    } catch { warning = true; }
+      failed = false;
+    } catch { dirty = failed = true; }
     finally { writing = false; }
   }
 
@@ -133,22 +152,23 @@ export function createOrderLog(storage, now, hints) {
   }
 
   return {
-    get warning() { return warning; },
+    get warning() { return damaged || failed; },
     begin(s) {
       const { at, action, side } = s.intent;
       // An exit refused before permission is decided again on the next check.
       // Keep those checks in one row. They must not push the confirmed entry,
       // which recovery depends on, out of the log.
-      if (action === 'close' && s.attempt?.action === action && s.attempt.result === 'refused') {
+      if (action === 'close' && s.attempt?.action === action && s.attempt.result === 'refused' && rows.includes(s.attempt)) {
         delete s.attempt.result;
         return add(s, 'requested', at);
       }
       s.attempt = { at, action, side, symbol: s.symbol, rule: s.rule, events: [] };
       rows.unshift(s.attempt);
-      rows.length = Math.min(rows.length, MAX_ATTEMPTS);
+      rows.splice(0, rows.length, ...recent(rows));
       add(s, 'requested', at);
     },
     add,
+    retry() { if (dirty) void flush(); },
     finish(s, code) { add(s, code, now(), true); },
     observe(s, response) {
       if (!s.intent || !Array.isArray(response?.observations)) return;
@@ -159,8 +179,8 @@ export function createOrderLog(storage, now, hints) {
       }
     },
     async read() {
-      const previous = await (archive ??= load());
-      return [...rows, ...(previous ?? [])].slice(0, MAX_ATTEMPTS).map(row => ({
+      const previous = await stored().then(saved => { failed &&= dirty; return saved; }, () => { failed = true; });
+      return recent([...rows, ...(previous ?? [])]).map(row => ({
         at: row.at, action: row.action, symbol: row.symbol, rule: row.rule, side: row.side,
         outcome: description(row, labels),
         events: row.events.map(e => ({ ...e, message: labels[e.code] })).sort((a, b) => a.at - b.at),

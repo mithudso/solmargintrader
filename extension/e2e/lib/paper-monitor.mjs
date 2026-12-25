@@ -41,22 +41,26 @@ function fixture() {
         live: { ...live, planId: 'abc'[i].repeat(32) } },
     ];
   }
-  const calls = globalThis.paperCalls = [], liveCalls = globalThis.liveCalls = [], sessions = new Map();
+  // Perps keeps one session per coin and lists the newest first. Classic keeps one.
+  const calls = globalThis.paperCalls = [], liveCalls = globalThis.liveCalls = [], sessions = globalThis.liveSessions = new Map();
   chrome.runtime.sendMessage = async message => {
     const { type, action } = message;
     if (type === 'perpsLiveAuto' || type === 'classicLiveAuto') {
       liveCalls.push(structuredClone(message));
-      let result = sessions.get(type) ?? { phase: 'off' };
+      const list = sessions.get(type) ?? [], perps = type === 'perpsLiveAuto';
       if (action === 'start') {
         const { market, symbol, rule, planId, entries, collateral } = message;
-        result = { market, symbol, rule, planId, entries, collateral, used: 0, owner: true, id: 'fixture-' + type,
-          phase: 'waiting', message: 'Waiting for a signal.', entryDeadline: Date.now() + 60_000 };
+        const others = perps ? list.filter(s => s.symbol !== symbol) : [];
+        sessions.set(type, [{ market, symbol, rule, planId, entries, collateral, used: 0, owner: true,
+          id: 'fixture-' + type + (others.length ? '-' + symbol : ''),
+          phase: 'waiting', message: 'Waiting for a signal.', entryDeadline: Date.now() + 60_000 }, ...others]);
       } else if (action === 'stop') {
-        result = { ...result, phase: 'stopped', message: 'Stopped by owner.' };
+        Object.assign(list.find(s => s.id === message.id), { phase: 'stopped', message: 'Stopped by owner.' });
       } else if (action !== 'tick' && action !== 'status') throw new Error('Unexpected live action');
-      sessions.set(type, result);
+      const known = structuredClone(sessions.get(type) ?? []);
       // Even unexpected transport fields must stay out of the DOM and URLs.
-      return { ok: true, result: { ...structuredClone(result), token: 'fixture-private-field' } };
+      for (const s of known) s.token = 'fixture-private-field';
+      return { ok: true, result: { phase: 'off', ...known[0], ...(perps && { sessions: known }) } };
     }
     const request = message.params?.request;
     if (message.type !== 'soltuiCall' || message.command !== 'paper.monitor' || !request) throw new Error('Unexpected command');
@@ -423,6 +427,51 @@ export async function verifyPaperMonitor(browser, isolation) {
     await wait("/expired/i.test(document.querySelector('#live-notice').textContent)");
     assert.ok(await ev("!document.querySelector('#live-review').open && liveCalls.every(m => m.action === 'status')"));
   }
+  // The owner's report: an interrupted trade on one coin locked every other coin.
+  async function checkSecondCoin() {
+    await visit('opportunities');
+    await ev(`(() => {
+      const [btc] = paperState.markets;
+      liveSessions.set('perpsLiveAuto', [{ market: btc.market, symbol: 'BTC', rule: btc.details[1].id,
+        id: 'interrupted', phase: 'blocked', recovery: true, collateral: '5', used: 1, entries: 1, confirmedEntries: 1,
+        message: 'Monitoring interrupted. Live auto stopped. Inspect Jupiter positions, orders and wallet requests before continuing.' }]);
+    })()`);
+    await wait("document.querySelector('#live-phase').textContent === 'BTC needs review'");
+    assert.match(await ev("document.querySelector('#live-status').textContent"), /JLP:BTC.*interrupted.*Review interrupted session\. Other coins can still trade\./);
+    assert.ok(await ev("document.querySelector('#live-sessions').hidden && document.querySelector('#live-clear').checkVisibility()"));
+    const rows = () => ev(`Object.fromEntries([...document.querySelectorAll('#opportunity-rows button[data-opportunity-live]')]
+      .map(b => [JSON.parse(b.dataset.opportunityLive)[0], !b.disabled]))`);
+    // The same coin stays closed on both products. The other coin is open.
+    assert.deepEqual(await rows(), { 'JLP:BTC': false, 'GUM:NEAR': true, '1000x:BTC': false });
+    assert.match(await ev("document.querySelector('#opportunity-rows').innerText"), /Recovery required for JLP:BTC/);
+    await typeSearch('#opportunity-search', 'GUM:NEAR 60m.trend.long');
+    await click('#opportunity-rows button[data-opportunity-live]');
+    await wait("document.querySelector('#live-review').open");
+    await click('live-consent');
+    await click('live-start');
+    await wait("document.querySelector('#live-stop').checkVisibility() && document.querySelector('#live-phase').textContent === 'waiting'");
+    const tabs = () => ev("[...document.querySelectorAll('#live-sessions button')].map(b => [b.textContent, b.ariaPressed])");
+    assert.deepEqual(await tabs(), [['GUM:NEAR · waiting', 'true'], ['JLP:BTC · needs review', 'false']]);
+    for (const width of [1280, 600, 360, 320]) {
+      await call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+      assert.ok(await ev("document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#live-sessions button')].every(b => b.checkVisibility())"),
+        'Session buttons overflow at ' + width);
+    }
+    await call('Emulation.clearDeviceMetricsOverride');
+    // Choosing a session changes only what the panel shows.
+    await click('#live-sessions button:last-child');
+    assert.ok(await ev(`document.activeElement.ariaPressed === 'true' && document.querySelector('#live-stop').hidden &&
+      document.querySelector('#live-clear').checkVisibility() && document.querySelector('#live-activity').href.endsWith('#session=BTC')`));
+    await click('live-clear');
+    await wait("document.querySelector('#live-review').open");
+    assert.match(await ev("document.querySelector('#live-title').textContent"), /^JLP:BTC/);
+    await click('live-cancel');
+    await click('#live-sessions button:first-child');
+    await click('live-stop');
+    await wait("document.querySelector('#live-phase').textContent === 'stopped'");
+    assert.deepEqual(await ev("liveCalls.filter(m => !['status', 'tick'].includes(m.action)).map(m => [m.action, m.market, m.id])"),
+      [['start', 'GUM:NEAR', null], ['stop', null, 'fixture-perpsLiveAuto-NEAR']]);
+  }
   try {
     session = await browser.waitFor(() => isolation.pageSession(targetId));
     assert.ok(session, 'Paper monitor did not receive an isolated page session');
@@ -520,6 +569,7 @@ export async function verifyPaperMonitor(browser, isolation) {
     await call('Emulation.clearDeviceMetricsOverride');
     await checkComparisons();
     await checkChangedOpening();
+    await checkSecondCoin();
     await checkOpeningLaunch('GUM:NEAR', '60m.trend.short', 'b'.repeat(32), 'perpsLiveAuto', 3600, 'short');
     await checkOpeningLaunch('1000x:BTC', '1m.trend.long', 'c'.repeat(32), 'classicLiveAuto', 60, 'long');
     await launchReview('1000x:BTC', '1m.trend.long', 'f'.repeat(32));

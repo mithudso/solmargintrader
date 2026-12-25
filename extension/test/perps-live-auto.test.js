@@ -70,7 +70,7 @@ test('monitor activity records the selected conditions, missing signal and bound
 test('venue shortcuts open only internal views without starting a session', async () => {
   const f = setup();
   assert.deepEqual(await f.send({ action: 'activity' }, venue), { opened: true });
-  assert.equal(f.tabs[0].url, url.replace('portfolio.html', 'activity.html'));
+  assert.equal(f.tabs[0].url, url.replace('portfolio.html', 'activity.html') + '#session=SOL');
   const bnb = { ...venue, url: 'https://jup.ag/perps/short/USDC-BNB?other=1#strategy=unknown' };
   assert.deepEqual(await f.send({ action: 'opportunities', symbol: 'BTC', confirmed: true }, bnb), { opened: true });
   assert.equal(f.tabs[1].url, 'chrome-extension://example/src/ui/paper-monitor.html#opportunities?coin=BNB');
@@ -245,6 +245,42 @@ test('only the active top-level Perps dashboard can authorize exact reviewed lim
   f.settings.killSwitch = true;
   assert.equal((await f.send(start)).phase, 'stopped');
   assert.deepEqual(f.tabs, []);
+});
+
+test('an order on another coin holds back a reversal but never the exit before it', async () => {
+  for (const seconds of [20, 80]) {
+    let busy = false;
+    const f = setup({ others: () => [{ ordering: () => busy, uses: () => false, live: () => null }] });
+    await f.holdLong({ entries: 2, rule: 'channel-600-flip' });
+    busy = true;
+    assert.equal((await f.tick(97)).phase, 'closing');
+    assert.equal(f.presses[1].checkpoint.intent.reason, 'opposite signal');
+    f.account.position = null;
+    for (let i = 0; i < seconds / 5; i++) await f.tick(97);
+    assert.equal(f.presses.length, 2);
+    busy = false;
+    for (let i = 0; i < 3; i++) await f.tick(97);
+    // After more than 75 seconds without a reading the signal is out of date.
+    assert.deepEqual(f.presses.slice(2).map(p => p.msg.action + ' ' + p.msg.side), seconds === 20 ? ['open short'] : []);
+  }
+});
+
+test('a new signal is not spent while an order on another coin holds back entries', async () => {
+  let busy = true;
+  const f = setup({ others: () => [{ ordering: () => busy, uses: () => false, live: () => null }] });
+  await f.prime();
+  for (let i = 0; i < 3; i++) assert.match((await f.tick(100)).message, /order on another coin/);
+  assert.equal(f.presses.length, 0);
+  busy = false;
+  assert.equal((await f.tick(100)).phase, 'opening');
+  // A price that came back in the meantime is no longer a signal.
+  busy = true;
+  const g = setup({ others: () => [{ ordering: () => busy, uses: () => false, live: () => null }] });
+  await g.prime();
+  await g.tick(100);
+  busy = false;
+  assert.equal((await g.tick(99)).phase, 'waiting');
+  assert.equal(g.presses.length, 0);
 });
 
 test('five markets bind to their own dedicated USDC tabs and all 32 strategy IDs are recognized', async () => {

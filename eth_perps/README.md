@@ -203,6 +203,13 @@ a long or short already open for the selected coin blocks entry. Other coins
 can stay open. Perps also checks for open orders across the account.
 The wallet may prompt for approval. Check the live status in the monitor.
 
+Perps runs one session per coin, so you can start a second coin while the
+first one is waiting, holding or in need of review. Buttons at the top of
+**Live auto** choose the coin that the status and the **Stop** and **Review**
+buttons refer to. An interrupted session blocks a new start only on its own
+coin. Classic runs one session at a time. One coin cannot run on Perps and
+Classic together.
+
 The Chrome picker and order review show the selected strategy's current
 entry check. A long or short direction can remain active while the mark is
 outside the tested price range. For daily rules this range extends 1% on
@@ -219,9 +226,10 @@ stopped session requires a fresh review.
   Other contracts must meet current venue limits.
 * Classic uses 5–10 USDC at 500×. At 10 USDC this is 5,000 USDC of
   exposure. Liquidation is possible during the 15-second exit lock.
-* Keep both tabs open through exit. The browser watches the confirmed
-  fill and automates exits. These are local checks and can miss prices.
-  **Stop live automation** ends monitoring and leaves positions open.
+* Keep the monitor and every Jupiter tab it opened until the exit. The
+  browser watches the confirmed fill and automates exits. These are local
+  checks and can miss prices. **Stop live automation** ends monitoring of the
+  chosen coin and leaves positions open.
   Check Jupiter for pending orders, positions and wallet requests after
   interruption. Resolve them before clearing an interrupted session.
   Restarting cannot restore consent or retry an uncertain submission.
@@ -238,7 +246,8 @@ stopped session requires a fresh review.
 positions with an unchanged fixed exit plan and a verified opening record.
 The status names the coin, side, quantity and entry. First check the connected
 account, that position and any outstanding orders on Jupiter. If the position
-is still open, confirm the original stop, target and holding deadline. A record
+is still open, confirm the original stop, target and holding deadline. Other
+coins keep running meanwhile. A record
 from before 0.70.1 also asks for the coin quantity. The extension checks the row
 again on a new Jupiter tab. Wait for **Holding**. If the position is closed,
 choose **Review interrupted session** to clear the record.

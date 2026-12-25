@@ -7,7 +7,36 @@ const phases = {
   off: 'Off', starting: 'Starting', waiting: 'Waiting for a signal', opening: 'Opening',
   holding: 'Position open', closing: 'Closing', blocked: 'Check Jupiter', stopped: 'Stopped',
 };
+const REVIEW = 'Review real 10× orders and automatic exits', MONITOR = 'the strategy monitor';
 const canStart = state => !state?.recovery && ['off', 'stopped'].includes(state?.phase);
+
+// Perps answers with one session per coin. Classic answers with its only one.
+export const sessionsOf = state => state?.sessions ?? (state ? [state] : []);
+
+// A session occupies its own coin. A record that names none could be any coin.
+const occupying = (state, symbol) => sessionsOf(state).find(s => !canStart(s) && (!s.symbol || s.symbol === symbol));
+export function coinFree(state, symbol) {
+  if (!state?.sessions) return canStart(state);
+  return Boolean(symbol) && !occupying(state, symbol);
+}
+
+/** One button per session on a page that has several. A status poll replaces
+ * them only when their text changes, and then keeps the keyboard focus. */
+export function sessionButtons(box, items, choose) {
+  const key = JSON.stringify(items);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.hidden = items.length < 2;
+  const focused = document.activeElement?.dataset?.session;
+  const buttons = box.hidden ? [] : items.map(({ id, text, current }) => {
+    const button = document.createElement('button');
+    Object.assign(button, { type: 'button', textContent: text, ariaPressed: String(current), onclick: () => choose(id) });
+    button.dataset.session = id;
+    return button;
+  });
+  box.replaceChildren(...buttons);
+  if (focused) buttons.find(b => b.dataset.session === focused)?.focus();
+}
 const describe = row => row.market ? row.market + ' · ' + row.rule + ' · Strategy monitor'
   : row.symbol + ' · ' + (RULE_BY_ID.get(row.rule)?.name ?? 'Unknown strategy');
 
@@ -60,25 +89,27 @@ export function liveLimits(collateral, entries) {
 // Stop must always preempt a slow start or tick. An older response cannot
 // unlock the page or replace the newer state after a control action.
 export function liveSession({ request, render }) {
-  let revision = 0, pending = '', reading = '', state;
+  let revision = 0, pending = '', reading = '', target, state;
   async function send(action, args = {}) {
     const tick = action === 'tick';
     const write = !tick && action !== 'status';
     // A status poll slower than the timer must still get to render. A heartbeat
     // can replace a passive read, while a control action always takes priority.
     if (!write && reading && (!tick || reading === 'tick')) return;
-    if (pending && !(pending === 'start' && action === 'stop')) return;
+    const named = args.id ?? args.symbol;
+    if (pending && !(action === 'stop' && (pending !== 'stop' || named !== target))) return;
+    const saved = args.id && sessionsOf(state).find(s => s.id === args.id && s.recovery);
     if (action === 'start') {
       if (args.exitOnly !== undefined) {
-        if (!state?.recovery || state.phase !== 'blocked' || !state.exitReview || !state.id ||
-            state.id !== args.id || !args.exitOnly || args.confirmed !== true) return;
-      } else if (!canStart(state)) return;
+        if (saved?.phase !== 'blocked' || !saved.exitReview || !args.exitOnly || args.confirmed !== true) return;
+      } else if (!coinFree(state, args.symbol)) return;
     }
-    if (action === 'clear' && (!state?.recovery || !state.id || state.id !== args.id)) return;
+    if (action === 'clear' && !saved) return;
     const current = ++revision;
     reading = write ? '' : action;
     if (write) {
       pending = action;
+      target = named;
       render(state, pending);
     }
     try {
@@ -113,51 +144,96 @@ export function mountLiveControls({ rows, showProfile }) {
   const dialog = field('dialog'), amount = field('collateral'), entries = field('entries');
   const check = field('check'), start = field('start'), stop = field('stop');
   const resolved = field('resolved'), clear = field('clear');
-  let selection, review, consent, available = false, recoveryId;
+  let selection, review, consent, recoveryId, state, pending = 'status', focus, acting;
+  // The records that had a button here when the owner last chose a session.
+  const known = new Set();
+  const free = symbol => !pending && coinFree(state, symbol);
+  // The panel follows the session started or chosen here. Otherwise it shows
+  // the first one that the worker lists and stays there. A status poll must not
+  // put the Stop button of another session under the pointer.
+  const current = () => sessionsOf(state).find(s => String(s.symbol) === focus) ??
+    (pending === 'start' ? { symbol: focus, phase: 'starting' } : state);
   function update(id, text) {
     const target = field(id);
     if (target.textContent !== text) target.textContent = text;
   }
-  function buttons() {
-    top.disabled = profile.disabled = !available || !selection;
-    hype.disabled = !available;
-    for (const button of document.querySelectorAll('.row-live')) button.disabled = !available;
-    field('selection').hidden = !available;
+  // Why a coin is closed. The panel may be showing another session.
+  function closed(symbol) {
+    const s = occupying(state, symbol);
+    if (!s) return '';
+    if (!s.recovery) return symbol + ' already has a live session. See Live auto.';
+    return (s.symbol ? symbol + ' has an interrupted session.' : 'A session record cannot be read.') +
+      ' Review it in ' + (s.market ? MONITOR : 'Live auto') + ' before a new trade.';
   }
-  function render(state, pending) {
-    const recovery = state?.recovery === true;
-    const idle = canStart(state);
-    available = idle && !pending;
+  function gate(button, symbol, title) {
+    button.disabled = !free(symbol);
+    button.title = closed(symbol) || title;
+  }
+  function buttons() {
+    const symbol = selection?.symbol;
+    for (const button of [top, profile])
+      gate(button, symbol, selection ? 'Review real trades for ' + describe(selection) : 'Choose a profile first');
+    for (const button of [hype, ...document.querySelectorAll('.row-live')]) gate(button, button.dataset.symbol, REVIEW);
+    field('selection').hidden = selection ? !free(symbol) : !state || Boolean(pending);
+    update('reason', selection && occupying(state, symbol)?.symbol !== current()?.symbol ? closed(symbol) : '');
+  }
+  function show() {
+    const all = sessionsOf(state), broken = all.find(x => x.recovery && !known.has(x.id));
+    // The result of a session must not hide one that has lost its exits since.
+    if (broken && canStart(current())) focus = String(broken.symbol);
+    const s = current(), recovery = s?.recovery === true, idle = canStart(s);
+    if (s && !idle) focus = String(s.symbol);
     buttons();
-    if (!available && dialog.open) dialog.close();
-    const busy = pending === 'start' || pending === 'stop';
-    const active = busy || !idle && !recovery;
+    if (dialog.open && !free(review.symbol)) dialog.close();
+    const busy = acting === focus && ['start', 'stop'].includes(pending) ? pending : '';
+    const running = Boolean(busy) || !idle && !recovery;
+    const active = running || all.some(x => !canStart(x) && !x.recovery);
     const wasActive = field('state').classList.contains('active');
     field('state').classList.toggle('active', active);
-    const phase = pending === 'start' ? 'starting' : pending === 'stop' ? 'stopping' : state?.phase ?? 'unknown';
+    const phase = busy === 'start' ? 'starting' : busy === 'stop' ? 'stopping' : s?.phase ?? 'unknown';
     field('phase').dataset.phase = phase;
-    update('phase', 'Live auto · ' + (busy ? pending === 'start' ? 'Starting…' : 'Stopping…'
+    update('phase', 'Live auto · ' + (busy === 'start' ? 'Starting…' : busy === 'stop' ? 'Stopping…'
       : phases[phase] ?? 'Status unknown'));
-    const running = state?.symbol && state.rule ? describe(state) : '';
-    const budget = state?.collateral && state.entries ? ' · ' + state.collateral + ' USDC each · ' + entryCounts(state) : '';
-    update('current', pending === 'start' ? '' : running + budget);
-    update('window', busy ? '' : entryWindow(state, Date.now()));
-    const elsewhere = state?.owner === false || (state?.market && recovery);
-    const where = state?.market ? 'the strategy monitor' : 'the original Perps tab';
-    update('message', busy ? '' : !state
+    const name = s?.symbol && s.rule ? describe(s) : '';
+    const budget = s?.collateral && s.entries ? ' · ' + s.collateral + ' USDC each · ' + entryCounts(s) : '';
+    update('current', busy === 'start' ? '' : name + budget);
+    update('window', busy ? '' : entryWindow(s, Date.now()));
+    const elsewhere = s?.owner === false || (s?.market && recovery);
+    const where = s?.market ? MONITOR : 'the original Perps tab';
+    update('message', busy ? '' : !s
       ? 'Cannot confirm live status. Check Jupiter before taking further action.'
       : [elsewhere && 'Manage this session in ' + where + '.',
-        state.message || (idle && 'Starting live auto opens a review before you authorize trades.'),
-        orderNotice(state)].filter(Boolean).join(' '));
-    stop.hidden = !active || elsewhere;
-    stop.disabled = !active || elsewhere || pending === 'stop';
-    const nextId = recovery && !pending && !elsewhere ? state.id : null;
+        s.message || (idle && 'Starting live auto opens a review before you authorize trades.'),
+        recovery && all.every(x => x.symbol) && 'Other coins can still trade.', orderNotice(s)].filter(Boolean).join(' '));
+    stop.hidden = !running || elsewhere;
+    stop.disabled = !running || elsewhere || busy === 'stop';
+    const nextId = recovery && !pending && !elsewhere ? s.id : null;
     if (nextId !== recoveryId) resolved.checked = false;
     recoveryId = nextId;
     field('recovery').hidden = !recovery || elsewhere;
     resolved.disabled = !recoveryId;
     clear.disabled = !recoveryId || !resolved.checked;
+    const others = all.filter(x => x.symbol !== s?.symbol && !canStart(x));
+    sessionButtons(field('sessions'), [s, ...others].filter(Boolean).map(x => ({ id: String(x.symbol), current: x === s,
+      text: (x.market ?? x.symbol ?? 'Unknown record') + ' · ' + phases[x === s && busy === 'start' ? 'starting' : x.phase] }))
+      .sort((a, b) => a.id < b.id ? -1 : 1), symbol => { choose(symbol); show(); });
+    // Without a status there is no name to send. That stops every session here.
+    update('stop', s ? 'Stop live auto' + (others.length ? ' · ' + s.symbol : '') : 'Stop all live auto');
     if (wasActive && !active) field('state').scrollIntoView({ block: 'nearest' });
+  }
+  function render(next, action) {
+    state = next;
+    pending = action;
+    show();
+  }
+  function choose(coin) {
+    focus = coin;
+    for (const x of sessionsOf(state)) if (x.recovery) known.add(x.id);
+  }
+  function act(coin, action, args) {
+    choose(coin);
+    acting = coin;
+    void send(action, args);
   }
   const send = liveSession({ request: args => call({ type: 'perpsLiveAuto', ...args }), render });
 
@@ -173,7 +249,7 @@ export function mountLiveControls({ rows, showProfile }) {
     start.disabled = true;
   }
   function open() {
-    if (!available || !selection || dialog.open) return;
+    if (!selection || !free(selection.symbol) || dialog.open) return;
     review = selection;
     field('title').textContent = describe(review);
     field('record').textContent = '#' + review.rank + (review.eligible
@@ -196,7 +272,7 @@ export function mountLiveControls({ rows, showProfile }) {
   hype.onclick = () => {
     const rule = document.getElementById('hype-rule').value;
     const row = rows.find(r => r.symbol === 'HYPE' && r.rule === rule);
-    if (!row || !available) return;
+    if (!row || !free('HYPE')) return;
     showProfile(row, { focus: false, marketOnly: true });
     open();
   };
@@ -208,22 +284,27 @@ export function mountLiveControls({ rows, showProfile }) {
     start.disabled = !consent;
   };
   start.onclick = event => {
-    if (!event.isTrusted || !available || !dialog.open || !check.checked || start.disabled || !consent) return;
+    if (!event.isTrusted || !dialog.open || !free(review.symbol) || !check.checked || start.disabled || !consent) return;
     if (selection !== review || amount.value !== consent.collateral || entries.value !== String(consent.entries))
       return edit();
     const { symbol, rule } = review;
     const { collateral, entries: count } = consent;
     dialog.close();
-    void send('start', { symbol, rule, collateral, entries: count, confirmed: true });
+    act(symbol, 'start', { symbol, rule, collateral, entries: count, confirmed: true });
   };
-  stop.onclick = () => { if (!stop.disabled) void send('stop'); };
+  stop.onclick = () => {
+    if (stop.disabled) return;
+    const s = current();
+    if (!s) act(focus, 'stop');
+    else act(s.symbol, 'stop', pending === 'start' ? { symbol: s.symbol } : { id: s.id });
+  };
   resolved.onchange = event => {
     if (!event.isTrusted) resolved.checked = false;
     clear.disabled = !recoveryId || !resolved.checked;
   };
   clear.onclick = event => {
     if (event.isTrusted && !clear.disabled && resolved.checked && recoveryId)
-      void send('clear', { id: recoveryId, confirmed: true });
+      act(String(current().symbol), 'clear', { id: recoveryId, confirmed: true });
   };
   const ready = send('tick');
   setInterval(() => void send('tick'), 5000);
@@ -236,12 +317,12 @@ export function mountLiveControls({ rows, showProfile }) {
       const row = rows.find(r => r.symbol === item.symbol && r.rule === item.rule);
       if (!row) return null;
       return el('button', {
-        class: 'real row-live', type: 'button', text: 'Start live trade', disabled: !available,
+        class: 'real row-live', type: 'button', text: 'Start live trade', disabled: !free(row.symbol), dataset: { symbol: row.symbol },
         'aria-label': 'Start live trade for ' + describe(row), 'aria-haspopup': 'dialog',
-        title: 'Review real 10× orders and automatic exits for ' + describe(row),
+        title: closed(row.symbol) || REVIEW,
         onclick(event) {
           event.stopPropagation();
-          if (!event.isTrusted || event.detail > 1 || !available || dialog.open) return;
+          if (!event.isTrusted || event.detail > 1 || !free(row.symbol) || dialog.open) return;
           if (select) select();
           else showProfile(row, { focus: false, marketOnly: true });
           if (selection === row) open();
@@ -252,14 +333,13 @@ export function mountLiveControls({ rows, showProfile }) {
       // Consume this once, after the first status read. No queued start when
       // another owner later stops, or after a different profile is selected.
       await ready;
-      if (selection === row && available && !document.hidden) open();
+      if (selection === row && !document.hidden) open();
     },
     select(row) {
       if (dialog.open) dialog.close();
       selection = row;
       update('selection', row ? 'Change profile · ' + describe(row) : 'Choose a profile');
       top.textContent = profile.textContent = row ? 'Start live trade · ' + row.symbol : 'Start live trade';
-      top.title = profile.title = row ? 'Review real trades for ' + describe(row) : 'Choose a profile first';
       buttons();
     },
   };

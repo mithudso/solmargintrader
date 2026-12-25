@@ -89,7 +89,8 @@ th[aria-sort=descending] button::after { content: ' ↓' / ''; }
 th:first-child, td:first-child { text-align: left; }
 #markets td:first-child { padding: 4px; }
 #markets button { text-align: left; padding: 4px 8px; border: 1px solid transparent; background: transparent; }
-#markets button[aria-pressed=true] { color: var(--mint); border-color: var(--mint); }
+:is(#markets, #live-sessions) button[aria-pressed=true] { color: var(--mint); border-color: var(--mint); }
+#live-sessions { gap: 8px; margin-bottom: 14px; }
 tr:has([aria-pressed=true]) { background: #18373e; }
 #markets span { display: block; color: var(--muted); font-size: 11px; font-weight: 500; }
 #details { border: 1px solid var(--line); border-radius: 12px; background: #0d1926; padding: 16px; }
@@ -144,7 +145,7 @@ dialog .row { justify-content: flex-end; }
 @media (max-width: 700px) {
   .live-picker { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
-.live button, #live-review .label, #live-risk, #live-notice, #live-availability, .review { color: var(--gold); }
+.live button:not([aria-pressed]), #live-review .label, #live-risk, #live-notice, #live-availability, .review { color: var(--gold); }
 .review { margin-top: 8px; min-height: 34px; padding: 5px 10px; }
 #rule-search { width: 100%; margin: 10px 0 2px; }
 #live-review { width: min(510px, 95%); overflow-wrap: anywhere; }
