@@ -23,6 +23,20 @@ def emit(value: dict) -> None:
     )
 
 
+def failure_cause(exc: BaseException) -> dict:
+    """Locate a failure with fixed vocabulary only; never the exception's own text."""
+    trace = exc.__traceback__
+    while trace is not None and trace.tb_next is not None:
+        trace = trace.tb_next
+    return {
+        "type": type(exc).__name__,
+        "sqlite": getattr(exc, "sqlite_errorname", None),
+        "where": f"{Path(trace.tb_frame.f_code.co_filename).name}:{trace.tb_lineno}"
+        if trace is not None
+        else None,
+    }
+
+
 class Parser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
         self.print_usage(sys.stderr)
@@ -131,7 +145,8 @@ def main(argv=None) -> int:
                     return 0
             try:
                 return runner.supervise(home, token)
-            except Exception:  # noqa: BLE001 - fixed public failure, never echo upstream content
+            except Exception as exc:  # noqa: BLE001 - fixed public failure, never echo upstream content
+                cause = failure_cause(exc)
                 try:
                     with runner.lock(home):
                         state = runner.load(home)
@@ -139,6 +154,7 @@ def main(argv=None) -> int:
                             state.update(
                                 phase="failed",
                                 error="supervisor_failed",
+                                error_cause=cause,
                                 failed_at=time.time(),
                             )
                             if state.get("batch_id"):
@@ -154,7 +170,7 @@ def main(argv=None) -> int:
                             runner.save(home / "state.json", state)
                 except BlockingIOError:
                     pass  # Another generation owns the lock; its state is authoritative.
-                emit({"ok": False, "error": "supervisor_failed"})
+                emit({"ok": False, "error": "supervisor_failed", "cause": cause})
                 return 3
         else:
             from .ui_service import ensure as ensure_ui

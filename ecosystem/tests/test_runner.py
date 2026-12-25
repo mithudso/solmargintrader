@@ -361,6 +361,66 @@ class RecoveryTests(unittest.TestCase):
                 )
             self.assertEqual(runner.load(home)["phase"], "backtesting")
 
+    def test_supervisor_failure_names_its_cause_without_upstream_text(self):
+        import io
+        import json
+        import sqlite3
+        from contextlib import closing, redirect_stdout
+
+        from ecosystem.cli import main
+
+        def corrupt(home, token):
+            path = home / "torn.sqlite3"
+            path.write_bytes(b"private upstream text" * 100)
+            with closing(sqlite3.connect(path)) as db:
+                db.execute("SELECT * FROM sqlite_master")
+
+        with tempfile.TemporaryDirectory() as root:
+            home = Path(root)
+            state = RunnerTests().plan(home)
+            state.update(supervisor_token="b" * 32)
+            runner.save(home / "state.json", state)
+            output = io.StringIO()
+            with (
+                patch("ecosystem.runner.supervise", side_effect=corrupt),
+                redirect_stdout(output),
+            ):
+                code = main(["supervise", "--home", str(home), "--token", "b" * 32])
+            self.assertEqual(code, 3)
+            emitted = json.loads(output.getvalue())
+            self.assertEqual(emitted["error"], "supervisor_failed")
+            self.assertEqual(emitted["cause"]["type"], "DatabaseError")
+            self.assertEqual(emitted["cause"]["sqlite"], "SQLITE_NOTADB")
+            self.assertRegex(emitted["cause"]["where"], r"^test_runner\.py:\d+$")
+            self.assertNotIn("private", output.getvalue())
+            self.assertNotIn(str(home), output.getvalue())
+            self.assertEqual(runner.load(home)["error_cause"], emitted["cause"])
+            self.assertIsNotNone(runner.prepare_foreground(home))
+            self.assertNotIn("error_cause", runner.load(home))
+
+    def test_unreadable_oracle_archive_starts_no_batch_worker(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as root:
+            home = Path(root)
+            state = RunnerTests().plan(home)
+            state.update(batch_id="a" * 32, supervisor_token="a" * 32)
+            runner.save(home / "state.json", state)
+            archive = home / "oracle" / "BTC" / "history.sqlite3"
+            archive.parent.mkdir(parents=True)
+            archive.write_bytes(b"not a database" * 100)
+            with (
+                patch(
+                    "soltui.f5_batch.status",
+                    return_value={"running": False, "phase": "stopped"},
+                ),
+                patch("soltui.f5_batch.start") as start,
+                patch("ecosystem.registration.sync_registrations", return_value={}),
+                self.assertRaises(sqlite3.DatabaseError),
+            ):
+                runner.supervise(home, "a" * 32, max_cycles=1)
+            start.assert_not_called()
+
     def test_failed_atomic_publication_leaves_no_partial_name(self):
         import hashlib
 

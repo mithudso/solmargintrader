@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-25T20:37:54+00:00",
+  "generatedAt": "2026-12-25T21:12:53+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "5493a1b",
+  "commit": "5af8210",
   "counts": {
     "files": 9075,
-    "bytes": 445539224,
+    "bytes": 445542770,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1720,
@@ -67496,7 +67496,7 @@
       "summarySource": "derived",
       "bytes": 84003,
       "lines": 2627,
-      "sha1": "f71d1b3d06a56e1846ea1c91630a6cbcbcdd5b8f",
+      "sha1": "f0f503aed980deb7b8e633ca4b1018ee364ca632",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -67604,7 +67604,7 @@
       "summarySource": "derived",
       "bytes": 244426,
       "lines": 4959,
-      "sha1": "1f15f5c5703ea8e6ef56410f678f6a078e852c67",
+      "sha1": "4b7e6c452d9545a30adb3b879616ed708f89ab18",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -68144,7 +68144,7 @@
       "summarySource": "derived",
       "bytes": 26872,
       "lines": 696,
-      "sha1": "1d31bdd4fa088f85716d175a3585aff0135a0c2c",
+      "sha1": "43b0e5bbf12f553fee07cd9a55031db4e1724a93",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -68392,12 +68392,13 @@
       "title": "cli",
       "summary": "Installable control surface for the paper ecosystem supervisor.",
       "summarySource": "docstring",
-      "bytes": 9321,
-      "lines": 241,
-      "sha1": "77c49def2dc2285ba5040de228dbcec588ab7bba",
+      "bytes": 9939,
+      "lines": 257,
+      "sha1": "a041134afc195de877c465b4051407c303a57f0e",
       "symbols": [
         "default_home()",
         "emit()",
+        "failure_cause()",
         "class Parser",
         "build_parser()",
         "main()"
@@ -69106,9 +69107,9 @@
       "title": "runner",
       "summary": "Durable paper-only supervisor over the existing F5 worker and recorder.",
       "summarySource": "docstring",
-      "bytes": 27818,
-      "lines": 737,
-      "sha1": "6f30c60800cf673c8b1c05b717a5d92224d676eb",
+      "bytes": 28036,
+      "lines": 740,
+      "sha1": "5b3a7e1841b7dc2bc56a2aba0c1e1635b1790eeb",
       "symbols": [
         "save()",
         "PHASES",
@@ -70010,9 +70011,9 @@
       "title": "test_runner",
       "summary": "",
       "summarySource": "none",
-      "bytes": 15991,
-      "lines": 382,
-      "sha1": "f2a17c308974399b386eaeac269561b9bf004e92",
+      "bytes": 18701,
+      "lines": 442,
+      "sha1": "477a24f518479b0a45893eca534dd19cc4130613",
       "symbols": [
         "class RunnerTests",
         "class RecoveryTests"
@@ -70023,8 +70024,10 @@
         "ecosystem",
         "hashlib",
         "io",
+        "json",
         "pathlib",
         "soltui",
+        "sqlite3",
         "tempfile",
         "threading",
         "types",
@@ -276044,5 +276047,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "5a90f0468e65364330dc82456fbc5a75c4dcbb421f56fee414ff44b737103325"
+  "textSha256": "bab4090cecdf008fae6442c0ffedbad71b09fa99980cc64f2ab6a175e159816a"
 }
