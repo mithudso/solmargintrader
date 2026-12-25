@@ -13,7 +13,7 @@ from . import bars, console, forward, market, rotation, venues
 from . import monitor_study as study
 
 # The service can add status fields without changing portfolio or plan identity.
-MONITOR_VERSION = "2.5.0"
+MONITOR_VERSION = "2.6.0"
 
 
 @contextmanager
@@ -299,6 +299,7 @@ class Board:
         self.waiting = set()
         self.generation = 0
         self.last_publish = 0
+        self.published_variants = {}
         self.changed = True
         self.errors = {}
         self.rerun = set()
@@ -342,6 +343,22 @@ class Board:
             or spec["tradable"] != result[key]["tradable"]
             or venues._identity(spec) != venues._identity(result[key])
         }
+        # An intraday filter must not inherit BTC from a replaced feed.
+        relist = {
+            self.catalog[k]["venue"]
+            for k in retired
+            if self.catalog[k]["symbol"] == "BTC"
+        }
+        relist.update(
+            result[k]["venue"]
+            for k in result.keys() - self.catalog.keys()
+            if result[k]["symbol"] == "BTC"
+        )
+        retired.update(
+            k
+            for k, spec in self.catalog.items()
+            if spec["venue"] in relist and k not in study.DAILY
+        )
         for key in retired:
             self.tests.pop(key, None)
             self.quotes.pop(key, None)
@@ -398,6 +415,8 @@ class Board:
             self.tests[key] = result
             step = result["interval"]
             self.due[key] = max(now + 3, (result["rows"][-1].time + 2 * step) + 1)
+            if result.get("btc_missing"):
+                self.due[key] = min(self.due[key], now + 30)
 
     def update(self, db):
         now = int(time.time())
@@ -461,6 +480,9 @@ class Board:
                 self.force_daily or bool(self.waiting & study.DAILY),
             )
             self.force_daily = False
+        # One shared tape per venue and refresh. Queue the producer before
+        # consumers so workers can always make progress, even in a small pool.
+        peers = {}
         for key, spec in self.catalog.items():
             if (
                 spec["tradable"]
@@ -468,7 +490,14 @@ class Board:
                 and key not in self.jobs
                 and now >= self.due.get(key, 0)
             ):
-                self.submit(key, study.intraday, spec)
+                venue = spec["venue"]
+                btc = self.catalog.get(f"{venue}:BTC")
+                if btc and btc["tradable"]:
+                    if venue not in peers:
+                        peers[venue] = self.pool.submit(venues.history, btc)
+                    self.submit(key, study.intraday, spec, peers[venue])
+                else:
+                    self.submit(key, study.intraday, spec)
         if self.changed or now - self.last_publish >= 10:
             self.publish(db, now, completed)
         return (
@@ -481,7 +510,7 @@ class Board:
     def publish(self, db, now, completed):
         state = rotation._load(db)
         rows = []
-        batch = forward.Batch()
+        batch = forward.Batch(self.published_variants)
         for k, spec in sorted(self.catalog.items()):
             row, _ = inspect_market(
                 spec, self.tests.get(k), self.quotes.get(k), state, now
@@ -519,6 +548,9 @@ class Board:
             progress = f"{sum(r['tests'] for r in rows)} tests · {sum(r['approved'] for r in rows)} profitable · {sum(bool(r['tests']) for r in rows)}/{total} markets tested"
             for status, count in sorted(inactive.items()):
                 progress += f" · {count} {status}"
+        missing = sum(bool(t.get("btc_missing")) for t in self.tests.values())
+        if missing:
+            progress += f" · waiting for BTC history on {missing} markets"
         if self.errors:
             progress += f" · retrying {len(self.errors)} data reads"
         progress = batch.summary() + " · " + progress
@@ -555,6 +587,11 @@ class Board:
                 (markets, progress, completed, now),
             )
             db.execute("UPDATE portfolio SET data=? WHERE id=1", (portfolio,))
+        # Cache only after a successful commit. A failed publication must
+        # retry both the histories and the corresponding fills together.
+        self.published_variants = {
+            k: t["variants"] for k, t in self.tests.items() if t.get("variants")
+        }
         self.reported_errors = self.errors.copy()
         self.changed = False
         self.last_publish = now

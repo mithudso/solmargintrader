@@ -1,6 +1,6 @@
 # Jupiter paper monitor
 
-Service version 2.5.0 follows the three Jupiter JLP markets and discovers GUM and
+Service version 2.6.0 follows the three Jupiter JLP markets and discovers GUM and
 1000x listings every five minutes. The same ticker can have different
 contracts. The market name includes the venue. The December 22 check found
 3 JLP, 13 GUM and 11 Classic 1000x markets, including non-crypto listings.
@@ -32,6 +32,47 @@ Refreshes and restarts retain positions and results. Pausing **Paper Auto**
 affects the shared account only. That account still has one position at a time
 and chooses among historically profitable openings. Its balance and history
 stay separate from the comparisons. Parallel tests have no funded controls.
+
+## Compare paper tests
+
+Press **C** on a strategy in **Tests** or **Opportunities**. In Chrome
+0.71.0, choose **Tests** in the Perps or 1000x paper monitor and click
+**Compare paper tests**. Both views show the last closed bar's shape,
+volatility ratio and prior Bitcoin direction. **Matched** means the
+current signal and filters agree. That paper test may already hold a
+position or have used the candle. **Filtered** means a check failed or
+lacked data. A stale quote removes the pick.
+
+Each tested listing and strategy gets seven parallel paper records. A
+fresh **Original** control starts with the experiments. Older forward
+history stays in the main table. Historical comparisons start after 48
+consecutive closes and use the same direction, entry rule and venue costs.
+Skipping an entry can free a later one. A signal closes before the
+simulated next open. A forward fill needs a fresh quote after the test.
+
+| Paper test | Rule |
+| --- | --- |
+| Original | Keep the strategy's entry and exits. |
+| Shape | Skip a trend, V or curved reversal facing against the trade. Ranges and compression pass. |
+| Volatility | Require the population standard deviation of the last five log returns to be at most 1.5 times that of the preceding 20. A zero denominator gives no reading. |
+| BTC lead | Require a BTC move in the trade direction ending a full bar before the signal close. Use Kraken daily, GUM hourly or Classic minute bars to match the strategy. BTC itself passes this check. |
+| Consensus | Require any two of Shape, Volatility and BTC lead. A missing BTC bar casts no directional vote. |
+| Adaptive | Select the highest historical net among Original, the three single filters, the three pairs, all three together and Consensus on this coin and strategy. Show the chosen filters. |
+| Volatility exits | Keep the original entry. Multiply both stop and target distances by the volatility ratio clipped to 0.5–1.5 at entry. Keep the signal exits, holding limits and liquidation model. |
+
+**Paper pick** ranks matching variants with positive backtest net by
+settled forward net, then historical net. A variant without a closed
+forward trade has zero realized dollars. Open P&L stays separate. The
+ranking describes a signal and never places an order. It leaves Paper
+Auto and funded plan selection unchanged. Adaptive's historical winner
+was selected on those same observations. Its forward record measures
+the changing selection rule. No backtest establishes future profit.
+
+A comparison keeps its position, entry settings and results across
+refreshes and restarts. The monitor retries a missing intraday BTC
+history within 30 seconds while local comparisons continue. The native
+bridge reads seven rows for the requested strategy in a single transaction.
+It never adds experimental entries to the live strategy list.
 
 ## Find current openings
 
@@ -91,6 +132,7 @@ expire at the next candle boundary even if the quote is still fresh.
 | O | Scan profitable patterns across all tracked markets |
 | F | Sort and filter columns on Markets, Opportunities, Tests or Log |
 | T or Enter | Inspect historical net, entries, exits and actual paper outcomes for the selected market |
+| C | Compare seven paper tests on a highlighted strategy or opportunity |
 | V or Start live trade | Review the selected Ready opportunity or test. On Markets, choose a strategy first. |
 | G | Search the most recent 80 events |
 | A | Switch automatic paper entries on or off across all venues |

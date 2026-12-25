@@ -41,6 +41,11 @@ listing. Open **Tests** for its realized and open paper results. The local
 service keeps comparing signals across tabs and restarts, including when
 Paper Auto is off or the shared paper account already has a position.
 
+Choose **Compare paper tests** beside a tested strategy, or press **C** in
+JupMonitor, to compare the original with six market-aware alternatives.
+The seven simulations start together and keep separate results. The
+comparison has no funded controls.
+
 Choose **Start live trade** beside a ready **Opportunities** match to
 review one real entry on that signal. JupMonitor offers the same action
 with **V** on a highlighted match. To wait for a strategy's next signal,
@@ -204,7 +209,7 @@ python3 -m backtester.cli --asset SOL --strategy all --split 0.7 --out results/
 
 # Extension — no install step, no dependencies
 cd extension
-npm test                                               # 1439 tests
+npm test                                               # 1440 tests
 node tools/dryrun.js --ticks 8 --osc 6 --offline 100   # end-to-end tick loop
 node tools/cli.js                                      # every available command
 ```
@@ -218,7 +223,7 @@ Load the extension: `chrome://extensions` → Developer mode → **Load unpacked
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1734 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 73 tests
-cd extension && npm test                                # 1439 tests
+cd extension && npm test                                # 1440 tests
 ```
 
 Counts are asserted by CI, so a stale number here fails the build rather than

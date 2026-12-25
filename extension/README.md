@@ -7,6 +7,15 @@ hard risk rails, on its own tab, **dry-run by default** — it will not place an
 change the mode and type a confirmation. A historical report says the grid lagged buy-and-hold walk-forward on 9 of 9 coins;
 that result has not been reverified. Version 0.3.0 moved it off the front page.
 
+## Market-aware paper tests (0.71.0)
+
+Open **Paper monitor** from either Jupiter panel. In **Tests**, choose
+**Compare paper tests** on a tested strategy. Inspect the current
+shape, volatility and lagged BTC direction, then compare historical
+results, settled paper profit, open P&L and exits for seven variants.
+The original control starts with the six experiments. Paper picks
+have no order controls. The local monitor must run version 2.6 or later.
+
 ## Paper monitor columns (0.69.3)
 
 Click a heading in Markets, Strategy results or Activity log to sort.

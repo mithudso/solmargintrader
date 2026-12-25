@@ -160,22 +160,61 @@ def position(opened=97000):
     }
 
 
+def comparison():
+    return {
+        "market": "JLP:BTC",
+        "strategy": "Momentum",
+        "online": True,
+        "at": 100000,
+        "variants": [
+            {
+                "id": key,
+                "source": "shape+btc" if key == "adaptive" else key,
+                "net": 11.75,
+                "trades": 13,
+                "wins": 9,
+                "passes": key != "shape",
+                "eligible": key not in ("shape", "btc"),
+                "exit": "SL 1.5% / TP 3%" if key == "vol_exits" else "SL 3% / TP 6%",
+                "paper_trades": 5,
+                "paper_net": -2.2,
+                "open_net": 0.21 if key == "adaptive" else None,
+                "selected": key == "adaptive",
+            }
+            for key in (
+                "original",
+                "shape",
+                "volatility",
+                "btc",
+                "consensus",
+                "adaptive",
+                "vol_exits",
+            )
+        ],
+    }
+
+
 class FakeMonitor:
     def __init__(self):
         self.state = sample()
         self.calls = []
         self.error = None
         self.write_error = None
+        self.comparison = comparison()
 
     @property
     def writes(self):
-        return [row for row in self.calls if row["action"] != "status"]
+        return [
+            row for row in self.calls if row["action"] not in ("status", "variants")
+        ]
 
     def __call__(self, params):
         self.calls.append(params)
         if self.error:
             raise self.error
         action = params["action"]
+        if action == "variants":
+            return deepcopy(self.comparison)
         if action != "status" and self.write_error:
             raise self.write_error
         if action == "auto":
@@ -253,6 +292,120 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
 
         self.app = MonitorApp(delayed, review=self.review)
         return started, release
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_compare_current_strategy_without_live_or_shared_account_controls(
+        self, clock
+    ):
+        self.api.state = opportunity_sample()
+        async with self.app.run_test(size=(80, 24)) as pilot:
+            await self.ready(pilot)
+            self.assertFalse(self.app.query_one("#compare").display)
+            await pilot.press("t")
+            await pilot.click("#compare")
+            await self.ready(pilot)
+            pane = self.app.screen
+            self.assertEqual(
+                self.api.calls[-1],
+                {"action": "variants", "market": "JLP:BTC", "strategy": "Momentum"},
+            )
+            self.assertIn(
+                "Paper pick Adaptive", str(pane.query_one("#compare-status").content)
+            )
+            self.assertEqual(pane.table.row_count, 7)
+            self.assertEqual(pane.table.get_row_at(1)[1], "Filtered")
+            self.assertEqual(pane.table.get_row_at(3)[1], "Waiting")
+            await pilot.press("down", "down", "down", "down", "down")
+            detail = str(pane.query_one("#compare-detail").content)
+            for text in (
+                "Adaptive",
+                "Shape + BTC lead",
+                "$+11.75",
+                "13 trades",
+                "9 wins",
+                "$-2.20",
+                "5 closed",
+                "$+0.21 open",
+            ):
+                self.assertIn(text, detail)
+            await pilot.press("v", "l", "a", "x", "y")
+            self.assertIs(self.app.screen, pane)
+            await pilot.press("down")
+            self.assertIn(
+                "SL 1.5% / TP 3%", str(pane.query_one("#compare-detail").content)
+            )
+            clock.return_value += 12
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertEqual(pane.table.get_row_at(0)[1], "Stale")
+            self.assertEqual(str(pane.table.get_row_at(5)[4]), "—")
+            self.assertNotIn(
+                "Paper pick", str(pane.query_one("#compare-status").content)
+            )
+            self.api.comparison.update(at=clock.return_value, strategy="Breakout")
+            await pilot.click("#compare-refresh")
+            await self.ready(pilot)
+            self.assertEqual(pane.table.row_count, 0)
+            self.assertEqual(str(pane.query_one("#compare-detail").content), "")
+            await pilot.click("#compare-back")
+            await self.ready(pilot)
+            self.assertEqual(self.app._current()["id"], "Momentum")
+            self.assertEqual(self.api.writes, [])
+            self.review.assert_not_awaited()
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_compare_opportunity_on_small_screen_handles_old_monitor(
+        self, _clock
+    ):
+        self.api.state = opportunity_sample()
+        async with self.app.run_test(size=(40, 18)) as pilot:
+            await self.ready(pilot)
+            await pilot.press("o")
+            self.api.error = ValueError("Unknown paper action.")
+            await pilot.press("c")
+            await self.ready(pilot)
+            self.assertEqual(
+                self.api.calls[-1],
+                {"action": "variants", "market": "1000x:BTC", "strategy": "Momentum"},
+            )
+            pane = self.app.screen
+            self.assertEqual(pane.table.row_count, 0)
+            self.assertIn(
+                "monitor 2.6+", str(pane.query_one("#compare-status").content)
+            )
+            self.api.error = None
+            self.api.comparison.update(market="1000x:BTC")
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertEqual(pane.table.row_count, 7)
+            self.assertLessEqual(pane.query_one("#compare-back").region.bottom, 18)
+            self.assertGreaterEqual(pane.table.size.height, 3)
+            await pilot.press("escape")
+            self.assertEqual(self.app._page, "opportunities")
+            self.assertEqual(self.api.writes, [])
+            self.review.assert_not_awaited()
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_compare_cancelled_read_cannot_replace_next_strategy(self, _clock):
+        self.api.state = opportunity_sample()
+        started, release = self.delay_second_read()
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            try:
+                await pilot.press("t", "c")
+                self.assertTrue(await asyncio.to_thread(started.wait, 1))
+                await pilot.press("escape", "down", "c")
+                self.api.comparison["strategy"] = "Pivot"
+                self.assertIn(
+                    "Pivot", str(self.app.screen.query_one("#compare-title").content)
+                )
+            finally:
+                release.set()
+            await self.ready(pilot)
+            self.assertEqual(self.api.calls[-1]["strategy"], "Pivot")
+            self.assertEqual(self.app.screen.table.row_count, 7)
+            self.assertEqual(self.api.writes, [])
+            self.review.assert_not_awaited()
 
     def test_signal_readiness_expires_at_quote_age_and_candle_rollover(self):
         for interval in (60, 3600, 86400):

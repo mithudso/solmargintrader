@@ -133,7 +133,7 @@
           <h3>Strategy results</h3>
           <p id="leader"></p>
           <p id="tested"></p>
-          <p>Active means the last closed candle matched the rule. Start live trade opens the selected strategy for review. It can enter immediately or wait for its signal.</p>
+          <p>Active means the last closed candle matched the rule. Compare paper tests to see how the filters and exits performed. Start live trade reviews the original strategy only.</p>
           <input type="search" id="rule-search" aria-label="Filter this coin’s strategies" placeholder="Find a strategy on this coin">
           <p id="live-availability" role="status"></p>
           <div id="test-table">
@@ -162,6 +162,29 @@
     <h2 id="confirm-title"></h2>
     <p id="confirm-text"></p>
     <div class="row"><button id="cancel" autofocus>Cancel</button><button id="confirm" class="mint">Confirm</button></div>
+  </dialog>
+  <dialog id="paper-comparison" aria-labelledby="comparison-title">
+    <div class="row heading">
+      <div>
+        <span class="label">Paper tests · Simulated USD</span>
+        <h2 id="comparison-title"></h2>
+      </div>
+      <button id="comparison-close" autofocus>Close</button>
+    </div>
+    <p id="comparison-status" role="status"></p>
+    <table id="comparison-table" aria-label="Strategy variants" hidden>
+      <thead><tr>
+        <th scope="col">Variant</th><th scope="col">Signal</th><th scope="col">Backtest</th>
+        <th scope="col">Forward</th><th scope="col">Open P&amp;L</th><th scope="col">Exit rules</th>
+      </tr></thead>
+      <tbody id="comparison-rows"></tbody>
+    </table>
+    <p>Paper pick ranks profitable backtests that match the current signal by settled paper P&amp;L, then backtest net. A match can already be open or closed on this candle. Live trading uses the original plan.</p>
+    <details>
+      <summary>How the paper tests differ</summary>
+      <p>All seven backtests start after 48 consecutive bars. Their forward records start together, including a fresh Original comparison. Shape skips opposing price patterns. Volatility compares the last 5 returns with the previous 20 and skips spikes above 1.5×. BTC lead checks Bitcoin’s direction one bar earlier and skips this check on Bitcoin itself.</p>
+      <p>Consensus requires two of the three checks. Adaptive uses the best historical filter combination for this strategy and coin. Volatility exits scale the stop and target by 0.5× to 1.5× at entry while keeping the original signal.</p>
+    </details>
   </dialog>
   <dialog id="live-review" aria-labelledby="live-title" aria-describedby="live-risk">
     <p class="label">Real funds · Jupiter</p>

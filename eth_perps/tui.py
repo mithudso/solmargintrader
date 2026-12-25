@@ -26,7 +26,7 @@ from textual.worker import WorkerCancelled
 from .columns import LABELS, NUMERIC, TableView, predicate
 from .market import MAX_AGE
 
-UI_VERSION = "2.5.0"
+UI_VERSION = "2.6.0"
 _CLASSIC_LIVE_HOLD_S = 300
 _CLASSIC_HOLD_NOTE = "Paper only · Classic live requires a 300s hold"
 _AMBIGUOUS = {"GUM:BTC", "GUM:ETH", "GUM:SOL"}
@@ -372,6 +372,262 @@ class Confirm(ModalScreen[bool]):
         self.dismiss(event.button.id == "accept")
 
 
+_VARIANTS = {
+    "original": "Original",
+    "shape": "Shape",
+    "volatility": "Volatility",
+    "btc": "BTC lead",
+    "consensus": "Consensus",
+    "adaptive": "Adaptive",
+    "vol_exits": "Vol. exits",
+}
+
+
+def _valid_variant(row):
+    def amount(v):
+        return type(v) in (float, int) and isfinite(v)
+
+    return (
+        isinstance(row, dict)
+        and row.get("id") in _VARIANTS
+        and all(isinstance(row.get(k), str) and row[k] for k in ("source", "exit"))
+        and all(
+            type(row.get(k)) is int and row[k] >= 0 for k in ("trades", "paper_trades")
+        )
+        and (
+            row.get("wins") is None
+            or type(row["wins"]) is int
+            and 0 <= row["wins"] <= row["trades"]
+        )
+        and all(amount(row.get(k)) for k in ("net", "paper_net"))
+        and (row.get("open_net") is None or amount(row["open_net"]))
+        and all(type(row.get(k)) is bool for k in ("passes", "eligible", "selected"))
+        and (not row["eligible"] or row["passes"])
+        and (not row["selected"] or row["eligible"])
+    )
+
+
+class PaperComparison(ModalScreen):
+    """Poll one pinned strategy. Never use these observations to launch a review."""
+
+    BINDINGS: ClassVar = [
+        ("escape,c", "close", "Back"),
+        ("r", "refresh_data", "Refresh"),
+    ]
+    AUTO_FOCUS = "#comparison"
+    CSS = """
+    PaperComparison { align: center middle; background: #030a12 74%; }
+    #compare-box { width: 100%; max-width: 108; height: 100%; max-height: 22;
+                   background: #102339; border: round #75d7d4; }
+    #compare-title { color: #85eadc; text-style: bold; height: auto; max-height: 2; }
+    #compare-status { color: #f2d596; height: auto; max-height: 2; }
+    #comparison { height: 1fr; min-height: 3; scrollbar-size: 1 1; }
+    #comparison > .datatable--header { background: #1f354b; text-style: bold; }
+    #comparison > .datatable--cursor { background: #245370; color: #ffffff; }
+    #compare-inspect { height: 6; scrollbar-size: 1 1; }
+    #compare-box Horizontal { height: 1; align-horizontal: right; }
+    #compare-box Button { padding: 0 1; min-width: 12; }
+    """
+
+    def __init__(self, market, strategy, interval):
+        super().__init__()
+        self.params = {"action": "variants", "market": market, "strategy": strategy}
+        self.interval = interval
+        self.busy = False
+        self.data = {}
+        self.rows = []
+        self.fresh = False
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="compare-box"):
+            yield Static(
+                f"Paper only · {self.params['market']} · {self.params['strategy']}",
+                id="compare-title",
+                markup=False,
+            )
+            yield Static("Reading comparisons…", id="compare-status", markup=False)
+            yield DataTable(id="comparison", cursor_type="row", fixed_columns=1)
+            with VerticalScroll(id="compare-inspect"):
+                yield Static("", id="compare-detail", markup=False)
+            with Horizontal():
+                yield Button("R Refresh", id="compare-refresh", compact=True)
+                yield Button("Esc Back", id="compare-back", compact=True)
+
+    def on_mount(self):
+        self.table = self.query_one(DataTable)
+        for name, width in (
+            ("Variant", 12),
+            ("Signal", 8),
+            ("History", 10),
+            ("Realized", 10),
+            ("Open P&L", 10),
+            ("Hist. n", 7),
+            ("Closed", 6),
+        ):
+            self.table.add_column(name, width=width)
+        self.set_interval(2, self.action_refresh_data)
+        self.action_refresh_data()
+
+    def action_refresh_data(self):
+        if self.fresh and not self._current_data():
+            self._display()
+        if not self.busy:
+            self.busy = True
+            self.run_worker(self._read(), name="paper-variants")
+
+    async def _read(self):
+        try:
+            data = await asyncio.get_running_loop().run_in_executor(
+                self.app._pool, self.app._request, self.params
+            )
+            if (
+                not isinstance(data, dict)
+                or data.get("market") != self.params["market"]
+                or data.get("strategy") != self.params["strategy"]
+                or type(data.get("at")) is not int
+                or data["at"] < self.data.get("at", 1)
+                or not isinstance(data.get("variants"), list)
+                or len(data["variants"]) != len(_VARIANTS)
+                or not all(map(_valid_variant, data["variants"]))
+                or {r["id"] for r in data["variants"]} != set(_VARIANTS)
+                or sum(r["selected"] for r in data["variants"]) > 1
+            ):
+                raise ValueError("Comparison unavailable")
+            self.data = data
+        except (
+            ValueError,
+            OSError,
+            RuntimeError,
+            TypeError,
+            KeyError,
+            ArithmeticError,
+        ):
+            self.data = {}
+        finally:
+            self.busy = False
+        if self.app.screen is self:
+            self._display()
+
+    def _current_data(self):
+        at, now = self.data.get("at"), time()
+        quote = self.data.get("quote_at", at)
+        return (
+            self.data.get("online") is True
+            and type(at) is int
+            and type(quote) is int
+            and 0 <= now - quote < MAX_AGE
+            and 0 <= now - at < MAX_AGE
+            and self.interval in (60, 3600, 86400)
+            and at // self.interval == now // self.interval
+            and self.data.get("bar", (now // self.interval - 1) * self.interval)
+            == (now // self.interval - 1) * self.interval
+        )
+
+    def _entry(self, row):
+        if not self.fresh:
+            return "Stale"
+        if row["id"] == "btc" and self.data.get("btc_missing"):
+            return "No BTC"
+        if row.get("passes") is not True:
+            return "Filtered"
+        return "Matched" if row.get("eligible") is True else "Waiting"
+
+    def _display(self):
+        self.fresh = self._current_data()
+        indexed = {r["id"]: r for r in self.data.get("variants", [])}
+        self.rows = [indexed[key] for key in _VARIANTS if key in indexed]
+        if not self.rows:
+            status = "No comparison yet · Requires a tested plan and monitor 2.6+"
+        elif not self.fresh:
+            status = "Stale · Waiting for a fresh paper observation"
+        else:
+            pick = next(
+                (_VARIANTS[r["id"]] for r in self.rows if r.get("selected") is True),
+                None,
+            )
+            choice = f"Paper pick {pick}" if pick else "No eligible profitable pick"
+            status = (
+                f"{_stamp(self.data['at'])} UTC · {choice} · Signal match only · USD"
+            )
+        if self.fresh and isinstance(self.data.get("context"), str):
+            status += "\n" + self.data["context"]
+        _set_text(self.query_one("#compare-status", Static), status)
+        if self.table.row_count != len(self.rows):
+            self.table.clear()
+        for index, row in enumerate(self.rows):
+            cells = [
+                _VARIANTS[row["id"]],
+                self._entry(row),
+                _net(row["net"]),
+                _net(row["paper_net"] if row["paper_trades"] else None),
+                _net(row.get("open_net") if self.fresh else None),
+                str(row["trades"]),
+                str(row["paper_trades"]),
+            ]
+            if self.table.row_count <= index:
+                self.table.add_row(*cells)
+            else:
+                for col, (old, cell) in enumerate(
+                    zip(self.table.get_row_at(index), cells, strict=True)
+                ):
+                    if old != cell:
+                        self.table.update_cell_at(Coordinate(index, col), cell)
+        self._detail()
+
+    def _detail(self):
+        index = self.table.cursor_row
+        text = ""
+        if 0 <= index < len(self.rows):
+            r = self.rows[index]
+            source = ""
+            if r["id"] == "adaptive":
+                filters = " + ".join(
+                    _VARIANTS.get(k, k) for k in r["source"].split("+")
+                )
+                source = f" · Uses {filters}"
+            elif r["id"] == "original":
+                source = " · Matched 48-bar warm-up and fresh paper history"
+            elif r["id"] == "shape":
+                source = " · Skip opposing patterns over 48 bars"
+            elif r["id"] == "volatility":
+                source = " · Last 5 returns at most 1.5× the volatility of the prior 20"
+            elif r["id"] == "btc":
+                source = " · Prior BTC bar agrees with direction, bypassed on BTC"
+            elif r["id"] == "vol_exits":
+                source = " · Scale stop and target by relative volatility (0.5–1.5×)"
+            elif r["id"] == "consensus":
+                source = " · Requires two of three filters"
+            wins = f" · {r['wins']} wins" if r.get("wins") is not None else ""
+            realized = _net(r["paper_net"] if r["paper_trades"] else None).plain
+            floating = _net(r.get("open_net") if self.fresh else None).plain
+            text = (
+                f"{_VARIANTS[r['id']]} · {self._entry(r)}{source}\n"
+                f"History {_net(r['net']).plain} · {r['trades']} trades{wins}\n"
+                f"Forward {realized} · {r['paper_trades']} closed · {floating} open\n"
+                f"Exit  {r['exit']}"
+            )
+        _set_text(self.query_one("#compare-detail", Static), text)
+
+    def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted):
+        event.stop()
+        self.query_one("#compare-inspect").scroll_home(animate=False)
+        self._detail()
+
+    def on_data_table_row_selected(self, event: DataTable.RowSelected):
+        event.stop()
+
+    def action_close(self):
+        self.dismiss()
+
+    def on_button_pressed(self, event: Button.Pressed):
+        event.stop()
+        if event.button.id == "compare-back":
+            self.action_close()
+        else:
+            self.action_refresh_data()
+            self.table.focus()
+
+
 class ColumnEditor(ModalScreen):
     """Edit a copy of the view. Only Apply and Reset can change the table."""
 
@@ -476,6 +732,7 @@ class MonitorApp(App):
         ("m", "page('markets')", "Markets"),
         ("o", "page('opportunities')", "Opportunities"),
         ("t", "page('tests')", "Tests"),
+        ("c", "compare", "Compare paper variants"),
         ("v", "ask('review')", "Start live trade"),
         ("g", "page('events')", "Log"),
         ("slash", "search", "Filter"),
@@ -508,6 +765,7 @@ class MonitorApp(App):
                   text-wrap: nowrap; text-overflow: ellipsis; }
     #view-bar { height: 1; }
     #columns { width: 12; min-width: 12; padding: 0; background: #28555e; }
+    #compare { width: 12; min-width: 12; padding: 0; background: #28555e; }
     #view-state { width: 1fr; height: 1; padding: 0 1; color: #bde7ef;
                   text-wrap: nowrap; text-overflow: ellipsis; }
     #table { height: 1fr; min-height: 3; background: #0c1928; scrollbar-size: 1 1; }
@@ -586,6 +844,12 @@ class MonitorApp(App):
                 tooltip="Sort and filter columns. Click a table heading to sort directly.",
             )
             yield Static("", id="view-state", markup=False)
+            yield Button(
+                "C Compare",
+                id="compare",
+                compact=True,
+                tooltip="Compare paper variants of the highlighted strategy.",
+            )
         yield DataTable(
             id="table", cursor_type="row", zebra_stripes=True, fixed_columns=1
         )
@@ -1050,6 +1314,21 @@ class MonitorApp(App):
         if self._page == "markets":
             self.action_page("tests")
 
+    def action_compare(self):
+        if (
+            self._page not in ("tests", "opportunities")
+            or self.query_one("#compare", Button).disabled
+        ):
+            return
+        row = self._current()
+        plan = row.get("live")
+        interval = plan.get("interval") if isinstance(plan, dict) else None
+        self.table.focus()
+        self.push_screen(
+            PaperComparison(self._market_key(), row["id"], interval),
+            lambda _: self.action_reload(),
+        )
+
     def on_data_table_header_selected(self, event: DataTable.HeaderSelected):
         key = event.column_key.value
         if key in LABELS[self._page]:
@@ -1247,6 +1526,15 @@ class MonitorApp(App):
         return None
 
     def _controls(self):
+        compare = self.query_one("#compare", Button)
+        compare.display = self._page in ("tests", "opportunities")
+        compare.disabled = (
+            not compare.display
+            or not self._current()
+            or not self._market_row()
+            or self._busy not in (None, "status")
+            or bool(self._queued)
+        )
         self.query_one("#auto", Button).label = (
             "A Pause paper auto" if self._snapshot.get("auto") else "A Start paper auto"
         )
@@ -1379,6 +1667,8 @@ class MonitorApp(App):
             self.action_page(key)
         elif key == "columns":
             self.action_columns()
+        elif key == "compare":
+            self.action_compare()
         elif key in ("long", "short", "close", "refresh", "auto", "review"):
             self.action_ask(key)
 

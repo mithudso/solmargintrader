@@ -382,6 +382,34 @@ test('status and confirmed writes preserve the exact nested SolTUI wire format a
   assert.equal(ids.size, actions.length - 1);
 });
 
+test('a paper comparison is read-only, scoped to one strategy and validated independently of the trading UI', async () => {
+  const request = { action: 'variants', market: '1000x:BTC', strategy: '1m.trend.long' };
+  const variants = ['original', 'shape', 'volatility', 'btc', 'consensus', 'adaptive', 'vol_exits'].map(id => ({
+    id, source: id === 'adaptive' ? 'shape+btc' : id, net: 2, trades: 3, wins: null, passes: true,
+    eligible: true, exit: '5m', paper_trades: 1, paper_net: -1, open_net: null, selected: id === 'shape',
+  }));
+  const result = { market: request.market, strategy: request.strategy, online: true, at: 123, variants };
+  const messages = [];
+  assert.deepEqual(await requestPaper({ ...request, confirm: true, collateral: 10, request_id: 'ignore' }, msg => {
+    messages.push(msg);
+    return reply(result);
+  }), result);
+  assert.deepEqual(messages, [{ type: 'soltuiCall', command: 'paper.monitor', params: { request } }]);
+  for (const changes of [
+    { market: 'JLP:BTC' }, { strategy: 'other' }, { variants: [] }, { at: -1 }, { online: null },
+    ...[{ id: 'btc' }, { id: 'unknown' }, { wins: 4 }, { net: NaN }, { paper_net: Infinity }, { open_net: '0' },
+      { selected: true }, { passes: false }, { eligible: 'yes' }, { paper_trades: -1 }, { source: null }]
+      .map(change => ({ variants: [{ ...variants[0], ...change }, ...variants.slice(1)] })),
+  ]) {
+    await assert.rejects(requestPaper(request, () => reply({ ...result, ...changes })), /Invalid paper monitor response/);
+  }
+  await assert.rejects(requestPaper({ action: 'status' }, () => reply(result)), /Invalid paper monitor response/);
+  await assert.rejects(requestPaper(request, () => reply(state)), /Invalid paper monitor response/);
+  await assert.rejects(requestPaper(request, () => ({ ok: true, result: {
+    command: 'paper.monitor', ok: false, error: { code: 'paper_monitor', message: 'Unknown paper action.' },
+  } })), /updated paper monitor/);
+});
+
 test('invalidated contexts, missing hosts and malformed replies fail closed without retrying or exposing diagnostics', async () => {
   for (const partial of [
     { net_usd: undefined }, { trades: -1 }, { position: { market: 'JLP:BTC', opened: 123 } },

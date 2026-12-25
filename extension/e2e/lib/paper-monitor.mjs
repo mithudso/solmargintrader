@@ -62,6 +62,21 @@ function fixture() {
     if (message.type !== 'soltuiCall' || message.command !== 'paper.monitor' || !request) throw new Error('Unexpected command');
     calls.push(request);
     if (globalThis.hostDown) throw new Error('Extension context invalidated.');
+    if (request.action === 'variants') {
+      const { market, strategy } = request;
+      const result = { market, strategy, at: now, online: true,
+        variants: ['original', 'shape', 'volatility', 'btc', 'consensus', 'adaptive', 'vol_exits'].map(id => ({
+          id, source: id === 'adaptive' ? 'shape+btc' : id, passes: id !== 'shape', eligible: id !== 'shape',
+          exit: id === 'vol_exits' ? 'SL 2% / TP 4% / 1d' : 'SL 3% / TP 6% / 1d',
+          trades: 24, wins: 13, net: 12.5, selected: id === 'consensus',
+          paper_trades: 2, paper_net: -0.51, open_net: id === 'adaptive' ? 0 : null,
+        })) };
+      if (globalThis.delayComparison) {
+        result.variants[0].net = 9876;
+        await new Promise(resolve => { globalThis.releaseComparison = resolve; });
+      }
+      return { ok: true, result: { command: message.command, ok: true, result, error: null } };
+    }
     if (request.action === 'status' && globalThis.delayStatus) {
       await new Promise(resolve => { globalThis.releaseStatus = resolve; });
     }
@@ -282,6 +297,47 @@ export async function verifyPaperMonitor(browser, isolation) {
     await wait("globalThis.paperCalls?.length && document.querySelectorAll('#markets tr').length");
   };
   const launchReview = (market, strategy, planId) => visit(new URLSearchParams({ market, strategy, planId }));
+  async function checkComparisons() {
+    await visit('perps');
+    await ev('globalThis.delayComparison = true');
+    await click('#results [data-compare="trend"]');
+    await wait('!!globalThis.releaseComparison');
+    await click('comparison-close');
+    await ev('globalThis.delayComparison = false');
+    await chooseLive('market', 'GUM:NEAR');
+    await click('#results [data-compare="60m.trend.long"]');
+    await wait("document.querySelectorAll('#comparison-rows tr').length === 7");
+    await ev('releaseComparison()');
+    assert.equal(await ev("document.querySelector('#comparison-title').textContent"), 'GUM:NEAR · 60m.trend.long');
+    assert.ok(await ev("!document.querySelector('#comparison-rows').textContent.includes('9,876')"));
+    assert.equal(await ev("document.querySelector('#comparison-rows .pick strong').textContent"), 'Consensus');
+    assert.match(await ev("document.querySelector('#comparison-rows').textContent"),
+      /ShapeFiltered.*AdaptiveShape \+ BTC leadMatched\$12.5024 trades · 13 wins-\$0.512 closed\$0.00.*SL 2%/);
+    assert.ok(await ev("!document.querySelector('#live-review').open && !document.querySelector('#paper-comparison .review')"));
+    for (const width of [1280, 800, 320]) {
+      await call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+      assert.ok(await ev("document.querySelector('#paper-comparison').scrollWidth <= document.querySelector('#paper-comparison').clientWidth"),
+        'Comparison overflow at ' + width);
+    }
+    await call('Emulation.clearDeviceMetricsOverride');
+    await click('comparison-close');
+    const reads = await ev("paperCalls.filter(r => r.action !== 'status')");
+    assert.deepEqual(reads[0], { action: 'variants', market: 'JLP:BTC', strategy: 'trend' });
+    assert.ok(reads.length > 1);
+    for (const request of reads.slice(1)) assert.deepEqual(request, { action: 'variants', market: 'GUM:NEAR', strategy: '60m.trend.long' });
+    assert.ok(await ev("liveCalls.every(m => m.action === 'status') && !paperState.auto"));
+    await visit('1000x');
+    await click('#results [data-compare="1m.trend.long"]');
+    await wait("document.querySelectorAll('#comparison-rows tr').length === 7");
+    assert.deepEqual(await ev("paperCalls.find(r => r.action !== 'status')"),
+      { action: 'variants', market: '1000x:BTC', strategy: '1m.trend.long' });
+    await ev("paperState.markets[2].at -= 12");
+    await wait("document.querySelector('#comparison-status').textContent.includes('Stale') && !document.querySelector('#comparison-rows .pick')");
+    await ev("paperState.markets[2].details[1].live.planId = 'd'.repeat(32)");
+    await wait("document.querySelector('#comparison-table').hidden && /plan changed/i.test(document.querySelector('#comparison-status').textContent)");
+    await click('comparison-close');
+    assert.ok(await ev("liveCalls.every(m => m.action === 'status') && !paperState.auto"));
+  }
   const editCollateral = value => ev(`(() => {
     const input = document.querySelector('#live-collateral');
     input.value = ${JSON.stringify(value)};
@@ -441,12 +497,12 @@ export async function verifyPaperMonitor(browser, isolation) {
     await ev('delete paperState.trades');
     await click('sync');
     await wait("document.querySelector('#error').textContent.includes('Invalid paper monitor response')");
-    assert.ok(await ev("document.querySelector('#trades').textContent === '3' && document.querySelector('#close').disabled && !document.querySelector('#results button:enabled')"));
+    assert.ok(await ev("document.querySelector('#trades').textContent === '3' && document.querySelector('#close').disabled && !document.querySelector('#results button.review:enabled')"));
     await ev('paperState.trades = 3');
     await ev('globalThis.hostDown = true');
     await click('sync');
     await wait("document.getElementById('connection').textContent === 'Disconnected'");
-    assert.ok(await ev("!document.querySelector('#results button:enabled') && document.querySelector('#live-launch').disabled"));
+    assert.ok(await ev("!document.querySelector('#results button.review:enabled') && document.querySelector('#live-launch').disabled"));
     await ev('globalThis.hostDown = false; paperState.online = true');
     await click('sync');
     await wait("!document.getElementById('auto').disabled && document.getElementById('error').hidden");
@@ -462,6 +518,7 @@ export async function verifyPaperMonitor(browser, isolation) {
     }
     assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));
     await call('Emulation.clearDeviceMetricsOverride');
+    await checkComparisons();
     await checkChangedOpening();
     await checkOpeningLaunch('GUM:NEAR', '60m.trend.short', 'b'.repeat(32), 'perpsLiveAuto', 3600, 'short');
     await checkOpeningLaunch('1000x:BTC', '1m.trend.long', 'c'.repeat(32), 'classicLiveAuto', 60, 'long');
@@ -507,7 +564,7 @@ export async function verifyPaperMonitor(browser, isolation) {
       assert.ok(await ev("liveCalls.every(m => m.action === 'status')"), 'Review, cancel and synthetic clicks cannot start a session');
       await click('live-start');
       await wait("/waiting/i.test(document.querySelector('#live-status').textContent)");
-      assert.ok(await ev("document.querySelector('#live-launch').disabled && !document.querySelector('#results button:enabled')"));
+      assert.ok(await ev("document.querySelector('#live-launch').disabled && !document.querySelector('#results button.review:enabled')"));
       assert.match(await ev("document.querySelector('#live-availability').textContent"), /live session/i);
       const id = 'fixture-' + type;
       await wait("liveCalls.some(m => m.action === 'tick')");
@@ -519,7 +576,7 @@ export async function verifyPaperMonitor(browser, isolation) {
       await wait("/stopped/i.test(document.querySelector('#live-status').textContent)");
       assert.match(await ev("document.querySelector('#live-status').textContent"),
         type === 'perpsLiveAuto' ? /0\/1 entry attempts/ : /0\/1 entries used/);
-      assert.ok(await ev("!document.querySelector('#live-launch').disabled && !!document.querySelector('#results button:enabled')"));
+      assert.ok(await ev("!document.querySelector('#live-launch').disabled && !!document.querySelector('#results button.review:enabled')"));
       assert.deepEqual(await ev("liveCalls.filter(m => !['status', 'tick'].includes(m.action))"), [
         { type, action: 'start', symbol: market.split(':')[1], market, rule, planId, entries: 1, collateral: '10', confirmed: true },
         { type, action: 'stop', id },

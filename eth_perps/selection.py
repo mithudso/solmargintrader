@@ -122,7 +122,7 @@ def _schedule(snap):
     }
 
 
-def _studies(data, terms=None):
+def _studies(data, terms=None, *, contexts=False):
     """Reuse only unchanged candle, peer and venue terms for each market."""
     global _last
     symbols = ranking.SYMBOLS + bars.PEERS
@@ -132,17 +132,21 @@ def _studies(data, terms=None):
         terms = suite.quotes()
     now = int(time.time())
     results = {}
-    cached = _last[1] if _last and data == _last[0] else {}
+    cached = _last[1] if _last and data == _last[0] and contexts == _last[2] else {}
     for sym in ranking.SYMBOLS:
         if sym in terms and 0 <= now - terms[sym]["at"] <= market.MAX_AGE:
             schedule = _schedule(terms[sym])
             if sym in cached and cached[sym]["schedule"] == schedule:
                 results[sym] = cached[sym]
             else:
-                results[sym] = suite.measure(sym, data, terms[sym])
+                results[sym] = (
+                    suite.measure(sym, data, terms[sym], contexts=True)
+                    if contexts
+                    else suite.measure(sym, data, terms[sym])
+                )
                 results[sym]["schedule"] = schedule
     if len(results) == len(ranking.SYMBOLS):
-        _last = (data, results)
+        _last = (data, results, contexts)
     return results
 
 

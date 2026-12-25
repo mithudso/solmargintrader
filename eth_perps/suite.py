@@ -92,10 +92,12 @@ def collect(symbol, rows, peers, *, focus=None):
     return directions
 
 
-def measure(symbol, data, snap):
+def measure(symbol, data, snap, *, contexts=False):
     rows = data[symbol]
     directions = collect(symbol, rows, data)
-    return study.evaluate(symbol, rows, snap, directions)
+    return study.evaluate(
+        symbol, rows, snap, directions, btc_rows=data["BTC"] if contexts else None
+    )
 
 
 def encode(data):

@@ -1,5 +1,19 @@
 # Work continuation
 
+## Market-aware paper comparisons
+
+Version: 1013
+Delta: v1012 to v1013. Package JupMonitor 2.6.0 with Chrome 0.71.0 and check the paper upgrade.
+
+The pre-upgrade ledger and Auto preference survived the service change. An isolated public-data run covered all 22 open markets. The simulator, independent shape vectors, terminal and isolated browser checks passed. The original control starts alongside six experiments, separate from earlier outcomes. Compare signal matches in Tests using C or Compare paper tests. The monitor ranks profitable matches by settled net, then historical net. Adaptive history is in-sample. Keep collecting forward evidence, especially through volatility changes. No funded plan or consent changed.
+
+## Market-aware paper comparison scope
+
+Version: 1012
+Delta: v1011 to v1012. Compare market context on the existing strategies.
+
+Keep original plan identities intact. Compare shape, volatility, prior Bitcoin direction, two-of-three consensus, adaptive filtering and a separate scaled exit simulation. Verify timing, modeled costs, persistence and isolation.
+
 ## A held position keeps its exits through a gap
 
 Version: 1011

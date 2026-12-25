@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from itertools import product
 from math import fsum, isfinite
 
-from . import paths, ranking, signals
+from . import bars, context, paths, ranking, signals
 
 # Price moves, not returns on collateral. Each bracket also runs with and
 # without an early exit on the first loss of signal.
@@ -42,7 +42,7 @@ def triggers(target, sign, votes, breaks):
     return out
 
 
-def _slice(path, sign, starts, cancel, exit_rule, begin, end):
+def _slice(path, sign, starts, cancel, exit_rule, begin, end, *, scales=None):
     """Start flat in every window and discard any unresolved final trade."""
     stop, target, days, on_flat = exit_rule
     index = bisect_left(starts, begin)
@@ -54,8 +54,14 @@ def _slice(path, sign, starts, cancel, exit_rule, begin, end):
         index += 1
         if not path.allowed(sign, start):
             continue
+        scale = scales[start] if scales is not None else 1
         result = path.trade(
-            sign, start, stop, target, days, cancel[start] if on_flat else None
+            sign,
+            start,
+            stop * scale,
+            target * scale,
+            days,
+            cancel[start] if on_flat else None,
         )
         if result is None or result[0] >= end:
             break
@@ -113,7 +119,7 @@ def _starts(path, target, features, sign, breakout):
     return starts
 
 
-def _test(path, target, features, cuts, breakout):
+def _test(path, target, features, cuts, breakout, frames=None):
     # Compare fixed directions independently. Never turn a cash target into a short.
     n, a, b = cuts
     best = None
@@ -162,19 +168,37 @@ def _test(path, target, features, cuts, breakout):
     for key, begin, end in (("train", 0, a), ("validation", a, b), ("audit", b, n)):
         best[key] = _metrics(_slice(path, sign, starts, cancel, rule, begin, end))
     approved = profitable(best)
-    return {
+    result = {
         "best": best,
         "approved": approved,
         "reason": "Approved for paper" if approved else "No profit after modeled costs",
-    }, trials
+    }
+    if frames is not None:
+        # Reuse the exact winning direction, triggers, cancellation clock,
+        # fees and bracket. Only the dedicated exit trial varies the bracket.
+        def replay(entries, scales):
+            outcomes = _slice(path, sign, entries, cancel, rule, 0, n, scales=scales)
+            return (
+                fsum(t[1] for t in outcomes),
+                len(outcomes),
+                sum(t[1] > 0 for t in outcomes),
+            )
+
+        result["variants"] = context.compare(frames, starts, best["side"], replay)
+    return result, trials
 
 
-def evaluate(symbol, rows, snap, catalog):
+def evaluate(symbol, rows, snap, catalog, *, btc_rows=None):
     if symbol != snap["symbol"] or len(rows) < 100 or not catalog:
         raise ValueError("insufficient or mismatched study data")
     n = len(rows)
     a, b = n * 3 // 5, n * 4 // 5
     path = paths.Replay(rows, snap)
+    frames = (
+        context.frames(rows, btc_rows, bars.DAY, symbol == "BTC")
+        if btc_rows is not None
+        else None
+    )
     features = {}
     for sign, side in SIDES.items():
         votes = [0] * n
@@ -209,7 +233,9 @@ def evaluate(symbol, rows, snap, catalog):
             raise ValueError(f"invalid daily targets for {key}")
         signature = (target, key == "rotation.breakout")
         if signature not in found:
-            result, count = _test(path, target, features, (n, a, b), signature[1])
+            result, count = _test(
+                path, target, features, (n, a, b), signature[1], frames
+            )
             found[signature] = (key, result)
             trials += count
         origin, result = found[signature]
@@ -224,6 +250,8 @@ def evaluate(symbol, rows, snap, catalog):
             current=target[-1],
             since=rows[since].time,
         )
+        if row["alias"]:
+            row.pop("variants", None)
     approved = [r for r in strategies if r["approved"] and not r["alias"]]
     approved.sort(key=lambda r: _score(r["best"]["history"]), reverse=True)
 
@@ -231,6 +259,7 @@ def evaluate(symbol, rows, snap, catalog):
         return datetime.fromtimestamp(rows[i].time, UTC).date().isoformat()
 
     return {
+        **({"context": frames[-1].description()} if frames else {}),
         "first": date(0),
         "last": date(-1),
         "bars": n,

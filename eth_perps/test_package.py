@@ -25,8 +25,10 @@ class PackageTests(unittest.TestCase):
             command = """
 import sys
 sys.path.insert(0, sys.argv[1])
-from eth_perps import suite
+from eth_perps import bars, context, suite
 rows = [[i * 86400, 100, 102, 99, 101, 10] for i in range(100)]
+frames = context.frames([bars.Bar(*r) for r in rows], [], bars.DAY, False)
+assert frames[-1].shape is not None
 result = suite._perps("HYPE", rows)
 print(len(result["perps.portfolio.channel"]["target"]))
 """

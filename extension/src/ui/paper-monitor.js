@@ -1,7 +1,7 @@
 import { extensionConnected, versionLabel } from '../core/page-runtime.js';
 import { columnView, stamp } from './monitor-columns.js';
 import { mountOpportunities, openingFor, opportunityRows, tradeButton } from './paper-monitor-opportunities.js';
-import { mountLive, reviewLink, reviewOptions, routeIssue } from './monitor-live-controls.js';
+import { mountLive, observationWindow, reviewLink, reviewOptions, routeIssue } from './monitor-live-controls.js';
 
 const COMMAND = 'paper.monitor';
 const POLL_MS = 4_000;
@@ -42,6 +42,24 @@ export function paperIntent(state, action, market) {
 const count = n => Number.isSafeInteger(n) && n >= 0;
 const positive = n => Number.isFinite(n) && n > 0;
 const named = value => typeof value === 'string' && value.trim().length > 0;
+const variantNames = {
+  original: 'Original', shape: 'Shape', volatility: 'Volatility', btc: 'BTC lead',
+  consensus: 'Consensus', adaptive: 'Adaptive', vol_exits: 'Volatility exits',
+};
+
+function validComparison(s, request) {
+  return s?.market === request.market && s.strategy === request.strategy && count(s.at) && s.at > 0 &&
+    typeof s.online === 'boolean' && Array.isArray(s.variants) &&
+    s.variants.length === Object.keys(variantNames).length &&
+    s.variants.every(v => named(v?.id) && Object.hasOwn(variantNames, v.id) && named(v.source) &&
+      named(v.exit) && count(v.trades) && Number.isFinite(v.net) &&
+      (v.wins === null || count(v.wins) && v.wins <= v.trades) &&
+      count(v.paper_trades) && Number.isFinite(v.paper_net) && (v.open_net === null || Number.isFinite(v.open_net)) &&
+      ['passes', 'eligible', 'selected'].every(k => typeof v[k] === 'boolean') &&
+      (!v.eligible || v.passes) && (!v.selected || v.eligible)) &&
+    new Set(s.variants.map(v => v.id)).size === s.variants.length &&
+    s.variants.filter(v => v.selected).length <= 1;
+}
 
 function validMarket(m) {
   return named(m?.symbol) && named(m.venue) && m.market === m.venue + ':' + m.symbol &&
@@ -70,6 +88,7 @@ function validSnapshot(s) {
 export async function requestPaper(intent, send = msg => chrome.runtime.sendMessage(msg)) {
   // SolTUI consumes top-level confirm itself, so nest the monitor's full request.
   const request = intent.action === 'status' ? { action: 'status' }
+    : intent.action === 'variants' ? { action: 'variants', market: intent.market, strategy: intent.strategy }
     : { ...intent, confirm: true, request_id: crypto.randomUUID() };
   let reply;
   try { reply = await send({ type: 'soltuiCall', command: COMMAND, params: { request } }); }
@@ -78,13 +97,17 @@ export async function requestPaper(intent, send = msg => chrome.runtime.sendMess
   if (reply?.ok !== true || envelope?.command !== COMMAND) throw new Error(UNAVAILABLE);
   if (!envelope.ok) {
     // Never print a transport exception or raw native diagnostics in the page.
+    if (request.action === 'variants' && /unknown paper action/i.test(envelope.error?.message)) {
+      throw new Error('This host needs the updated paper monitor to compare variants.');
+    }
     if (/unknown command|not found in registry/i.test(envelope.error?.message)) {
       throw new Error('The SolTUI host needs the paper monitor update. Reopen this page after updating SolTUI.');
     }
     if (envelope.error?.code === 'paper_monitor') throw new Error(envelope.error.message);
     throw new Error(UNAVAILABLE);
   }
-  if (!validSnapshot(envelope.result)) throw new Error('Invalid paper monitor response. Check the local SolTUI version.');
+  const valid = request.action === 'variants' ? validComparison(envelope.result, request) : validSnapshot(envelope.result);
+  if (!valid) throw new Error('Invalid paper monitor response. Check the local SolTUI version.');
   return envelope.result;
 }
 
@@ -114,6 +137,94 @@ function messageRow(message, columns) {
   cell.colSpan = columns;
   cell.append(node('p', message));
   return tr;
+}
+
+function showComparison(result, fresh) {
+  const { at, online, variants } = result;
+  const headers = $('comparison-table').tHead.rows[0].cells;
+  $('comparison-rows').replaceChildren(...variants.map(v => {
+    const row = node('tr');
+    function cell(text, color = '') {
+      const td = row.insertCell();
+      td.dataset.label = headers[td.cellIndex].textContent;
+      set(td, text, color);
+      return td;
+    }
+    const name = cell('');
+    name.append(node('strong', variantNames[v.id]));
+    if (v.id === 'adaptive') name.append(node('small', v.source.split('+').map(id =>
+      Object.hasOwn(variantNames, id) ? variantNames[id] : id).join(' + ')));
+    if (fresh && v.selected) {
+      row.className = 'pick';
+      name.append(node('b', 'Paper pick'));
+    }
+    cell(!fresh ? 'Stale' : result.btc_missing && v.id === 'btc' ? 'No BTC' : v.eligible ? 'Matched' : v.passes ? 'Waiting' : 'Filtered');
+    cell(usd(v.net), tone(v.net)).append(node('small',
+      v.trades + ' trades' + (v.wins === null ? '' : ' · ' + v.wins + ' wins')));
+    cell(v.paper_trades ? usd(v.paper_net) : '—', tone(v.paper_net)).append(node('small', v.paper_trades + ' closed'));
+    cell(fresh ? usd(v.open_net) : '—', fresh ? tone(v.open_net) : '');
+    cell(v.exit);
+    return row;
+  }));
+  const pick = variants.find(v => v.selected);
+  const summary = !online ? 'Offline · Last results' : !fresh ? 'Stale · Waiting for an update'
+    : pick ? 'Paper pick · ' + variantNames[pick.id] : 'No eligible profitable pick';
+  const reading = fresh && named(result.context) ? ' · ' + result.context : '';
+  set($('comparison-status'), summary + ' · Recorded ' + stamp(at) + ' UTC' + reading, fresh ? '' : 'warn');
+  $('comparison-table').hidden = false;
+}
+
+// Read only the requested comparison, keeping the all-market native response bounded.
+function mountComparison(snapshot) {
+  const dialog = $('paper-comparison');
+  let target, expiry;
+  function clear(text) {
+    clearTimeout(expiry);
+    $('comparison-table').hidden = true;
+    $('comparison-rows').replaceChildren();
+    set($('comparison-status'), text);
+  }
+  async function refresh() {
+    if (!dialog.open || !target || document.hidden) return;
+    const request = target;
+    const market = snapshot()?.markets.find(row => row.market === request.market);
+    const matching = market?.details.filter(d => d.id === request.strategy);
+    if (matching?.length !== 1 || matching[0].live?.planId !== request.planId) {
+      target = null;
+      return clear('The plan changed. Reopen the comparison for the latest settings.');
+    }
+    if (!snapshot().online) return clear('Monitor unavailable. Waiting for an update.');
+    if (request.pending) return;
+    request.pending = true;
+    try {
+      const result = await requestPaper({ action: 'variants', market: request.market, strategy: request.strategy });
+      if (!dialog.open || request !== target || !snapshot().online) return;
+      const now = Date.now(), plan = matching[0].live;
+      const { until } = observationWindow(Math.min(market.at, result.at, result.quote_at ?? result.at), plan, now);
+      const fresh = result.online && (result.bar ?? plan.bar) === plan.bar && result.at * 1000 <= now && Number.isFinite(until);
+      clearTimeout(expiry);
+      showComparison(result, fresh);
+      if (fresh) expiry = setTimeout(() => {
+        if (dialog.open && request === target) showComparison(result, false);
+      }, until - now);
+    } catch (error) {
+      if (dialog.open && request === target) clear(error.message);
+    } finally {
+      request.pending = false;
+    }
+  }
+  $('comparison-close').addEventListener('click', () => dialog.close());
+  $('results').addEventListener('click', event => {
+    const button = event.target.closest('button[data-compare]');
+    if (!button || !event.isTrusted || event.detail > 1 || document.querySelector('dialog[open]')) return;
+    const { market, compare: strategy, planId } = button.dataset;
+    target = { market, strategy, planId };
+    $('comparison-title').textContent = market + ' · ' + strategy;
+    clear('Loading paper results…');
+    dialog.showModal();
+    void refresh();
+  });
+  return refresh;
 }
 
 function strategyRows(row, d, issue) {
@@ -146,7 +257,17 @@ function strategyRows(row, d, issue) {
   review.disabled = Boolean(issue);
   review.setAttribute('aria-label', 'Start live trade for ' + d.id + ' on ' + row.market);
   review.setAttribute('aria-haspopup', 'dialog');
-  el.append(review);
+  const controls = node('div');
+  controls.className = 'row strategy-actions';
+  controls.append(review);
+  if (d.live?.planId) {
+    const compare = node('button', 'Compare paper tests');
+    compare.setAttribute('aria-label', 'Compare paper tests for ' + d.id + ' on ' + row.market);
+    compare.setAttribute('aria-haspopup', 'dialog');
+    Object.assign(compare.dataset, { compare: d.id, market: row.market, planId: d.live.planId });
+    controls.append(compare);
+  }
+  el.append(controls);
   if (issue) {
     review.title = issue;
     if (!d.live) el.append(node('small', issue));
@@ -201,9 +322,10 @@ function showDetail(row, state, view, live, renderResults) {
     if (options.length) return options.flatMap(({ rule, problem }) => strategyRows(row, rule, problem || session));
     return [messageRow(row.details.length ? 'No matching strategies.' : 'No completed strategy results for this market yet.', 5)];
   });
-  if (focused?.liveRule && focused.market === row.market && document.activeElement?.dataset !== focused) {
+  if ((focused?.liveRule || focused?.compare) && focused.market === row.market && document.activeElement?.dataset !== focused) {
     [...$('results').querySelectorAll('button')].find(button =>
-      button.dataset.liveRule === focused.liveRule && button.dataset.planId === focused.planId)?.focus({ preventScroll: true });
+      button.dataset.liveRule === focused.liveRule && button.dataset.compare === focused.compare &&
+      button.dataset.planId === focused.planId)?.focus({ preventScroll: true });
   }
 }
 
@@ -229,6 +351,7 @@ function mount() {
   let link = reviewLink(location.hash);
   selected = link?.market;
   const snapshot = () => failed || stopped ? state && { ...state, online: false } : state;
+  const refreshComparison = mountComparison(snapshot);
   const live = mountLive(() => failed || stopped ? null : state, () => {
     if (!state) return;
     markets();
@@ -396,6 +519,7 @@ function mount() {
     state = next;
     failed = false;
     display();
+    void refreshComparison();
   }
 
   async function update(payload = { action: 'status' }, approval = null) {
@@ -424,6 +548,7 @@ function mount() {
     } catch (err) {
       if (stopped) return;
       failed = true;
+      void refreshComparison();
       opportunities();
       live.check();
       markets();

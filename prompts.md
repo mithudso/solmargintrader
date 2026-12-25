@@ -1,5 +1,14 @@
 # Prompt history
 
+## Market-aware paper tests
+
+Version: 514
+Delta: v513 to v514. Compare market context on the existing strategies.
+
+> Implement the recommended changes.
+
+The preceding question was “What happens to the current strategies if you make them graph shape, volatility, and bitcoin leading aware?” Compare the original with shape, volatility, lagged BTC, two-of-three consensus, adaptive filters and a separate volatility exit experiment in paper trading.
+
 ## Live trades blocked for another coin
 
 Version: 513
