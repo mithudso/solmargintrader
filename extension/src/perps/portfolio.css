@@ -73,8 +73,18 @@ a:hover, .link:hover { text-decoration: underline; }
 .activity ol { list-style: none; padding: 0; margin: 12px 0 0; }
 .activity li { display: grid; grid-template-columns: 14em 6em 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
 .activity time { color: var(--muted); }
+.activity #diagnostic:not(:empty) { padding: 10px 12px; color: var(--fg); background: var(--inset); border-radius: 8px; }
+.activity #attempts details { margin-top: 12px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; }
+.activity #attempts summary { font-size: 16px; padding: 12px 0; }
+.activity #attempts summary time { display: inline-block; margin-inline-start: 12px; font-size: 14px; font-weight: 400; }
+.activity #attempts summary strong { display: block; margin-top: 6px; color: var(--fg); font-size: 15px; }
+.activity #attempts li { grid-template-columns: 14em minmax(0, 1fr); }
+.activity #attempts code { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); }
 .activity #paper p { border-top: 1px solid var(--line); padding-top: 12px; }
-@media (max-width: 650px) { .activity li { grid-template-columns: 1fr; gap: 4px; } }
+@media (max-width: 650px) {
+  .activity li, .activity #attempts li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .activity #attempts summary time { display: block; margin: 4px 0 0; }
+}
 #portfolio-status::before {
   display: inline-block; content: ""; width: 9px; height: 9px; background: currentColor;
   border-radius: 50%; margin-right: 8px;

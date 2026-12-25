@@ -32,12 +32,116 @@
     interrupted: 'Monitoring was interrupted.',
     user: 'Stop was pressed.',
     request_unverified: 'Could not verify the trade request. No automatic retry.',
+    confirmation_timeout: 'Confirmation timed out. Check Strategy activity for the last order and wallet messages. No retry.',
+    request_unconfirmed: 'Order response unknown. Check Strategy activity. No retry.',
     complete: 'The session ended.',
   };
+
+  // A page notice is a hint, never proof of a signature, rejection or fill.
+  // Match only notice surfaces in this tab. No text, identifiers or DOM nodes
+  // are sent or persisted. Wallet popups in other windows are inaccessible.
+  const dialogs = '[role="dialog"], [role="alertdialog"], dialog[open]';
+  const notices = dialogs + ', [role="alert"], [role="status"], [data-sonner-toast], [data-toast], .Toastify__toast';
+  function noticeCode(node) {
+    if (!node.isConnected || node.closest('[aria-hidden="true"], [id^="smt-"]')
+        || !node.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return;
+    const text = (node.innerText ?? '').slice(0, 512).replace(/\s+/g, ' ').trim();
+    // Jupiter varies the case of the surrounding words. Only an uppercase
+    // ticker names a market. For a USDC pair compare the non-quote asset.
+    const named = [
+      /\b([a-z][a-z0-9]{0,11})(?:[-/]USDC)? (?:long|short|position|order)\b/i.exec(text),
+      /\b(?:long|short|buy|sell|on) (?:[\d.]+ )?(?:USDC[-/])?([a-z][a-z0-9]{0,11})\b/i.exec(text),
+    ];
+    if (named.some(m => m && /^[A-Z][A-Z0-9]{0,11}$/.test(m[1]) && m[1] !== symbol)) return;
+    const trade = /\b(?:order|position|transaction|trade|margin|collateral)\b/i.test(text);
+    if (/\b(?:user|wallet) (?:has )?(?:rejected|denied|cancelled|canceled|declined) (?:the )?(?:transaction|request|signature|signing)\b/i.test(text)
+        || /\b(?:request|signature|transaction) (?:was )?(?:rejected|cancelled|canceled|denied) by (?:the )?(?:user|wallet)\b/i.test(text)) return 'wallet_rejected';
+    if (/\b(?:insufficient|not enough) (?:funds|collateral|balance|margin|USDC|SOL)\b/i.test(text)) return 'insufficient_funds';
+    if (/\b(?:simulation failed|failed to simulate|simulation error)\b/i.test(text)) return 'simulation_failed';
+    if (/\bslippage (?:tolerance (?:exceeded|too low)|exceeded|too high|limit exceeded)\b/i.test(text)) return 'slippage';
+    if (trade && /\b(?:network error|network request failed|failed to fetch|connection lost|gateway timeout)\b/i.test(text)) return 'network_error';
+    if (/\b(?:order|trade) (?:was )?(?:rejected|failed|declined|cancelled|canceled)\b/i.test(text)
+        || /\bfailed to (?:place|submit|execute|open|close) (?:the )?(?:order|trade|position)\b/i.test(text)) return 'order_rejected';
+    if (/\btransaction (?:has |was )?(?:failed|error|cancelled|canceled|rejected)\b/i.test(text)
+        || /\bfailed to (?:send|submit|confirm) (?:the )?transaction\b/i.test(text)) return 'transaction_failed';
+    if (/\b(?:waiting for (?:your )?wallet|wallet approval required|(?:approve|confirm|sign)\b.{0,48}\bin (?:your )?wallet)\b/i.test(text)
+        || /\bcheck (?:your )?wallet\b.{0,40}\b(?:sign|approve|confirm)\b/i.test(text)) return 'wallet_prompt';
+    if (/\b(?:(?:transaction|order|trade) (?:was )?(?:confirmed|successful|filled|executed)|position (?:opened|closed))\b/i.test(text)) return 'success_reported';
+    if (/\b(?:transaction|order|trade) (?:was )?(?:submitted|sent|placed|received)\b/i.test(text)) return 'submission_reported';
+    if (trade && /\b(?:pending|processing|confirming|awaiting confirmation)\b/i.test(text)) return 'pending_reported';
+    if (node.matches(dialogs)) return trade && /\b(?:confirm|review|close entire)\b/i.test(text) ? 'confirmation_dialog' : 'dialog_open';
+  }
+
+  let watch, observations = [];
+  function endWatch() {
+    if (!watch) return;
+    const { observer, deadline } = watch;
+    watch = null;
+    try { observer.disconnect(); clearTimeout(deadline); } catch { /* an invalidated document */ }
+  }
+
+  function watchSubmission(action) {
+    endWatch();
+    observations = [];
+    if (typeof MutationObserver !== 'function') return;
+    // Keep one code per kind per attempt. Ignore already visible notices
+    // unless their classification changes, including during initial hydration.
+    const baseline = new WeakMap(), seen = new Set(), until = Date.now() + 90000;
+    function sample(node, initial = false) {
+      if (!node) return;
+      const code = noticeCode(node);
+      if (!code) return;
+      if (initial) baseline.set(node, code);
+      else if (baseline.get(node) !== code && !seen.has(code)) {
+        observations.push({ code, at: Date.now() });
+        seen.add(code);
+      }
+    }
+    function snapshot(initial = false) {
+      const nodes = document.querySelectorAll(notices);
+      for (let i = 0; i < Math.min(nodes.length, 64); i++) sample(nodes[i], initial);
+    }
+    function inspect(changes) {
+      try {
+        if (watch?.inspect !== inspect) return;
+        if (stopped || !chrome.runtime.id || route()?.[2] !== symbol || Date.now() >= until) return endWatch();
+        if (!changes) return snapshot();
+        // Catch a toast that appears and disappears between account reads.
+        // Never collect mutation text or rescan the document on price ticks.
+        const changed = new Set();
+        for (const change of changes.slice(0, 64)) {
+          if (changed.size >= 64) break;
+          const target = change.target.nodeType === 1 ? change.target : change.target.parentElement;
+          changed.add(target?.closest(notices));
+          for (let i = 0; i < Math.min(change.addedNodes.length, 16); i++) {
+            const node = change.addedNodes[i];
+            if (node.nodeType !== 1) continue;
+            if (node.matches(notices)) changed.add(node);
+            else if (node.childElementCount) {
+              for (const child of node.querySelectorAll(notices)) {
+                changed.add(child);
+                if (changed.size >= 64) break;
+              }
+            }
+            if (changed.size >= 64) break;
+          }
+        }
+        for (const node of changed) sample(node);
+      } catch { endWatch(); } // Observation cannot interfere with venue actions.
+    }
+    try {
+      snapshot(true);
+      const observer = new MutationObserver(inspect);
+      watch = { action, flatAt: null, observer, inspect, deadline: setTimeout(() => { if (watch?.inspect === inspect) endWatch(); }, 90000) };
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true,
+        attributeFilter: ['role', 'open', 'hidden', 'aria-hidden', 'data-state'] });
+    } catch { endWatch(); }
+  }
 
   function stop(notify, code) {
     if (stopped) return;
     stopped = true;
+    endWatch();
     clearInterval(timer);
     if (button) {
       button.disabled = true;
@@ -279,7 +383,9 @@
     const permit = async stage => {
       if (!valid() || !await runtimeReady()) return false;
       const reply = await chrome.runtime.sendMessage({ type: 'perpsLiveAuto', action: 'permit', id: message.permit, stage });
-      return reply?.ok === true && reply.result?.permitted === true && valid() && await runtimeReady();
+      const allowed = reply?.ok === true && reply.result?.permitted === true && valid() && await runtimeReady();
+      if (allowed && stage !== 'confirm') watchSubmission(action);
+      return allowed;
     };
     // A successful press is only an intent. Wait for the worker's next
     // reconciliation and never issue a second press while an outcome is unknown.
@@ -322,9 +428,25 @@
 
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (message?.type !== 'perpsLiveSession' || sender?.id !== chrome.runtime.id || sender.tab) return undefined;
-    receive(message).then(respond, () => {
+    const reply = result => {
+      if (token && message.token === token && message.symbol === symbol && ['read', 'open', 'close'].includes(message.action)) {
+        watch?.inspect();
+        // Mirror the worker's two-read close window for observation only.
+        // Neither this timer nor a notice grants permission to press or retry.
+        if (watch && message.action === 'read') {
+          if (watch.action === 'open') {
+            if (result.ok && !pending) endWatch();
+          } else if (!result.ok || result.position !== null) watch.flatAt = null;
+          else if (watch.flatAt === null) watch.flatAt = Date.now();
+          else if (Date.now() - watch.flatAt >= 1000) endWatch();
+        }
+        if (observations.length) return respond({ ...result, observations: observations.splice(0) });
+      }
+      respond(result);
+    };
+    receive(message).then(reply, () => {
       stop(false, 'interrupted');
-      respond(refuse('page_unverified'));
+      reply(refuse('page_unverified'));
     });
     return true;
   });

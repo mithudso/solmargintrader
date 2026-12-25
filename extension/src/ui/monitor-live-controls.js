@@ -1,4 +1,4 @@
-import { entryWindow, liveSession } from '../perps/live-controls.js';
+import { entryCounts, entryWindow, liveSession, orderNotice } from '../perps/live-controls.js';
 import { entryStatus } from '../perps/live-strategy.js';
 import { monitorMarket } from '../perps/market.js';
 import { call } from './ui-kit.js';
@@ -106,9 +106,18 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   let choice, recovery, selected, agreed, timer;
   const active = () => [...channels.values()].find(c => c.pending || (c.state && !idle(c.state)));
   const available = () => types.every(t => idle(channels.get(t)?.state) && !channels.get(t).pending);
-  const sessionIssue = () => active() ? 'A live session is already running or needs review. See Live auto above.'
-    : [...channels.values()].some(c => c.state === null) ? 'Live status unavailable. Check Jupiter while the monitor reconnects.'
-      : !available() ? 'Checking live session status…' : '';
+  const sessionIssue = () => {
+    const channel = active();
+    if (channel?.state?.recovery) {
+      if (!channel.state.id) return 'Recovery required. Check Jupiter. The session record is unavailable.';
+      return channel.state.market
+        ? 'Recovery required. Check Jupiter, then choose Review interrupted session.'
+        : 'Recovery required. Check Jupiter, then review the interrupted session in the Perps dashboard.';
+    }
+    if (channel) return 'A live session is in progress. See Live auto above.';
+    if ([...channels.values()].some(c => c.state === null)) return 'Live status unavailable. Check Jupiter while the monitor reconnects.';
+    return available() ? '' : 'Checking live session status…';
+  };
   let lastIssue = sessionIssue();
   const notice = text => { $('notice').textContent = text; };
   const resolve = c => liveChoice(snapshot(), c.market, c.rule, c.planId);
@@ -194,26 +203,27 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     $('panel').dataset.active = String(Boolean(active()));
     $('stop').hidden = !(own && !s?.recovery && (pending === 'start' || !idle(s))) || pending === 'stop';
     $('clear').hidden = !(s?.recovery && s.market && s.id && !pending);
-    const budget = Number.isInteger(s?.used) && Number.isInteger(s?.entries)
-      ? s.used + '/' + s.entries + ' entries used' : '';
+    const budget = s && c.type === 'perpsLiveAuto' ? entryCounts(s)
+      : Number.isInteger(s?.used) && Number.isInteger(s?.entries) ? s.used + '/' + s.entries + ' entries used' : '';
     const description = s?.rule ? [s.market || s.symbol, s.rule, s.collateral + ' USDC', budget, entryWindow(s, Date.now())] : [];
     const message = pending ? 'Updating live session…'
       : phase === 'unknown' ? 'Status unavailable. Check Jupiter before trading.'
-      : s?.recovery && !s.market ? 'Reconcile in the Perps dashboard.'
+      : s?.recovery ? [s.message, sessionIssue()].filter(Boolean).join(' ')
       : s?.owner === false && !idle(s) ? 'Managed in another tab. ' + s.message
       : s?.message || 'Paper Auto runs separately.';
-    const text = [...description, message].filter(Boolean).join(' · ');
+    const text = [...description, message, !pending && orderNotice(s)].filter(Boolean).join(' · ');
     if ($('status').textContent !== text) $('status').textContent = text;
     // Both venues share one live session. Keep row actions synchronized even
     // when the paper snapshot has not changed since the last heartbeat.
     const issue = sessionIssue();
     if (issue !== lastIssue) {
+      if (lastIssue && $('notice').textContent === lastIssue) notice('');
       lastIssue = issue;
       onSessionChange();
     }
     showLaunch();
-    if (dialog.open && choice && active()) dismiss('A session is already active. Check Live auto.');
-    if (dialog.open && recovery && (s?.id !== recovery.id || !s.recovery)) dismiss(stale);
+    if (dialog.open && choice && active()) dismiss(issue);
+    if (dialog.open && recovery && (s?.id !== recovery.id || !s.recovery)) dismiss(issue);
     validate();
   }
 
@@ -229,12 +239,12 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
 
   function review(target) {
     if (dialog.open) return;
+    if (active()) return dismiss(sessionIssue());
     choice = resolve(target);
     if (!choice) {
       const row = snapshot()?.markets.find(m => m.market === target.market);
       return notice((row && routeIssue(row)) || stale);
     }
-    if (active()) return dismiss('A live session already exists. Check Live auto.');
     const { market, rule, entry, side, interval, hold, stop, target: take, onFlat } = choice;
     const visible = plans.get(rule);
     if (visible?.market === market && visible.planId === choice.planId) {

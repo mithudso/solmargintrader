@@ -115,7 +115,7 @@ function setup(overrides = {}) {
     storage: {
       get: async () => structuredClone(data),
       set: async update => {
-        if (f.writeFailure) throw new Error('Unavailable');
+        if (f.writeFailure || (f.logFailure && update.perpsOrderLog)) throw new Error('Unavailable');
         Object.assign(data, structuredClone(update));
       },
       remove: async key => { delete data[key]; },
@@ -157,7 +157,7 @@ function setup(overrides = {}) {
         if (stage === 'quick' && !await grant('confirm')) return { ok: false, reason: 'session_stopped' };
         presses.push({ msg, checkpoint: structuredClone(data.perpsLiveCheckpoint) });
         if (f.uncertain) throw new Error('Lost response');
-        return { ok: true, clicked: true };
+        return { ok: true, clicked: true, observations: f.observations };
       },
     },
     minutes: async (symbol, from, end) => {
@@ -362,6 +362,9 @@ test('known pre-permit refusal spends no entry, while a refusal after a permit s
     await f.startMonitor();
     const result = await f.advance();
     assert.equal(result.used, Number(permitted));
+    const [attempt] = (await f.send({ action: 'status' }, observer)).attempts;
+    assert.equal(attempt.events.at(-1).code, permitted ? 'unconfirmed' : 'refused');
+    assert.match(attempt.outcome, /10× order quote/);
     assert.equal(result.phase, permitted ? 'blocked' : 'stopped');
     assert.equal(result.recovery, permitted);
     assert.match(result.message, permitted ? /No retry/ : /quote.*No order was submitted/);
@@ -692,7 +695,11 @@ test('wait for confirmed open, use the real entry for protection and confirm fla
   assert.equal((await f.tick(105)).phase, 'closing');
   assert.equal((await f.tick(105)).phase, 'stopped');
   assert.deepEqual(f.presses.map(p => p.msg.action), ['open', 'close']);
-  assert.deepEqual(f.data, {});
+  assert.deepEqual(Object.keys(f.data), ['perpsOrderLog']);
+  const s = await f.send({ action: 'status' }, observer);
+  assert.equal(s.confirmedEntries, 1);
+  assert.deepEqual(s.attempts.map(a => [a.action, a.events.at(-1).code]), [['close', 'closed'], ['open', 'opened']]);
+  assert.deepEqual(s.attempts[0].events.map(e => e.code), ['requested', 'quick', 'confirm', 'clicked', 'still_open', 'first_flat', 'closed']);
 });
 
 test('a signal-only reversal waits for the old position to disappear, then spends a second grant', async () => {
@@ -882,6 +889,7 @@ test('lost response, worker loss and a new dashboard can never replay the previo
   const before = await f.tick(100);
   assert.equal(before.phase, 'blocked');
   assert.equal(before.recovery, true);
+  assert.match(before.diagnostic, /No acknowledgment/);
   f.restart();
   await f.tick(101);
   assert.equal((await f.send(start)).phase, 'blocked');
@@ -1010,4 +1018,147 @@ test('entry rails reject missing fees, terms, margin, account and stale prices w
   assert.equal(check(a, { ...q, short:gum }, MARKETS.HYPE), null);
   for (const patch of [{address:null},{address:'HYPE'},{maxQty:0.3},{maxOrder:50},{stepSize:0},{minOrder:110},{firstTierCap:90}])
     assert.ok(check(a, { ...q, short:{ ...gum, ...patch } }, MARKETS.HYPE));
+});
+
+const activity = f => f.send({ action: 'status' }, observer);
+
+test('ZEC dialog, recovery and 90 s without a position preserve a single unconfirmed attempt through clear', async () => {
+  const market = 'GUM:ZEC', address = 'a'.repeat(44), rule = 'perps.workbench.sol-volty';
+  const f = monitorSetup({ market, address, id: rule, interval: 86400, bar: t - t % 86400 - 86400 });
+  f.terms = gumTerms('ZEC', gumCatalog('ZEC', address), { symbol: 'ZEC', rateBps1h: 0, fundingUpdateTimestamp: t }, t, market).terms;
+  await f.startMonitor({ market, symbol: 'ZEC', rule });
+  const open = await f.advance();
+  assert.equal(open.phase, 'opening');
+  assert.equal(open.confirmedEntries, 0);
+  f.read = { ok: false, reason: 'dialog_open', observations: [{ code: 'wallet_prompt', at: f.time + 1000 }] };
+  await f.advance();
+  f.read = null;
+  for (let i = 0; i < 18; i++) await f.advance();
+  const state = await activity(f);
+  assert.deepEqual([state.phase, state.used, state.confirmedEntries], ['blocked', 1, 0]);
+  assert.equal(f.stopCode, 'confirmation_timeout');
+  assert.match(state.diagnostic, /unknown.*wallet confirmation/i);
+  assert.doesNotMatch(state.diagnostic, /dialog is open/i);
+  const [attempt] = state.attempts;
+  assert.equal(attempt.symbol, 'ZEC');
+  assert.equal(attempt.rule, rule);
+  assert.deepEqual(attempt.events.map(e => e.code),
+    ['requested', 'submit', 'clicked', 'wallet_prompt', 'page_dialog_open', 'account_restored', 'no_position', 'timeout']);
+  assert.equal(f.presses.length, 1);
+  f.restart();
+  assert.deepEqual((await activity(f)).attempts, state.attempts);
+  assert.equal((await f.send({ action: 'clear', id: open.id, confirmed: true }, monitor)).phase, 'off');
+  f.restart();
+  const cleared = await activity(f);
+  assert.equal(cleared.phase, 'off');
+  assert.deepEqual(cleared.attempts, state.attempts);
+  assert.equal(f.presses.length, 1);
+});
+
+test('visible wallet rejection, simulation and transaction errors remain evidence, never automatic retries', async () => {
+  for (const [code, clue] of [['wallet_rejected', /wallet rejection/i], ['simulation_failed', /simulation failure/i],
+    ['insufficient_funds', /insufficient funds/i], ['transaction_failed', /failed transaction/i], ['network_error', /network error/i]]) {
+    const f = setup();
+    await f.prime();
+    await f.tick(100);
+    f.read = { ok: false, reason: 'dialog_open', observations: [{ at: f.time, code }] };
+    await f.tick(100);
+    f.read = null;
+    for (let i = 0; i < 18; i++) await f.tick(100);
+    const status = await activity(f);
+    assert.equal(status.phase, 'blocked');
+    assert.match(status.diagnostic, clue);
+    assert.equal(status.confirmedEntries, 0);
+    assert.equal(f.presses.length, 1);
+  }
+});
+
+test('page data cannot forge a verified fill or inject diagnostic text or identifiers', async () => {
+  const f = setup();
+  await f.prime();
+  const at = f.time + 5000;
+  f.observations = [{ at, code: 'success_reported', message: 'private-text', wallet: f.account.wallet },
+    { at, code: 'opened' }, { at: 1, code: 'wallet_prompt' }, { at: at + 1, code: 'slippage' },
+    { at, code: 'private-text' }, null, { at, code: '__proto__' }];
+  await f.tick(100);
+  const pending = await activity(f);
+  const codes = pending.attempts[0].events.map(e => e.code);
+  assert.deepEqual(codes, ['requested', 'submit', 'clicked', 'success_reported']);
+  assert.equal(pending.confirmedEntries, 0);
+  assert.equal(pending.phase, 'opening');
+  assert.equal((await f.send({ action: 'status' })).attempts, undefined);
+  f.account.position = { ...row };
+  await f.tick(100);
+  const held = await activity(f);
+  assert.equal(held.confirmedEntries, 1);
+  assert.equal(held.attempts[0].events.at(-1).code, 'opened');
+  assert.doesNotMatch(JSON.stringify([held, f.data.perpsOrderLog]), /private-text|8HkS|session-000|token|permitId/);
+});
+
+test('unreadable account, mismatched position, and last read with a late position are distinct', async () => {
+  for (const reason of ['positions_unverified', 'changed', 'late_match']) {
+    const f = setup();
+    await f.prime();
+    await f.tick(100);
+    if (reason === 'positions_unverified') {
+      f.read = { ok: false, reason };
+      for (let i = 0; i < 12; i++) await f.tick(100);
+    } else {
+      if (reason === 'late_match') for (let i = 0; i < 18; i++) await f.tick(100);
+      f.account.position = { ...row, side: reason === 'changed' ? 'short' : 'long' };
+    }
+    assert.equal((await f.tick(100)).phase, 'blocked');
+    const [attempt] = (await activity(f)).attempts;
+    assert.ok(attempt.events.some(e => e.code === reason || e.code === 'page_' + reason));
+    assert.equal(f.presses.length, 1);
+  }
+});
+
+test('diagnostic storage failure is visible and cannot change permission, Stop or confirmed monitoring', async () => {
+  const f = setup();
+  f.logFailure = true;
+  await f.holdLong();
+  assert.equal((await activity(f)).logWarning, true);
+  assert.equal((await f.tick(104)).phase, 'closing');
+  assert.equal(f.presses.length, 2);
+  assert.equal((await f.send({ action: 'stop' })).phase, 'blocked');
+  assert.equal(f.data.perpsLiveCheckpoint.phase, 'blocked');
+  assert.equal(f.data.perpsOrderLog, undefined);
+  assert.equal((await activity(f)).attempts[0].events.at(-1).code, 'stopped');
+});
+
+test('worker interruption marks an in-flight request unknown and never restores its grant', async () => {
+  const f = setup();
+  await f.prime();
+  await f.tick(100);
+  await new Promise(resolve => setImmediate(resolve));
+  f.restart();
+  const interrupted = await activity(f);
+  assert.equal(interrupted.phase, 'blocked');
+  assert.match(interrupted.attempts[0].outcome, /interrupted.*unknown/i);
+  assert.equal((await f.send(start)).phase, 'blocked');
+  assert.equal(f.presses.length, 1);
+});
+
+test('order history retains the newest 20 attempts and discards unknown stored data on reload', async () => {
+  const f = setup();
+  for (let i = 0; i < 22; i++) {
+    f.refusal = 'submit_unavailable';
+    await f.prime();
+    assert.equal((await f.tick(100)).phase, 'stopped');
+  }
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.data.perpsOrderLog.length, 20);
+  const first = f.data.perpsOrderLog[0];
+  first.result = 'opened';
+  first.extra = 'private-data';
+  first.events.push({ at: f.time, code: 'private-data' });
+  f.data.perpsOrderLog[1].rule = 'bad/identifier';
+  f.restart();
+  const s = await activity(f);
+  assert.equal(s.logWarning, true);
+  assert.match(s.attempts[0].outcome, /interrupted.*unknown/i);
+  assert.equal(s.attempts.length, 19);
+  assert.equal(s.attempts[0].at, f.time);
+  assert.doesNotMatch(JSON.stringify(s), /private-data|bad\/identifier/);
 });

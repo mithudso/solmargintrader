@@ -1,5 +1,19 @@
 # Prompt history
 
+## Live order monitoring
+
+Version: 507
+Delta: v506 to v507. Clear the interrupted session and record live outcomes.
+
+> Clear any sessions, and implement sufficient logging and monitoring to distinguish between failure cases
+
+## Live order and paper activity
+
+Version: 506
+Delta: v505 to v506. Trace the live button through confirmation.
+
+> Why when I press "start live trades" does it in fact not start live trades and only starts paper trades?
+
 ## Cross-market openings and strategy activity
 
 Version: 505

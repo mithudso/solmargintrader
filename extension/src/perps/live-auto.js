@@ -6,8 +6,10 @@ import { monitorMarket, readExitPrices, readSnapshot, readMinutes } from './mark
 import { MARKETS } from './model.js';
 import { closedIndicators, RULE_BY_ID, SYMBOLS } from './portfolio-signals.js';
 import { liveSignal, exitReason, matchesEntry, samePosition, monitorDeadline, monitorPlan, entryStatus } from './live-strategy.js';
+import { createOrderLog } from './order-log.js';
 
 const KEY = 'perpsLiveCheckpoint';
+const CONFIRM_MS = 90000;
 const DASHBOARD = 'src/perps/portfolio.html';
 const ACTIVITY = 'src/perps/activity.html';
 const MONITOR = 'src/ui/paper-monitor.html';
@@ -21,6 +23,7 @@ function summary(s) {
   const { id, phase, symbol, rule, entries, used, collateral, entryDeadline, message } = s;
   const selection = s.market ? { market: s.market, planId: s.planId } : {};
   return { id, phase, symbol, rule, ...selection, entries, used, collateral, entryDeadline,
+    confirmedEntries: s.confirmedEntries, diagnostic: s.diagnostic,
     message: s.accountWarning || message, recovery: phase === 'blocked' };
 }
 
@@ -95,6 +98,7 @@ const hints = {
 export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, monitorSignal,
   now = Date.now, uuid = () => crypto.randomUUID(), snapshot = readSnapshot, exitPrices = readExitPrices, minutes = readMinutes }) {
   let current, pending, stopping, last = OFF;
+  const log = createOrderLog(storage, now, hints);
   // Only display fields survive a stopped session in this worker. Never
   // retain the tab binding, grant, account, feed or order in the journal.
   let history;
@@ -120,9 +124,11 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   }
 
   async function activity() {
-    const { id, phase, symbol, market, rule, entries, used, entryDeadline, message } = await status();
+    const attempts = await log.read();
+    const { id, phase, symbol, market, rule, entries, used, confirmedEntries, diagnostic, entryDeadline, message } = await status();
     const detail = id && history?.id === id ? history.detail : {};
-    return { phase, symbol, market, rule, entries, used, entryDeadline, message, ...detail };
+    return { phase, symbol, market, rule, entries, used, entryDeadline, message, ...detail,
+      confirmedEntries, diagnostic, attempts, logWarning: log.warning };
   }
   const active = s => current === s && !s.cancelled;
   const fromMonitor = sender => sender.url?.split('#')[0] === runtime.getURL(MONITOR);
@@ -132,6 +138,11 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     (sender.url?.split('#')[0] === runtime.getURL(DASHBOARD) || fromMonitor(sender));
 
   async function status(sender) {
+    const value = await sessionStatus(sender);
+    return log.warning ? { ...value, logWarning: true } : value;
+  }
+
+  async function sessionStatus(sender) {
     const running = () => ({ ...summary(current), ...(sender ? { owner: owner(current, sender) } : {}) });
     if (current) return running();
     const data = await storage.get(KEY);
@@ -174,6 +185,12 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   function finish(s, message, { uncertain = Boolean(s.intent || s.position), stopCode = 'interrupted' } = {}) {
     if (!active(s)) return stopping;
     s.cancelled = true;
+    if (s.intent) {
+      const end = { user: 'stopped', venue_stopped: 'stopped', disabled: 'disabled',
+        dashboard_closed: 'tab_closed', tab_closed: 'tab_closed', confirmation_timeout: 'timeout',
+        request_unconfirmed: 'unconfirmed' };
+      log.finish(s, end[stopCode] ?? 'interrupted');
+    }
     s.accountWarning = '';
     state(s, uncertain ? 'blocked' : 'stopped', message + (uncertain ? ' ' + CHECK : ''));
     record(s);
@@ -229,7 +246,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     const started = now();
     if (!safeTime(started)) throw new Error('Invalid clock.');
     const s = current = {
-      id: uuid(), token: uuid(), symbol, rule, entries, collateral, confirmed, used: 0, started, entryDeadline: started + DAY,
+      id: uuid(), token: uuid(), symbol, rule, entries, collateral, confirmed, used: 0, confirmedEntries: 0, started, entryDeadline: started + DAY,
       ...(monitor ? { market: args.market, planId: args.planId } : {}),
       source: sender.tab.id, document: sender.documentId, generation: settings.stopGeneration,
       phase: 'starting', message: 'Opening the dedicated Jupiter tab. Keep both tabs open.',
@@ -280,11 +297,16 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     const expires = Math.min(now() + PAGE_TIMEOUT, until);
     if (expires - now() < 1000) return;
     s.intent = { action, price, side, reason, at: now(), expires };
+    log.begin(s);
     if (action === 'open') s.used++;
     state(s, action === 'open' ? 'opening' : 'closing', reason + ' · Check Jupiter for a wallet prompt.');
-    await save(s);
+    try { await save(s); }
+    catch (error) { log.finish(s, 'checkpoint_failed'); throw error; }
     if (!await authorized(s)) return;
-    if (now() >= expires || now() < s.intent.at) return finish(s, 'Order deadline passed.');
+    if (now() >= expires || now() < s.intent.at) {
+      log.finish(s, 'expired');
+      return finish(s, 'Order deadline passed.');
+    }
     const fields = action === 'open' ? { side, collateral: s.collateral, reference: price } : { position: s.position };
     // Round-trip back to this worker immediately before each funded press.
     // A service worker replacement cannot inherit the ephemeral grant.
@@ -293,20 +315,30 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     try {
       result = await page(s, action, { wallet: s.wallet, ...fields, permit: s.grant.id, generation: s.generation }, expires);
       authorizedClick = s.grant.stage === null || (action === 'close' && s.grant.stage === 'confirm');
+    } catch {
+      log.add(s, 'no_reply');
+      return finish(s, 'The Jupiter tab did not acknowledge the ' + action + ' request. No retry.', { stopCode: 'request_unconfirmed' });
     } finally {
       s.grant = null;
     }
     if (!active(s)) return;
+    if (authorizedClick && result?.ok === true && result.clicked === true) log.add(s, 'clicked');
+    log.observe(s, result);
+    if (result?.ok === false && typeof result.reason === 'string' && Object.hasOwn(hints, result.reason)) {
+      log.add(s, 'page_' + result.reason);
+    }
     // A definite refusal before this worker released the one-use permit
     // cannot have clicked. Lost replies and all post-permit failures stay locked.
     if (action === 'open' && !authorizedClick && result?.ok === false && result.clicked === undefined &&
         typeof result.reason === 'string' && Object.hasOwn(hints, result.reason)) {
+      log.finish(s, 'refused');
       s.intent = null;
       s.used--;
       return finish(s, hints[result.reason] + ' No order was submitted.', { stopCode: result.reason });
     }
     if (!authorizedClick || result?.ok !== true || result.clicked !== true) {
-      return finish(s, 'No confirmed response to the ' + action + ' request. No retry.');
+      if (!authorizedClick) log.add(s, 'denied');
+      return finish(s, 'No confirmed response to the ' + action + ' request. No retry.', { stopCode: 'request_unconfirmed' });
     }
     // A click is not a fill. Only fresh reads can advance the session.
     s.message = 'Waiting for Jupiter to confirm the ' + action + '. No automatic retry.';
@@ -333,22 +365,34 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (!matches() || !matchesCheckpoint(s, saved)) return { permitted: false };
     s.pageDocument = sender.documentId;
     g.stage = stage === 'quick' ? 'confirm' : null;
+    log.add(s, stage);
     return { permitted: true };
   }
 
   async function reconcile(s, account) {
     const row = account.position;
     if (s.intent) {
-      if (now() - s.intent.at > 90000) {
-        await finish(s, 'Jupiter has not confirmed the request. No retry.');
+      if (now() - s.intent.at > CONFIRM_MS) {
+        // Surface a late match without restarting automation past its deadline.
+        if (s.intent.action === 'open' && row && matchesEntry(row, s)) {
+          log.finish(s, 'late_match');
+          await finish(s, 'Matching position seen at timeout. Automated exits are off. No retry.', { stopCode: 'confirmation_timeout' });
+          return false;
+        }
+        if (s.intent.action === 'open') log.add(s, row ? 'changed' : 'no_position');
+        else log.add(s, !row ? 'late_flat' : samePosition(row, s.position) ? 'still_open' : 'changed');
+        await finish(s, 'Jupiter has not confirmed the request. No retry.', { stopCode: 'confirmation_timeout' });
         return false;
       }
       if (s.intent.action === 'open') {
-        if (row === null) return false;
+        if (row === null) { log.add(s, 'no_position'); return false; }
         if (!matchesEntry(row, s)) {
+          log.add(s, 'changed');
           await finish(s, 'The listed position does not match the requested trade.');
           return false;
         }
+        log.finish(s, 'opened');
+        s.confirmedEntries++;
         s.position = row;
         s.opened = s.intent.at;
         s.confirmedAt = now();
@@ -357,13 +401,17 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       } else {
         if (row !== null) {
           s.flatAt = null;
-          if (!samePosition(row, s.position)) await finish(s, 'Position changed during close.');
+          if (!samePosition(row, s.position)) {
+            log.add(s, 'changed');
+            await finish(s, 'Position changed during close.');
+          } else log.add(s, 'still_open');
           return false;
         }
         // One empty frame can be a re-render. Require two independent reads.
-        if (!s.flatAt) s.flatAt = now();
+        if (!s.flatAt) { s.flatAt = now(); log.add(s, 'first_flat'); }
         if (now() - s.flatAt < 1000) return false;
         s.flatAt = null;
+        log.finish(s, 'closed');
         s.intent = null;
         s.position = null;
         if (s.used >= s.entries || now() >= s.entryDeadline) {
@@ -477,14 +525,20 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       if (result?.ok !== true || result.bound !== true) return finish(s, 'Cannot bind the dedicated Jupiter tab.');
       s.bound = true;
     }
-    const account = await page(s, 'read', { readAt: at });
+    let account;
+    try { account = await page(s, 'read', { readAt: at }); }
+    catch (error) { log.add(s, 'read_failed'); throw error; }
     if (!active(s)) return;
-    if (s.intent && at - s.intent.at > 90000) return finish(s, 'Order outcome is unknown. No retry.');
+    log.observe(s, account);
     if (account?.ok !== true || typeof account.wallet !== 'string' || !account.wallet) {
       s.cursor.missing = true;
       s.reverse = null;
       s.flatAt = null;
       const stopCode = Object.hasOwn(hints, account?.reason) ? account.reason : 'account_unavailable';
+      log.add(s, stopCode === 'account_unavailable' ? 'no_account' : 'page_' + stopCode);
+      if (s.intent && now() - s.intent.at > CONFIRM_MS) {
+        return finish(s, 'Order outcome is unknown. No retry.', { stopCode: 'confirmation_timeout' });
+      }
       const why = hints[stopCode] ?? 'Jupiter account unavailable.';
       if (s.phase === 'starting' && stopCode === 'compact_layout' && await fitTable(s, account.width)) {
         s.accountWarning = 'Fitting the Positions table in the dedicated Jupiter tab. Checking the account again.';
@@ -502,9 +556,13 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       s.accountWarning = why + (s.position ? ' Exit monitoring is interrupted.' : ' No new entries.');
       return;
     }
-    if (s.wallet && account.wallet !== s.wallet) return finish(s, 'The connected wallet changed.', { stopCode: 'wallet_changed' });
+    if (s.wallet && account.wallet !== s.wallet) {
+      log.add(s, 'wallet_changed');
+      return finish(s, 'The connected wallet changed.', { stopCode: 'wallet_changed' });
+    }
     s.wallet = account.wallet;
     s.lastAccount = at;
+    if (s.intent && s.accountWarning) log.add(s, 'account_restored');
     s.accountWarning = '';
     const rule = s.market ? s.plan : RULE_BY_ID.get(s.rule);
     await decide(s, account, at, rule);

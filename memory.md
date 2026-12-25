@@ -1,5 +1,38 @@
 # Work continuation
 
+## Perps order log verification
+
+Version: 1000
+Delta: v999 to v1000. Implement and test the Perps confirmation history in Chrome 0.69.6.
+
+The activity page displays up to 20 local attempts across clear and restart.
+Fixed event codes distinguish permission, click acknowledgment, venue notices,
+missing account reads, verified positions, two-read closes and timeouts.
+Page notices cannot confirm fills or authorize retries. Current status and
+the historical evidence have separate lifetimes. A cleared session may leave
+an order history. The log cannot reconstruct earlier releases' attempts.
+
+Both monitors and Strategy activity showed live automation off after recovery
+review. The transition preceded final confirmation. Paper Auto remained on.
+The installed user session was never restarted for testing.
+
+Node 22 passed 1,395 extension tests, six daily parity cases, lint, types,
+31 isolated browser checks and both Perps browser scenarios. Continue with
+the documentation checks, remote verification and installed activity view.
+The project tracker holds the final revision and installation receipt.
+
+## Live order diagnostics
+
+Version: 999
+Delta: v998 to v999. Trace the interrupted Perps entry and improve confirmation reporting.
+
+The previous live attempt reached the Jupiter submit control, then timed out
+without a confirmed position. The paper service operates separately. Recheck
+the venue and clear only the interrupted automation record through the existing
+review. Keep the live budget and no-retry behavior. Record bounded, redacted
+observations and distinguish attempts from confirmed positions in the monitor.
+Verify using isolated fixtures, then check the installed build without trading.
+
 ## Isolated browser follow-up
 
 Version: 998

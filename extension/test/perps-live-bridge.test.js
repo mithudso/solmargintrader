@@ -142,7 +142,7 @@ function venue(symbol = 'SOL') {
     assert.deepEqual(await send('bind'), { ok: true, bound: true });
     assert.deepEqual(await send('read'), { ok: true, wallet, position: null, balance: 255, side: 'long' });
   }
-  return Object.assign(v, { window, input, range, account, accounts, positions, orders, market, balance, extra, submit, dialogs,
+  return Object.assign(v, { window, context, input, range, account, accounts, positions, orders, market, balance, extra, submit, dialogs,
     banners, location, listeners, doc, send, ready, addPosition, bridge: context.__smtPerpsBridge,
     open: args => send('open', { wallet, collateral: '10.00', reference: 100, side: 'long', permit, generation: 0, ...args }),
     close: position => send('close', { wallet, position, permit, generation: 0 }) });
@@ -360,6 +360,7 @@ test('the final submit grant rechecks the selected coin in both directions', asy
 test('the final banner uses only known reasons, never worker text or a stale wallet warning', async () => {
   for (const [stopCode, expected] of [
     ['dashboard_closed', /dashboard closed or reloaded/], ['disabled', /permission was revoked/],
+    ['confirmation_timeout', /Confirmation timed out/], ['request_unconfirmed', /Order response unknown/],
     ['wallet_unverified', /wallet button/], [token, /See the Perps dashboard/],
   ]) {
     const v = venue();
@@ -715,5 +716,168 @@ test('missing count never means zero on loading, wallet prompts, order rows or o
     assert.equal((await v.send('read')).ok, false);
     assert.equal((await v.open()).ok, false);
     assert.deepEqual(v.actions, []);
+  }
+});
+
+// Inject the platform observer only in these cases. Each mutation can happen
+// and disappear between reads. The real bridge still performs every check.
+function notices(v) {
+  const visible = [], active = new Set(), timers = new Set();
+  const query = v.doc.querySelectorAll, timeout = v.context.setTimeout;
+  v.doc.querySelectorAll = selector => selector.includes('data-sonner-toast') ? visible : query(selector);
+  Object.assign(v.context, {
+    MutationObserver: class {
+      constructor(callback) { this.callback = callback; }
+      observe() { active.add(this); }
+      disconnect() { active.delete(this); }
+    },
+    setTimeout(fn, ms) { if (ms !== 90000) return timeout(fn, ms); timers.add(fn); return fn; },
+    clearTimeout(fn) { timers.delete(fn); },
+  });
+  function add(innerText, { dialog = false, hidden = false, own = false, fleeting = false } = {}) {
+    const node = {
+      innerText, isConnected: true, nodeType: 1, checkVisibility: () => !hidden,
+      matches: selector => selector.includes('data-sonner-toast') || dialog,
+      closest: selector => selector.includes('smt-') ? (own ? node : null) : node,
+    };
+    visible.push(node);
+    for (const watcher of active) watcher.callback([{ target: v.doc.body, addedNodes: [node] }]);
+    if (fleeting) { visible.pop(); node.isConnected = false; }
+    return node;
+  }
+  return { add, active, timers };
+}
+
+test('only new order notices on the dedicated market reach diagnostics as bounded codes', async () => {
+  const v = venue('ZEC'), page = notices(v);
+  page.add('Transaction failed');
+  await v.ready();
+  assert.equal(page.active.size, 0);
+  const submit = v.submit.onclick;
+  v.submit.onclick = () => {
+    submit();
+    page.add('ETH order rejected');
+    page.add('ETH Order rejected');
+    page.add('Order rejected on ETH');
+    page.add('ETH-USDC order rejected');
+    page.add('Wallet connected');
+    page.add('Order submitted', { hidden: true });
+    page.add('Trade confirmed', { own: true });
+    page.add('Newsletter subscription pending');
+  };
+  assert.deepEqual(await v.open(), { ok: true, clicked: true });
+  assert.equal(page.active.size, 1);
+  const cases = [
+    ['Transaction submitted', 'submission_reported'],
+    ['Approve this transaction in your wallet', 'wallet_prompt'],
+    ['Please confirm order', 'confirmation_dialog', true],
+    ['A dialog', 'dialog_open', true],
+    ['User rejected the request', 'wallet_rejected'],
+    ['ZEC-USDC order rejected', 'order_rejected'],
+    ['Insufficient collateral', 'insufficient_funds'],
+    ['Transaction failed', 'transaction_failed'],
+    ['Position opened', 'success_reported'],
+    ['Transaction pending', 'pending_reported'],
+    ['Network error placing order', 'network_error'],
+    ['Transaction simulation failed', 'simulation_failed'],
+    ['Slippage tolerance exceeded', 'slippage'],
+  ];
+  const events = [];
+  for (const [message, code, dialog] of cases) {
+    events.push({ code, at: ++v.now });
+    for (let repeat = 0; repeat < 3; repeat++) page.add(message + ' ' + wallet + ' private-text', { dialog, fleeting: true });
+  }
+  v.dialogs.push({});
+  assert.equal((await v.send('read', { token: 'wrong' })).observations, undefined);
+  assert.deepEqual(await v.send('read'), { ok: false, reason: 'dialog_open', observations: events });
+  page.add('Transaction confirmed');
+  v.dialogs.length = 0;
+  assert.deepEqual(await v.send('read'), { ok: true, wallet, position: null, balance: 255, side: 'long' });
+  assert.deepEqual(v.actions, [['Long/Buy', '10.00', '10']]);
+});
+
+test('open and close collect distinct notices without treating success text as a position', async () => {
+  const v = venue('SOL'), page = notices(v);
+  await v.ready();
+  const submit = v.submit.onclick;
+  v.submit.onclick = () => { submit(); page.add('Transaction submitted'); };
+  const submitted = () => ({ ok: true, clicked: true, observations: [{ at: v.now, code: 'submission_reported' }] });
+  assert.deepEqual(await v.open(), submitted());
+  page.add('Trade successful', { fleeting: true });
+  const read = await v.send('read');
+  assert.equal(read.position, null);
+  assert.equal(read.observations[0].code, 'success_reported');
+  assert.equal(page.active.size, 1);
+  v.addPosition();
+  const { position } = await v.send('read');
+  assert.equal(page.active.size, 0);
+  v.permit = stage => {
+    if (stage === 'confirm') page.add('Transaction submitted', { fleeting: true });
+    return allowed;
+  };
+  assert.deepEqual(await v.close(position), submitted());
+  page.add('Position closed');
+  const flat = await v.send('read');
+  assert.deepEqual(flat.observations, [{ code: 'success_reported', at: v.now }]);
+  assert.equal(flat.position, null);
+  assert.equal(page.active.size, 1);
+  v.now += 1000;
+  assert.equal((await v.send('read')).position, null);
+  assert.equal(page.active.size, 0);
+  assert.equal(page.timers.size, 0);
+  assert.deepEqual(v.actions, [['Long/Buy', '10.00', '10'], 'quick', 'confirm']);
+});
+
+test('diagnostic collection expires, detaches on revocation and never starts before permission', async () => {
+  for (const scenario of ['denied', 'expired', 'clock', 'revoked', 'unloaded', 'unavailable']) {
+    const v = venue(), page = notices(v);
+    await v.ready();
+    if (scenario === 'denied') v.permit = () => ({ ok: false });
+    if (scenario === 'unavailable') v.context.MutationObserver = class { constructor() { throw new Error(); } };
+    const result = await v.open();
+    assert.equal(result.clicked === true, scenario !== 'denied');
+    if (scenario === 'expired') Array.from(page.timers)[0]();
+    if (scenario === 'clock') v.now += 90001;
+    if (scenario === 'revoked') await v.send('stop');
+    if (scenario === 'unloaded') v.context.chrome.runtime.id = undefined;
+    page.add('Order rejected');
+    assert.equal(page.active.size, 0);
+    assert.equal(page.timers.size, 0);
+  }
+});
+
+test('close notices survive the first flat read and any reset of the confirmation window', async () => {
+  for (const interruption of ['dialog', 'position']) {
+    const v = venue(), page = notices(v);
+    await v.ready();
+    await v.open();
+    v.addPosition();
+    const { position } = await v.send('read');
+    assert.equal((await v.close(position)).clicked, true);
+    assert.equal((await v.send('read')).position, null);
+    v.now += 999;
+    assert.equal((await v.send('read')).position, null);
+    if (interruption === 'dialog') {
+      v.dialogs.push({});
+      assert.equal((await v.send('read')).reason, 'dialog_open');
+      v.dialogs.length = 0;
+    } else {
+      v.addPosition();
+      assert.equal((await v.send('read')).position.coin, 'SOL');
+      v.doc.querySelectorAll('.perps-position-table-row').pop();
+      v.positions.textContent = 'Positions (0)';
+    }
+    v.now += 1000;
+    assert.equal((await v.send('read')).position, null);
+    assert.equal(page.active.size, 1);
+    const at = ++v.now;
+    page.add('User rejected the request', { fleeting: true });
+    v.now += 999;
+    const final = await v.send('read');
+    assert.deepEqual(final.observations, [{ code: 'wallet_rejected', at }]);
+    assert.equal(final.position, null);
+    assert.equal(page.active.size, 0);
+    assert.equal(page.timers.size, 0);
+    assert.deepEqual(v.actions, [['Long/Buy', '10.00', '10'], 'quick', 'confirm']);
   }
 });

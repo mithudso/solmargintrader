@@ -11,6 +11,22 @@ const canStart = state => !state?.recovery && ['off', 'stopped'].includes(state?
 const describe = row => row.market ? row.market + ' · ' + row.rule + ' · Strategy monitor'
   : row.symbol + ' · ' + (RULE_BY_ID.get(row.rule)?.name ?? 'Unknown strategy');
 
+// An ambiguous request consumes a slot even when no matching position is
+// observed. Older checkpoints don't carry a count of confirmed positions.
+export function entryCounts(state) {
+  const { used, entries, confirmedEntries } = state;
+  if (!Number.isInteger(used) || !Number.isInteger(entries)) return '';
+  const confirmed = Number.isInteger(confirmedEntries)
+    ? confirmedEntries + (confirmedEntries === 1 ? ' confirmed entry' : ' confirmed entries')
+    : 'Confirmation count unavailable';
+  return used + '/' + entries + ' entry attempts · ' + confirmed;
+}
+
+export function orderNotice(state) {
+  return [state?.diagnostic !== state?.message && state?.diagnostic,
+    state?.logWarning && 'Order log may be incomplete. Check Jupiter.'].filter(Boolean).join(' ');
+}
+
 // Only the worker decides whether an entry is allowed. Missing clocks and
 // blocked or ended sessions must never imply that monitoring is still active.
 export function entryWindow(state, now) {
@@ -108,16 +124,16 @@ export function mountLiveControls({ rows, showProfile }) {
     update('phase', 'Live auto · ' + (busy ? pending === 'start' ? 'Starting…' : 'Stopping…'
       : phases[phase] ?? 'Status unknown'));
     const running = state?.symbol && state.rule ? describe(state) : '';
-    const budget = state?.collateral && state.entries ? ' · ' + state.collateral + ' USDC each · ' +
-      (state.used ?? '—') + '/' + state.entries + ' entries used' : '';
+    const budget = state?.collateral && state.entries ? ' · ' + state.collateral + ' USDC each · ' + entryCounts(state) : '';
     update('current', pending === 'start' ? '' : running + budget);
     update('window', busy ? '' : entryWindow(state, Date.now()));
     const elsewhere = state?.owner === false || (state?.market && recovery);
     const where = state?.market ? 'the strategy monitor' : 'the original Perps tab';
     update('message', busy ? '' : !state
       ? 'Cannot confirm live status. Check Jupiter before taking further action.'
-      : (elsewhere ? 'Manage this session in ' + where + '. ' : '') +
-        (state.message || (idle ? 'Starting live auto opens a review before you authorize trades.' : '')));
+      : [elsewhere && 'Manage this session in ' + where + '.',
+        state.message || (idle && 'Starting live auto opens a review before you authorize trades.'),
+        orderNotice(state)].filter(Boolean).join(' '));
     stop.hidden = !active || elsewhere;
     stop.disabled = !active || elsewhere || pending === 'stop';
     const nextId = recovery && !pending && !elsewhere ? state.id : null;
