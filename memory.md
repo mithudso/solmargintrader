@@ -1,5 +1,27 @@
 # Work continuation
 
+## JupMonitor terminal 2.6.1
+
+Version: 1016
+Delta: v1015 to v1016. Explain headings and stop refreshes during shutdown.
+
+All 30 headings across Markets, Tests, Opportunities, Log and Compare now
+explain their values on hover. Columns also covers fields hidden on narrow
+screens. The tests check visible text when moving directly between headings,
+clearing on exit, sorting, refreshes and shutdown while timers are pending.
+All 240 Python monitor tests and six JavaScript tests passed. The launcher
+now selects terminal 2.6.1. Existing windows keep their loaded version until
+reopened. The service, ledger, paper settings and trading logic are unchanged.
+
+## JupMonitor column help scope
+
+Version: 1015
+Delta: v1014 to v1015. Add hover explanations to JupMonitor headings.
+
+Cover Markets, Tests, Opportunities, the event log and the comparison window.
+Keep header sorting and keyboard controls. Verify the terminal with simulated
+mouse input and check the installed launcher without changing the paper service.
+
 ## One live Perps session per coin
 
 Version: 1014

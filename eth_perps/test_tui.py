@@ -12,9 +12,11 @@ from threading import Event, current_thread
 from unittest.mock import AsyncMock, Mock, patch
 from uuid import UUID
 
-from eth_perps.columns import TableView, predicate
+from eth_perps.columns import LABELS, TableView, column_help, predicate
 
 if find_spec("textual") is not None:
+    from textual.widgets import Tooltip
+
     from eth_perps.tui import (
         UI_VERSION,
         Confirm,
@@ -229,6 +231,12 @@ class FakeMonitor:
 
 
 class ColumnTests(unittest.TestCase):
+    def test_every_column_including_filter_only_fields_has_help(self):
+        for page, labels in LABELS.items():
+            for key, label in labels.items():
+                with self.subTest(page=page, key=key):
+                    self.assertGreater(len(column_help(page, key)), len(label))
+
     def test_numeric_conditions_use_raw_values_and_exclude_missing(self):
         for term in ("-0.004", "=-.004", "<0", "<= -0.004", ">=-.004", ">-1", "!=0"):
             with self.subTest(term=term):
@@ -741,6 +749,69 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
                 self.assertLessEqual(button.region.right, width)
                 await pilot.press("escape")
             self.review.assert_not_awaited()
+            self.assertEqual(self.api.writes, [])
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_visible_help_follows_each_header_across_tables(self, _clock):
+        self.api.state = opportunity_sample()
+        self.app.TOOLTIP_DELAY = 0.02
+        async with self.app.run_test(size=(124, 32), tooltips=True) as pilot:
+            await self.ready(pilot)
+            for keys, page in (
+                ((), "markets"),
+                (("t",), "tests"),
+                (("c",), "comparison"),
+                (("escape", "o"), "opportunities"),
+                (("g",), "events"),
+            ):
+                if keys:
+                    await pilot.press(*keys)
+                table = self.app.screen.query_one(
+                    "#comparison" if page == "comparison" else "#table"
+                )
+                tip = self.app.screen.query_one(Tooltip)
+                x = table.cell_padding
+                for column in table.ordered_columns:
+                    with self.subTest(page=page, key=column.key.value):
+                        await pilot.hover(table, offset=(x, 0))
+                        await pilot.pause(0.05)
+                        self.assertTrue(tip.display)
+                        self.assertEqual(
+                            str(tip.content), column_help(page, column.key.value)
+                        )
+                    x += column.get_render_width(table)
+                if page == "comparison":
+                    await pilot.hover(table, offset=(x, 0))
+                    self.assertIsNone(table.tooltip)
+                    self.assertFalse(tip.display)
+            self.assertEqual(self.api.writes, [])
+            self.review.assert_not_awaited()
+
+    async def test_header_help_clears_off_header_and_survives_sort_and_refresh(self):
+        async with self.app.run_test(size=(80, 24)) as pilot:
+            await self.ready(pilot)
+            table = self.app.table
+            await pilot.hover(table, offset=(18, 0))
+            self.assertIn("mark price in USD", table.tooltip)
+            await pilot.hover(table, offset=(18, 1))
+            self.assertIsNone(table.tooltip)
+            await pilot.click(table, offset=(18, 0))
+            self.assertIn("↓Mark", str(table.columns["price"].label))
+            await pilot.hover(table, offset=(17, 0))
+            self.api.state["markets"][0]["price"] = 500
+            await pilot.press("r")
+            await self.ready(pilot)
+            self.assertEqual(table.tooltip, column_help("markets", "price"))
+            await pilot.hover("#find")
+            self.assertIsNone(table.tooltip)
+            await pilot.hover(table, offset=(32, 0))
+            self.assertIn("paper entry", table.tooltip)
+            await pilot.press("t")
+            self.assertIsNone(table.tooltip)
+            await pilot.press("f")
+            self.assertIn(
+                "last tested candle", self.app.screen.query_one("#sort-active").tooltip
+            )
             self.assertEqual(self.api.writes, [])
 
     async def test_header_sort_is_numeric_stable_and_tracks_selection_on_refresh(self):
@@ -1546,6 +1617,24 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("$12,399.00", str(self.app.table.get_row_at(0)[1]))
                 self.assertIn("Waiting", self.label("detail"))
                 update.assert_called_once()
+
+    async def test_refresh_timers_skip_screen_teardown(self):
+        async with self.app.run_test() as pilot:
+            await self.ready(pilot)
+            await pilot.press("t")
+            # Textual stops the app before pruning widgets and stopping timers.
+            with (
+                patch.object(MonitorApp, "is_running", False),
+                patch.object(self.app, "_detail") as detail,
+                patch.object(self.app, "_submit") as submit,
+                patch.object(self.app, "_draw_table") as draw,
+            ):
+                self.app.action_reload()
+                with patch.object(self.app, "_page", "opportunities"):
+                    self.app._expire_matches()
+                detail.assert_not_called()
+                submit.assert_not_called()
+                draw.assert_not_called()
 
     async def test_auto_poll_and_stop_join_worker(self):
         running, finish = Event(), Event()

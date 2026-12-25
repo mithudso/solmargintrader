@@ -1,5 +1,12 @@
 # Prompt history
 
+## JupMonitor column explanations
+
+Version: 515
+Delta: v514 to v515. Explain terminal columns when the pointer rests on a heading.
+
+> Make the jupmonitor when you hover the mouse over a column title it explains that column
+
 ## Market-aware paper tests
 
 Version: 514

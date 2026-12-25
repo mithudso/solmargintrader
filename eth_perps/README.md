@@ -152,6 +152,10 @@ The paper service has no wallet, signing or funded order command.
 
 ## Sort and filter the monitor
 
+In JupMonitor 2.6.1, hover over a column heading to see what it measures.
+This also works in **Compare**. On a narrow screen, press **F** and hover
+over a column name to see help for fields that do not fit in the table.
+
 In terminal 2.5.0 and Chrome 0.70.1, click a heading to sort. Click again
 to reverse. Numbers and dates start highest or newest first. Text starts
 at A. Market sorts by coin, then venue. Missing values stay at the end.
