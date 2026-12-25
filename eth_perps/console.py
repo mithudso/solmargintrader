@@ -43,6 +43,12 @@ def setup(db, version):
     db.execute("""CREATE TABLE IF NOT EXISTS monitor (
         id INTEGER PRIMARY KEY CHECK(id=1), version TEXT, heartbeat INTEGER,
         auto INTEGER, requested INTEGER, completed INTEGER, progress TEXT, markets TEXT)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS forward_tests (
+        listing TEXT, strategy TEXT, used INTEGER NOT NULL, position TEXT,
+        closed INTEGER NOT NULL, net REAL NOT NULL, PRIMARY KEY(listing,strategy))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS forward_exits (
+        listing TEXT, strategy TEXT, signal_bar INTEGER, recorded_at INTEGER NOT NULL,
+        reason TEXT NOT NULL, trade TEXT NOT NULL, PRIMARY KEY(listing,strategy,signal_bar))""")
     db.execute("""CREATE TABLE IF NOT EXISTS paper_actions (
         id TEXT PRIMARY KEY, created INTEGER, payload TEXT, result TEXT)""")
     # Retain completed actions for idempotency without scanning their history
@@ -105,9 +111,16 @@ def outcomes(markets, state):
     for row in markets:
         results = state.get("forward", {}).get(row["market"], {})
         for detail in row["details"]:
-            detail.update(results.get(detail["id"], {}))
+            # Parallel results are already attached to the published observation.
+            # Keep single-account history separate, including pre-upgrade trades.
+            portfolio = dict(results.get(detail["id"], {}))
             if p and key(p) == row["market"] and strategy(p) == detail["id"]:
-                detail["open_net"] = p["net_usd"]
+                portfolio["open_net"] = p["net_usd"]
+            if row.get("parallel"):
+                if portfolio:
+                    detail["portfolio"] = portfolio
+            else:
+                detail.update(portfolio)
     return markets
 
 

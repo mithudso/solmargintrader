@@ -1,5 +1,12 @@
 # Prompt history
 
+## Continuous forward tests
+
+Version: 511
+Delta: v510 to v511. Keep every tracked paper test running.
+
+> Whenever the jup page is open keep the forward tests running for all tracked coins and strategies.
+
 ## Funded test scope
 
 Version: 510

@@ -1,6 +1,6 @@
 # Jupiter paper monitor
 
-Service version 2.3.4 follows the three Jupiter JLP markets and discovers GUM and
+Service version 2.5.0 follows the three Jupiter JLP markets and discovers GUM and
 1000x listings every five minutes. The same ticker can have different
 contracts. The market name includes the venue. The December 22 check found
 3 JLP, 13 GUM and 11 Classic 1000x markets, including non-crypto listings.
@@ -9,6 +9,29 @@ Run `python3 -B -m eth_perps.rotation tui` with Textual installed. Chrome
 offers **Paper monitor** from Perps, 1000x and the toolbar. Both clients
 share one local paper account. Closing either client leaves the service
 running. The Chrome buttons need the SolTUI native host serving this checkout.
+
+## Continuous forward tests
+
+Open **Tests** in Chrome or press **T** in JupMonitor. **Forward** shows the
+number of plans tracked, independent paper positions open and trades settled.
+Each strategy shows closed trade count, realized paper net and, while a
+fresh mark is available, the net if closed. These totals follow a strategy
+on one listing across changes to its best settings. An open trade keeps the
+entry plan, including signal exits and the original holding limit.
+
+The local monitor runs one comparison per venue, contract, feed and strategy.
+It uses the same quotes across comparisons. A strategy can enter on the first
+fresh, eligible quote after its closed-bar test, even if its historical return
+was negative. Rules with no usable plan cannot open. A closed listing can
+still supply prices for existing holdings. A replacement listing starts its
+own record. A settled rule waits for a new signal candle before reentry.
+
+The service keeps running with Jupiter in the background, multiple tabs open
+or all windows closed. Computer sleep and missing quotes can cause gaps.
+Refreshes and restarts retain positions and results. Pausing **Paper Auto**
+affects the shared account only. That account still has one position at a time
+and chooses among historically profitable openings. Its balance and history
+stay separate from the comparisons. Parallel tests have no funded controls.
 
 ## Find current openings
 
@@ -87,7 +110,7 @@ The paper service has no wallet, signing or funded order command.
 
 ## Sort and filter the monitor
 
-In terminal 2.4.5 and Chrome 0.70.0, click a heading to sort. Click again
+In terminal 2.5.0 and Chrome 0.70.1, click a heading to sort. Click again
 to reverse. Numbers and dates start highest or newest first. Text starts
 at A. Market sorts by coin, then venue. Missing values stay at the end.
 
@@ -194,8 +217,8 @@ frequency differ, so a larger total need not imply a better future return.
 
 The terminal polls every two seconds and a visible Chrome tab every four.
 Use `python3 -B -m eth_perps.rotation desk` for the shared JSON snapshot.
-Strategy tests show simulated historical results. Only positions the
-shared service actually opened contribute to forward paper results.
+Historical results come from replay. Forward results begin when the service
+observes an eligible entry. No historical trade is backfilled into them.
 
 ## What the study compares
 

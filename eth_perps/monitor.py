@@ -9,11 +9,11 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 
-from . import bars, console, ledger, market, rotation, venues
+from . import bars, console, forward, market, rotation, venues
 from . import monitor_study as study
 
 # The service can add status fields without changing portfolio or plan identity.
-MONITOR_VERSION = "2.3.4"
+MONITOR_VERSION = "2.5.0"
 
 
 @contextmanager
@@ -140,25 +140,11 @@ def advance(state, manual):
     if not fresh(spec, snap, int(time.time())):
         raise ValueError("stale mark")
 
-    def mark(position, quote):
-        return venues.mark(spec, position, quote)
-
-    limits = dict(p["rules"])
-    if spec["venue"] == "1000x":
-        limits["hold"] = min(
-            limits["hold"], p["max_hold_s"], snap["terms"]["max_hold_s"]
-        )
-        # Track liquidation throughout the mandatory hold. Stop/target
-        # instructions can only execute from the first allowed mark.
-        limits["earliest_us"] = p["opened_us"] + venues.HOLD_US
-    marked, reason = ledger._advance(p, snap, None, mark=mark, **limits)
-    if spec["venue"] == "1000x":
-        # Do not lengthen a saved cap when the venue raises its limit.
-        marked["max_hold_s"] = min(p["max_hold_s"], marked["max_hold_s"])
+    marked, reason = forward.mark_position(spec, p, snap, p["rules"])
     state["position"] = marked
     if "funding_bps" in snap and snap["funding_bps"] is None:
         state["error"] = "Funding unavailable. Using prior rate without credits."
-    if manual and marked["observed_us"] >= limits.get("earliest_us", 0):
+    if manual and (spec["venue"] != "1000x" or marked["can_close"]):
         return reason or "manual"
     return reason
 
@@ -495,6 +481,7 @@ class Board:
     def publish(self, db, now, completed):
         state = rotation._load(db)
         rows = []
+        batch = forward.Batch()
         for k, spec in sorted(self.catalog.items()):
             row, _ = inspect_market(
                 spec, self.tests.get(k), self.quotes.get(k), state, now
@@ -513,9 +500,10 @@ class Board:
             if row["status"] == "Updating venue terms":
                 name = "daily" if k in study.DAILY else k
                 self.due[name] = min(self.due.get(name, 0), now + 10)
+            snap = self.quotes.get(k) if row["at"] is not None else None
             if k in self.tests:
-                snap = self.quotes.get(k) if row["at"] is not None else None
                 study.attach_plans(row, spec, self.tests[k], snap, now)
+            batch.observe(db, row, spec, self.tests.get(k), snap, now)
             rows.append(row)
         if self.waiting:
             progress = (
@@ -533,6 +521,7 @@ class Board:
                 progress += f" · {count} {status}"
         if self.errors:
             progress += f" · retrying {len(self.errors)} data reads"
+        progress = batch.summary() + " · " + progress
         # This service owns the portfolio. Encode the large result and scan
         # before locking out controls, then commit both snapshots together.
         state["markets"] = [r["market"] for r in rows]
@@ -547,6 +536,7 @@ class Board:
         portfolio = rotation._json(state)
         with db:
             db.execute("BEGIN IMMEDIATE")
+            batch.commit(db)
             if self.reported_errors != self.errors:
                 summary = ", ".join(
                     f"{k} ({e})" for k, e in sorted(self.errors.items())

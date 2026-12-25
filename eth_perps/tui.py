@@ -26,7 +26,7 @@ from textual.worker import WorkerCancelled
 from .columns import LABELS, NUMERIC, TableView, predicate
 from .market import MAX_AGE
 
-UI_VERSION = "2.4.5"
+UI_VERSION = "2.5.0"
 _CLASSIC_LIVE_HOLD_S = 300
 _CLASSIC_HOLD_NOTE = "Paper only · Classic live requires a 300s hold"
 _AMBIGUOUS = {"GUM:BTC", "GUM:ETH", "GUM:SOL"}
@@ -1031,9 +1031,13 @@ class MonitorApp(App):
             text = f"{self._market} · {row['id']} · History {_net(row.get('net')).plain}\nEntry  {row.get('entry') or '—'}\nExit   {row.get('exit') or '—'}"
             if isinstance(row.get("live"), dict) and not self._live_block():
                 text = f"{_entry_status(row['live'], self._market_row().get('at'), time())}\n{text}"
-            text += f"\nPaper · {row.get('paper_trades', 0)} closed · {_net(row.get('paper_net', 0)).plain} realized"
+            text += f"\nForward paper · {row.get('paper_trades', 0)} closed · {_net(row.get('paper_net', 0)).plain} realized"
             if row.get("open_net") is not None:
                 text += f" · {_net(row['open_net']).plain} open"
+            if account := row.get("portfolio"):
+                text += f"\nShared account · {account.get('paper_trades', 0)} closed · {_net(account.get('paper_net', 0)).plain} realized"
+                if account.get("open_net") is not None:
+                    text += f" · {_net(account['open_net']).plain} open"
         else:
             text = f"{_stamp(row['at'], True)} UTC · {row['kind']}\n{row['message']}"
         _set_text(self.query_one("#detail", Static), text)
