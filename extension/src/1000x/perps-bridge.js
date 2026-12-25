@@ -600,10 +600,11 @@
   }
 
   // Funding can settle between two reads of one check, so the collateral of
-  // an open position has to be readable but not constant.
+  // an open position has to be readable but not constant. An order on another
+  // coin moves the free USDC, which matters only to a new entry.
   function sameAccount(a, b) {
     return a?.parts && b?.parts && a.wallet === b.wallet && a.uncounted === b.uncounted
-      && ['side', 'input', 'range', 'balance'].every(key => a.parts[key] === b.parts[key])
+      && ['side', 'input', 'range', ...(a.position ? [] : ['balance'])].every(key => a.parts[key] === b.parts[key])
       && samePosition(a.position, b.position);
   }
 

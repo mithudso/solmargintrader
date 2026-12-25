@@ -545,6 +545,27 @@ test('Perps cannot infer base quantity from USD or use ambiguous, hidden or malf
   }
 });
 
+test('an order on another coin can change the free USDC during a close but not during an entry', async () => {
+  for (const stage of ['quick', 'confirm']) {
+    const v = venue();
+    await v.ready();
+    await v.open();
+    v.addPosition();
+    const { position } = await v.send('read');
+    v.permit = current => {
+      if (stage === current) v.balance.textContent = '244.5 USDC';
+      return allowed;
+    };
+    assert.equal((await v.close(position)).clicked, true, stage);
+    assert.deepEqual(v.actions.slice(1), ['quick', 'confirm']);
+  }
+  const v = venue();
+  await v.ready();
+  v.permit = () => { v.balance.textContent = '244.5 USDC'; return allowed; };
+  assert.equal((await v.open()).ok, false);
+  assert.deepEqual(v.actions, []);
+});
+
 test('a base quantity change at a constant USD size cancels Perps close authorization', async () => {
   for (const stage of ['quick', 'confirm']) {
     const v = venue();

@@ -55,6 +55,17 @@ const finalOutcomes = new Set(['opened', 'closed', 'expired', 'checkpoint_failed
 const terminalCodes = new Set([...finalOutcomes, 'timeout', 'refused', 'interrupted', 'stopped', 'tab_closed', 'disabled', 'unconfirmed']);
 const safeTime = n => Number.isSafeInteger(n) && n > 0 && n <= 8.64e15;
 
+// Recovery of a holding needs the last attempt on its coin, however many
+// attempts on other coins followed. A refused close pressed nothing.
+function recent(rows) {
+  const coins = new Set();
+  return rows.filter((row, i) => {
+    const last = !coins.has(row.symbol) && !(row.action === 'close' && row.result === 'refused');
+    if (last) coins.add(row.symbol);
+    return last || i < MAX_ATTEMPTS;
+  });
+}
+
 function description(row, labels) {
   const outcome = labels[row.result];
   if (finalOutcomes.has(row.result)) return outcome;
@@ -98,7 +109,7 @@ export function createOrderLog(storage, now, hints) {
     try {
       const records = (await storage.get(KEY))?.[KEY];
       if (records === undefined) return [];
-      if (Array.isArray(records)) return records.slice(0, MAX_ATTEMPTS).map(restore).filter(Boolean);
+      if (Array.isArray(records)) return recent(records.slice(0, 200).map(restore).filter(Boolean));
     } catch { /* Preserve inaccessible history. */ }
     warning = true;
     return null;
@@ -115,7 +126,7 @@ export function createOrderLog(storage, now, hints) {
       if (!previous) return;
       while (dirty) {
         dirty = false;
-        await storage.set({ [KEY]: [...rows, ...previous].slice(0, MAX_ATTEMPTS) });
+        await storage.set({ [KEY]: recent([...rows, ...previous]) });
       }
     } catch { warning = true; }
     finally { writing = false; }
@@ -145,7 +156,7 @@ export function createOrderLog(storage, now, hints) {
       }
       s.attempt = { at, action, side, symbol: s.symbol, rule: s.rule, events: [] };
       rows.unshift(s.attempt);
-      rows.length = Math.min(rows.length, MAX_ATTEMPTS);
+      rows.splice(0, rows.length, ...recent(rows));
       add(s, 'requested', at);
     },
     add,
@@ -160,7 +171,7 @@ export function createOrderLog(storage, now, hints) {
     },
     async read() {
       const previous = await (archive ??= load());
-      return [...rows, ...(previous ?? [])].slice(0, MAX_ATTEMPTS).map(row => ({
+      return recent([...rows, ...(previous ?? [])]).map(row => ({
         at: row.at, action: row.action, symbol: row.symbol, rule: row.rule, side: row.side,
         outcome: description(row, labels),
         events: row.events.map(e => ({ ...e, message: labels[e.code] })).sort((a, b) => a.at - b.at),

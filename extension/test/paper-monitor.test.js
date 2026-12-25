@@ -291,26 +291,33 @@ test('native signal lookup is observation only and computes loss against the hel
 test('live admission excludes concurrent starts, interrupted sessions and late storage after stop', async () => {
   let release;
   const calls = [];
-  const mock = { active: () => false, command: (_, args) => calls.push(args.action) };
-  const storage = { get: () => new Promise(r => { release = r; }) };
-  const sessions = exclusiveSessions(storage, mock, mock);
+  const mock = { active: () => false, command: (_, args) => calls.push(args.action), holds: () => new Promise(r => { release = r; }) };
+  const sessions = exclusiveSessions(mock, mock);
   const sender = { documentId: 'tab' };
-  const start = { action: 'start' };
+  const start = { action: 'start', symbol: 'ZEC' };
   const first = sessions.perpsLive.command(sender, start);
   assert.equal(sessions.active(), true);
   await assert.rejects(sessions.classicLive.command(sender, start), /already/);
   sessions.stop();
-  release({});
+  release(false);
   await assert.rejects(first, /cancelled/);
   const next = sessions.classicLive.command(sender, start);
   await sessions.classicLive.command(sender, { action: 'stop' });
-  release({});
+  release(false);
   await assert.rejects(next, /cancelled/);
-  storage.get = async key => ({ [key]: null });
-  await assert.rejects(sessions.classicLive.command(sender, start), /reconcile/);
-  await assert.rejects(sessions.perpsLive.command(sender, start), /reconcile/);
+  // Only an explicit answer that the other product is clear of this coin admits a start.
+  for (const answer of [true, undefined, null]) {
+    mock.holds = async () => answer;
+    await assert.rejects(sessions.classicLive.command(sender, start), /ZEC.*reconcile/);
+    await assert.rejects(sessions.perpsLive.command(sender, start), /ZEC.*reconcile/);
+  }
+  mock.holds = async () => { throw new Error('Unavailable'); };
+  await assert.rejects(sessions.perpsLive.command(sender, start), /Unavailable/);
   assert.deepEqual(calls, ['stop']);
   assert.equal(sessions.active(), false);
+  // An exits-only review adds no exposure, so the other product cannot block it.
+  await sessions.perpsLive.command(sender, { action: 'start', id: 'saved', exitOnly: {} });
+  assert.deepEqual(calls, ['stop', 'start']);
 });
 
 test('both overlays, scalp, portfolio and toolbar open the same private monitor', () => {

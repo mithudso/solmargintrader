@@ -19,23 +19,25 @@ export function signalReader(soltui) {
 }
 
 // Serialize only admission. Never queue stops or page permits behind an
-// account read, and never let a delayed storage read undo a stop.
-export function exclusiveSessions(storage, perps, classic) {
+// account read, and never let a delayed storage read undo a stop. Perps and
+// Classic positions are separate, but one coin runs in one product at a time.
+export function exclusiveSessions(perps, classic) {
   let starting = null;
-  const wrap = (session, other, otherKey) => session && ({
+  const wrap = (session, other) => session && ({
     async command(sender, args) {
       if (args.action !== 'start') {
         if (args.action === 'stop' && starting?.session === session &&
             starting.source === sender?.documentId) starting.cancelled = true;
         return session.command(sender, args);
       }
-      if (starting || other.active()) throw new Error('A live strategy is already starting or active.');
+      if (starting) throw new Error('A live strategy is already starting.');
       const request = starting = { session, source: sender?.documentId, cancelled: false };
       try {
-        const saved = await storage.get(otherKey);
+        // An exits-only review names a saved record. It cannot open a position.
+        const taken = args.exitOnly === undefined && await other.holds(args.symbol);
         if (request.cancelled) throw new Error('Start cancelled.');
-        if (!saved || other.active() || saved[otherKey] !== undefined) {
-          throw new Error('Check the existing live session and reconcile any outstanding orders first.');
+        if (taken !== false) {
+          throw new Error('Check the existing live session for ' + args.symbol + ' and reconcile any outstanding orders first.');
         }
         return await session.command(sender, args);
       } finally {
@@ -44,8 +46,8 @@ export function exclusiveSessions(storage, perps, classic) {
     },
   });
   return {
-    perpsLive: wrap(perps, classic, 'classicLiveCheckpoint'),
-    classicLive: wrap(classic, perps, 'perpsLiveCheckpoint'),
+    perpsLive: wrap(perps, classic),
+    classicLive: wrap(classic, perps),
     active: () => Boolean(starting || perps?.active() || classic?.active()),
     stop() {
       if (starting) starting.cancelled = true;

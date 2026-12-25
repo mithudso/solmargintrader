@@ -100,6 +100,18 @@ export function createClassicAuto({ runtime, storage, tabs, configStore, monitor
     return summary({ ...saved, phase: 'blocked', message: saved.phase === 'blocked' ? saved.message : 'Classic session interrupted. ' + CHECK });
   }
 
+  // Classic runs one session. Its record blocks Perps on that coin, or on every
+  // coin if it cannot be read.
+  async function holds(symbol) {
+    const running = current?.symbol ?? pending?.symbol;
+    if (running) return running === symbol;
+    const data = await storage.get(KEY);
+    if (current) return current.symbol === symbol;
+    if (!Object.hasOwn(data, KEY)) return false;
+    const saved = data[KEY];
+    return typeof saved?.id !== 'string' || !saved.id || typeof saved.symbol !== 'string' || !saved.symbol || saved.symbol === symbol;
+  }
+
   async function page(s, action, extra = {}, expires = now() + 8000) {
     const remaining = expires - now();
     if (!(remaining > 0 && remaining <= 8000)) throw new Error('Expired Classic request.');
@@ -355,7 +367,7 @@ export function createClassicAuto({ runtime, storage, tabs, configStore, monitor
     if (action === 'tick' && (!current || (!venue && !owner(current, sender)))) return status(sender);
     if (!['start', 'tick', 'clear'].includes(action)) throw new Error('Unknown Classic live action.');
     if (action === 'start' && current) return status(sender);
-    const request = pending = { cancelled: false, source: sender.tab.id, document: sender.documentId };
+    const request = pending = { cancelled: false, source: sender.tab.id, document: sender.documentId, symbol: args.symbol };
     try {
       if (action === 'start') await start(sender, args, request);
       if (action === 'tick') await tick(current);
@@ -377,5 +389,5 @@ export function createClassicAuto({ runtime, storage, tabs, configStore, monitor
   tabs.onRemoved?.addListener(id => {
     if (current && (id === current.tab || id === current.source)) void stop('A Classic session tab closed.');
   });
-  return { command, stop, active: () => Boolean(current || pending) };
+  return { command, stop, holds, active: () => Boolean(current || pending) };
 }

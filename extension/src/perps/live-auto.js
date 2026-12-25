@@ -10,7 +10,8 @@ import { closedIndicators, RULE_BY_ID, SYMBOLS } from './portfolio-signals.js';
 import { liveSignal, exitReason, matchesEntry, samePosition, validPosition, monitorDeadline, monitorPlan, entryStatus } from './live-strategy.js';
 import { createOrderLog } from './order-log.js';
 
-const KEY = 'perpsLiveCheckpoint';
+// Releases before 0.71 kept one record for all coins under this exact key.
+export const CHECKPOINT = 'perpsLiveCheckpoint';
 const CONFIRM_MS = 90000;
 const DASHBOARD = 'src/perps/portfolio.html';
 const ACTIVITY = 'src/perps/activity.html';
@@ -85,7 +86,7 @@ function matchesCheckpoint(s, saved) {
       : !Object.hasOwn(saved, 'holding'));
 }
 
-const hints = {
+export const hints = {
   position_mismatch: 'The position no longer matches the reviewed holding. Exit monitoring is off.',
   wallet_disconnected: 'Use Connect Wallet at the top of the new Jupiter tab.',
   wallet_unverified: 'Cannot read the wallet button in the new Jupiter tab. If connected, keep the account label visible.',
@@ -132,9 +133,10 @@ const PAUSED = ' Exit monitoring is paused until the same wallet and position ar
 const held = s => Boolean(s.position && !s.intent);
 
 export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, monitorSignal,
-  now = Date.now, uuid = () => crypto.randomUUID(), snapshot = readSnapshot, exitPrices = readExitPrices, minutes = readMinutes }) {
+  now = Date.now, uuid = () => crypto.randomUUID(), snapshot = readSnapshot, exitPrices = readExitPrices, minutes = readMinutes,
+  key = CHECKPOINT, log = createOrderLog(storage, now, hints), orderElsewhere = () => false }) {
   let current, pending, stopping, last = OFF;
-  const log = createOrderLog(storage, now, hints);
+  const keyCoin = key.slice(CHECKPOINT.length + 1);
   // Only display fields survive a stopped session in this worker. Never
   // retain the tab binding, grant, account, feed or order in the journal.
   let history;
@@ -178,15 +180,29 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     return log.warning ? { ...value, logWarning: true } : value;
   }
 
+  const readable = saved => Boolean(saved && typeof saved.id === 'string' && saved.id &&
+    validProfile(saved, Boolean(saved.market)) && (!keyCoin || saved.symbol === keyCoin));
+
+  // The coin this session or its unresolved record belongs to. Null means none.
+  // An empty string means a record that names no coin, so any coin may be affected.
+  async function coin() {
+    const running = current?.symbol ?? pending?.symbol;
+    if (running) return running;
+    const data = await storage.get(key);
+    if (current) return current.symbol;
+    if (!Object.hasOwn(data, key)) return null;
+    return keyCoin || (readable(data[key]) ? data[key].symbol : '');
+  }
+
   async function sessionStatus(sender) {
     const running = () => ({ ...summary(current), ...(sender ? { owner: owner(current, sender) } : {}) });
     if (current) return running();
-    const data = await storage.get(KEY);
+    const data = await storage.get(key);
     if (current) return running();
-    if (!Object.hasOwn(data, KEY)) return last;
-    const saved = data[KEY];
-    if (!saved || typeof saved.id !== 'string' || !saved.id || !validProfile(saved, Boolean(saved.market))) {
-      return { phase: 'blocked', recovery: true, message: 'Invalid live checkpoint. ' + CHECK };
+    if (!Object.hasOwn(data, key)) return last;
+    const saved = data[key];
+    if (!readable(saved)) {
+      return { phase: 'blocked', recovery: true, message: 'Invalid live checkpoint. ' + CHECK, ...(keyCoin && { symbol: keyCoin }) };
     }
     const blocked = summary({ ...saved, phase: 'blocked',
       message: saved.phase === 'blocked' ? saved.message : 'Interrupted live session. ' + CHECK });
@@ -222,7 +238,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
 
   async function save(s) {
     record(s);
-    try { await storage.set({ [KEY]: checkpoint(s) }); }
+    try { await storage.set({ [key]: checkpoint(s) }); }
     catch { throw failed('storage'); }
   }
 
@@ -289,7 +305,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     stopping = (async () => {
       try {
         if (uncertain) await save(s);
-        else await storage.remove(KEY);
+        else await storage.remove(key);
         last = { ...summary(s), stopCode };
       } catch {
         last = { phase: 'blocked', recovery: true, message: 'Could not save stop status. ' + CHECK };
@@ -322,11 +338,12 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         !validProfile(saved, true) || saved.used !== 1 || saved.entries !== 1 || saved.confirmedEntries !== 1 ||
         !['long', 'short'].includes(h.side) || !Number.isFinite(h.entry) || h.entry <= 0 ||
         !safeTime(saved.entryDeadline) || !monitorSignal) return null;
-    // A close refused before permission pressed nothing.
-    const latest = (await log.read()).find(row => row.action !== 'close' || row.events.at(-1)?.code !== 'refused');
-    if (latest?.action !== 'open' || latest.events.at(-1)?.code !== 'opened' ||
-        latest.symbol !== saved.symbol || latest.side !== h.side || latest.rule !== saved.rule ||
-        latest.at > now() || latest.at >= saved.entryDeadline || latest.at < saved.entryDeadline - 86400000 ||
+    // The last attempt on this coin decides. A close refused before permission
+    // pressed nothing, and an order on another coin cannot change this one.
+    const latest = (await log.read()).find(row => row.symbol === saved.symbol &&
+      (row.action !== 'close' || row.events.at(-1)?.code !== 'refused'));
+    if (latest?.action !== 'open' || latest.events.at(-1)?.code !== 'opened' || latest.side !== h.side ||
+        latest.rule !== saved.rule || latest.at > now() || latest.at >= saved.entryDeadline || latest.at < saved.entryDeadline - 86400000 ||
         (h.opened !== undefined && h.opened !== latest.at)) return null;
     const s = await observation(saved);
     const contract = monitorMarket(saved.market);
@@ -341,7 +358,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   }
 
   async function reviewExit(args) {
-    const saved = (await storage.get(KEY))[KEY], x = args.exitOnly;
+    const saved = (await storage.get(key))[key], x = args.exitOnly;
     const proof = saved && saved.id === args.id && await exitEvidence(saved);
     const base = x?.sizeBase;
     if (!proof || args.confirmed !== true || !x || typeof base !== 'string' || base.length > 24 ||
@@ -380,7 +397,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     }
     const started = now();
     if (!safeTime(started)) throw new Error('Invalid clock.');
-    if (resume && JSON.stringify((await storage.get(KEY))[KEY]) !== JSON.stringify(recovery.saved)) return;
+    if (resume && JSON.stringify((await storage.get(key))[key]) !== JSON.stringify(recovery.saved)) return;
     if (request.cancelled || current) return;
     const entryDeadline = resume ? args.entryDeadline : monitorEntryDeadline(args, started);
     const s = current = {
@@ -436,6 +453,11 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   async function press(s, action, reason, price, side, until, retry) {
     if (!active(s)) return;
     if (s.exitOnly && action !== 'close') return finish(s, 'Exit-only session cannot open a position.');
+    // Two unconfirmed orders could spend the same collateral. An exit never waits.
+    if (action === 'open' && orderElsewhere()) {
+      s.message = 'Waiting for an order on another coin to finish before a new entry.';
+      return;
+    }
     const expires = Math.min(now() + PAGE_TIMEOUT, until);
     if (expires - now() < 1000) return;
     s.intent = { action, price, side, reason, at: now(), expires };
@@ -515,7 +537,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
           signal.address !== s.plan.address || Object.keys(plan).some(key => plan[key] !== s.plan[key])) return { permitted: false };
     }
     if (!await authorized(s)) return { permitted: false };
-    const saved = (await storage.get(KEY))[KEY];
+    const saved = (await storage.get(key))[key];
     if (!matches() || !matchesCheckpoint(s, saved)) return { permitted: false };
     s.pageDocument = sender.documentId;
     g.stage = stage === 'quick' ? 'confirm' : null;
@@ -911,34 +933,50 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (action === 'tick' && (!current || (!pulse && !owner(current, sender)))) return status(sender);
     if (!['start', 'tick', 'clear'].includes(action)) throw new Error('Unknown Perps live action.');
     if (action === 'start' && current) return status(sender);
-    const request = pending = { cancelled: false, source: sender.tab.id, document: sender.documentId, market: args.market };
-    try {
+    const request = { cancelled: false, source: sender.tab.id, document: sender.documentId, market: args.market, symbol: args.symbol };
+    await run(action, request, async () => {
       if (action === 'start') await start(sender, args, request);
       else if (action === 'tick') await tick(current);
-      else if (action === 'clear') {
+      else {
         const old = await status();
         if (current || !sender.tab.active || fromMonitor(sender) !== Boolean(old.market) ||
             !old.recovery || !args.id || args.id !== old.id || args.confirmed !== true) {
           throw new Error('Confirm reconciliation of the current session first.');
         }
-        await storage.remove(KEY);
+        await storage.remove(key);
         last = OFF;
         history = undefined;
-      } else throw new Error('Unknown Perps live action.');
-    } catch (error) {
-      if (current && action !== 'clear' && (action === 'tick' || action === 'start')) {
+      }
+    });
+    return status(sender);
+  }
+
+  async function run(action, request, work) {
+    pending = request;
+    try { await work(); }
+    catch (error) {
+      if (current && action !== 'clear') {
         await interrupted(current, Object.hasOwn(failures, error?.cause) ? error.cause : action === 'start' ? 'startup' : 'unknown');
       } else if (action !== 'tick') throw error;
     } finally {
       if (current && !current.cancelled) record(current);
       pending = null;
     }
-    return status(sender);
+  }
+
+  // Chrome slows hidden tabs, so any live tab keeps every session checked. This
+  // grants nothing. The check still needs the owning document and page.
+  async function beat() {
+    if (!current || pending || current.cancelled) return;
+    const { source, document, market, symbol } = current;
+    await run('tick', { cancelled: false, source, document, market, symbol }, () => tick(current));
   }
 
   function removed(id) {
     if (current && (current.tab === id || current.source === id)) void stop('A live session tab closed.', 'tab_closed');
   }
   tabs.onRemoved?.addListener(removed);
-  return { command, stop, active: () => Boolean(current || pending) };
+  const live = () => current && { id: current.id, symbol: current.symbol, tab: current.tab, ordering: Boolean(current.intent) };
+  return { command, stop, beat, coin, live, serves: dashboard,
+    starting: () => pending?.symbol, active: () => Boolean(current || pending) };
 }
