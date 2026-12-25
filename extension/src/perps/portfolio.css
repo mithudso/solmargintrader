@@ -224,6 +224,10 @@ footer { border-top: 1px solid var(--line); margin: 28px 0; padding: 18px 0; }
   .ticket-inputs { grid-template-columns: 1fr; }
 }
 
+.sessions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.sessions button { color: var(--fg); background: var(--surface); border-color: var(--control-line); overflow-wrap: anywhere; }
+.sessions button[aria-pressed=true] { color: var(--accent); background: var(--tint); border-color: var(--accent); }
+
 /* Keep emergency Stop reachable while inspecting another profile or journal. */
 #live-state { margin-top: 12px; padding: 10px 16px; }
 #live-selection { color: var(--accent); font-size: 14px; text-decoration: underline; }
