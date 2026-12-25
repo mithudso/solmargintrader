@@ -36,7 +36,7 @@
     },
     {
       "path": "ecosystem/cli.py",
-      "sha256": "68b42fc4e520558820a5d73e428f3c5a3cfc3cd1f537bf7a724ce2f5697dfe9c"
+      "sha256": "cd88a46d21e03c6d3caa0ff7c4c4f78d17d0c30d40c1bc296e55beea3be32132"
     },
     {
       "path": "ecosystem/forecast.py",
