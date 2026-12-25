@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T20:23:40+00:00",
+  "generatedAt": "2026-12-25T20:37:54+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -237,12 +237,12 @@
           "hits": 169
         },
         {
-          "path": "research/papers/coin-intelligence/doge-dogecoin.md",
-          "hits": 147
+          "path": "extension/test/perps-live-sessions.test.js",
+          "hits": 153
         },
         {
-          "path": "extension/test/perps-live-sessions.test.js",
-          "hits": 146
+          "path": "research/papers/coin-intelligence/doge-dogecoin.md",
+          "hits": 147
         },
         {
           "path": "llms-sitemap.txt",
@@ -851,7 +851,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1867,
+      "matchingFiles": 1868,
       "shown": 30,
       "files": [
         {
