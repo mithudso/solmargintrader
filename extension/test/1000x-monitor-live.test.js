@@ -19,7 +19,10 @@ function fixture() {
   const v = { now: 1_800_000_003_000, actions: [], permits: [], signals: [], rows: [], price: 100, feed: 2, present: true };
   const data = v.data = { runtime: { killSwitch: false, stopGeneration: 0 }, limits: { killSwitch: false } };
   const storage = {
-    async get() { return structuredClone(data); },
+    async get() {
+      if (v.failRead) throw new Error('Unavailable');
+      return structuredClone(data);
+    },
     async set(update) { Object.assign(data, structuredClone(update)); },
     async remove(key) { delete data[key]; },
   };
@@ -342,6 +345,23 @@ test('Classic will not recover permissions, retry an ambiguous order or clear wi
   await assert.rejects(v.command('clear', { id: blocked.id }));
   await assert.rejects(v.command('clear', { id: 'other', confirmed: true }));
   assert.equal((await v.command('clear', { id: blocked.id, confirmed: true })).phase, 'off');
+});
+
+test('Classic reports the coin it holds, and every coin if its record cannot be read', async () => {
+  const v = fixture(), holds = async () => [await v.worker.holds('ETH'), await v.worker.holds('SOL')];
+  assert.deepEqual(await holds(), [false, false]);
+  const starting = v.start();
+  assert.deepEqual(await holds(), [true, false], 'while the start is still pending');
+  await starting;
+  assert.deepEqual(await holds(), [true, false]);
+  v.restart();
+  assert.deepEqual(await holds(), [true, false], 'an interrupted record keeps its coin');
+  for (const bad of [null, {}, { id: 'x' }, { symbol: 'SOL' }, { id: 'x', symbol: '' }, { id: 7, symbol: 'SOL' }]) {
+    v.data.classicLiveCheckpoint = bad;
+    assert.deepEqual(await holds(), [true, true], JSON.stringify(bad));
+  }
+  v.failRead = true;
+  await assert.rejects(v.worker.holds('SOL'));
 });
 
 test('Classic refuses wrong fills, duplicate positions and stale or unrelated exit prices', async () => {

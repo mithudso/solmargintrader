@@ -56,13 +56,15 @@ const terminalCodes = new Set([...finalOutcomes, 'timeout', 'refused', 'interrup
 const safeTime = n => Number.isSafeInteger(n) && n > 0 && n <= 8.64e15;
 
 // Recovery of a holding needs the last attempt on its coin, however many
-// attempts on other coins followed. A refused close pressed nothing.
+// attempts on other coins followed. A refused close pressed nothing. One that is
+// still out may yet be refused, so the last entry stays as well.
 function recent(rows) {
-  const coins = new Set();
+  const kept = new Set();
+  const first = key => !kept.has(key) && Boolean(kept.add(key));
   return rows.filter((row, i) => {
-    const last = !coins.has(row.symbol) && !(row.action === 'close' && row.result === 'refused');
-    if (last) coins.add(row.symbol);
-    return last || i < MAX_ATTEMPTS;
+    const last = !(row.action === 'close' && row.result === 'refused') && first(row.symbol);
+    const entry = row.action === 'open' && first(row.symbol + ' open');
+    return last || entry || i < MAX_ATTEMPTS;
   });
 }
 
@@ -152,6 +154,7 @@ export function createOrderLog(storage, now, hints) {
       // which recovery depends on, out of the log.
       if (action === 'close' && s.attempt?.action === action && s.attempt.result === 'refused') {
         delete s.attempt.result;
+        if (!rows.includes(s.attempt)) rows.unshift(s.attempt);
         return add(s, 'requested', at);
       }
       s.attempt = { at, action, side, symbol: s.symbol, rule: s.rule, events: [] };

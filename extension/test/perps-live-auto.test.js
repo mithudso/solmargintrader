@@ -247,6 +247,24 @@ test('only the active top-level Perps dashboard can authorize exact reviewed lim
   assert.deepEqual(f.tabs, []);
 });
 
+test('a new signal is not spent while an order on another coin holds back entries', async () => {
+  let busy = true;
+  const f = setup({ others: () => [{ ordering: () => busy, uses: () => false, live: () => null }] });
+  await f.prime();
+  for (let i = 0; i < 3; i++) assert.match((await f.tick(100)).message, /order on another coin/);
+  assert.equal(f.presses.length, 0);
+  busy = false;
+  assert.equal((await f.tick(100)).phase, 'opening');
+  // A price that came back in the meantime is no longer a signal.
+  busy = true;
+  const g = setup({ others: () => [{ ordering: () => busy, uses: () => false, live: () => null }] });
+  await g.prime();
+  await g.tick(100);
+  busy = false;
+  assert.equal((await g.tick(99)).phase, 'waiting');
+  assert.equal(g.presses.length, 0);
+});
+
 test('five markets bind to their own dedicated USDC tabs and all 32 strategy IDs are recognized', async () => {
   for (const symbol of SYMBOLS) for (const rule of RULES) {
     const f = setup();

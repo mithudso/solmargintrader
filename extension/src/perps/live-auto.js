@@ -131,6 +131,7 @@ const failures = {
   unknown: 'A check failed unexpectedly.',
 };
 const failed = cause => Object.assign(new Error(failures[cause]), { cause });
+const WAIT = 'Waiting for an order on another coin to finish before a new entry.';
 const PAUSED = ' Exit monitoring is paused until the same wallet and position are verified again.';
 // Only a confirmed position with no request in flight can outlast a gap.
 const held = s => Boolean(s.position && !s.intent);
@@ -139,6 +140,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   now = Date.now, uuid = () => crypto.randomUUID(), snapshot = readSnapshot, exitPrices = readExitPrices, minutes = readMinutes,
   key = CHECKPOINT, log = createOrderLog(storage, now, hints), others = () => [] }) {
   let current, pending, stopping, last = OFF;
+  // When the last order was sent whose session ended before it confirmed.
+  let unresolved = 0;
   const keyCoin = key.slice(CHECKPOINT.length + 1);
   // Only display fields survive a stopped session in this worker. Never
   // retain the tab binding, grant, account, feed or order in the journal.
@@ -207,7 +210,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (!Object.hasOwn(data, key)) return last;
     const saved = data[key];
     if (!readable(saved)) {
-      return { phase: 'blocked', recovery: true, message: 'Invalid live checkpoint. ' + CHECK, ...(keyCoin && { symbol: keyCoin }) };
+      // Its key lets the owner clear a record that has no usable identifier.
+      return { id: key, phase: 'blocked', recovery: true, message: 'Invalid live checkpoint. ' + CHECK, ...(keyCoin && { symbol: keyCoin }) };
     }
     const blocked = summary({ ...saved, phase: 'blocked',
       message: saved.phase === 'blocked' ? saved.message : 'Interrupted live session. ' + CHECK });
@@ -278,7 +282,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   // several coins can share one monitor tab.
   function keepLoaded(s, keep = true) {
     for (const id of [s.tab, s.source]) {
-      if (!keep && others().some(o => o.source === id)) continue;
+      if (!keep && others().some(o => o.uses(id))) continue;
       try { void tabs.update(id, { autoDiscardable: !keep })?.catch(() => {}); }
       catch { /* Not supported here. */ }
     }
@@ -293,10 +297,14 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     } catch { /* The page still enforces the deadline of this request. */ }
   }
 
+  // Two unconfirmed orders could spend the same collateral.
+  const mustWait = () => others().some(o => o.ordering());
+
   function finish(s, message, { uncertain = Boolean(s.intent || s.position || s.exitOnly), stopCode = 'interrupted' } = {}) {
     if (!active(s)) return stopping;
     s.cancelled = true;
     if (s.intent) {
+      unresolved = s.intent.at;
       const end = { user: 'stopped', venue_stopped: 'stopped', disabled: 'disabled',
         dashboard_closed: 'tab_closed', tab_closed: 'tab_closed', confirmation_timeout: 'timeout',
         request_unconfirmed: 'unconfirmed' };
@@ -460,13 +468,13 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   async function press(s, action, reason, price, side, until, retry) {
     if (!active(s)) return;
     if (s.exitOnly && action !== 'close') return finish(s, 'Exit-only session cannot open a position.');
-    // Two unconfirmed orders could spend the same collateral. An exit gives
-    // another coin's press its turn, but never waits for an order to confirm.
-    if (action === 'open' && others().some(o => o.ordering)) {
-      s.message = 'Waiting for an order on another coin to finish before a new entry.';
+    // An exit gives another coin's press its turn, but never waits for an order
+    // to confirm.
+    if (action === 'open' && mustWait()) {
+      s.message = WAIT;
       return;
     }
-    if (action === 'close' && others().some(o => now() - o.sentAt < TURN_MS)) {
+    if (action === 'close' && others().some(o => now() - o.live()?.sentAt < TURN_MS)) {
       s.due = { ...s.due, reason, at: now() };
       s.message = 'Exit due: ' + reason + '. Another coin is sending an order. Trying again.';
       return;
@@ -884,6 +892,12 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       s.message = 'Stale quote after loading candles. Waiting for a new price.';
       return;
     }
+    // Reading a signal spends it. Leave it unread until an entry can go out. The
+    // first reading after a start or a gap only synchronizes and cannot trade.
+    if (!s.position && s.cursor.time && !s.cursor.missing && mustWait()) {
+      s.message = WAIT;
+      return;
+    }
     const signal = liveSignal(s.cursor, rule, mark, s.frame, now());
     if (s.cursor.missing) s.reverse = null;
     if (s.position) {
@@ -960,6 +974,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         }
         await storage.remove(key);
         last = OFF;
+        unresolved = 0;
         history = undefined;
       }
     });
@@ -991,8 +1006,11 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (current && (current.tab === id || current.source === id)) void stop('A live session tab closed.', 'tab_closed');
   }
   tabs.onRemoved?.addListener(removed);
-  const live = () => current && { id: current.id, symbol: current.symbol, tab: current.tab, source: current.source,
-    ordering: Boolean(current.intent), sentAt: current.sentAt };
+  const live = () => current && { id: current.id, symbol: current.symbol, tab: current.tab, sentAt: current.sentAt };
   return { command, stop, beat, coin, live, serves: dashboard,
+    // An earlier worker may have sent an order that this one never saw.
+    recall(saved) { unresolved = saved?.intent?.at ?? 0; },
+    ordering: () => Boolean(current?.intent) || now() - unresolved < CONFIRM_MS,
+    uses: tab => Boolean(current) && !current.cancelled && current.source === tab,
     starting: () => pending, active: () => Boolean(current || pending) };
 }

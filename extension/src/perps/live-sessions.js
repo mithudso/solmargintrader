@@ -7,9 +7,9 @@ import { createOrderLog } from './order-log.js';
 const PREFIX = CHECKPOINT + '.';
 const COIN = /^[A-Z][A-Z0-9]{0,11}$/;
 const running = s => ['starting', 'waiting', 'opening', 'holding', 'closing'].includes(s.phase);
-// What needs the owner first: a session of the asking page, an unresolved
-// record, a session of another page, then the result of an ended one.
-const rank = s => running(s) ? s.owner === false ? 2 : 0 : s.recovery ? 1 : 3;
+// A session of the asking page leads, then an unresolved record, a session of
+// another page and the result of an ended one.
+const rank = s => running(s) ? s.owner === false ? 2 : 0 : s.phase === 'blocked' ? 1 : 3;
 
 // A stop names a session, its coin or both. Without a name it means every one.
 // A resumed session gets a new identifier, so its start is stopped by both.
@@ -28,7 +28,7 @@ export function createPerpsSessions({ grace = 1500, ...deps }) {
     let session = sessions.get(key);
     if (!session) {
       session = createPerpsAuto({ ...deps, key, log,
-        others: () => all().filter(other => other !== session).map(other => other.live()).filter(Boolean) });
+        others: () => all().filter(other => other !== session) });
       sessions.set(key, session);
     }
     return session;
@@ -40,7 +40,7 @@ export function createPerpsSessions({ grace = 1500, ...deps }) {
   // Until it succeeds nothing can start, because a record could be missed.
   function ready() {
     return listed ??= storage.get(null).then(data => {
-      for (const key of Object.keys(data)) if (key.startsWith(PREFIX)) open(key);
+      for (const key of Object.keys(data)) if (key === CHECKPOINT || key.startsWith(PREFIX)) open(key).recall(data[key]);
     }).catch(error => {
       listed = undefined;
       throw error;
@@ -69,8 +69,10 @@ export function createPerpsSessions({ grace = 1500, ...deps }) {
     const request = admission = { document: sender?.documentId, symbol: args.symbol, id: args.id };
     try {
       if (args.exitOnly !== undefined) {
-        const session = await find(sender, args.id);
-        return request.cancelled ? undefined : session.command(sender, args);
+        const { session, state } = await find(sender, args.id);
+        // Two records name one coin only after a return to an earlier release.
+        const watched = state && all().some(s => s !== session && s.live()?.symbol === state.symbol);
+        return request.cancelled || watched ? undefined : session.command(sender, args);
       }
       if (typeof args.symbol !== 'string' || !COIN.test(args.symbol)) throw new Error('Choose a Perps profile on this page.');
       if (await holds(args.symbol) || request.cancelled) return;
@@ -85,10 +87,11 @@ export function createPerpsSessions({ grace = 1500, ...deps }) {
     }
   }
 
+  // The session with this saved record. The first one refuses an unknown record.
   async function find(sender, id) {
     await ready();
-    const states = await Promise.all(all().map(async s => [s, await s.command(sender, { action: 'status' })]));
-    return states.find(([, state]) => id && state.id === id)?.[0] ?? legacy;
+    const states = await Promise.all(all().map(async session => ({ session, state: await session.command(sender, { action: 'status' }) })));
+    return states.find(({ state }) => id && state.id === id) ?? { session: legacy };
   }
 
   async function command(sender, args) {
@@ -100,13 +103,12 @@ export function createPerpsSessions({ grace = 1500, ...deps }) {
       return own.command(sender, args);
     }
     if (action === 'start') await start(sender, args);
-    else if (action === 'clear') await (await find(sender, id)).command(sender, args);
-    else if (action === 'stop') {
+    else if (action === 'clear') await (await find(sender, id)).session.command(sender, args);
+    else if (action === 'stop' && legacy.serves(sender)) {
       // Each session checks that the asking page is its owner. Reading the saved
-      // records cannot delay a stop.
-      if (admission?.document === sender?.documentId && stops(args, admission)) admission.cancelled = true;
-      const named = all().filter(s => stops(args, s.live()) || stops(args, s.starting()));
-      await Promise.all((named.length ? named : [legacy]).map(s => s.command(sender, args)));
+      // records cannot delay a stop. One that names no session stops nothing.
+      if (admission?.document === sender.documentId && stops(args, admission)) admission.cancelled = true;
+      await Promise.all(all().filter(s => stops(args, s.live()) || stops(args, s.starting())).map(s => s.command(sender, args)));
     } else if (action === 'tick' && legacy.serves(sender)) {
       // One frozen tab must not delay the reply or the next check of the others.
       let timer;
