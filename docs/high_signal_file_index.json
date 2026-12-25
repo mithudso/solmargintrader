@@ -1117,7 +1117,7 @@
       "component": "extension",
       "kind": "javascript",
       "summary": "Page bridge for the Perps beta markets (HYPE, ZEC): strict reads of the positions list and order form, one Long or Short press, one Quick close with its confirmation",
-      "lines": 744
+      "lines": 757
     },
     {
       "path": "extension/src/1000x/scalp-experiments.js",
