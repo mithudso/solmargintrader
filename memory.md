@@ -1,5 +1,14 @@
 # Work continuation
 
+## Interrupted holdings can be recovered after funding
+
+Version: 1010
+Delta: v1009 to v1010. Stop treating collateral as part of a Perps position's identity in Chrome 0.70.2.
+
+GUM settles hourly funding into an isolated position's collateral. The live watch, the close checks and the exits-only review all compared that amount exactly, so a change of one cent ended a healthy watch and then blocked its recovery. Coin, side, entry and exact base quantity identify the position now. The collateral must still be readable. The recovery message names the holding and says what to do when it is open or closed. The exits-only review takes the saved quantity from the record.
+
+Next: keep a confirmed holding watched through computer sleep and slow pages, then give each coin its own session so that one interrupted trade cannot block another coin. Private position details stay outside the repository.
+
 ## Auto-invest delivery checks
 
 Version: 1009

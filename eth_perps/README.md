@@ -186,12 +186,16 @@ stopped session requires a fresh review.
 
 **Review exits only** appears for interrupted, confirmed single-entry Perps
 positions with an unchanged fixed exit plan and a verified opening record.
-First check the connected account, entry, base units, collateral and outstanding
-orders on Jupiter. Enter the current base quantity and collateral and confirm
-the original stop, target and holding deadline. The extension checks the row
-again on a new Jupiter tab. Wait for **Holding**. A changing dollar valuation
-does not change the position's identity. A different quantity, entry, side
-or collateral stops the watch. This review cannot place a new entry or
+The status names the coin, side, quantity and entry. First check the connected
+account, that position and any outstanding orders on Jupiter. If the position
+is still open, confirm the original stop, target and holding deadline. A record
+from before 0.70.1 also asks for the coin quantity. The extension checks the row
+again on a new Jupiter tab. Wait for **Holding**. If the position is closed,
+choose **Review interrupted session** to clear the record.
+
+The dollar value moves with the mark, and hourly funding settles into the
+collateral. Neither one changes the position's identity. A different quantity,
+entry or side stops the watch. This review cannot place a new entry or
 retry an uncertain close. Wallet approval may still be required at exit.
 
 ## Paper sizing and simulation

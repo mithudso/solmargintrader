@@ -193,7 +193,7 @@ test('picker and open review follow the selected entry range without changing th
 test('exit review requires fresh matching position terms and can only submit the selected exit grant', async t => {
   const terms = { side: 'long', entry: 123.45, sl: 5, tp: 20, hold: 24 * 86400, opened: Date.UTC(2026, 0, 1) };
   const blocked = { phase: 'blocked', id: 'hold', market: 'GUM:ZEC', symbol: 'ZEC', rule: 'breakout',
-    recovery: true, exitReview: { ...terms, sizeBase: '0.06', collateral: '4.98' } };
+    recovery: true, exitReview: { ...terms, sizeBase: '0.06' } };
   const { field, calls, refresh } = liveFixture(t, m => m.type === 'perpsLiveAuto' ? structuredClone(blocked) : { phase: 'off' });
   mountLive(() => state);
   await new Promise(resolve => setImmediate(resolve));
@@ -213,23 +213,10 @@ test('exit review requires fresh matching position terms and can only submit the
   click('resume');
   assert.equal(field('review').open, true);
   assert.match(field('title').textContent, /GUM:ZEC.*breakout/);
-  assert.match(field('terms').textContent, /LONG.*123\.45.*117\.2775.*148\.14.*24d.*2026-01-25 00:00:00 UTC/);
+  assert.match(field('terms').textContent, /LONG 0\.06 ZEC from \$123\.45.*117\.2775.*148\.14.*24d.*2026-01-25 00:00:00 UTC/);
   assert.equal(field('order').hidden, true);
-  assert.equal(field('exit').hidden, false);
+  assert.equal(field('exit').hidden, true, 'the saved quantity needs no typing');
   assert.equal(field('consent').checked, false);
-  enter('exit-collateral', '4.98');
-  for (const invalid of ['0', '1e2', '-1', '$4.98', '0.05', '0.0601']) {
-    enter('exit-units', invalid);
-    consent();
-    assert.equal(field('start').disabled, true);
-  }
-  enter('exit-units', '0.060');
-  for (const invalid of ['0', '1e0', '4.980', '$4.98', '4.99', '10.01']) {
-    enter('exit-collateral', invalid);
-    consent();
-    assert.equal(field('start').disabled, true);
-  }
-  enter('exit-collateral', '4.98');
   assert.equal(field('start').disabled, true);
   consent();
   assert.equal(field('start').disabled, false);
@@ -239,17 +226,24 @@ test('exit review requires fresh matching position terms and can only submit the
   await refresh();
   assert.equal(field('review').open, false);
   assert.equal(field('consent').checked, false);
+  // A record from before the quantity was saved needs it from the owner.
   click('resume');
-  assert.match(field('terms').textContent, /SHORT.*129\.6225.*98\.76/);
+  assert.match(field('terms').textContent, /SHORT ZEC from.*129\.6225.*98\.76/);
+  assert.equal(field('exit').hidden, false);
   assert.equal(field('exit-units').value, '');
-  enter('exit-units', '0.06');
-  enter('exit-collateral', '4.98');
+  for (const invalid of ['', '0', '1e2', '-1', '$4.98', '0.06 ZEC']) {
+    enter('exit-units', invalid);
+    consent();
+    assert.equal(field('start').disabled, true);
+  }
+  enter('exit-units', '0.060');
+  assert.equal(field('start').disabled, true);
   consent();
   click('start');
   click('start');
   assert.deepEqual(calls.filter(m => m.action !== 'status'), [{
     type: 'perpsLiveAuto', action: 'start', id: 'hold', confirmed: true,
-    exitOnly: { ...blocked.exitReview, sizeBase: '0.06', collateral: '4.98' },
+    exitOnly: { ...blocked.exitReview, sizeBase: '0.06' },
   }]);
 });
 

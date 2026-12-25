@@ -105,23 +105,25 @@ function exitReview(channel) {
   const s = channel?.state, info = s?.exitReview;
   if (channel?.type !== 'perpsLiveAuto' || channel.pending || !s?.recovery || s.phase !== 'blocked' ||
       !s.id || !s.market || !s.symbol || !s.rule || !info) return null;
-  const { entry, side, opened, sl, tp, hold, sizeBase, collateral } = info;
+  const { entry, side, opened, sl, tp, hold, sizeBase } = info;
   if (!['long', 'short'].includes(side) || ![entry, sl, tp].every(n => Number.isFinite(n) && n > 0) ||
       !Number.isSafeInteger(opened) || opened <= 0 || !Number.isSafeInteger(hold) || hold <= 0 ||
       opened + hold * 1000 > 8.64e15) return null;
   const terms = { entry, side, opened, sl, tp, hold };
-  const key = JSON.stringify([s.id, s.market, s.symbol, s.rule, s.planId, terms, sizeBase, collateral]);
-  return { terms, sizeBase, collateral, key };
+  const key = JSON.stringify([s.id, s.market, s.symbol, s.rule, s.planId, terms, sizeBase]);
+  return { terms, sizeBase, key };
 }
 
-function exitRequest(review, units, deposit) {
-  if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(units) || units.length > 24 || !(Number(units) > 0) ||
-      !/^(?:[0-9]|10)(?:\.\d{1,2})?$/.test(deposit) || !(Number(deposit) > 0 && Number(deposit) <= 10)) return null;
-  const sizeBase = units.includes('.') ? units.replace(/0+$/, '').replace(/\.$/, '') : units;
-  if ((review.sizeBase !== undefined && sizeBase !== review.sizeBase) ||
-      (review.collateral !== undefined && Number(deposit) !== Number(review.collateral))) return null;
-  return { ...review.terms, sizeBase, collateral: deposit };
+// The Jupiter tab compares the quantity with the open position before any
+// exit can run. Only records that predate it need the owner to supply one.
+function exitRequest(review, typed) {
+  const units = review.sizeBase ?? typed;
+  if (typeof units !== 'string' || units.length > 24 || !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(units) || !(Number(units) > 0)) return null;
+  return { ...review.terms, sizeBase: units.includes('.') ? units.replace(/0+$/, '').replace(/\.$/, '') : units };
 }
+
+const usdPrice = n => '$' + Number(n.toPrecision(12));
+const holding = (s, { terms, sizeBase }) => [terms.side, sizeBase, s.symbol, 'from', usdPrice(terms.entry)].filter(Boolean).join(' ');
 
 // Don't replace focused selectors on every status poll. The public strategy
 // name alone must never transfer a choice to a new plan or another contract.
@@ -140,7 +142,7 @@ function choices(select, items, selected) {
 
 export function mountLive(snapshot, onSessionChange = () => {}) {
   const dialog = $('review'), consent = $('consent'), amount = $('collateral');
-  const units = $('exit-units'), deposit = $('exit-collateral');
+  const units = $('exit-units');
   const channels = new Map();
   let choice, recovery, selected, agreed, timer;
   const active = () => [...channels.values()].find(c => c.pending || (c.state && !idle(c.state)));
@@ -149,9 +151,11 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     const channel = active();
     if (channel?.state?.recovery) {
       if (!channel.state.id) return 'Recovery required. Check Jupiter. The session record is unavailable.';
-      if (exitReview(channel)) return 'Check Jupiter. If the same position is open, choose Review exits only.';
-      return channel.state.market
-        ? 'Recovery required. Check Jupiter, then choose Review interrupted session.'
+      const s = channel.state, exit = exitReview(channel);
+      if (exit) return 'Automated exits are off for the ' + s.market + ' trade. If the ' + holding(s, exit) +
+        ' is still open on Jupiter, choose Review exits only. If it is closed, choose Review interrupted session.';
+      return s.market
+        ? 'Recovery required for ' + s.market + '. Check Jupiter, then choose Review interrupted session.'
         : 'Recovery required. Check Jupiter, then review the interrupted session in the Perps dashboard.';
     }
     if (channel) return 'A live session is in progress. See Live auto above.';
@@ -218,7 +222,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   function dismiss(message) {
     choice = recovery = agreed = null;
     $('exit').hidden = true;
-    units.value = deposit.value = '';
+    units.value = '';
     consent.checked = false;
     $('start').disabled = true;
     dialog.close();
@@ -227,8 +231,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
 
   function validate() {
     if (recovery?.exit) {
-      const valid = exitRequest(recovery.exit, units.value, deposit.value);
-      $('exit-help').textContent = valid ? '' : 'Enter matching positive amounts without currency symbols. Use up to two decimals for collateral.';
+      const valid = exitRequest(recovery.exit, units.value);
+      $('exit-help').textContent = valid ? '' : 'Enter the quantity as a number, without the coin name.';
       $('start').disabled = !valid || !consent.checked || agreed !== JSON.stringify(valid);
       return;
     }
@@ -334,11 +338,11 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     channels.set(type, channel);
   }
 
-  amount.oninput = units.oninput = deposit.oninput = () => { agreed = null; consent.checked = false; validate(); };
+  amount.oninput = units.oninput = () => { agreed = null; consent.checked = false; validate(); };
   consent.onchange = event => {
     if (!event.isTrusted) return;
     agreed = !consent.checked ? null : recovery?.exit
-      ? JSON.stringify(exitRequest(recovery.exit, units.value, deposit.value)) : amount.value;
+      ? JSON.stringify(exitRequest(recovery.exit, units.value)) : amount.value;
     validate();
   };
   $('cancel').onclick = () => dismiss();
@@ -347,7 +351,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     if (!event.isTrusted || event.detail > 1 || !dialog.open || !consent.checked || $('start').disabled) return;
     if (recovery?.exit) {
       const c = active(), { id, exit } = recovery;
-      const exitOnly = exitRequest(exit, units.value, deposit.value);
+      const exitOnly = exitRequest(exit, units.value);
       if (!exitOnly || agreed !== JSON.stringify(exitOnly) || exit.key !== exitReview(c)?.key) {
         return dismiss('The position or terms changed. Check Jupiter and review the exits again.');
       }
@@ -378,17 +382,17 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     if (!event.isTrusted || event.detail > 1 || !exit || dialog.open) return;
     const s = c.state, { entry, side, opened, sl, tp, hold } = exit.terms;
     const sign = side === 'long' ? 1 : -1;
-    const price = pct => '$' + Number((entry * (1 + sign * pct / 100)).toPrecision(12));
+    const price = pct => usdPrice(entry * (1 + sign * pct / 100));
     const deadline = new Date(opened + hold * 1000).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
     recovery = { id: s.id, exit };
     notice('');
     $('title').textContent = 'Exits only · ' + s.market + ' · ' + s.rule;
-    $('terms').textContent = [side.toUpperCase() + ' from $' + entry, 'Stop ' + price(-sl) + ' (' + sl + '%)',
+    $('terms').textContent = [holding(s, exit).replace(side, side.toUpperCase()), 'Stop ' + price(-sl) + ' (' + sl + '%)',
       'Target ' + price(tp) + ' (' + tp + '%)', 'Original hold ' + duration(hold), 'Exit by ' + deadline].join(' · ');
     $('order').hidden = true;
-    $('exit').hidden = false;
+    $('exit').hidden = exit.sizeBase !== undefined;
     $('exit-label').textContent = s.symbol + ' quantity';
-    units.value = deposit.value = '';
+    units.value = '';
     $('risk').textContent = 'No new entries. This can close the entire matching position immediately if an exit is due. Keep both tabs open. Watch for wallet prompts. Exits can slip or fail.';
     $('ack').textContent = 'I verified this wallet, position and orders on Jupiter. Authorize exits only.';
     $('start').textContent = 'Confirm exits only';

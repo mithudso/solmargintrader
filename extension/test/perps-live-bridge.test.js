@@ -507,15 +507,21 @@ test('Perps tracks exact ZEC ownership through USD mark changes, including durin
   assert.equal(samePosition(next.position, position), true);
   assert.equal(next.position.sizeBase, '0.06');
   assert.equal(next.position.sizeUsd, 48.77);
-  for (const change of [{ sizeBase: '0.061' }, { sizeBase: undefined }, { collateral: '$4.99' },
+  assert.equal(next.position.collateralUsd, 4.98);
+  for (const change of [{ sizeBase: '0.061' }, { sizeBase: undefined },
     { entryText: '$815.35' }, { entry: 815.35 }, { side: 'short' }, { coin: 'BTC' }]) {
     const changed = { ...position, ...change };
     assert.equal(samePosition(changed, position), false);
     assert.equal((await v.close(changed)).ok, false);
   }
-  v.wait = () => setSize(cells, '$48.76', '0.0600 ZEC');
+  // GUM settles funding into the collateral, also between two reads of a close.
+  v.wait = () => {
+    setSize(cells, '$48.76', '0.0600 ZEC');
+    cells[5].textContent = cells[5].textContent === '$4.97' ? '$4.96' : '$4.97';
+  };
   v.permit = stage => {
     setSize(cells, stage === 'quick' ? '$48.72' : '$48.70', '0.06 ZEC');
+    cells[5].textContent = stage === 'quick' ? '$4.95' : '$5.02';
     return allowed;
   };
   assert.equal((await v.close(position)).clicked, true);
@@ -554,7 +560,7 @@ test('a base quantity change at a constant USD size cancels Perps close authoriz
   }
 });
 
-const exitOnly = { entry: 815.34, side: 'long', sizeBase: '0.06', collateral: '4.98' };
+const exitOnly = { entry: 815.34, side: 'long', sizeBase: '0.06' };
 function zecHolding(v) {
   const cells = v.addPosition('ZEC');
   cells[2].textContent = '$815.34 / $812.86';
@@ -575,6 +581,7 @@ test('exit-only grant binds one matching existing position, never opens and cann
   assert.equal(position?.sizeBase, '0.06');
   assert.equal((await v.open()).ok, false);
   setSize(cells, '$48.66', '0.06 ZEC');
+  cells[5].textContent = '$4.97';
   assert.equal((await v.close(position)).clicked, true);
   assert.equal((await v.send('read')).position, null);
   assert.equal((await v.open()).ok, false);
@@ -585,7 +592,7 @@ test('exit-only grant binds one matching existing position, never opens and cann
 });
 
 test('exit-only requires a complete exact match and keeps normal order, account and wallet checks', async () => {
-  for (const change of [{ entry: 815.33 }, { side: 'short' }, { sizeBase: '0.061' }, { collateral: '4.97' }, null]) {
+  for (const change of [{ entry: 815.33 }, { side: 'short' }, { sizeBase: '0.061' }, null]) {
     const v = venue('ZEC');
     await v.send('bind', { exitOnly: { ...exitOnly, ...change } });
     if (change) zecHolding(v);
@@ -594,7 +601,7 @@ test('exit-only requires a complete exact match and keeps normal order, account 
     assert.equal((await v.open()).ok, false);
     assert.deepEqual(v.actions, []);
   }
-  for (const bad of [false, null, {}, { ...exitOnly, entry: '815.34' }, { ...exitOnly, collateral: '4.98x' },
+  for (const bad of [false, null, {}, { ...exitOnly, entry: '815.34' },
     { ...exitOnly, sizeBase: '0' }, { ...exitOnly, side: 'buy' }]) {
     const v = venue('ZEC');
     assert.equal((await v.send('bind', { exitOnly: bad })).reason, 'bind_refused');
@@ -604,11 +611,12 @@ test('exit-only requires a complete exact match and keeps normal order, account 
     v => { v.account.textContent = 'Connect Wallet'; },
     v => { v.input.value = '1'; },
     v => { v.doc.body.innerText = 'Failed to load positions'; },
+    (v, cells) => { cells[5].textContent = '—'; },
   ]) {
     const v = venue('ZEC');
-    zecHolding(v);
+    const cells = zecHolding(v);
     await v.send('bind', { exitOnly });
-    change(v);
+    change(v, cells);
     assert.equal((await v.send('read')).ok, false);
     assert.deepEqual(v.actions, []);
   }
@@ -698,7 +706,7 @@ test('dialog confirmation requires the same wallet, position, consent and a non-
   for (const cancel of [
     v => v.send('stop'), v => { v.runtime.killSwitch = true; },
     v => { v.account.textContent = 'Jh4n…2kFD'; }, v => { v.now += 12000; },
-    (v, row) => { row[5].textContent = '$20.00'; }, v => { v.dialogs[0].textContent = 'Close Entire Position? SOLO'; },
+    (v, row) => { row[2].textContent = '$101 / $104'; }, v => { v.dialogs[0].textContent = 'Close Entire Position? SOLO'; },
   ]) {
     const v = venue();
     await v.ready();
@@ -766,7 +774,8 @@ test('quick close and confirmation require separate grants and recheck the expec
   for (const required of ['quick', 'confirm']) {
     for (const invalidate of [
       () => ({ ok: true, result: { permitted: false } }), () => { throw new Error('worker lost'); },
-      (v, row) => { row[5].textContent = '$11'; return allowed; },
+      (v, row) => { setSize(row, '$100.00', '1.1 SOL'); return allowed; },
+      (v, row) => { row[2].textContent = '$100.01 / $104'; return allowed; },
       v => { v.runtime.killSwitch = true; return allowed; },
       v => { v.orders.textContent = 'Open Orders (1)'; return allowed; },
       v => { v.account.textContent = '8HkS…5kPz'; return allowed; },

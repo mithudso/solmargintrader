@@ -1,5 +1,15 @@
 # Prompt history
 
+## Live trades blocked for another coin
+
+Version: 513
+Delta: v512 to v513. Unblock live trades on a coin that has no open trade.
+
+> I'm getting this error that the trades are blocked, when there are no jup trades at the moment.
+
+The attached screenshot shows Live auto as blocked by an interrupted session
+on ZEC while JUP is the selected coin. Position details are omitted.
+
 ## Portfolio auto-investing design
 
 Version: 512
