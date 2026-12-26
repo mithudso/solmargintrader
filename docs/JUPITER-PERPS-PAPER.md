@@ -1,6 +1,6 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.72.1 · Review real trades directly from a profile or opening.
+Extension 0.72.2 · Review real trades directly from a profile or opening.
 
 On **Opportunities**, choose **Start live trade** beside a ready match.
 The review is tied to the venue, coin, side, strategy, plan and signal bar.
@@ -26,6 +26,13 @@ interrupted checkpoint still requires checking Jupiter. The viewer sends no
 heartbeats or orders. Keep the original session tabs open.
 
 ### Investigate a live request
+
+If a previous attempt is unresolved, **Start live trade** brings its
+session into view. Check the last attempt, Jupiter positions, open orders
+and pending wallet requests. A missing confirmation leaves the outcome
+unknown. Use **Review interrupted session** only after reconciling the
+earlier attempt. Clearing a record leaves orders and positions unchanged.
+Open orders anywhere on the Perps account block a new entry.
 
 Open **Strategy activity → Live order attempts**. An entry attempt uses
 a slot as soon as the worker prepares an order. A definite refusal before

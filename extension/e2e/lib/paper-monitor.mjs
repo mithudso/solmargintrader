@@ -452,6 +452,28 @@ export async function verifyPaperMonitor(browser, isolation) {
     await ev("location.hash = 'trade?coin=NVDA&coin=BTC&market=JLP:BTC&strategy=trend&confirmed=true'");
     await wait("document.querySelector('h1').textContent === 'Opportunities'");
     assert.ok(await ev("!document.querySelector('dialog[open]') && liveCalls.every(m => m.action === 'status')"));
+
+    // The target can be a second interrupted session. Its recovery controls
+    // must not be hidden by a dialog that just refers to the panel behind it.
+    await ev(`liveSessions.set('perpsLiveAuto', [
+      { market: 'JLP:BTC', symbol: 'BTC', rule: 'trend', id: 'other', phase: 'waiting' },
+      { market: 'GUM:NVDA', symbol: 'NVDA', rule: '60m.trend.long', id: 'prior', phase: 'blocked',
+        recovery: true, collateral: '5', entries: 1, used: 1, confirmedEntries: 0,
+        message: 'Monitoring interrupted.', diagnostic: 'Outcome unknown. Jupiter requested a wallet confirmation.' }
+    ])`);
+    await wait("!document.querySelector('#live-sessions').hidden");
+    await click('#live-sessions button:last-child');
+    await wait("document.querySelector('#live-status').textContent.includes('JLP:BTC')");
+    await ev("location.hash = 'trade?coin=NVDA&venue=GUM'");
+    await wait("document.querySelector('#live-phase').textContent === 'NVDA needs review'");
+    assert.ok(await ev("!document.querySelector('dialog[open]') && document.querySelector('#live-clear').checkVisibility()"));
+    assert.match(await ev("document.querySelector('#live-status').innerText"), /1\/1 entry attempts.*0 confirmed entries.*wallet requests.*Outcome unknown/);
+    await click('live-clear');
+    assert.match(await ev("document.querySelector('#live-title').innerText"), /^GUM:NVDA/);
+    assert.match(await ev("document.querySelector('#live-terms').innerText"), /Outcome unknown/);
+    assert.ok(await ev("document.querySelector('#live-start').disabled && !document.querySelector('#live-consent').checked"));
+    await click('live-cancel');
+    assert.ok(await ev("liveCalls.every(m => m.action === 'status') && document.querySelector('#live-clear').checkVisibility()"));
   }
   async function checkChangedOpening() {
     await visit('perps');

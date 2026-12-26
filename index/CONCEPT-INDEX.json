@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T22:43:39+00:00",
+  "generatedAt": "2026-12-26T23:00:47+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -925,7 +925,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 167
+          "hits": 168
         },
         {
           "path": "skills/trading-and-investing/references/jupiter-jlp-pool.md",
@@ -968,12 +968,12 @@
           "hits": 120
         },
         {
-          "path": "oracle_leverage/sdk/package-lock.json",
-          "hits": 115
+          "path": "docs/JUPITER-PERPS-PAPER.md",
+          "hits": 116
         },
         {
-          "path": "docs/JUPITER-PERPS-PAPER.md",
-          "hits": 114
+          "path": "oracle_leverage/sdk/package-lock.json",
+          "hits": 115
         }
       ],
       "source": "curated-from-repo-vocabulary"

@@ -111,6 +111,8 @@ function tradePicker(live, review) {
     if (initial) {
       initial = false;
       if (document.querySelector('dialog[open]')) return;
+      // Keep the previous attempt and its recovery controls accessible.
+      if (issue && live.revealSession(market)) return;
       if (!issue && ready.length === 1) return review(ready[0]);
       $('trade-title').textContent = market + ' · Live trade';
     }
