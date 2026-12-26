@@ -148,8 +148,10 @@ dialog .row { justify-content: flex-end; }
 .live button:not([aria-pressed]), #live-review .label, #live-risk, #live-notice, #live-availability, .review { color: var(--gold); }
 .review { margin-top: 8px; min-height: 34px; padding: 5px 10px; }
 #rule-search { width: 100%; margin: 10px 0 2px; }
-#live-review { width: min(510px, 95%); overflow-wrap: anywhere; }
-#live-review p { margin: 10px 0 14px; }
+:is(#live-review, #trade-picker) { width: min(510px, 95%); overflow-wrap: anywhere; }
+:is(#live-review, #trade-picker) p { margin: 10px 0 14px; }
+#trade-choices { display: grid; gap: 10px; margin-bottom: 14px; }
+#trade-choices button { text-align: left; white-space: normal; }
 #live-order { padding: 12px; background: #0d1926; border-radius: 8px; }
 #live-collateral { padding: 7px; max-width: 90px; font: inherit; margin-left: 8px; }
 #live-size { margin-bottom: 0 !important; }

@@ -506,7 +506,7 @@ try {
   assert.ok(await browser.waitFor(() => read("!byId('close').disabled && byId('performance').innerText.includes('Open P&L $')")));
   await inspectActivity(() => read("byId('strategy-activity').click()"), `document.querySelector('#selected').textContent.includes('SOL') &&
     document.querySelector('#paper').textContent.includes('Long from') &&
-    document.querySelector('#activity-launch').textContent.includes('Opportunities')`);
+    document.querySelector('#activity-launch').textContent.includes('Start live trade · SOL')`);
   await browser.call('Target.activateTarget', { targetId: paper.targetId });
   assert.ok(await browser.waitFor(() => read('document.hasFocus() && !document.hidden')));
   // A non-overlay vertical scrollbar takes space out of the layout viewport.

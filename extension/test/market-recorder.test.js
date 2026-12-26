@@ -1054,6 +1054,8 @@ test('a read that fails is tried again soon, however rarely it is normally made,
     assert.equal(h.recorder.status().coinbase.connected, false, 'a socket that has not opened yet is not connected');
     h.state.coinbase[0].onopen();
     assert.equal(h.recorder.status().coinbase.connected, true);
+    // The fake clock cannot finish the startup sweep's asynchronous directory reads.
+    assert.equal(await h.until(() => h.recorder.status().lastReadOkAt.sweep !== null), true);
     // A plain file from five days ago that appears later is left for the next start: the hourly pass reads only the last two days.
     mkdirSync(join(old, '..'), { recursive: true });
     writeFileSync(old, '{"a":"ZEC","p":1,"e":1,"r":1}\n');

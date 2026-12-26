@@ -1,5 +1,12 @@
 # Prompt history
 
+## NVDA live trade control
+
+Version: 517
+Delta: v516 to v517. Record the NVDA navigation loop.
+
+> When I click start live trade for NVDA it does not start the live trade. It just refers to other pages with other buttons that say to start live trade,that they do not start live trade.
+
 ## Repository deep optimizers
 
 Version: 516

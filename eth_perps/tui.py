@@ -27,7 +27,7 @@ from textual.worker import WorkerCancelled
 from .columns import LABELS, NUMERIC, TableView, column_help, predicate
 from .market import MAX_AGE
 
-UI_VERSION = "2.6.1"
+UI_VERSION = "2.6.2"
 _CLASSIC_LIVE_HOLD_S = 300
 _CLASSIC_HOLD_NOTE = "Paper only · Classic live requires a 300s hold"
 _AMBIGUOUS = {"GUM:BTC", "GUM:ETH", "GUM:SOL"}
@@ -46,17 +46,25 @@ _REVIEW_TAB = """on run argv
 end run"""
 
 
-async def open_review(market, strategy, plan_id, *, bar=None, side=None):
+async def open_review(market, strategy=None, plan_id=None, *, bar=None, side=None):
     """Open a review only. Chrome resolves the selection and owns live consent."""
     extension = os.environ.get("JUPMONITOR_EXTENSION_ID", "")
     if not re.fullmatch("[a-p]{32}", extension):
         raise ValueError("Missing or invalid JUPMONITOR_EXTENSION_ID")
-    fields = {"market": market, "strategy": strategy, "planId": plan_id}
-    if bar is not None or side is not None:
-        if type(bar) is not int or bar <= 0 or side not in ("long", "short"):
-            raise ValueError("Invalid opportunity")
-        fields.update(opportunity="1", bar=str(bar), side=side)
-    fragment = urlencode(fields)
+    if strategy is None and plan_id is None and bar is None and side is None:
+        if not re.fullmatch(r"(JLP|GUM|1000x):[A-Z][A-Z0-9]{0,11}", market):
+            raise ValueError("Invalid market")
+        venue, coin = market.split(":")
+        fragment = "trade?" + urlencode({"coin": coin, "venue": venue})
+    else:
+        if not strategy or not plan_id:
+            raise ValueError("Incomplete strategy")
+        fields = {"market": market, "strategy": strategy, "planId": plan_id}
+        if bar is not None or side is not None:
+            if type(bar) is not int or bar <= 0 or side not in ("long", "short"):
+                raise ValueError("Invalid opportunity")
+            fields.update(opportunity="1", bar=str(bar), side=side)
+        fragment = urlencode(fields)
     url = f"chrome-extension://{extension}/src/ui/paper-monitor.html#{fragment}"
     # Pass the URL as one argument, never as part of the AppleScript source.
     proc = await asyncio.create_subprocess_exec(
@@ -841,6 +849,7 @@ class MonitorApp(App):
         self._market_index = {}
         self._page = "markets"
         self._market = None
+        self._market_review = None
         self._last_test = None
         self._detail_key = None
         self._search_terms = {}
@@ -867,7 +876,7 @@ class MonitorApp(App):
             yield Input(placeholder="/ Filter", id="find", compact=True, max_length=80)
         with Horizontal(id="live-bar"):
             yield Button(
-                "V Start live trade",
+                "V Choose strategy",
                 id="review",
                 variant="warning",
                 compact=True,
@@ -1024,9 +1033,12 @@ class MonitorApp(App):
                 if "bar" in params
                 else {}
             )
-            await self._review(
-                params["market"], params["strategy"], params["planId"], **signal
-            )
+            if "strategy" in params:
+                await self._review(
+                    params["market"], params["strategy"], params["planId"], **signal
+                )
+            else:
+                await self._review(params["market"])
         except ValueError:
             message = "Check JUPMONITOR_EXTENSION_ID in the terminal launcher."
         except TimeoutError:
@@ -1476,7 +1488,7 @@ class MonitorApp(App):
         if not market["details"]:
             return "No strategies · U update tests"
         if self._page == "markets":
-            # Navigation only. Never infer a strategy from the best return.
+            # The coin alone never selects a strategy by historical return.
             reason = "No live plans · U update tests"
             for row in market["details"]:
                 plan = row.get("live")
@@ -1514,9 +1526,18 @@ class MonitorApp(App):
 
     def _params(self, key):
         if key == "review":
-            if self._page not in ("tests", "opportunities") or self._live_block():
+            if self._live_block():
                 return None
             m, row = self._market_row(), self._current()
+            if self._page == "markets":
+                # Chrome resolves the current openings for this exact venue.
+                # Only a Tests or Opportunities row identifies a specific plan.
+                for match in _opportunities([m], True, time()):
+                    if match["state"] == "Ready" and not _classic_paper_only(
+                        m, match["live"]
+                    ):
+                        return {"market": m["market"]}
+                return None
             params = {
                 "market": m["market"],
                 "leverage": m["leverage"],
@@ -1593,6 +1614,13 @@ class MonitorApp(App):
     def _live_controls(self):
         scanning = self._page == "opportunities"
         review = self.query_one("#review", Button)
+        # Keep the action on the displayed button stable until the next draw.
+        # A quote expiring during the click must not send the user to Tests.
+        self._market_review = (
+            self._params("review") if self._page == "markets" else None
+        )
+        choose = self._page == "markets" and not self._market_review
+        review.label = "V Choose strategy" if choose else "V Start live trade"
         self.query_one("#buttons").display = not scanning
         self.query_one("#live-bar").display = self._page != "events"
         reason = self._live_block()
@@ -1624,7 +1652,8 @@ class MonitorApp(App):
         if reason:
             hint = reason
         elif self._page == "markets":
-            hint = f"{self._market} · Choose a strategy"
+            action = "Choose a strategy" if choose else "Review in Chrome"
+            hint = f"{self._market} · {action}"
         else:
             hint = f"{self._market} · {self._current()['id']}"
             if len(hint) + 41 <= self.size.width:
@@ -1647,7 +1676,12 @@ class MonitorApp(App):
                     self._notice(_ROUTE_NOTE)
                 return
             if self._page == "markets":
-                self.action_page("tests")
+                if self._market_review:
+                    self._send_confirmed(
+                        key, self._market_review, self._confirmation_terms(key)
+                    )
+                else:
+                    self.action_page("tests")
                 return
         params = self._params(key)
         if not params:

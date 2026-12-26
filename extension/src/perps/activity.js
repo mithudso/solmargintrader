@@ -17,16 +17,19 @@ const profile = RULE_BY_ID.get(params.get('rule'));
 // The live session to show. Without one for this coin the worker picks one.
 let chosen = params.get('session') ?? symbol ?? undefined;
 const launch = $('activity-launch');
-// A workbench preset is a distinct paper strategy. Carry only its market
-// into Opportunities. A dashboard link carries the exact rule and market.
+// A Jupiter tab can name a newly listed GUM coin without a workbench.
+// Never use the worker's fallback session or a paper preset as its strategy.
 const knownMarket = Object.hasOwn(MARKETS, symbol);
 const selected = knownMarket && profile && params.size === 2;
+const coin = params.get('session') ?? symbol;
+const scoped = /^[A-Z][A-Z0-9]{0,11}$/.test(coin ?? '');
 const destination = selected
   ? 'src/perps/portfolio.html#' + new URLSearchParams({ review: symbol, rule: profile.id })
-  : 'src/ui/paper-monitor.html#opportunities' + (knownMarket ? '?coin=' + symbol : '');
+  : 'src/ui/paper-monitor.html' + (scoped ? '#trade?coin=' + coin : '#opportunities');
 const launchNote = selected ? 'Review real 10× trades for ' + symbol + ' · ' + profile.name + ' on the dashboard.'
-  : (knownMarket ? 'The workbench uses paper presets. ' : '') + 'Choose a live strategy in Opportunities and review real funds.';
-launch.textContent = selected ? 'Start live trade · ' + symbol + ' ↗' : 'Start live trade via Opportunities ↗';
+  : scoped ? 'Review a current ' + coin + ' signal and confirm before trading real funds.'
+    : 'Choose a market and strategy in Opportunities.';
+launch.textContent = scoped ? 'Start live trade · ' + coin + ' ↗' : 'View opportunities ↗';
 launch.onclick = async event => {
   if (launch.disabled || !event.isTrusted || event.detail > 1) return;
   try {

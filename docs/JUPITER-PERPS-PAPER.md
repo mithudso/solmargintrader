@@ -1,6 +1,6 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.70.0 · Review real trades directly from a profile or opening.
+Extension 0.72.1 · Review real trades directly from a profile or opening.
 
 On **Opportunities**, choose **Start live trade** beside a ready match.
 The review is tied to the venue, coin, side, strategy, plan and signal bar.
@@ -9,7 +9,10 @@ The monitor checks the current signal again before submission. An expired
 opening cannot roll into the next bar. Keep both tabs open for automated
 exits. On the dashboard, each live profile, HYPE trial and comparison bot
 also has a button for its own live strategy. The workbench's paper presets
-have different rules, so its shortcut opens that coin's Opportunities.
+have different rules. Its shortcut, the Jupiter coin page and Strategy
+activity open live review for that coin. With several current openings,
+choose a strategy and direction. If trading is unavailable, the window
+shows the reason. A venue shortcut cannot authorize a future signal.
 
 Choose **Strategy activity ↗** in the Perps workbench, the 10× dashboard
 or the dedicated live banner. Markets without a workbench have a

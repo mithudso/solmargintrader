@@ -177,9 +177,10 @@
     }
   }
 
-  function activityButton(action = 'activity') {
+  function activityButton(action = 'activity', coin) {
     const activity = document.createElement('button');
-    const label = action === 'opportunities' ? 'Start live trade ↗' : 'Strategy activity ↗';
+    const label = action === 'activity' ? 'Strategy activity ↗'
+      : coin ? 'Start live trade · ' + coin + ' ↗' : 'View opportunities ↗';
     activity.type = 'button';
     activity.textContent = label;
     activity.style.cssText = 'padding:10px;border:1px solid #ffcf79;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer';

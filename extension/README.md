@@ -31,7 +31,7 @@ If a refresh is incomplete, the monitor keeps the last usable table and
 disables actions until it reconnects. **Confirm** checks the current
 paper terms again. **Cancel** still works during that check.
 
-## Strategy activity and Opportunities (0.70.0)
+## Strategy activity and Opportunities (0.72.1)
 
 On Jupiter Perps, select **Strategy activity ↗** to see live decisions.
 The dashboard and the dedicated live banner also have this button.
@@ -40,8 +40,16 @@ exit levels and the last 40 decision changes available in the worker.
 An inspected dashboard or workbench strategy appears separately under
 paper activity. A browser or worker restart clears the decision history.
 From Strategy activity, **Start live trade** opens the selected dashboard
-profile for review. Without a corresponding live profile it opens Opportunities.
+profile for review. If you came from a Jupiter coin page, the shortcut
+keeps that coin even when Activity is showing another running session.
 The viewer cannot keep a session alive or replace the original tabs.
+
+On a coin page, in the workbench or in Scalp, **Start live trade** opens
+the review for that contract's current signal. If several strategies
+qualify, select the direction and strategy you want. If none qualify,
+the window explains why. A closed 1000x contract stays on 1000x even
+when the same ticker has a Perps signal. Only **Confirm live trade**
+authorizes one entry. Check Live auto for the result.
 
 In **Paper monitor**, open **Opportunities** to scan Perps and 1000x
 for active patterns with positive after-cost backtests. Expand a match
@@ -49,7 +57,7 @@ to see why it is ready, waiting or stale. Click **Start live trade** on a
 ready row, verify the venue, rule, direction, size and exits, then authorize
 **Confirm live trade**. That authorization expires with this opening. The
 Markets table shows the first actionable strategy in the same ranking beside
-each coin. The popup, workbench and 1000x panels link to Opportunities. The default sort accounts for
+each coin. The popup's **View opportunities** opens the full list. The default sort accounts for
 sample size. Scores describe past wins and cannot predict a fill or profit.
 
 ## Live auto (0.72.0)

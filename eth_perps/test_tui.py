@@ -935,16 +935,16 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
         async with self.app.run_test(size=(52, 20)) as pilot:
             await self.ready(pilot)
             button = self.app.query_one("#review")
-            self.assertEqual(str(button.label), "V Start live trade")
+            self.assertEqual(str(button.label), "V Choose strategy")
             self.assertTrue(button.display)
-            self.assertGreaterEqual(
-                button.content_size.width, len("V Start live trade")
-            )
+            self.assertGreaterEqual(button.content_size.width, len(str(button.label)))
             self.assertIn("paper auto", str(self.app.query_one("#auto").label))
             await pilot.press("down")
             self.assertIn("1000x:BTC · Choose a strategy", self.label("live-state"))
             self.assertTrue(await pilot.click("#review"))
             self.assertEqual(self.app._page, "tests")
+            self.assertEqual(str(button.label), "V Start live trade")
+            self.assertGreaterEqual(button.content_size.width, len(str(button.label)))
             self.assertIn("Choose a strategy", self.label("keys"))
             self.assertTrue(button.disabled)
             self.assertIn("No live plan", self.label("live-state"))
@@ -974,6 +974,30 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             self.assertGreater(len(self.api.calls), reads)
             self.review.assert_awaited_once_with("1000x:BTC", "Breakout", "a" * 32)
             self.assertIn("Chrome Beta", self.label("notice"))
+            self.assertEqual(self.api.writes, [])
+
+    @patch("eth_perps.tui.time", return_value=100000)
+    async def test_nvda_market_with_openings_goes_straight_to_chrome(self, _time):
+        self.api.state = opportunity_sample()
+        market = self.api.state["markets"][0]
+        market.update(market="GUM:NVDA", venue="GUM", symbol="NVDA")
+        self.api.state["markets"] = [market]
+        async with self.app.run_test(size=(52, 20)) as pilot:
+            await self.ready(pilot)
+            button = self.app.query_one("#review")
+            self.assertEqual(str(button.label), "V Start live trade")
+            self.assertTrue(await pilot.click("#review"))
+            await self.ready(pilot)
+            self.review.assert_awaited_once_with("GUM:NVDA")
+            self.assertEqual(self.app._page, "markets")
+            self.assertIs(self.app.screen, self.app.default_screen)
+            # A stale quote during the final status read cancels the handoff.
+            _time.return_value += 12
+            await pilot.press("v")
+            await self.ready(pilot)
+            self.review.assert_awaited_once_with("GUM:NVDA")
+            self.assertEqual(self.app._page, "markets")
+            self.assertEqual(str(button.label), "V Choose strategy")
             self.assertEqual(self.api.writes, [])
 
     async def test_live_shortcut_chooses_strategy_before_confirmation(self):
@@ -1119,6 +1143,18 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):
                 await open_review("JLP:BTC", "Pivot", plan, bar=93600)
             self.assertEqual(launch.await_count, 2)
+            for venue in ("1000x", "GUM"):
+                await open_review(venue + ":NVDA")
+                self.assertTrue(
+                    launch.await_args.args[-1].endswith(
+                        f"#trade?coin=NVDA&venue={venue}"
+                    )
+                )
+            with self.assertRaises(ValueError):
+                await open_review("GUM:NVDA&coin=BTC")
+            with self.assertRaises(ValueError):
+                await open_review("GUM:NVDA", "Pivot")
+            self.assertEqual(launch.await_count, 4)
             proc.returncode = 1
             proc.communicate.return_value = (None, b"denied")
             with self.assertRaises(CalledProcessError) as failure:

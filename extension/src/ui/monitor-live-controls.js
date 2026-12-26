@@ -79,6 +79,8 @@ export function entryReadiness(at, plan, now = Date.now()) {
 }
 
 export function reviewLink(hash) {
+  // Only terminal links have a plan. Venue links select from current signals.
+  if (hash.startsWith('#trade?') || hash.startsWith('#opportunities?')) return null;
   const params = new URLSearchParams(hash.slice(1));
   if (!params.has('market')) return null;
   const target = { market: params.get('market'), rule: params.get('strategy'), planId: params.get('planId') };
@@ -501,7 +503,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   window.addEventListener('pagehide', () => { clearInterval(timer); dismiss(); });
   window.addEventListener('pageshow', event => { if (event.persisted) connect(); });
   connect();
-  return { review, markets, picker, sessionIssue, check() {
+  return { review, markets, picker, sessionIssue, checking: () => states().includes(undefined), check() {
     showLaunch();
     if (dialog.open && choice && JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) dismiss(changed(choice));
   } };

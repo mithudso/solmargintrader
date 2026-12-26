@@ -125,4 +125,18 @@ test('activity switches between the sessions of several coins and leaves another
   assert.equal(field('decision').textContent, 'Shown JUP');
   await refresh();
   assert.equal(display.asked, 'JUP');
+
+  // The worker can show JUP when NVDA has no session or dashboard profile.
+  // The review still belongs to the coin requested by the Jupiter tab.
+  location.hash = '#session=NVDA';
+  const pages = [];
+  chrome.tabs = { create: async tab => pages.push(tab.url) };
+  chrome.runtime.getURL = path => 'chrome-extension://example/' + path;
+  await import('../src/perps/activity.js?venue');
+  await wait();
+  assert.equal(display.asked, 'NVDA');
+  assert.equal(field('activity-launch').textContent, 'Start live trade · NVDA ↗');
+  await field('activity-launch').onclick({ isTrusted: false });
+  await field('activity-launch').onclick({ isTrusted: true, detail: 1 });
+  assert.deepEqual(pages, ['chrome-extension://example/src/ui/paper-monitor.html#trade?coin=NVDA']);
 });

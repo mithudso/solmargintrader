@@ -2,6 +2,7 @@ import { columnView, stamp } from './monitor-columns.js';
 import { liveChoice, observationWindow, routeIssue } from './monitor-live-controls.js';
 import { entryStatus } from '../perps/live-strategy.js';
 import { monitorMarket } from '../perps/market.js';
+import { versionLabel } from '../core/page-runtime.js';
 
 const $ = id => document.getElementById(id);
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -81,11 +82,69 @@ export function tradeButton(row, target, issue, review) {
   return button;
 }
 
+// A venue shortcut identifies a contract only. Take the plan, direction and
+// candle solely from the monitor. Never substitute a later 24-hour entry.
+function tradePicker(live, review) {
+  const dialog = $('trade-picker'), choices = $('trade-choices');
+  let market, initial, previous;
+  $('trade-cancel').onclick = () => dialog.close();
+
+  function route(contract) {
+    dialog.close();
+    previous = undefined;
+    market = contract;
+    initial = true;
+  }
+
+  function update(state, all) {
+    if (!market || (!initial && !dialog.open) || live.checking()) return;
+    const rows = state.markets.filter(m => m.market === market), row = rows[0];
+    const matches = all.filter(r => r.market === market);
+    const ready = matches.map(r => openingFor(state, r)).filter(Boolean);
+    const issue = !state.online ? 'The monitor is offline. Reconnect to check this market.'
+      : !row ? 'This contract is missing from the current monitor.'
+      : rows.length !== 1 ? 'The monitor reported duplicate contracts.'
+      : !row.tradable ? 'Trading unavailable · ' + (row.status || 'Market is not tradable.')
+      : routeIssue(row) || live.sessionIssue(market);
+    // Only the initial request can skip selection. A poll must never choose
+    // a remaining strategy after one of the displayed openings expires.
+    if (initial) {
+      initial = false;
+      if (document.querySelector('dialog[open]')) return;
+      if (!issue && ready.length === 1) return review(ready[0]);
+      $('trade-title').textContent = market + ' · Live trade';
+    }
+    const reason = issue || (ready.length ? 'Choose a strategy to review its size, entry and exits before confirming.'
+      : !row.details.length ? 'No tested strategies are available for this market.'
+      : !matches.length ? 'No active signal with a positive backtest result. Waiting for an opening.'
+      : matches.some(r => r.phase === 'Ready now') ? 'No unique live plan for this opening.'
+      : matches[0].reason);
+    const key = JSON.stringify([reason, ready]);
+    if (key === previous) return;
+    previous = key;
+    $('trade-reason').textContent = reason;
+    choices.replaceChildren(...(issue ? [] : ready.map(target => {
+      const { rule, opening: { side } } = target;
+      const button = tradeButton({ market, id: rule, side }, target, '', selected => {
+        dialog.close();
+        review(selected);
+      });
+      button.textContent = side.toUpperCase() + ' · ' + rule;
+      button.setAttribute('aria-label', 'Review ' + side + ' on ' + market + ' · ' + rule);
+      return button;
+    })));
+    if (!dialog.open) dialog.showModal();
+  }
+  return { route, update };
+}
+
 export function mountOpportunities(snapshot, live, review) {
   const pane = $('opportunities'), body = $('opportunity-rows');
+  const picker = tradePicker(live, review);
+  const title = document.title, heading = document.querySelector('h1');
   const view = columnView('opportunity', draw);
   const query = $('opportunity-search'), phase = $('opportunity-phase');
-  let timer, expanded, previous;
+  let timer, expanded, previous, contract;
 
   function draw() {
     clearTimeout(timer);
@@ -93,11 +152,13 @@ export function mountOpportunities(snapshot, live, review) {
     const state = snapshot();
     if (!state) return;
     const all = opportunityRows(state);
+    picker.update(state, all);
     const text = query.value.trim().toLowerCase();
-    const rows = view.apply(all.filter(r => (!phase.value || r.phase === phase.value) &&
-      [r.market, r.id, r.side].join(' ').toLowerCase().includes(text)), all.length);
-    const counts = phases.map(p => all.filter(r => r.phase === p).length + ' ' + p.toLowerCase());
-    const summary = counts.join(' · ') + ' · ' + state.markets.length + ' markets tracked';
+    const scope = contract ? all.filter(r => r.market === contract) : all;
+    const rows = view.apply(scope.filter(r => (!phase.value || r.phase === phase.value) &&
+      [r.market, r.id, r.side].join(' ').toLowerCase().includes(text)), scope.length);
+    const counts = phases.map(p => scope.filter(r => r.phase === p).length + ' ' + p.toLowerCase());
+    const summary = counts.join(' · ') + ' · ' + (contract || state.markets.length + ' markets tracked');
     if ($('opportunity-count').textContent !== summary) $('opportunity-count').textContent = summary;
     $('opportunity-empty').hidden = rows.length > 0;
     $('opportunity-empty').textContent = all.length ? 'No matches for these filters.'
@@ -160,15 +221,31 @@ export function mountOpportunities(snapshot, live, review) {
     expanded = expanded === key ? null : key;
     draw();
   });
-  for (const input of [query, phase]) input.addEventListener('input', () => { view.top(); draw(); });
+  for (const input of [query, phase]) input.addEventListener('input', () => {
+    if (input === query && contract) {
+      contract = null;
+      heading.textContent = 'Opportunities';
+      document.title = 'Opportunities · ' + versionLabel();
+    }
+    view.top();
+    draw();
+  });
   function route() {
     const [page, params] = location.hash.split('?');
-    const active = page === '#opportunities';
+    const active = page === '#opportunities' || page === '#trade';
     const filter = new URLSearchParams(params), coin = filter.get('coin');
-    if (active && /^[A-Z][A-Z0-9]{0,11}$/.test(coin ?? '')) {
-      const venue = filter.get('venue') === '1000x' ? '1000x' : monitorMarket('JLP:' + coin) ? 'JLP' : 'GUM';
-      query.value = venue + ':' + coin;
+    if (contract) query.value = '';
+    contract = null;
+    if (active && /^[A-Z][A-Z0-9]{0,11}$/.test(coin ?? '') && filter.getAll('coin').length === 1 &&
+        filter.getAll('venue').length <= 1 && [null, '1000x', 'GUM', 'JLP'].includes(filter.get('venue'))) {
+      const venue = filter.get('venue') || (monitorMarket('JLP:' + coin) ? 'JLP' : 'GUM');
+      contract = venue + ':' + coin;
+      query.value = contract;
     }
+    const trade = page === '#trade' && contract;
+    heading.textContent = trade ? 'Live trade · ' + contract : active ? 'Opportunities' : 'Paper monitor';
+    document.title = active ? heading.textContent + ' · ' + versionLabel() : title;
+    picker.route(trade);
     pane.hidden = !active;
     document.body.classList.toggle('opportunity-view', active);
     $('monitor-link').removeAttribute('aria-current');
