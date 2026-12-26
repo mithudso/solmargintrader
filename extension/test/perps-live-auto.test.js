@@ -73,10 +73,18 @@ test('venue shortcuts open only internal views without starting a session', asyn
   assert.equal(f.tabs[0].url, url.replace('portfolio.html', 'activity.html') + '#session=SOL');
   const bnb = { ...venue, url: 'https://jup.ag/perps/short/USDC-BNB?other=1#strategy=unknown' };
   assert.deepEqual(await f.send({ action: 'opportunities', symbol: 'BTC', confirmed: true }, bnb), { opened: true });
-  assert.equal(f.tabs[1].url, 'chrome-extension://example/src/ui/paper-monitor.html#opportunities?coin=BNB');
+  const monitorPage = 'chrome-extension://example/src/ui/paper-monitor.html';
+  assert.equal(f.tabs[1].url, monitorPage + '#trade?coin=BNB');
+  const nvda = { ...venue, url: 'https://jup.ag/perps/long/JupUSD-NVDA?coin=BTC' };
+  await f.send({ action: 'opportunities', symbol: 'BTC', confirmed: true }, nvda);
+  assert.equal(f.tabs[2].url, monitorPage + '#trade?coin=NVDA');
+  await f.send({ action: 'activity' }, nvda);
+  assert.equal(f.tabs[3].url, url.replace('portfolio.html', 'activity.html') + '#session=NVDA');
+  await f.send({ action: 'opportunities' }, { ...venue, url: 'https://jup.ag/perps' });
+  assert.equal(f.tabs[4].url, monitorPage + '#opportunities');
   await assert.rejects(f.send({ action: 'opportunities' }, { ...bnb, frameId: 2 }));
   await assert.rejects(f.send({ action: 'opportunities' }, { ...bnb, url: 'https://jup.ag/swap' }));
-  assert.equal(f.tabs.length, 2);
+  assert.equal(f.tabs.length, 5);
   assert.equal((await f.send({ action: 'status' })).phase, 'off');
   assert.deepEqual(f.actions, []);
 });
@@ -568,7 +576,7 @@ test('the final monitor permit checks the exact side, active contract, current s
 });
 
 test('both directions on daily and additional GUM markets bind to the requested contract without using the dashboard rules', async () => {
-  for (const symbol of ['SOL', 'BTC', 'ETH', 'HYPE', 'ZEC', 'NEAR', 'JUP', 'BNB', 'L2', 'Z12345678901']) {
+  for (const symbol of ['SOL', 'BTC', 'ETH', 'HYPE', 'ZEC', 'NEAR', 'JUP', 'BNB', 'NVDA', 'L2', 'Z12345678901']) {
     const isPool = MARKETS[symbol]?.venue === 'JLP';
     const market = (isPool ? 'JLP:' : 'GUM:') + symbol;
     for (const side of ['long', 'short']) {
@@ -581,13 +589,17 @@ test('both directions on daily and additional GUM markets bind to the requested 
         max: 25, baseBps: 3.5, carryBps: 0.1, maintenanceBps: 100, liquidationBps: 75, tierMax: 25,
         stepSize: 0.1, minQty: 0.1, minOrder: 5, maxQty: 20, maxOrder: 500, firstTierCap: 500,
         maxCloseQty: 20, maxCloseOrder: 500, maxPosition: 300, room: 400 };
-      await f.startMonitor({ market, symbol, rule });
+      const opening = symbol === 'NVDA' ? { interval, side, bar: f.signal.bar } : undefined;
+      await f.startMonitor({ market, symbol, rule, ...(opening && { opening }) });
       assert.equal((await f.advance()).phase, 'opening');
       assert.deepEqual(f.monitorArgs, { market, rule, planId: selected.planId });
-      assert.equal(f.tabs[0].url, 'https://jup.ag/perps/long/USDC-' + symbol);
-      assert.equal(f.presses[0].msg.side, side);
-      assert.equal(f.presses[0].msg.symbol, symbol);
-      assert.equal(f.presses[0].checkpoint.rule, rule);
+      assert.equal(f.tabs[0].url, 'https://jup.ag/perps/' + (opening?.side ?? 'long') + '/USDC-' + symbol);
+      assert.equal(f.presses.length, 1);
+      const { msg, checkpoint } = f.presses[0];
+      assert.deepEqual([msg.action, msg.side, msg.symbol, msg.collateral, msg.reference], ['open', side, symbol, '10', 100]);
+      assert.deepEqual([checkpoint.market, checkpoint.rule, checkpoint.planId, checkpoint.used], [market, rule, selected.planId, 1]);
+      if (opening) assert.equal(checkpoint.entryDeadline, (opening.bar + 2 * interval) * 1000);
+      assert.equal(f.duplicatePermit, false);
       assert.equal(f.historyReads, undefined);
     }
   }

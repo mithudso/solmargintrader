@@ -242,13 +242,13 @@
 
   // Newly listed contracts may have no paper workbench. Both shortcuts
   // open extension pages. They never authorize the venue to start a trade.
-  function mountActivity() {
+  function mountActivity(symbol) {
     host = document.createElement('aside');
     host.id = 'smt-perps-activity';
     host.style.cssText = 'all:initial;position:fixed;bottom:12px;left:12px;z-index:2147483600;' +
       'background:#142f34;color:#effaf6;border-radius:6px;font:600 14px/1.4 system-ui';
     host.attachShadow({ mode: 'open' }).append(globalThis.__smtPerpsActivityButton(),
-      globalThis.__smtPerpsActivityButton('opportunities'));
+      globalThis.__smtPerpsActivityButton('opportunities', symbol));
     document.documentElement.append(host);
     fitMovedPanel = onWindowClosed = null;
   }
@@ -264,7 +264,10 @@
       const match = /^\/perps\/(long|short)\/(JupUSD-(SOL|ETH|BTC|ZEC|HYPE)|USDC-(ZEC|HYPE))\/?$/.exec(url.pathname);
       if (match) target = { kind: 'perps', symbol: match[3] ?? match[4], side: match[1] };
       else if (/^\/perps(?:\/|$)/.test(url.pathname) && globalThis.__smtPerpsActivityButton &&
-          !document.getElementById('smt-perps-live')) target = { kind: 'activity' };
+          !document.getElementById('smt-perps-live')) {
+        const symbol = /^\/perps\/(?:long|short)\/(?:USDC|JupUSD)-([A-Z][A-Z0-9]{0,11})\/?$/.exec(url.pathname)?.[1];
+        target = { kind: 'activity', symbol };
+      }
     }
     const next = target ? JSON.stringify(target) : '';
     if (host?.isConnected && key === next) return;
@@ -278,7 +281,7 @@
     }
     host?.remove(); host = frame = null;
     key = next;
-    if (target.kind === 'activity') mountActivity();
+    if (target.kind === 'activity') mountActivity(target.symbol);
     else mount(target);
   }
   let timer;

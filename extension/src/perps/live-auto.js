@@ -942,13 +942,13 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         Number.isInteger(sender.tab?.id) && sender.documentId && sender.url?.split('#')[0] === runtime.getURL(ACTIVITY)) {
       return activity();
     }
-    // The venue can only open fixed extension pages. Derive the filter from
+    // The venue can only open fixed extension pages. Derive the contract from
     // the actual tab, without accepting a strategy or authority from the site.
     if (['activity', 'opportunities'].includes(action) && sender?.id === runtime.id && sender.frameId === 0 &&
         Number.isInteger(sender.tab?.id) && /^https:\/\/jup\.ag\/perps(?:[/?#]|$)/.test(sender.url)) {
       const symbol = /^\/perps\/(?:long|short)\/(?:USDC|JupUSD)-([A-Z][A-Z0-9]{0,11})\/?$/.exec(new URL(sender.url).pathname)?.[1];
       const page = action === 'activity' ? ACTIVITY + (symbol ? '#session=' + symbol : '')
-        : MONITOR + '#opportunities' + (symbol ? '?coin=' + symbol : '');
+        : MONITOR + (symbol ? '#trade?coin=' + symbol : '#opportunities');
       await tabs.create({ url: runtime.getURL(page), windowId: sender.tab.windowId });
       return { opened: true };
     }

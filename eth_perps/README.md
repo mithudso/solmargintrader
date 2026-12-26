@@ -133,7 +133,7 @@ expire at the next candle boundary even if the quote is still fresh.
 | F | Sort and filter columns on Markets, Opportunities, Tests or Log |
 | T or Enter | Inspect historical net, entries, exits and actual paper outcomes for the selected market |
 | C | Compare seven paper tests on a highlighted strategy or opportunity |
-| V or Start live trade | Review the selected Ready opportunity or test. On Markets, choose a strategy first. |
+| V or Start live trade | Review current openings for a market or the exact selected opportunity or test. |
 | G | Search the most recent 80 events |
 | A | Switch automatic paper entries on or off across all venues |
 | U | Refresh the catalog and rerun tests on every market |
@@ -190,9 +190,13 @@ The same button appears on each strategy result. The menus follow the
 table filters. Switching markets, filtering out the strategy or receiving
 a changed plan clears the selection.
 
-In the terminal, highlight a coin and click **V Start live trade** to see
-its strategies. Highlight the exact strategy and press **V** again.
-Confirm the review to open Chrome Beta. Set the terminal launcher's
+In JupMonitor 2.6.2, highlight a market with a ready opening and choose
+**V Start live trade**. Chrome Beta opens the review for that coin and
+venue. If several openings qualify, choose one in Chrome. When none
+qualify, **V Choose strategy** shows the tests instead.
+
+To select an exact strategy, highlight it in Tests or Opportunities,
+press **V** and confirm the review to open Chrome Beta. Set the terminal launcher's
 `JUPMONITOR_EXTENSION_ID` to the ID of the installed extension. The link
 identifies the market, strategy and tested plan. Opportunities also pin
 the signal candle and direction. Opening the link never

@@ -41,6 +41,15 @@ function fixture() {
         live: { ...live, planId: 'abc'[i].repeat(32) } },
     ];
   }
+  if (location.hash.startsWith('#trade?')) {
+    // A symbol can be open on Perps and closed on Classic at the same time.
+    const [, gum, classic] = state.markets;
+    Object.assign(gum, { symbol: 'NVDA', market: 'GUM:NVDA' });
+    Object.assign(classic, { symbol: 'NVDA', market: '1000x:NVDA', tradable: false, status: 'closed',
+      details: [], price: null, at: null, tests: 0, approved: 0 });
+    // A single eligible rule skips the chooser. The other coin still has two.
+    state.markets[0].details[0].active = false;
+  }
   // Perps keeps one session per coin and lists the newest first. Classic keeps one.
   const calls = globalThis.paperCalls = [], liveCalls = globalThis.liveCalls = [], sessions = globalThis.liveSessions = new Map();
   chrome.runtime.sendMessage = async message => {
@@ -392,6 +401,58 @@ export async function verifyPaperMonitor(browser, isolation) {
     ]);
     assert.ok(await ev("paperCalls.every(r => r.action === 'status') && !paperState.auto"));
   }
+  async function checkVenueReview() {
+    await visit('trade?coin=NVDA');
+    const options = '#trade-choices button';
+    await wait(`document.querySelector('#trade-picker').open && document.querySelectorAll('${options}').length === 2`);
+    assert.equal(await ev("document.title"), 'Live trade · GUM:NVDA · v' + await ev("chrome.runtime.getManifest().version"));
+    assert.equal(await ev("document.querySelector('#trade-title').textContent"), 'GUM:NVDA · Live trade');
+    const trend = options + '[aria-label="Review long on GUM:NVDA · 60m.trend.long"]';
+    await ev(`document.querySelector('${trend}').click()`);
+    assert.ok(await ev("!document.querySelector('#live-review').open"));
+    await click(trend);
+    await wait("document.querySelector('#live-review').open");
+    assert.equal(await ev("document.querySelector('#live-title').textContent"), 'GUM:NVDA · 60m.trend.long');
+    assert.equal(await ev("document.querySelector('#live-start').innerText"), 'Confirm live trade');
+    assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
+    await editCollateral('8');
+    await click('live-consent');
+    assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));
+    await click('live-start');
+    await wait("document.querySelector('#live-status').innerText.includes('GUM:NVDA · 60m.trend.long')");
+    const bar = await ev('paperState.markets[1].details[1].live.bar');
+    assert.deepEqual(await ev("liveCalls.filter(m => m.action === 'start')"), [{
+      type: 'perpsLiveAuto', action: 'start', symbol: 'NVDA', market: 'GUM:NVDA', rule: '60m.trend.long',
+      planId: 'b'.repeat(32), entries: 1, collateral: '8', confirmed: true, opening: { side: 'long', bar, interval: 3600 },
+    }]);
+    await click('live-stop');
+    await wait("document.querySelector('#live-phase').textContent === 'stopped'");
+
+    await visit('trade?venue=1000x&coin=NVDA');
+    await wait("document.querySelector('#trade-picker').open && /closed/.test(document.querySelector('#trade-reason').textContent)");
+    assert.equal(await ev("document.querySelector('#trade-title').textContent"), '1000x:NVDA · Live trade');
+    assert.ok(await ev("!document.querySelector('#trade-choices button, #opportunity-rows tr, #live-review[open]')"));
+    await click('trade-cancel');
+    await ev("location.hash = 'trade?coin=BTC'");
+    await wait("document.querySelector('#live-review').open");
+    assert.equal(await ev("document.querySelector('#live-title').textContent"), 'JLP:BTC · 60m.trend.long');
+    await click('live-cancel');
+    await click('sync');
+    await wait("!document.querySelector('#sync').disabled");
+    assert.ok(await ev("!document.querySelector('dialog[open]') && liveCalls.every(m => m.action === 'status')"));
+    await ev("location.hash = 'trade?coin=NVDA'");
+    await wait("document.querySelector('#trade-picker').open");
+    await ev("paperState.markets[1].details[0].active = false; document.querySelector('#sync').click()");
+    await wait(`document.querySelectorAll('${options}').length === 1`);
+    assert.ok(await ev("!document.querySelector('#live-review').open"));
+    await ev("paperState.markets[1].at -= 12; document.querySelector('#sync').click()");
+    await wait("document.querySelector('#trade-reason').textContent.includes('fresh monitor quote')");
+    assert.ok(await ev("!document.querySelector('#trade-choices button, #live-review[open]') && liveCalls.every(m => m.action === 'status')"));
+    await click('trade-cancel');
+    await ev("location.hash = 'trade?coin=NVDA&coin=BTC&market=JLP:BTC&strategy=trend&confirmed=true'");
+    await wait("document.querySelector('h1').textContent === 'Opportunities'");
+    assert.ok(await ev("!document.querySelector('dialog[open]') && liveCalls.every(m => m.action === 'status')"));
+  }
   async function checkChangedOpening() {
     await visit('perps');
     const marketButton = '#markets [data-market="GUM:NEAR"] button[data-market-live]';
@@ -568,6 +629,7 @@ export async function verifyPaperMonitor(browser, isolation) {
     assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));
     await call('Emulation.clearDeviceMetricsOverride');
     await checkComparisons();
+    await checkVenueReview();
     await checkChangedOpening();
     await checkSecondCoin();
     await checkOpeningLaunch('GUM:NEAR', '60m.trend.short', 'b'.repeat(32), 'perpsLiveAuto', 3600, 'short');

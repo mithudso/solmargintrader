@@ -1,5 +1,34 @@
 # Work continuation
 
+## NVDA live trade review
+
+Version: 1020
+Delta: v1019 to v1020. Open one confirmed signal from the selected market.
+
+JupMonitor 2.6.2 sends a ready market directly to Chrome after a fresh
+status check. Without a ready signal, Choose strategy opens Tests.
+Extension 0.72.1 keeps the contract from the venue or Activity even for
+GUM coins without dashboard profiles. A single opening goes to review.
+Multiple openings require a choice. A closed or stale market explains
+the block. The existing confirmation binds one entry to its plan,
+direction and signal bar. The separate 24-hour strategy flow is unchanged.
+
+The 241 terminal and monitor tests, six daily tests, 1,486 extension tests
+and 32 browser checks passed. Isolated Chrome covered the NVDA picker,
+one simulated start, cancellation and expiry. Simulated worker checks
+covered both sides and rejected duplicate permission. No funded trade
+was requested or verified. For installation, verify the new terminal
+launcher and the extension version in a fresh Chrome Beta tab. Existing
+terminal windows and Jupiter tabs can retain the earlier controls.
+
+## NVDA live trade routing
+
+Version: 1019
+Delta: v1018 to v1019. Trace the reported live trade navigation loop.
+
+Follow NVDA from the starting control to the selected signal's review.
+Preserve order confirmation and trading controls. Test using isolated fixtures.
+
 ## Repository deep optimizer results
 
 Version: 1018

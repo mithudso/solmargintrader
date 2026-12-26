@@ -55,7 +55,7 @@ test('ordinary BNB Perps pages have activity and trade shortcuts until a live ba
     },
   };
   runInNewContext(source, {
-    URL, location, document, __smtPerpsActivityButton: action => action || button,
+    URL, location, document, __smtPerpsActivityButton: (action, coin) => action ? [action, coin] : button,
     window: { addEventListener(name, callback) { listeners[name] = callback; } },
     chrome: { runtime: { id: 'fixture', getManifest: () => ({ version: '1' }), onMessage: { addListener() {} } } },
     setInterval: callback => { listeners.route = callback; return 1; }, clearInterval() {},
@@ -63,7 +63,10 @@ test('ordinary BNB Perps pages have activity and trade shortcuts until a live ba
   listeners.resize();
   listeners.route();
   assert.equal(nodes.length, 1);
-  assert.deepEqual(nodes[0].children, [button, 'opportunities']);
+  assert.deepEqual(nodes[0].children, [button, ['opportunities', 'BNB']]);
+  location.href = 'https://jup.ag/perps/long/USDC-NVDA';
+  listeners.route();
+  assert.deepEqual(nodes[0].children, [button, ['opportunities', 'NVDA']]);
   banner = {};
   listeners.route();
   assert.equal(nodes.length, 0);
@@ -71,6 +74,7 @@ test('ordinary BNB Perps pages have activity and trade shortcuts until a live ba
   location.href = 'https://jup.ag/perps';
   listeners.route();
   assert.equal(nodes.length, 1);
+  assert.deepEqual(nodes[0].children, [button, ['opportunities', undefined]]);
   location.href = 'https://jup.ag/swap';
   listeners.route();
   assert.equal(nodes.length, 0);

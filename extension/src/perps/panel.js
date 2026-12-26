@@ -560,9 +560,9 @@ if (market) {
   profiles.textContent = asset + ' live auto profiles ↗';
   const openings = $('live-openings');
   openings.hidden = false;
-  openings.textContent = 'Start live trade · ' + asset + ' opportunities ↗';
+  openings.textContent = 'Start live trade · ' + asset + ' ↗';
   for (const [button, path] of [[profiles, 'src/perps/portfolio.html#profiles-'],
-    [openings, 'src/ui/paper-monitor.html#opportunities?coin=']]) {
+    [openings, 'src/ui/paper-monitor.html#trade?coin=']]) {
     button.addEventListener('click', async () => {
       if (!panelActive() || button.disabled || new URLSearchParams(location.hash.slice(1)).get('market') !== asset) return;
       button.disabled = true;
