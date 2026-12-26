@@ -1,5 +1,18 @@
 # Work continuation
 
+## NVDA delivery checks
+
+Version: 1021
+Delta: v1020 to v1021. Resolve both CI failures on the live review change.
+
+Regenerated the two inventories to record the extension package hash.
+The recorder test now waits for the startup scan before creating the
+hourly scan fixtures. Delayed directory reads reproduced the previous
+failure. All 44 recorder tests passed on Node 22.23.5. No recorder logic
+changed. The packaged 2.6.2 terminal opened the exact GUM market in an
+isolated test, and both Jupiter and Activity reached the correct review
+in disposable Chrome. Finish the final checks and verify installed versions.
+
 ## NVDA live trade review
 
 Version: 1020

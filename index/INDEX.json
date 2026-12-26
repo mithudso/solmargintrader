@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-26T22:37:55+00:00",
+  "generatedAt": "2026-12-26T22:43:39+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "954280f",
+  "commit": "a7e7692",
   "counts": {
     "files": 9079,
-    "bytes": 445609556,
+    "bytes": 445610354,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1721,
@@ -67604,7 +67604,7 @@
       "summarySource": "derived",
       "bytes": 244426,
       "lines": 4959,
-      "sha1": "6c1dd3375a68823a0573b7a5eef62c7023449f38",
+      "sha1": "d033721abdc428f3eed6aa17aa4843b6f93dac69",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -68162,7 +68162,7 @@
       "summarySource": "derived",
       "bytes": 26872,
       "lines": 696,
-      "sha1": "94ef7cea11b7cff0a55140419e3a79f31565921d",
+      "sha1": "5f3bac3fed97aa690063b60f018f55395749d3c5",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -81856,9 +81856,9 @@
       "title": "market-recorder.test",
       "summary": "",
       "summarySource": "none",
-      "bytes": 76237,
-      "lines": 1123,
-      "sha1": "873aaabe3f0d50ce1f3dfbd8060c324352250e2e",
+      "bytes": 76417,
+      "lines": 1125,
+      "sha1": "a030cf432541d9c76e29f756e54197af3f4484a5",
       "symbols": [
         "HOUR",
         "RUN",
@@ -87919,11 +87919,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 1020 Delta: v1019 to v1020. Open one confirmed signal from the selected market. JupMonitor 2.6.2 sends a ready market directly to Chrome after a fresh",
+      "summary": "Version: 1021 Delta: v1020 to v1021. Resolve both CI failures on the live review change. Regenerated the two inventories to record the extension package hash.",
       "summarySource": "opening-prose",
-      "bytes": 1249488,
-      "lines": 7914,
-      "sha1": "52f6d2bbd755fd956517e8bcbd69ab7922841712",
+      "bytes": 1250106,
+      "lines": 7927,
+      "sha1": "1b7ec6f565bbfd783d49454f327d924798dd056b",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -276133,5 +276133,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "1143158e3de988951d980efa0943021c1dbf70f274d50c6bc8cd568575b7cb5d"
+  "textSha256": "c85c0a6147994a8f015bd99b620fc02dfa5386318229c7c1f29e8dabd676ea10"
 }
