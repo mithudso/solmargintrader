@@ -1,5 +1,30 @@
 # Work continuation
 
+## Interrupted session review in place
+
+Version: 1023
+Delta: v1022 to v1023. Keep the matching session and its controls visible.
+
+Extension 0.72.2 selects an existing session by exact market on a new
+trade shortcut. It shows the previous outcome, including an unconfirmed
+wallet request, in the recovery review. Opening or cancelling that review
+does not clear, retry or start an order. All 1,486 extension tests and 32
+isolated browser checks passed, including a second interrupted session
+behind an unrelated selection. Verify the installed version after merge.
+The owner must reconcile any unresolved venue and wallet requests before
+clearing a record. Never infer a failed order from zero confirmed entries.
+
+## Interrupted session handoff
+
+Version: 1022
+Delta: v1021 to v1022. Address a recovery state found during installed verification.
+
+PR 557 reached master. The installed terminal and Chrome Beta loaded
+the new versions. A market with a previous interrupted entry can still
+show a blocking dialog in front of the recovery controls. Select the
+matching live session and keep the previous outcome and recovery actions
+visible. Preserve confirmation, exit protection and the no-retry rule.
+
 ## NVDA delivery checks
 
 Version: 1021

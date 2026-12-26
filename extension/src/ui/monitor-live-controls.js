@@ -178,7 +178,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     if (exit) return 'Automated exits are off for the ' + s.market + ' trade. If the ' + holding(s, exit) +
       ' is still open on Jupiter, choose Review exits only. If it is closed, choose Review interrupted session.';
     return s.market
-      ? 'Recovery required for ' + s.market + '. Check Jupiter, then choose Review interrupted session.'
+      ? 'Recovery required for ' + s.market + '. No new entry. Check positions, open orders and wallet requests before choosing Review interrupted session.'
       : 'Recovery required. Check Jupiter, then review the interrupted session in the Perps dashboard.';
   }
 
@@ -390,6 +390,17 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     focus = key;
     for (const { state: s } of sessions()) if (s?.recovery) known.add(s.id);
   }
+
+  // A market shortcut can arrive while a different session is selected.
+  // Surface the existing session without acknowledging or changing any record.
+  function revealSession(market) {
+    const match = sessions().find(e => e.state?.market === market && !settled(e));
+    if (!match) return false;
+    focus = match.key;
+    render();
+    $('panel').scrollIntoView({ block: 'nearest' });
+    return true;
+  }
   function act({ type, key, name }, symbol, action, args) {
     const channel = channels.get(type);
     choose(key);
@@ -473,10 +484,11 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     if (!event.isTrusted || !s?.recovery || !s.id || !s.market || dialog.open) return;
     recovery = { id: s.id, market: s.market };
     $('title').textContent = s.market + ' · ' + s.rule;
-    $('terms').textContent = s.message;
+    $('terms').textContent = [s.message, orderNotice(s)].filter(Boolean).join(' · ');
     $('order').hidden = true;
-    $('risk').textContent = 'Clearing this record cannot cancel an order or close a position.';
-    $('ack').textContent = 'I checked Jupiter and resolved all positions and pending orders for this session.';
+    $('risk').textContent = 'Clearing this record cannot cancel an order, close a position or restart trading.' +
+      (s.market.startsWith('1000x:') ? '' : ' Open orders anywhere on this Perps account block new entries.');
+    $('ack').textContent = 'I checked Jupiter and resolved all positions, orders and wallet requests for this session.';
     $('start').textContent = 'Clear session record';
     consent.checked = false;
     validate();
@@ -503,7 +515,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   window.addEventListener('pagehide', () => { clearInterval(timer); dismiss(); });
   window.addEventListener('pageshow', event => { if (event.persisted) connect(); });
   connect();
-  return { review, markets, picker, sessionIssue, checking: () => states().includes(undefined), check() {
+  return { review, markets, picker, sessionIssue, revealSession, checking: () => states().includes(undefined), check() {
     showLaunch();
     if (dialog.open && choice && JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) dismiss(changed(choice));
   } };
