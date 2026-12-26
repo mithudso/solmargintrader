@@ -1,6 +1,10 @@
 # oraclebot.io
 
-Version: 0.4.1
+Version: 0.4.2
+
+Delta from 0.4.1 — Keep keyboard focus in view on small screens, preserve drafts
+when skipping navigation, improve label contrast and link published citations
+from the full discovery text.
 
 Oraclebot separates the public account service, analysis runtime and customer
 execution service. The local owner control room remains independent. This source
@@ -290,8 +294,10 @@ The full export check covers the repository snapshot.
 
 The static homepage and journal still provide the baseline Markdown and
 PDFs. Regenerate those discovery files with
-`python3 -m website.scripts.build_discovery` after an update. The Worker
-adds only released journal articles at request time.
+`python3 -m website.scripts.build_discovery` after an update. The full discovery
+text uses the PDF renderer’s link rules. Relative citations link to the matching
+published library article. Unlisted destinations appear as plain text. The
+Worker adds only released journal articles at request time.
 
 To publish a working paper: write it in `research/papers/` in the Markdown
 subset the library reads, give it a build file such as

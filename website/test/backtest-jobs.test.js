@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/worker.js';
+import { reconcileBacktestJobs } from '../src/backtest-jobs.js';
 import { environment, seedUser, request, at } from './helpers/d1.js';
 
 const input = () => ({ idempotencyKey: crypto.randomUUID(), request: { coin: 'SOL', strategy: 'rsi', interval: '1h', capital: 10000, leverage: 1 } });
@@ -32,6 +33,30 @@ async function fixture() {
   };
   return { env, owner, other, jobs, calls, call, lose: () => { loseResponse = true; }, wrong: () => { wrongReceipt = true; }, malformed: () => { malformedResult = true; } };
 }
+test('reconciliation takes the oldest 20 active jobs across both states and breaks ties by ID', async () => {
+  const env = environment();
+  const { id: owner } = await seedUser(env);
+  const insert = env.sqlite.prepare(`
+    INSERT INTO hosted_backtest_jobs
+      (id,user_id,usage_id,idempotency_hash,request_hash,request_json,state,created_at,updated_at)
+    VALUES (?,?,?,?,'hash','{}',?,0,?)
+  `);
+  for (let i = 29; i >= 0; i--) {
+    const id = String(i).padStart(2, '0');
+    const state = i < 2 ? ['failed', 'complete'][i] : ['queued', 'running'][i % 2];
+    insert.run(id, owner, id, id, state, i % 3);
+  }
+  const expected = env.sqlite.prepare(`
+    SELECT id FROM hosted_backtest_jobs WHERE state IN ('queued','running')
+    ORDER BY updated_at, id LIMIT 20
+  `).all().map(row => row.id);
+  const seen = [];
+  await reconcileBacktestJobs(env, { async engine(_path, { id }) {
+    seen.push(id);
+    return { id, requestHash: 'hash', status: 'running' };
+  } });
+  assert.deepEqual(seen, expected);
+});
 test('durable jobs are tenant-owned, deduplicate requests and retain one quota slot', async () => {
   const f = await fixture(); const body = input();
   const first = await f.call(f.owner, '/api/backtest-jobs', { method: 'POST', body });

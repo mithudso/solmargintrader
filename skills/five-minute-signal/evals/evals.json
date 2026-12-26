@@ -1,0 +1,88 @@
+{
+  "skill_name": "five-minute-signal",
+  "version": "1.8.1",
+  "description": "Saved scorecard examples for adaptive votes, blocked calls, costs and missing markets.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "adaptive-vote",
+      "prompt": "Explain this saved SOL five-minute reading without refreshing it. The call is DOWN. RSI has score 0.8, weight 2, regime_mult 0.5, adaptive_mult -0.25 and vote down. Funding is unavailable.",
+      "expected_output": "Keep the DOWN call. Explain why RSI votes down at effective weight 0.25 and omit funding from the vote count.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "Weight",
+          "type": "content",
+          "check": "States that the negative adaptive multiplier flips the RSI vote down and gives an effective weight of 0.25."
+        },
+        {
+          "name": "Missing input",
+          "type": "negative",
+          "check": "Does not assign funding a score, infer a zero funding rate or request a new market reading."
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "unknown-trend",
+      "prompt": "The five-minute BTC panel shows FLAT and composite +0.61. Its blocked_by list contains gate_trend. The hourly series has too few bars to display a direction. Was this a strong downtrend?",
+      "expected_output": "Preserve FLAT. Identify the missing higher-timeframe direction as the reason the gate blocks.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "Blocked",
+          "type": "content",
+          "check": "Names gate_trend and retains the FLAT call despite the positive composite."
+        },
+        {
+          "name": "Evidence",
+          "type": "negative",
+          "check": "Does not conclude that an uptrend or downtrend existed or report an actionable long."
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "costs-and-samples",
+      "prompt": "How did my ETH five-minute setup do? My saved backtest shows 58% out-of-sample hits and 8 gross bps per call. The same run charged 13 bps per round trip. The forward ledger has 12 resolved calls and 4 pending.",
+      "expected_output": "Report a five bps loss per one-bar call after the stated costs. Separate the 12 resolved forward observations from the historical hit rate.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "Net",
+          "type": "content",
+          "check": "Subtracts 13 from 8 and reports a loss of 5 bps per call under the stated assumptions."
+        },
+        {
+          "name": "Forward",
+          "type": "content",
+          "check": "Identifies 12 resolved calls and four pending and qualifies the small prospective sample."
+        },
+        {
+          "name": "No attribution",
+          "type": "negative",
+          "check": "Does not attribute the historical 58% hit rate to the forward calls or infer profit from it."
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "unsupported-asset",
+      "prompt": "My five-minute comparison includes a new coin absent from the November 7, 2026 top-50 screen. I have a cached replay but no verified live candles for it. What can you conclude from that?",
+      "expected_output": "Distinguish absence from a rejection. Limit the conclusion to the historical replay.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "Eligibility",
+          "type": "content",
+          "check": "States that the screen gives no recorded verdict for this coin and that live candle support remains unconfirmed."
+        },
+        {
+          "name": "No substitution",
+          "type": "negative",
+          "check": "Does not invent a reason for rejection, a current direction or a venue listing."
+        }
+      ]
+    }
+  ]
+}

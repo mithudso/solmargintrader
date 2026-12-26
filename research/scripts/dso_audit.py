@@ -21,8 +21,8 @@ cannot be forgotten:
                                    outputs, never parameters. Note it screens on the CSVs'
                                    summary scalars rather than full equity curves, so a hit
                                    is a lead to confirm, not a verdict.
-    S5  attribution              — a strategy that ranks 1st on one asset or timeframe
-                                   and near-last on another was measuring the dataset.
+    S5  attribution              — compare ranks against the same eligible peers on every
+                                   dataset. A swing calls for a transferability check.
 
 **This flags, it does not fix.** Every hit is a claim to re-examine, and a few are
 expected to be benign: two strategies can legitimately post the same rounded Sharpe. The
@@ -37,13 +37,12 @@ inputs at all.
 from __future__ import annotations
 
 import argparse
-import math
 import sys
 from collections import defaultdict
 from pathlib import Path
 
-import pandas as pd
 import numpy as np
+import pandas as pd
 
 # Same convention as research/scripts/sweep.py and research/perturb.py: running a script puts
 # the script's own directory on sys.path, not the repo root.
@@ -51,7 +50,8 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from backtester.core.deflated_sharpe import (  # noqa: E402
+from backtester.core.data import resolve_data_dir
+from backtester.core.deflated_sharpe import (
     DeflatedSharpeError,
     deannualise,
     deflated_sharpe_ratio,
@@ -59,8 +59,7 @@ from backtester.core.deflated_sharpe import (  # noqa: E402
     expected_max_sharpe,
     trial_sharpe_variance,
 )
-from backtester.core.data import resolve_data_dir  # noqa: E402
-from backtester.core.types import periods_per_year  # noqa: E402
+from backtester.core.types import periods_per_year
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 
@@ -84,14 +83,23 @@ def load(path: Path) -> pd.DataFrame:
         raise AuditError(f"could not read {path.name}: {exc}") from exc
     if "strategy" not in df.columns:
         raise AuditError(f"{path.name} has no 'strategy' column; nothing to audit")
-    df["_file"] = path.name
+    if df.empty:
+        raise AuditError(f"{path.name} contains no trial rows")
+    for key in ("strategy", "asset"):
+        if key in df:
+            labels = df[key].astype("string").str.strip()
+            if labels.isna().any() or labels.eq("").any():
+                raise AuditError(f"{path.name} contains an empty {key} identifier")
+            df[key] = labels
+    df["_file"] = str(path.relative_to(RESULTS)) if path.is_relative_to(RESULTS) else path.name
     return df
 
 
 # `bb_reversion` is `zscore` up to a ddof convention: identical exposure on all 1,875
 # BTC daily bars. Two names, one hypothesis, so the raw config count overstates the
 # independent trials. See backtester/tests/test_strategy_duplication.py.
-KNOWN_DUPLICATE_GROUPS = (2,)
+KNOWN_PAIR = ("bb_reversion", "zscore")
+DEFAULT_FLOOR = 30
 
 # The sweep splits each series into `--groups` blocks and builds every path from
 # `--k` of them, so one path Sharpe rests on k/groups of the series.
@@ -132,54 +140,130 @@ def bars_for(asset: str, interval: str, fallback: int) -> tuple[int, str]:
 
 def interval_of(filename: str) -> str:
     """Bar interval encoded in a result filename, e.g. cpcv_all25_1h.csv -> 1h."""
-    for token in ("1h", "1d", "6h", "15m", "5m", "1m"):
-        if f"_{token}" in filename:
+    for token in Path(filename).stem.split("_"):
+        if token in ("1h", "1d", "6h", "15m", "5m", "1m"):
             return token
     return "1d"
 
 
+def _measurements(frame: pd.DataFrame, *columns: str) -> pd.DataFrame:
+    """Keep every trial, marking unusable measurements missing in a local copy."""
+    cleaned = {}
+    for key in columns:
+        if key not in frame:
+            continue
+        values = pd.to_numeric(frame[key], errors="coerce")
+        valid = np.isfinite(values) & ~frame[key].map(lambda x: isinstance(x, (bool, np.bool_)))
+        if key in ("total_trades", "n_paths", "usable_blocks"):
+            valid &= (values >= 0) & (values.mod(1) == 0)
+        cleaned[key] = values.where(valid)
+    return frame.assign(**cleaned)
+
+
+def _scores(frame: pd.DataFrame, groups: int, k: int) -> pd.DataFrame:
+    """A legacy export may omit path counts. Supplied counts must support a path."""
+    df = _measurements(frame, "median_sharpe", "total_trades", "n_paths", "usable_blocks")
+    if "median_sharpe" in df:
+        if "n_paths" in df:
+            df["median_sharpe"] = df["median_sharpe"].where(df["n_paths"].ge(1))
+        if "usable_blocks" in df:
+            df["median_sharpe"] = df["median_sharpe"].where(df["usable_blocks"].between(k, groups))
+    return df
+
+
+def _eligible(df: pd.DataFrame, floor: int) -> pd.DataFrame:
+    """Require an unambiguous, measured result for the verdict and rank screens."""
+    if "total_trades" not in df or "median_sharpe" not in df:
+        return df.iloc[:0]
+    keys = ["asset", "strategy"] if "asset" in df else ["strategy"]
+    unique = ~df.duplicated(keys, keep=False)
+    return df[unique & df["total_trades"].ge(floor) & df["median_sharpe"].notna()]
+
+
+def _confirmed_pair(name: str, df: pd.DataFrame) -> bool:
+    """The exposure comparison covered daily BTC only. Check this export too."""
+    if "1d" not in Path(name).stem.split("_") or "asset" not in df or not set(RESULT_KEYS) <= set(df):
+        return False
+    pair = df[(df["asset"] == "BTC") & df["strategy"].isin(KNOWN_PAIR)]
+    if len(pair) != 2 or pair["strategy"].nunique() != 2:
+        return False
+    extras = ("n_paths", "usable_blocks", "q1_sharpe", "q3_sharpe", "frac_paths_positive")
+    fields = (*RESULT_KEYS, *(key for key in extras if key in pair))
+    clean = _measurements(pair, *fields)
+    return all(clean[key].notna().all() and clean[key].nunique() == 1 for key in fields)
+
+
 def s2_burden(
-    frames: dict[str, pd.DataFrame], bars: int, groups: int, k: int, top: int
+    frames: dict[str, pd.DataFrame], bars: int, groups: int, k: int, top: int,
+    floor: int = DEFAULT_FLOOR,
 ) -> list[str]:
     """Size the search, then deflate the leaders' Sharpes by the expected maximum."""
     out = []
     total = sum(len(df) for df in frames.values())
+    seen = set()
+    overlaps = 0
     for name, df in frames.items():
         out.append(f"  {name}: {len(df)} configurations")
+        assets = df["asset"] if "asset" in df else [DEFAULT_ASSET] * len(df)
+        interval = interval_of(name)
+        keys = {
+            (asset, interval, strategy)
+            for asset, strategy in zip(assets, df["strategy"], strict=True)
+        }
+        overlaps += len(seen & keys)
+        seen.update(keys)
+    if overlaps:
+        out.append(
+            f"  {overlaps} repeated asset/interval/strategy keys across files. "
+            "The conservative trial count retains them. Check run provenance "
+            "before treating repeated results as independent replications."
+        )
+    # Count trials and estimate their dispersion over the same search. A file
+    # boundary must not change the benchmark for an otherwise identical trial.
     pairs = 0
-    for frame in frames.values():
-        cohorts = frame.groupby("asset") if "asset" in frame else [(None, frame)]
-        for _, cohort in cohorts:
-            pairs += min(int((cohort.strategy == "bb_reversion").sum()),
-                         int((cohort.strategy == "zscore").sum()))
+    trial_scores = []
+    measured = {}
+    for name, frame in frames.items():
+        df = _scores(frame, groups, k)
+        measured[name] = df
+        if _confirmed_pair(name, df):
+            pairs += 1
+            df = df[~((df["asset"] == "BTC") & (df["strategy"] == "zscore"))]
+        if "median_sharpe" in df:
+            trial_scores.extend(df["median_sharpe"].dropna())
     eff = effective_trials(total, (2,) * pairs)
     out.append(
         f"  TOTAL {total} configurations across {len(frames)} files; "
-        f"{eff:.0f} after collapsing the known bb_reversion/zscore duplicate."
+        f"{eff:.0f} after collapsing matching BTC daily bb_reversion/zscore pairs ({pairs}). "
+        "Other datasets and conflicting or incomplete outputs count separately."
     )
     out.append(
-        f"  A best-of-{eff:.0f} Sharpe is expected to look good with no edge present, so the\n"
-        "  benchmark below is that expected maximum rather than zero."
+        f"  The benchmark uses {len(trial_scores)} finite annualised scores across all files. "
+        "Missing measurements still count toward the number of trials."
     )
+    try:
+        var_annual = trial_sharpe_variance(trial_scores)
+    except DeflatedSharpeError as exc:
+        return [*out, f"  Cannot estimate the search benchmark: {exc}"]
     out.append(
         f"\n  T is derived PER ASSET as k/groups of that asset's own history (k={k}, "
         f"groups={groups}),\n"
-        "  because histories differ and T changes the DSR. Normality is assumed (skew 0,\n"
-        "  kurtosis 3): the result CSVs carry no higher moments, and normality is the\n"
-        "  GENEROUS direction, so a strategy failing here also fails with real fat tails."
+        "  because histories differ and T changes the DSR. The result CSVs lack higher\n"
+        "  moments. The estimates assume normality (skew 0, kurtosis 3)."
     )
 
-    for name, df in frames.items():
-        if "median_sharpe" not in df:
+    for name, df in measured.items():
+        eligible = _eligible(df, floor)
+        if len(eligible) < len(df):
+            out.append(
+                f"  [{name}] Withheld {len(df) - len(eligible)} verdicts. Each needs a unique "
+                f"strategy per asset, a usable path, a finite score and at least {floor} trades."
+            )
+        if eligible.empty:
             continue
         interval = interval_of(name)
         ppy = periods_per_year(interval)
-        try:
-            var_annual = trial_sharpe_variance(df["median_sharpe"].to_numpy())
-        except DeflatedSharpeError as exc:
-            out.append(f"  [{name}] cannot deflate: {exc}")
-            continue
-        # De-annualise the whole cross-section so SR and V[SR] share units.
+        # Convert the common variance to this leader's per-bar units.
         var = var_annual / ppy
         try:
             sr0 = expected_max_sharpe(eff, var)
@@ -192,12 +276,19 @@ def s2_burden(
             f"      benchmark SR_0 = {sr0 * (ppy ** 0.5):+.3f} annualised "
             f"({sr0:+.5f} per bar) — this is what a result must beat"
         )
-        ordered = df.sort_values("median_sharpe", ascending=False).head(top)
+        ordered = eligible.sort_values("median_sharpe", ascending=False).head(top)
         for _, r in ordered.iterrows():
             asset = str(r.get("asset", DEFAULT_ASSET)) or DEFAULT_ASSET
             label = f"{asset} {r['strategy']}".strip()
             n_bars, provenance = bars_for(asset, interval, bars)
-            n_obs = max(2, k * n_bars // groups)
+            n_obs = k * n_bars // groups
+            # The CPCV engine rejects blocks shorter than three measurable bars.
+            if n_obs < 3 * k:
+                out.append(
+                    f"      {label}: insufficient observations for {k} of {groups} groups "
+                    f"from {n_bars} bars ({provenance})"
+                )
+                continue
             try:
                 res = deflated_sharpe_ratio(
                     deannualise(float(r["median_sharpe"]), ppy), n_obs, eff, var,
@@ -217,24 +308,33 @@ def s2_burden(
 def s3_evidence_floor(df: pd.DataFrame, floor: int) -> list[str]:
     """Rows resting on too few trades, or whose Q1 path Sharpe is flat at zero."""
     out = []
-    for name in ("total_trades", "q1_sharpe", "median_sharpe"):
-        if name in df:
-            values = pd.to_numeric(df[name], errors="coerce")
-            for _, row in df[~np.isfinite(values)].iterrows():
-                out.append(f"  [{row.get('_file', 'unknown')}] {row['strategy']}: {name} unavailable; evidence cannot be assessed")
+    fields = ("total_trades", "q1_sharpe", "median_sharpe")
+    df = _measurements(df, *fields)
+    source = df["_file"].iloc[0] if "_file" in df and not df.empty else "unknown"
+    for name in fields:
+        if name not in df:
+            out.append(f"  [{source}] {name} unavailable (missing column)")
+            continue
+        for _, row in df[df[name].isna()].iterrows():
+            label = f"{row.get('asset', '')} {row['strategy']}".strip()
+            out.append(f"  [{source}] {label}: {name} unavailable")
     if "total_trades" in df:
         thin = df[df["total_trades"] < floor]
         for _, r in thin.iterrows():
+            score = r.get("median_sharpe")
+            detail = (
+                f"median Sharpe {score:+.3f} is not evidence"
+                if pd.notna(score) else "median Sharpe unavailable"
+            )
             out.append(
-                f"  [{r['_file']}] {r.get('asset', '')} {r['strategy']}: "
-                f"{int(r['total_trades'])} trades (floor {floor}) — "
-                f"median Sharpe {r['median_sharpe']:+.3f} is not evidence"
+                f"  [{source}] {r.get('asset', '')} {r['strategy']}: "
+                f"{int(r['total_trades'])} trades (floor {floor}) — {detail}"
             )
     if "q1_sharpe" in df:
         flat = df[df["q1_sharpe"].abs() < FLAT_TOL]
         for _, r in flat.iterrows():
             out.append(
-                f"  [{r['_file']}] {r.get('asset', '')} {r['strategy']}: "
+                f"  [{source}] {r.get('asset', '')} {r['strategy']}: "
                 f"q1_sharpe = {r['q1_sharpe']:.3f} — lower-quartile performance is near zero; "
                 "path trade counts are required to identify no-trade paths"
             )
@@ -250,48 +350,59 @@ def s4_degeneracy(df: pd.DataFrame) -> list[str]:
     worth chasing, not a verdict; confirming a true twin means comparing per-bar
     exposure or equity, which means re-running the backtest.
     """
-    keys = [k for k in RESULT_KEYS if k in df]
-    if not keys:
-        return []
+    source = df["_file"].iloc[0] if "_file" in df and not df.empty else "unknown"
+    missing = set(RESULT_KEYS) - set(df.columns)
+    if missing:
+        return [f"  [{source}] collision screen unavailable (missing {', '.join(sorted(missing))})"]
+    complete = _measurements(df, *RESULT_KEYS).dropna(subset=list(RESULT_KEYS))
     groups: dict[tuple, list[str]] = defaultdict(list)
-    for _, r in df.iterrows():
-        sig = tuple(round(float(r[k]), 6) for k in keys)
+    for _, r in complete.iterrows():
+        sig = tuple(round(float(r[k]), 6) for k in RESULT_KEYS)
         label = f"{r.get('asset', '')} {r['strategy']}".strip()
         groups[sig].append(label)
     out = []
+    if len(complete) < len(df):
+        out.append(f"  [{source}] {len(df) - len(complete)} incomplete rows excluded from collision screen")
     for sig, members in groups.items():
         if len(members) > 1:
-            shown = ", ".join(f"{k}={v}" for k, v in zip(keys, sig))
+            shown = ", ".join(f"{k}={v}" for k, v in zip(RESULT_KEYS, sig, strict=True))
             out.append(
-                f"  [{df['_file'].iloc[0]}] {' == '.join(sorted(members))}\n"
+                f"  [{source}] {' == '.join(sorted(members))}\n"
                 f"      identical on {shown}\n"
-                "      One strategy under several names inflates apparent search breadth "
-                "without\n      adding diversity, which inflates the S2 burden above."
+                "      Compare per-bar exposures before treating these as duplicate trials."
             )
     return out
 
 
-def s5_attribution(frames: dict[str, pd.DataFrame], swing: int) -> list[str]:
-    """Strategies whose rank moves sharply between datasets."""
-    ranks: dict[str, dict[str, int]] = defaultdict(dict)
+def s5_attribution(
+    frames: dict[str, pd.DataFrame], swing: int, floor: int = DEFAULT_FLOOR,
+    *, groups: int = DEFAULT_GROUPS, k: int = DEFAULT_K, include_coverage: bool = False,
+) -> list[str]:
+    """Rank the same eligible strategies everywhere so missing peers cannot move a rank."""
+    scores = {}
     for name, df in frames.items():
-        if "median_sharpe" not in df or "strategy" not in df:
-            continue
-        # Drop non-finite scores first: sort_values places NaN last, which would hand a
-        # missing result the worst rank and manufacture an S5 swing that is really a gap.
-        df = df[df["median_sharpe"].map(math.isfinite)]
+        df = _scores(df, groups, k)
         for asset, sub in (
             df.groupby("asset") if "asset" in df else [(name, df)]
         ):
             key = f"{name}:{asset}" if "asset" in df else name
-            ordered = sub.sort_values("median_sharpe", ascending=False)
-            for i, (_, r) in enumerate(ordered.iterrows(), start=1):
-                ranks[r["strategy"]][key] = i
-
+            eligible = _eligible(sub, floor)
+            scores[key] = (eligible.set_index("strategy")["median_sharpe"]
+                           if not eligible.empty else pd.Series(dtype=float))
+    if not scores:
+        return []
+    common = pd.concat(scores, axis=1, join="inner")
     out = []
-    for strategy, per in sorted(ranks.items()):
-        if len(per) < 2:
-            continue
+    if include_coverage:
+        out.append(
+            f"  {len(common)} strategies have one finite score and at least {floor} trades "
+            f"in each of {len(scores)} datasets. Ranks use only these shared peers."
+        )
+    if len(common) < 2 or len(scores) < 2:
+        return [*out, "  Insufficient comparable results."] if include_coverage else []
+    ranks = common.rank(method="min", ascending=False).astype(int)
+    for strategy, row in ranks.sort_index().iterrows():
+        per = row.to_dict()
         best_ds, best = min(per.items(), key=lambda kv: kv[1])
         worst_ds, worst = max(per.items(), key=lambda kv: kv[1])
         if worst - best >= swing:
@@ -299,8 +410,7 @@ def s5_attribution(frames: dict[str, pd.DataFrame], swing: int) -> list[str]:
             out.append(
                 f"  {strategy}: #{best} on {best_ds} but #{worst} on {worst_ds}\n"
                 f"      {spread}\n"
-                "      The dataset explains more of this than the strategy does; the "
-                "favourable\n      ranking is not transferable evidence."
+                "      The ranking varies by dataset. Check transferability separately."
             )
     return out
 
@@ -322,7 +432,7 @@ def main(argv: list[str] | None = None) -> int:
             "CPCV result CSVs. Reports; never gates. NOT investment advice."
         ),
     )
-    ap.add_argument("--floor", type=int, default=30, help="minimum trades to count as evidence")
+    ap.add_argument("--floor", type=int, default=DEFAULT_FLOOR, help="minimum trades to count as evidence")
     ap.add_argument("--swing", type=int, default=10, help="rank change that triggers S5")
     ap.add_argument("--glob", default="cpcv_all25*.csv", help="which result files to audit")
     ap.add_argument("--bars", type=int, default=1875,
@@ -348,7 +458,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     try:
-        frames = {p.name: load(p) for p in paths}
+        frames = {str(p.relative_to(RESULTS)): load(p) for p in paths}
     except AuditError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -357,7 +467,7 @@ def main(argv: list[str] | None = None) -> int:
 
     section(
         "S2 — multiple-testing burden and the Deflated Sharpe haircut",
-        s2_burden(frames, args.bars, args.groups, args.k, args.top),
+        s2_burden(frames, args.bars, args.groups, args.k, args.top, args.floor),
     )
 
     floor_rows: list[str] = []
@@ -367,7 +477,9 @@ def main(argv: list[str] | None = None) -> int:
         degen_rows += s4_degeneracy(df)
     section(f"S3 — evidence floor (< {args.floor} trades, or flat Q1)", floor_rows)
     section("S4 — degenerate twins (identical result vectors)", degen_rows)
-    section(f"S5 — attribution (rank swing >= {args.swing})", s5_attribution(frames, args.swing))
+    section(f"S5 — attribution (rank swing >= {args.swing})",
+            s5_attribution(frames, args.swing, args.floor, groups=args.groups, k=args.k,
+                           include_coverage=True))
 
     print(
         "\nFlags are claims to re-examine, not defects. Some coincidences are benign.\n"

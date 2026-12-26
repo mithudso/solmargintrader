@@ -3,8 +3,13 @@
 //   mongosh solmargintrader mongo/queries/01-coins-and-bars.js
 //
 // `bars` is a native time series collection: `ts` is the time field and `series`
-// the metaField, so every query below should filter on `series.*` and a time range.
-// MongoDB creates the meta+time index itself; there are no user indexes to add.
+// the metaField. The same asset can have different venues, quotes and snapshots.
+// Use the full checksum for grouping even when an output only displays a prefix.
+const barSeriesKey = {
+  asset: "$series.asset", interval: "$series.interval",
+  source: "$series.source", pair: "$series.pair",
+  frame_checksum: "$series.frame_checksum", path: "$series.source_path",
+};
 
 print("=== which series are loaded, and how stale is each ===");
 // Group by the metaField. `$max: "$ts"` on a time series collection is the cheap
@@ -14,35 +19,33 @@ printjson(
     .aggregate([
       {
         $group: {
-          _id: { asset: "$series.asset", interval: "$series.interval" },
+          _id: barSeriesKey,
           bars: { $sum: 1 },
           first: { $min: "$ts" },
           last: { $max: "$ts" },
-          checksum: { $first: "$series.frame_checksum" },
         },
       },
-      { $sort: { "_id.asset": 1, "_id.interval": 1 } },
+      { $sort: { _id: 1 } },
     ])
     .toArray(),
 );
 
-print("\n=== the last 5 SOL daily bars ===");
+print("\n=== the latest 5 SOL daily bars across sources ===");
 // Filtering the metaField first, then sorting on time, is the access pattern time
 // series collections are built for.
 printjson(
   db.bars
     .find(
       { "series.asset": "SOL", "series.interval": "1d" },
-      { _id: 0, ts: 1, open: 1, high: 1, low: 1, close: 1, volume: 1 },
+      { _id: 0, ts: 1, open: 1, high: 1, low: 1, close: 1, volume: 1,
+        "series.source": 1, "series.pair": 1, "series.frame_checksum": 1 },
     )
     .sort({ ts: -1 })
     .limit(5)
     .toArray(),
 );
 
-print("\n=== 30-day return and realised range, per coin ===");
-// A $group over a time-bounded $match is the shape MongoDB 8's block processing
-// accelerates, so this stays fast as history grows.
+print("\n=== return and realised range per series in the last 30 days ===");
 const cutoff = new Date(Date.now() - 30 * 24 * 3600 * 1000);
 printjson(
   db.bars
@@ -51,7 +54,7 @@ printjson(
       { $sort: { ts: 1 } },
       {
         $group: {
-          _id: "$series.asset",
+          _id: barSeriesKey,
           bars: { $sum: 1 },
           firstClose: { $first: "$close" },
           lastClose: { $last: "$close" },
@@ -69,7 +72,7 @@ printjson(
           },
         },
       },
-      { $sort: { returnPct: -1 } },
+      { $sort: { returnPct: -1, _id: 1 } },
     ])
     .toArray(),
 );
@@ -83,7 +86,7 @@ printjson(
       { $match: { "series.interval": "1d" } },
       {
         $setWindowFields: {
-          partitionBy: { asset: "$series.asset", source: "$series.source", pair: "$series.pair", frame_checksum: "$series.frame_checksum" },
+          partitionBy: barSeriesKey,
           sortBy: { ts: 1 },
           output: {
             prevClose: { $shift: { output: "$close", by: -1, default: null } },
@@ -101,7 +104,8 @@ printjson(
       },
       { $sort: { changePct: 1 } },
       { $limit: 5 },
-      { $project: { _id: 0, asset: "$series.asset", ts: 1, prevClose: 1, close: 1, changePct: 1 } },
+      { $project: { _id: 0, asset: "$series.asset", source: "$series.source", pair: "$series.pair",
+        frame_checksum: "$series.frame_checksum", ts: 1, prevClose: 1, close: 1, changePct: 1 } },
     ])
     .toArray(),
 );

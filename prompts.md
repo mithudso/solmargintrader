@@ -1,5 +1,12 @@
 # Prompt history
 
+## Repository deep optimizers
+
+Version: 516
+Delta: v515 to v516. Apply the deep optimizers across the repository.
+
+> Run all the deep optimizers on this repo.
+
 ## JupMonitor column explanations
 
 Version: 515

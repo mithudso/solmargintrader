@@ -9,8 +9,9 @@ const calls = [];
 const selected = {_id: 'run-a', manifest: {}, results: []};
 function collection(name, run = selected) {
   return {
+    countDocuments() { return 0; }, getIndexes() { return []; },
     aggregate(pipeline) { calls.push({name, pipeline}); return {toArray: () => []}; },
-    find(filter) { calls.push({name, filter}); return {sort() {return this;}, limit() {return this;}, toArray: () => []}; },
+    find(filter, projection) { calls.push({name, filter, projection}); return {sort() {return this;}, limit() {return this;}, toArray: () => []}; },
     findOne(filter = {}) { calls.push({name, filter}); return run; },
   };
 }
@@ -31,6 +32,7 @@ function expr(value, row) {
     if (op === '$divide') {const [a,b] = expr(args,row); return a/b;}
     if (op === '$multiply') return expr(args,row).reduce((a,b) => a*b,1);
     if (op === '$eq') {const [a,b] = expr(args,row); return a===b;}
+    if (op === '$substrCP') {const [text,start,length] = expr(args,row); return text.slice(start,start+length);}
   }
   return Object.fromEntries(Object.entries(value).map(([k,v]) => [k,expr(v,row)]));
 }
@@ -41,6 +43,7 @@ function matches(row, query) {
     if (!value || typeof value !== 'object') return actual === value;
     return Object.entries(value).every(([op, expected]) => {
       if(op==='$gt') return actual > expected;
+      if(op==='$gte') return actual >= new Date(expected).getTime();
       if(op==='$in') return expected.includes(actual);
       if(op==='$ne') return actual !== expected;
       if(op==='$type' && expected==='number') return typeof actual === 'number';
@@ -102,8 +105,34 @@ function evaluate(pipeline, input) {
   }
   return rows;
 }
-const daily = execute('01-coins-and-bars.js').find(call => call.pipeline?.some(s=>s.$setWindowFields));
+const barQueries = execute('01-coins-and-bars.js');
+const daily = barQueries.find(call => call.pipeline?.some(s=>s.$setWindowFields));
 const series = {asset:'SOL',interval:'1d',source:'fixture',pair:'SOLUSD',frame_checksum:'same'};
+// The same asset can have overlapping USD and USDT quotes, and multiple
+// snapshots of the same pair. Neither is a continuous price history.
+const now = Date.now();
+const sources = [
+  {...series, source_path:'a', source_sha256:'file-a'},
+  {...series, source_path:'b', source_sha256:'file-b', source:'other', pair:'SOLUSDT'},
+  {...series, source_path:'c', source_sha256:'file-c', frame_checksum:'new'},
+];
+const prices = sources.flatMap((series, i) => [100, 110].map((price, j) => {
+  const close = price * (i+1);
+  return {series, ts:now-(1-j)*86400000, low:close, high:close, close};
+}));
+const summary = barQueries.find(q => q.pipeline?.some(s => s.$group?.bars && s.$group?.first));
+const returns = barQueries.find(q => q.pipeline?.some(s => s.$addFields?.returnPct));
+const provenance = execute('08-provenance-and-health.js').find(q => q.name==='bars' && q.pipeline);
+for (const query of [summary, returns, provenance]) {
+  const rows = evaluate(query.pipeline, prices);
+  assert.equal(rows.length, 3, 'each bar source must retain its own row');
+  assert.deepEqual(rows.map(r=>r._id.pair).sort(), ['SOLUSD','SOLUSD','SOLUSDT']);
+}
+for (const row of evaluate(returns.pipeline, prices)) {
+  assert.equal(row.bars,2);
+  assert.ok(Math.abs(row.returnPct-10)<1e-8 && Math.abs(row.rangePct-10)<1e-8);
+}
+assert.deepEqual(evaluate(provenance.pipeline, prices).map(r=>r.file).sort(), ['file-a','file-b','file-c']);
 const drops = evaluate(daily.pipeline,[{series,ts:86400000,close:100},{series,ts:172800000,close:90},{series,ts:345600000,close:9}]);
 assert.equal(drops.length,1); assert.equal(drops[0].changePct,-9.999999999999998); assert.equal(drops[0].ts,172800000);
 const reports = execute('05-backtests.js');
@@ -118,4 +147,4 @@ assert.equal(execute('05-backtests.js',null).filter(c=>c.name==='trades'||c.name
 const sweep=execute('06-experiments-and-pbo.js').find(x=>x.pipeline?.[0]?.$match?.kind==='sweep');
 const rankings=evaluate(sweep.pipeline,[{kind:'sweep',section:'result',rankable:'True',label:'maintained-label',oos_sharpe:2,oos_trades:40},{kind:'sweep',section:'result',rankable:'False',label:'not-rankable',oos_sharpe:99,oos_trades:1},{kind:'cpcv',section:'result',strategy:'other',median_sharpe:100,total_trades:2}]);
 assert.deepEqual(rankings,[{_id:'maintained-label',bestSharpe:2,configs:1,maxTrades:40}]);
-console.log('query regressions passed: daily cadence, selected-run isolation, producer-shaped sweep, empty run');
+console.log('query regressions passed: series isolation, provenance, daily cadence, selected-run isolation, producer-shaped sweep, empty run');

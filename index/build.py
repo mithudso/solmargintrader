@@ -47,11 +47,11 @@ import stat
 import subprocess
 import sys
 import tempfile
-from contextlib import contextmanager
 import urllib.error
 import urllib.request
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -60,8 +60,9 @@ OUT = REPO / "index"
 if str(OUT) not in sys.path:  # sibling modules when imported rather than run as a script
     sys.path.insert(0, str(OUT))
 
-import ollama_ensure  # noqa: E402 - needs the path line above
-import text_index  # noqa: E402
+import ollama_ensure
+import text_index
+
 SCHEMA_VERSION = 1
 
 INDEX_JSON = OUT / "INDEX.json"
@@ -296,7 +297,7 @@ def js_docstring(text: str) -> str:
     """
     # A shebang precedes the JSDoc in the executable tools, so skip one if present.
     text = re.sub(r"^#![^\n]*\n", "", text, count=1)
-    m = re.match(r"\s*/\*\*(.*?)\*/", text, re.S)
+    m = re.match(r"\s*/\*\*(.*?)\*/", text, re.DOTALL)
     if m:
         lines = [re.sub(r"^\s*\*\s?", "", ln) for ln in m.group(1).splitlines()]
         return " ".join(ln.strip() for ln in lines if ln.strip())
@@ -325,10 +326,10 @@ def csv_summary(rel: str, header: list[str], rows: int) -> str:
 
 def js_symbols(text: str) -> list[str]:
     syms = re.findall(r"^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)",
-                      text, re.M)
+                      text, re.MULTILINE)
     syms += [f"class {x}" for x in re.findall(r"^\s*(?:export\s+)?class\s+([A-Za-z_$][\w$]*)",
-                                             text, re.M)]
-    syms += re.findall(r"^\s*(?:export\s+)?const\s+([A-Z][A-Z0-9_]{2,})\s*=", text, re.M)
+                                             text, re.MULTILINE)]
+    syms += re.findall(r"^\s*(?:export\s+)?const\s+([A-Z][A-Z0-9_]{2,})\s*=", text, re.MULTILINE)
     return sorted(set(syms))
 
 
@@ -442,11 +443,12 @@ def build_meta() -> dict[str, Any]:
     kinds = Counter(e["kind"] for e in entries)
     dirs = Counter(e["dir"].split("/")[0] or "(root)" for e in entries)
     return {
-        "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generatedAt": datetime.now(UTC).isoformat(timespec="seconds"),
         "schemaVersion": SCHEMA_VERSION,
         "repoRoot": "~/dev/solmargintrader",
+        # A new repository can have tracked files before its first commit.
         "commit": subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"],
-                                 capture_output=True, text=True).stdout.strip(),
+                                 capture_output=True, text=True, check=False).stdout.strip(),
         "counts": {
             "files": len(entries),
             "bytes": sum(e["bytes"] for e in entries),
@@ -726,7 +728,7 @@ def embed(inputs: list[str], keep_alive: str = "5m") -> list[list[float]]:
     with ollama_ensure.local_urlopen(req, timeout=300) as r:
         d = json.loads(r.read())
     if not isinstance(d, dict):
-        raise ValueError("embedding response must be an object")
+        raise TypeError("embedding response must be an object")
     vectors = d.get("embeddings")
     if vectors is None and len(inputs) == 1 and "embedding" in d:
         vectors = [d["embedding"]]
@@ -799,8 +801,9 @@ def build_semantic(meta: dict[str, Any], *, local: bool = False, pull: bool = Fa
     if not status.ok:
         return 1
 
+    owner_paths = set(owners)
     print(f"Embedding {len(texts)} chunks from "
-          f"{len(set(owners))} files with {EMBED_MODEL} at {EMBED_URL} ...")
+          f"{len(owner_paths)} files with {EMBED_MODEL} at {EMBED_URL} ...")
     vecs: list[list[float]] = []
     BATCH = 32
     for i in range(0, len(texts), BATCH):
@@ -810,7 +813,7 @@ def build_semantic(meta: dict[str, Any], *, local: bool = False, pull: bool = Fa
             if len(vectors) != len(batch):
                 raise ValueError("embedding response count does not match its inputs")
             vecs.extend(vectors)
-        except (urllib.error.URLError, OSError, KeyError, ValueError) as exc:
+        except (urllib.error.URLError, OSError, KeyError, TypeError, ValueError) as exc:
             print(f"SEMANTIC BUILD FAILED at chunk {i}: {exc}")
             print(f"  Is ollama running, and is `{EMBED_MODEL}` pulled? "
                   f"`ollama pull {EMBED_MODEL}`")
@@ -848,24 +851,23 @@ def build_semantic(meta: dict[str, Any], *, local: bool = False, pull: bool = Fa
             "`python3 index/build.py semantic`.")
     manifest_bytes = (json.dumps({
         "arraySha256": hashlib.sha256(array_bytes).hexdigest(),
-        "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generatedAt": datetime.now(UTC).isoformat(timespec="seconds"),
         "schemaVersion": SCHEMA_VERSION,
         "model": EMBED_MODEL,
         "endpoint": EMBED_URL,
         "dims": arr.shape[1],
         "chunks": int(arr.shape[0]),
-        "files": len(set(owners)),
+        "files": len(owner_paths),
         "chunkChars": CHUNK_CHARS,
         "chunkOverlap": CHUNK_OVERLAP,
         "dtype": "float16, L2-normalised (cosine == dot product)",
         "arrayFile": npz_path.name,
-        "arraySha256": hashlib.sha256(array_bytes).hexdigest(),
         "arrayCommitted": False,
         "local": local,
         "chunkOwners": owners,
         "note": note,
         "sourceSha1": {e["path"]: e["sha1"] for e in meta["files"]
-                       if e["path"] in set(owners)},
+                       if e["path"] in owner_paths},
     }, indent=2) + "\n").encode()
     with semantic_lock(npz_path, exclusive=True):
         # Bind a legacy manifest before replacing its array. A crash or failed

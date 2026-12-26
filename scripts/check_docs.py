@@ -16,7 +16,7 @@ Two kinds of rot, both of which happened here before this existed:
 
 Counts come from unittest *discovery*, not from running the suites -- soltui's
 tests take ~70s and this has to be cheap enough to run on every commit. The
-extension count is read from its own test files for the same reason.
+extension count comes from the Node runner's TAP summary.
 
 Exit codes: 0 clean, 1 drift found.
 """
@@ -107,7 +107,7 @@ def missing_and_tracked(rel: str) -> bool:
 
 
 def committed_test_files(rel_dir: str) -> list[str] | None:
-    """Basenames of the test files **committed** under `rel_dir`.
+    """Paths of committed tests relative to `rel_dir`.
 
     Committed rather than present-on-disk, and specifically not `git ls-files`,
     which includes the index. A test file that is staged but not yet committed
@@ -138,7 +138,7 @@ def committed_test_files(rel_dir: str) -> list[str] | None:
     files = set()
     for parent in parents:
         done = subprocess.run(
-            ["git", "ls-tree", "-r", parent, "--name-only", "--", rel_dir],
+            ["git", "ls-tree", "-rz", "--name-only", parent, "--", rel_dir],
             cwd=REPO,
             capture_output=True,
             check=False,
@@ -147,22 +147,11 @@ def committed_test_files(rel_dir: str) -> list[str] | None:
         if done.returncode != 0:
             return None
         files.update(
-            Path(line).name
-            for line in done.stdout.splitlines()
+            Path(line).relative_to(rel_dir).as_posix()
+            for line in done.stdout.split("\0")
             if Path(line).name.startswith("test") and line.endswith(".py")
         )
     return sorted(files)
-
-
-def count_tests(suite: unittest.TestSuite | unittest.TestCase) -> int:
-    """Test cases in a loaded suite.
-
-    A load error is itself a `_FailedTest` case and is counted, so a broken
-    import surfaces as a count mismatch rather than a silently smaller suite.
-    """
-    if isinstance(suite, unittest.TestSuite):
-        return sum(count_tests(child) for child in suite)
-    return 1
 
 
 def load_failures(suite: unittest.TestSuite | unittest.TestCase) -> list[str]:
@@ -182,25 +171,29 @@ def load_failures(suite: unittest.TestSuite | unittest.TestCase) -> list[str]:
     return []
 
 
-def discover(rel_dir: str, pattern: str = "test*.py") -> unittest.TestSuite:
-    """Discovery over `rel_dir`, which also puts the repo on `sys.path` for us."""
-    return unittest.defaultTestLoader.discover(
-        str(REPO / rel_dir), pattern=pattern, top_level_dir=str(REPO)
-    )
+class _CommittedLoader(unittest.TestLoader):
+    """Filter before import so staged modules cannot affect committed counts."""
+
+    def __init__(self, directory: Path, files: list[str] | None):
+        super().__init__()
+        self.directory = directory
+        self.files = None if files is None else set(files)
+
+    def _match_path(self, path: str, full_path: str, pattern: str) -> bool:
+        if self.files is None:
+            return super()._match_path(path, full_path, pattern)
+        return Path(full_path).relative_to(self.directory).as_posix() in self.files
 
 
-def count_suite(rel_dir: str) -> int:
-    """Number of committed test cases under `rel_dir`, without running them."""
+def collect_suite(rel_dir: str) -> tuple[unittest.TestSuite, list[str]]:
+    """Discover once for both the import check and the test count."""
+    directory = REPO / rel_dir
     files = committed_test_files(rel_dir)
+    suite = _CommittedLoader(directory, files).discover(str(directory), top_level_dir=str(REPO))
     if files is None:
-        # No git: fall back to discovering whatever is on disk. Less precise, but
-        # better than refusing to check at all.
-        return count_tests(discover(rel_dir))
-    # One discovery pass per committed file, so an uncommitted test file is not
-    # counted. Discovery rather than `loadTestsFromName` because it handles the
-    # import path itself -- loading by dotted name silently produced one
-    # `_FailedTest` per module instead of the real cases.
-    return sum(count_tests(discover(rel_dir, pattern=name)) for name in files)
+        return suite, []  # No Git metadata. Count the on-disk suite.
+    on_disk = {p.relative_to(directory).as_posix() for p in directory.rglob("test*.py")}
+    return suite, sorted(on_disk.difference(files))
 
 
 def count_extension_tests() -> int:
@@ -215,17 +208,21 @@ def count_extension_tests() -> int:
     but it is an approximation and a mismatch would not be visible -- so the
     runner is tried first.
     """
-    done = subprocess.run(
-        ["node", "--test", "--test-reporter=tap"],
-        cwd=REPO / "extension",
-        capture_output=True,
-        check=False,
-        text=True,
-    )
-    # A failing suite still reports its pass/fail tally, and a test failure is
-    # the extension job's business, not this check's.
-    match = re.search(r"^# tests (\d+)$", done.stdout, re.MULTILINE)
-    if match:
+    try:
+        done = subprocess.run(
+            ["node", "--test", "--test-reporter=tap"],
+            cwd=REPO / "extension",
+            capture_output=True,
+            check=False,
+            text=True,
+        )
+    except FileNotFoundError:
+        print("note: Node unavailable, estimating extension tests from source", file=sys.stderr)
+    else:
+        # A failing suite still reports its pass/fail tally.
+        match = re.search(r"^# tests (\d+)$", done.stdout, re.MULTILINE)
+        if not match:
+            raise RuntimeError(f"Node returned no TAP test count (exit {done.returncode})")
         return int(match.group(1))
 
     pattern = re.compile(r"^\s*(?:test|it)\s*\(", re.MULTILINE)
@@ -358,8 +355,9 @@ def main(argv: list[str] | None = None) -> int:
     # its real cases, so every downstream count is wrong in the same direction
     # and the drift it reports points at the docs rather than at the missing
     # dependency. Refuse to grade the prose against a suite that did not load.
+    suites = {name: collect_suite(d) for name, (d, _) in SUITES.items()}
     unimportable = sorted(
-        {name for d, _ in SUITES.values() for name in load_failures(discover(d))}
+        {name for suite, _ in suites.values() for name in load_failures(suite)}
     )
     if unimportable:
         for name in unimportable:
@@ -372,8 +370,12 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
 
-    actual = {name: count_suite(d) for name, (d, _) in SUITES.items()}
-    actual["extension"] = count_extension_tests()
+    actual = {name: suite.countTestCases() for name, (suite, _) in suites.items()}
+    try:
+        actual["extension"] = count_extension_tests()
+    except RuntimeError as exc:
+        print(f"cannot verify extension counts: {exc}", file=sys.stderr)
+        return 1
     actual["total"] = sum(actual.values())
 
     # Counts come from HEAD, so a test file that exists on disk but is not yet
@@ -382,14 +384,11 @@ def main(argv: list[str] | None = None) -> int:
     # the docs, commit, and CI -- which now sees the new files in HEAD -- reports
     # drift against the number this told you. Say so rather than let the loop
     # repeat.
-    for suite_name, (rel_dir, _) in SUITES.items():
-        committed = set(committed_test_files(rel_dir) or [])
-        on_disk = {p.name for p in REPO.joinpath(rel_dir).glob("test*.py")}
-        pending = sorted(on_disk - committed)
+    for suite_name, (_, pending) in suites.items():
         if pending:
             print(
                 f"note: {suite_name} has {len(pending)} uncommitted test file(s) "
-                f"({', '.join(pending)}); the count above will change once they "
+                f"({', '.join(pending)}); the count may change once they "
                 "are committed, so write the docs after the commit, not before.",
                 file=sys.stderr,
             )

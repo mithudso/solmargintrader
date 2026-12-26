@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T21:25:51+00:00",
+  "generatedAt": "2026-12-26T04:38:10+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 208
+          "hits": 209
         },
         {
           "path": "research/results/btc_filter.json",
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4631,
+      "matchingFiles": 4634,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 4047,
+      "matchingFiles": 4050,
       "shown": 30,
       "files": [
         {
@@ -575,7 +575,7 @@
         "macd",
         "ichimoku"
       ],
-      "matchingFiles": 2209,
+      "matchingFiles": 2212,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1879,
+      "matchingFiles": 1883,
       "shown": 30,
       "files": [
         {
@@ -840,144 +840,6 @@
       "source": "curated-from-repo-vocabulary"
     },
     {
-      "id": "data-integrity",
-      "label": "Data integrity",
-      "why": "Gaps refused rather than filled, columns resolved by name, timestamps monotone. A concatenated XRP series hides a 2.5-year join.",
-      "terms": [
-        "validate_bars",
-        "strict_gaps",
-        "allow_gaps",
-        "datavalidationerror",
-        "monotone",
-        "gap"
-      ],
-      "matchingFiles": 1868,
-      "shown": 30,
-      "files": [
-        {
-          "path": "research/json/zec-reversal-excursions-20261115/results.json",
-          "hits": 528
-        },
-        {
-          "path": "research/json/strategy_experiment/results/initial-gapped-run/results.json",
-          "hits": 272
-        },
-        {
-          "path": "research/json/tradingview-card-coverage.json",
-          "hits": 267
-        },
-        {
-          "path": "research/json/tradingview-script-understanding.json",
-          "hits": 144
-        },
-        {
-          "path": "website/src/journal-data.json",
-          "hits": 123
-        },
-        {
-          "path": "research/results/signal_transfer.json",
-          "hits": 111
-        },
-        {
-          "path": "ecosystem/web/styles.css",
-          "hits": 109
-        },
-        {
-          "path": "research/json/tradingview-card-readiness.json",
-          "hits": 106
-        },
-        {
-          "path": "research/results/regime_inversion.json",
-          "hits": 106
-        },
-        {
-          "path": "llms-filemap.txt",
-          "hits": 95
-        },
-        {
-          "path": "docs/FILES.md",
-          "hits": 81
-        },
-        {
-          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-READINESS.md",
-          "hits": 77
-        },
-        {
-          "path": "docs/TRADINGVIEW-CARD-READINESS.md",
-          "hits": 77
-        },
-        {
-          "path": "design/auto_invest/index.html",
-          "hits": 75
-        },
-        {
-          "path": "archive/root-docs/indexes/FILES.md",
-          "hits": 74
-        },
-        {
-          "path": "memory.md",
-          "hits": 68
-        },
-        {
-          "path": "llms-executable.txt",
-          "hits": 66
-        },
-        {
-          "path": "website/public/styles.css",
-          "hits": 64
-        },
-        {
-          "path": "research/json/tradingview-script-profiles/shard-b.jsonl",
-          "hits": 61
-        },
-        {
-          "path": "design/bot-control-room/mockup.css",
-          "hits": 60
-        },
-        {
-          "path": "docs/design/bot-control-room/mockup.css",
-          "hits": 60
-        },
-        {
-          "path": "extension/src/1000x/scalp.css",
-          "hits": 50
-        },
-        {
-          "path": "research/json/strategy_experiment/results/auxiliary.json",
-          "hits": 47
-        },
-        {
-          "path": "research/json/tradingview-script-profiles/shard-c.jsonl",
-          "hits": 42
-        },
-        {
-          "path": "soltui/bots.py",
-          "hits": 42
-        },
-        {
-          "path": ".cdo/reviews-2026-11-12/backtester-data-boundaries.iter1.json",
-          "hits": 41
-        },
-        {
-          "path": "backtester/core/data.py",
-          "hits": 40
-        },
-        {
-          "path": "research/json/strategy_experiment/results/initial-gapped-run/manifest.json",
-          "hits": 40
-        },
-        {
-          "path": "backtester/strategy_cards/incomplete/tv_ghocsiv7_gap_filling_strategy.md",
-          "hits": 40
-        },
-        {
-          "path": "research/strategy_experiment/candidate/strategy_cards/incomplete/tv_ghocsiv7_gap_filling_strategy.md",
-          "hits": 40
-        }
-      ],
-      "source": "curated-from-repo-vocabulary"
-    },
-    {
       "id": "execution-onchain",
       "label": "On-chain execution reality",
       "why": "Oracle-priced perps, priority fees as a product, per-account fee markets, dropped-versus-reverted. Decides whether a strategy is executable at all.",
@@ -990,7 +852,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1866,
+      "matchingFiles": 1868,
       "shown": 30,
       "files": [
         {
@@ -1117,6 +979,144 @@
       "source": "curated-from-repo-vocabulary"
     },
     {
+      "id": "data-integrity",
+      "label": "Data integrity",
+      "why": "Gaps refused rather than filled, columns resolved by name, timestamps monotone. A concatenated XRP series hides a 2.5-year join.",
+      "terms": [
+        "validate_bars",
+        "strict_gaps",
+        "allow_gaps",
+        "datavalidationerror",
+        "monotone",
+        "gap"
+      ],
+      "matchingFiles": 1866,
+      "shown": 30,
+      "files": [
+        {
+          "path": "research/json/zec-reversal-excursions-20261115/results.json",
+          "hits": 528
+        },
+        {
+          "path": "research/json/strategy_experiment/results/initial-gapped-run/results.json",
+          "hits": 272
+        },
+        {
+          "path": "research/json/tradingview-card-coverage.json",
+          "hits": 267
+        },
+        {
+          "path": "research/json/tradingview-script-understanding.json",
+          "hits": 144
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 123
+        },
+        {
+          "path": "research/results/signal_transfer.json",
+          "hits": 111
+        },
+        {
+          "path": "ecosystem/web/styles.css",
+          "hits": 109
+        },
+        {
+          "path": "research/json/tradingview-card-readiness.json",
+          "hits": 106
+        },
+        {
+          "path": "research/results/regime_inversion.json",
+          "hits": 106
+        },
+        {
+          "path": "llms-filemap.txt",
+          "hits": 95
+        },
+        {
+          "path": "docs/FILES.md",
+          "hits": 81
+        },
+        {
+          "path": "archive/root-docs/research/tradingview-scripts/TRADINGVIEW-CARD-READINESS.md",
+          "hits": 77
+        },
+        {
+          "path": "docs/TRADINGVIEW-CARD-READINESS.md",
+          "hits": 77
+        },
+        {
+          "path": "design/auto_invest/index.html",
+          "hits": 75
+        },
+        {
+          "path": "archive/root-docs/indexes/FILES.md",
+          "hits": 74
+        },
+        {
+          "path": "memory.md",
+          "hits": 68
+        },
+        {
+          "path": "llms-executable.txt",
+          "hits": 66
+        },
+        {
+          "path": "website/public/styles.css",
+          "hits": 64
+        },
+        {
+          "path": "research/json/tradingview-script-profiles/shard-b.jsonl",
+          "hits": 61
+        },
+        {
+          "path": "design/bot-control-room/mockup.css",
+          "hits": 60
+        },
+        {
+          "path": "docs/design/bot-control-room/mockup.css",
+          "hits": 60
+        },
+        {
+          "path": "extension/src/1000x/scalp.css",
+          "hits": 50
+        },
+        {
+          "path": "research/json/strategy_experiment/results/auxiliary.json",
+          "hits": 47
+        },
+        {
+          "path": "research/json/tradingview-script-profiles/shard-c.jsonl",
+          "hits": 42
+        },
+        {
+          "path": "soltui/bots.py",
+          "hits": 42
+        },
+        {
+          "path": ".cdo/reviews-2026-11-12/backtester-data-boundaries.iter1.json",
+          "hits": 41
+        },
+        {
+          "path": "backtester/core/data.py",
+          "hits": 40
+        },
+        {
+          "path": "research/json/strategy_experiment/results/initial-gapped-run/manifest.json",
+          "hits": 40
+        },
+        {
+          "path": "backtester/strategy_cards/incomplete/tv_ghocsiv7_gap_filling_strategy.md",
+          "hits": 40
+        },
+        {
+          "path": "research/strategy_experiment/candidate/strategy_cards/incomplete/tv_ghocsiv7_gap_filling_strategy.md",
+          "hits": 40
+        }
+      ],
+      "source": "curated-from-repo-vocabulary"
+    },
+    {
       "id": "family:oscillator-reversion",
       "label": "Strategy family: oscillator-reversion",
       "why": "A value of the FAMILY dict in backtester/core/strategies/__init__.py, which is the repo's own taxonomy rather than one imposed here.",
@@ -1125,7 +1125,7 @@
         "stochastic",
         "oscillator"
       ],
-      "matchingFiles": 1415,
+      "matchingFiles": 1418,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 1033,
+      "matchingFiles": 1034,
       "shown": 30,
       "files": [
         {
@@ -1666,7 +1666,7 @@
         "hurst",
         "vol_regime"
       ],
-      "matchingFiles": 773,
+      "matchingFiles": 774,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 710,
+      "matchingFiles": 709,
       "shown": 30,
       "files": [
         {
@@ -2215,7 +2215,7 @@
         "anti-informative",
         "multiple-testing"
       ],
-      "matchingFiles": 281,
+      "matchingFiles": 282,
       "shown": 30,
       "files": [
         {

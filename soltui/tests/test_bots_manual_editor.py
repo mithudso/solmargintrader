@@ -1,4 +1,5 @@
 """Manual bot settings remain scoped, editable and unsaved until Apply."""
+import asyncio
 import unittest
 from unittest import mock
 
@@ -9,8 +10,26 @@ from soltui.tests.test_tui import TEST_SIZE, make_settings, offline_console_read
 from soltui.tui import BotSettingsScreen, SolTuiApp
 
 
-def envelope(value):
-    return {"ok": True, "result": value, "error": None}
+async def open_bots(app, pilot):
+    """Let the first tab activation load its selection before installing editor fixtures."""
+    app.query_one(TabbedContent).active = "tab-bots"
+    async with asyncio.timeout(10):
+        while not app._bots_loaded:
+            await pilot.pause()
+
+
+def config_response(params, values=None, *, mode="auto"):
+    bot = params["bot"]
+    result = {
+        "bot": bot,
+        "asset": params.get("asset"),
+        "mode": mode,
+        "config": dict(bots.DEFAULTS[bot] if values is None else values),
+        "defaults": dict(bots.DEFAULTS[bot]),
+        "space": bots.SPACE[bot],
+        "about": bots.ABOUT[bot],
+    }
+    return {"ok": True, "result": result, "error": None}
 
 
 class BotManualEditorTests(unittest.IsolatedAsyncioTestCase):
@@ -20,8 +39,7 @@ class BotManualEditorTests(unittest.IsolatedAsyncioTestCase):
     async def test_scope_edits_defaults_and_cancel_are_not_saved(self):
         app = SolTuiApp(make_settings())
         async with app.run_test(size=TEST_SIZE) as pilot:
-            app.query_one(TabbedContent).active = "tab-bots"
-            await pilot.pause()
+            await open_bots(app, pilot)
             app._bots_selected, app._bots_coins = ["SOL"], ["SOL", "BTC"]
             original = app._call
             def call(name, params=None, **kwargs):
@@ -29,8 +47,7 @@ class BotManualEditorTests(unittest.IsolatedAsyncioTestCase):
                     values = dict(bots.DEFAULTS[params["bot"]])
                     if params.get("asset") == "BTC":
                         values["range_pct"] = 23.0
-                    return envelope({"bot": params["bot"], "config": values,
-                                     "defaults": dict(bots.DEFAULTS[params["bot"]])})
+                    return config_response(params, values)
                 return original(name, params, **kwargs)
             with mock.patch.object(app, "_call", side_effect=call), mock.patch.object(app, "_bots_job") as job:
                 app._bots_edit_settings()
@@ -56,14 +73,12 @@ class BotManualEditorTests(unittest.IsolatedAsyncioTestCase):
     async def test_apply_only_changed_fields_to_selected_coin_and_switch_bot(self):
         app = SolTuiApp(make_settings())
         async with app.run_test(size=TEST_SIZE) as pilot:
-            app.query_one(TabbedContent).active = "tab-bots"
-            await pilot.pause()
+            await open_bots(app, pilot)
             app._bots_selected, app._bots_coins = ["SOL"], ["SOL", "BTC"]
             original = app._call
             def call(name, params=None, **kwargs):
                 if name == "bots.config":
-                    values = dict(bots.DEFAULTS[params["bot"]])
-                    return envelope({"bot": params["bot"], "config": values, "defaults": dict(values)})
+                    return config_response(params)
                 return original(name, params, **kwargs)
             with mock.patch.object(app, "_call", side_effect=call), mock.patch.object(app, "_bots_job") as job:
                 app._bots_edit_settings()
@@ -88,17 +103,15 @@ class BotManualEditorTests(unittest.IsolatedAsyncioTestCase):
     async def test_defaults_apply_to_coin_and_triangle_fields_are_exposed(self):
         app = SolTuiApp(make_settings())
         async with app.run_test(size=TEST_SIZE) as pilot:
-            app.query_one(TabbedContent).active = "tab-bots"
-            await pilot.pause()
+            await open_bots(app, pilot)
             app._bots_selected, app._bots_coins = ["BTC"], ["BTC"]
             original = app._call
             def call(name, params=None, **kwargs):
                 if name == "bots.config":
-                    defaults = dict(bots.DEFAULTS[params["bot"]])
-                    values = dict(defaults)
+                    values = dict(bots.DEFAULTS[params["bot"]])
                     if params["bot"] == "grid":
                         values["range_pct"] = 23.0
-                    return envelope({"bot": params["bot"], "config": values, "defaults": defaults})
+                    return config_response(params, values)
                 return original(name, params, **kwargs)
             with mock.patch.object(app, "_call", side_effect=call), mock.patch.object(app, "_bots_job") as job:
                 app._bots_edit_settings()
@@ -124,14 +137,12 @@ class BotManualEditorTests(unittest.IsolatedAsyncioTestCase):
     async def test_inherit_global_resets_only_selected_coin(self):
         app = SolTuiApp(make_settings())
         async with app.run_test(size=TEST_SIZE) as pilot:
-            app.query_one(TabbedContent).active = "tab-bots"
-            await pilot.pause()
+            await open_bots(app, pilot)
             app._bots_selected, app._bots_coins = ["SOL"], ["SOL"]
             original = app._call
             def call(name, params=None, **kwargs):
                 if name == "bots.config":
-                    return envelope({"bot": "grid", "config": dict(bots.DEFAULTS["grid"]),
-                                     "defaults": dict(bots.DEFAULTS["grid"])})
+                    return config_response(params)
                 return original(name, params, **kwargs)
             with mock.patch.object(app, "_call", side_effect=call), mock.patch.object(app, "_bots_job") as job:
                 app._bots_edit_settings()
@@ -143,6 +154,7 @@ class BotManualEditorTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_coin_optimize_results_show_decision_and_failure(self):
         from textual.widgets import DataTable, Static
+
         from soltui.bots_screens import OptimizeScreen
         from soltui.tui import GlossaryTable
         app = SolTuiApp(make_settings())
@@ -156,8 +168,7 @@ class BotManualEditorTests(unittest.IsolatedAsyncioTestCase):
                   "verdict": {"saved": True, "changes": [], "reason": "1 coin-specific setting saved"},
                   "reports": {"SOL": {"verdict": verdict}}, "per_coin": [row], "table": []}
         async with app.run_test(size=TEST_SIZE) as pilot:
-            app.query_one(TabbedContent).active = "tab-bots"
-            await pilot.pause()
+            await open_bots(app, pilot)
             app._bots_render_optimize(report)
             text = str(app.query_one("#bots-opt-verdict", Static).render())
             self.assertIn("global defaults unchanged", text)
@@ -178,16 +189,14 @@ class BotManualEditorTests(unittest.IsolatedAsyncioTestCase):
         app = SolTuiApp(make_settings())
         modes = {"SOL": "auto"}
         async with app.run_test(size=TEST_SIZE) as pilot:
-            app.query_one(TabbedContent).active = "tab-bots"
-            await pilot.pause()
+            await open_bots(app, pilot)
             app._bots_selected, app._bots_coins = ["SOL"], ["SOL"]
             original = app._call
             def call(name, params=None, **kwargs):
                 if name == "bots.config":
                     cfg = dict(bots.DEFAULTS["grid"])
                     cfg["rungs"] = 9
-                    return envelope({"bot": "grid", "config": cfg, "defaults": dict(bots.DEFAULTS["grid"]),
-                                     "mode": modes["SOL"]})
+                    return config_response(params, cfg, mode=modes["SOL"])
                 return original(name, params, **kwargs)
             with mock.patch.object(app, "_call", side_effect=call), mock.patch.object(app, "_bots_job") as job:
                 app._bots_edit_settings()
@@ -212,12 +221,12 @@ class BotManualEditorTests(unittest.IsolatedAsyncioTestCase):
     async def test_real_registry_persists_coin_values_and_manual_mode(self):
         import tempfile
         from pathlib import Path
+
         from soltui import config
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(config, "CONFIG_DIR", Path(tmp)):
             app = SolTuiApp(make_settings())
             async with app.run_test(size=TEST_SIZE) as pilot:
-                app.query_one(TabbedContent).active = "tab-bots"
-                await pilot.pause()
+                await open_bots(app, pilot)
                 app._bots_selected, app._bots_coins = ["SOL"], ["SOL"]
                 app._bots_edit_settings()
                 await pilot.pause()
@@ -236,14 +245,12 @@ class BotManualEditorTests(unittest.IsolatedAsyncioTestCase):
         from textual.widgets import Static
         app = SolTuiApp(make_settings())
         async with app.run_test(size=TEST_SIZE) as pilot:
-            app.query_one(TabbedContent).active = "tab-bots"
-            await pilot.pause()
+            await open_bots(app, pilot)
             app._bots_selected, app._bots_coins = ["SOL"], ["SOL", "BTC"]
             original = app._call
             def call(name, params=None, **kwargs):
                 if name == "bots.config":
-                    cfg = dict(bots.DEFAULTS["grid"])
-                    return envelope({"bot": "grid", "config": cfg, "defaults": cfg, "mode": "auto"})
+                    return config_response(params)
                 return original(name, params, **kwargs)
             with mock.patch.object(app, "_call", side_effect=call), mock.patch.object(app, "_bots_job") as job:
                 app._bots_edit_settings()
@@ -266,14 +273,12 @@ class BotManualEditorTests(unittest.IsolatedAsyncioTestCase):
         from textual.widgets import Static
         app = SolTuiApp(make_settings())
         async with app.run_test(size=TEST_SIZE) as pilot:
-            app.query_one(TabbedContent).active = "tab-bots"
-            await pilot.pause()
+            await open_bots(app, pilot)
             app._bots_selected, app._bots_coins = ["SOL"], ["SOL", "BTC"]
             original = app._call
             def call(name, params=None, **kwargs):
                 if name == "bots.config":
-                    cfg = dict(bots.DEFAULTS["grid"])
-                    return envelope({"bot": "grid", "config": cfg, "defaults": cfg, "mode": "auto"})
+                    return config_response(params)
                 return original(name, params, **kwargs)
             with mock.patch.object(app, "_call", side_effect=call), mock.patch.object(app, "_bots_job") as job:
                 app._bots_edit_settings()

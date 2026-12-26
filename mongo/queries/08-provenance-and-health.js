@@ -50,13 +50,24 @@ printjson(
     .aggregate([
       {
         $group: {
-          _id: { asset: "$series.asset", interval: "$series.interval" },
-          file: { $first: { $substrCP: ["$series.source_sha256", 0, 12] } },
-          frame: { $first: { $substrCP: ["$series.frame_checksum", 0, 12] } },
-          path: { $first: "$series.source_path" },
+          _id: {
+            asset: "$series.asset", interval: "$series.interval",
+            source: "$series.source", pair: "$series.pair",
+            path: "$series.source_path", source_sha256: "$series.source_sha256",
+            frame_checksum: "$series.frame_checksum",
+          },
         },
       },
       { $sort: { _id: 1 } },
+      // Shorten checksums only after grouping by their full values.
+      {
+        $project: {
+          _id: { asset: "$_id.asset", interval: "$_id.interval", source: "$_id.source", pair: "$_id.pair" },
+          path: "$_id.path",
+          file: { $substrCP: ["$_id.source_sha256", 0, 12] },
+          frame: { $substrCP: ["$_id.frame_checksum", 0, 12] },
+        },
+      },
     ])
     .toArray(),
 );

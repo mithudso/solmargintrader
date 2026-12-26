@@ -23,9 +23,9 @@ from unittest import mock
 REPO = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO / "index"))
 
-import idle  # noqa: E402
-import ollama_ensure as oe  # noqa: E402
-import search  # noqa: E402
+import idle
+import ollama_ensure as oe
+import search
 
 
 class EnsureTests(unittest.TestCase):
@@ -331,8 +331,14 @@ class QueryTests(unittest.TestCase):
         self.assertLessEqual(len(result.hits), 5)
 
     def test_keyword_mode_never_dispatches_an_automatic_semantic_rebuild(self):
-        with mock.patch.object(idle, "maybe_start", side_effect=AssertionError("semantic dispatch")) as start:
+        with (
+            mock.patch.object(idle, "maybe_start", side_effect=AssertionError("semantic dispatch")) as start,
+            mock.patch.object(search, "semantic", side_effect=AssertionError("semantic query")),
+            mock.patch.object(search, "show") as show,
+        ):
             result = search.run_query("slippage", "keyword", 3)
+            self.assertEqual(search.main(["--text", "-n", "3", "slippage"]), 0)
+            self.assertTrue(show.call_args.args[0])
         start.assert_not_called()
         self.assertEqual(result.mode_used, "keyword")
         self.assertTrue(result.hits)
@@ -360,6 +366,7 @@ class QueryTests(unittest.TestCase):
 
     def test_hybrid_falls_back_to_keyword_with_the_reason_when_ollama_is_down(self):
         import hashlib
+
         import numpy as np
 
         down = oe.Status(False, False, False, None, "ollama is not reachable")

@@ -1,6 +1,6 @@
 # skills/
 
-Version-controlled copies of the Claude Code skills this project's research depends on.
+This directory contains two project skills and a snapshot of their trading reference.
 
 ## Why a copy lives here
 
@@ -11,15 +11,12 @@ signal definitions, `backtester/core/fetch_minutes.py` on the venue/universe rea
 to a file that only exists on one machine is not a citation, so the copy is here to make those
 references resolvable and to record which version of the guidance a result was produced under.
 
-## This is a COPY, not the source of truth
+## Which copy to edit
 
-`~/.claude/skills/trading-and-investing/` is what Claude Code actually loads. Editing the copy here
-changes nothing at runtime. Re-sync after changing the live skill:
-
-    rsync -a --delete ~/.claude/skills/trading-and-investing/ skills/trading-and-investing/
-
-If the two diverge, the live one wins — this directory is documentation of a dependency, not the
-dependency itself.
+The installed trading-and-investing skill is authoritative. Update its snapshot here
+after a source change. The project maintains five-minute-signal and coin-strategy-fit
+in this checkout. Check the installed path before syncing. A separate installation
+can differ from the checkout, and copying it back can overwrite local edits.
 
 ## What is here
 
@@ -27,8 +24,12 @@ dependency itself.
 `references/` spokes. Educational material only, **not financial advice**; every reference carries
 its own disclaimer and its own cited primary sources (SEC, FINRA, CFTC, OCC, Cboe, CME, IRS, BIS).
 
-`five-minute-signal/` — the procedure an agent follows to produce and explain the compound
-five-minute UP / DOWN / FLAT call (`soltui/compound.py`, `backtester/core/scorecard.py`) and to
-put its backtest and forward-test evidence beside it. Unlike `trading-and-investing/`, this skill
-was written here; the live copy is `~/.claude/skills/five-minute-signal/`. Re-sync after editing
-either: `rsync -a ~/.claude/skills/five-minute-signal/ skills/five-minute-signal/`.
+[five-minute-signal](five-minute-signal/SKILL.md) explains the compound five-minute
+UP / DOWN / FLAT call, its blocking gates and its historical and prospective evidence.
+
+[coin-strategy-fit](coin-strategy-fit/SKILL.md) compares cached spot grid, averaging-down
+DCA and scheduled purchase simulations. Its launcher must resolve to this checkout.
+
+Both project skills include functional cases and a trigger corpus. The trigger
+labels describe expected routing. Only an observed invocation can establish which
+skill a client loaded.

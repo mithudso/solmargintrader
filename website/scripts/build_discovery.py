@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from website.scripts.build_paper import INLINE, ORIGIN, resolve_link
+
 PUBLIC = Path(__file__).resolve().parents[1] / "public"
-ORIGIN = "https://oraclebot.io"
 # One row per published working paper, newest first: its route, its slug in the
 # research catalogue, its link title and a one-line summary. A PDF built with
 # website/scripts/build_paper.py is published by adding its row here and its
@@ -26,13 +28,32 @@ PAGES = (
 )
 
 
-def published_paper(slug: str) -> str:
-    catalog = json.loads((PUBLIC / "research/catalog.json").read_bytes())
-    paper = next((article for article in catalog["articles"] if article["slug"] == slug), None)
+def paper_links(markdown: str, source: str, slugs: dict[str, str]) -> str:
+    """Give paper citations the same public destinations as the PDF and library."""
+    def replace(match: re.Match[str]) -> str:
+        label, href = match.group(1, 2)
+        if href is None:
+            return match.group()
+        address = resolve_link(href, source, slugs)
+        return f"[{label}]({address})" if address else label
+
+    lines = markdown.splitlines(keepends=True)
+    in_code = False
+    for index, line in enumerate(lines):
+        if line.startswith("```"):
+            in_code = not in_code
+        elif not in_code:
+            lines[index] = INLINE.sub(replace, line)
+    return "".join(lines)
+
+
+def published_paper(slug: str, articles: list[dict], slugs: dict[str, str]) -> str:
+    paper = next((article for article in articles if article["slug"] == slug), None)
     if paper is None:
         raise ValueError(f"Working paper {slug} is not in the research catalogue; run export_research first")
     shard = json.loads((PUBLIC / paper["bodyPath"].lstrip("/")).read_bytes())
-    return shard["articles"][paper["bodyKey"]]["body"]
+    body = shard["articles"][paper["bodyKey"]]["body"]
+    return paper_links(body, paper["source"], slugs)
 
 
 def full_section(route: str, markdown: str) -> str:
@@ -81,7 +102,9 @@ def render() -> dict[str, bytes]:
         f"- [Full public text]({ORIGIN}/llms-full.txt): Readable Markdown for the public pages and working papers.",
         "",
     ])
-    full.extend(full_section(route, published_paper(slug)) for route, slug, _, _ in PAPERS)
+    articles = json.loads((PUBLIC / "research/catalog.json").read_bytes())["articles"]
+    slugs = {article["source"]: article["slug"] for article in articles}
+    full.extend(full_section(route, published_paper(slug, articles, slugs)) for route, slug, _, _ in PAPERS)
 
     return {
         "robots.txt": f"User-agent: *\nAllow: /\n\nSitemap: {ORIGIN}/sitemap.xml\n".encode(),
