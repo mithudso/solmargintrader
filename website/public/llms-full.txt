@@ -200,7 +200,7 @@ $10,000 starting capital fell from **$15,083.79 to $2,474.23**. Modeled liquidat
 fell from one to zero. On hourly bars, 1× hold moved from **+23.9% to +51.5%**.
 The inputs are Hyperliquid perpetual candles, and the cost scenario uses Jupiter
 SOL/USDC custody rates. It does not include realized Hyperliquid funding.
-[Paired fee rerun](results/borrow_fee_rerun_20261130.md)
+[Paired fee rerun](https://oraclebot.io/#research/borrow-fee-rerun-20261130-3916436c)
 
 ## 5. Patterns
 
@@ -267,7 +267,7 @@ The depths run from peak price to trough price, so they are not the same measure
 
 Days after a 10% loss and days after a 10% gain were both followed by above-average returns. Neither case separates from the other, and each is within two standard errors of the average day.
 
-**The ZEC two-bar reversal.** [An earlier working paper](ZEC-TWO-BAR-REVERSAL.md) found that ZEC's next 10-minute candle was often down after two up candles. On HYPE, after one or two up 10-minute bars and a first close below the open, price continued down 39% to 53% of the time over 5, 10 and 20 minutes. The unconditional rate was 49.5% to 49.9%. The study has 72 combinations of setup, trigger, horizon and overlap rule, and the confidence interval of 66 of them contains that baseline. The six that do not are two results, each repeated across variants, and both point the other way: 41% of 200 cases and 39% of 131 cases.
+**The ZEC two-bar reversal.** [An earlier working paper](https://oraclebot.io/#research/zec-two-bar-reversal-8b2f7af3) found that ZEC's next 10-minute candle was often down after two up candles. On HYPE, after one or two up 10-minute bars and a first close below the open, price continued down 39% to 53% of the time over 5, 10 and 20 minutes. The unconditional rate was 49.5% to 49.9%. The study has 72 combinations of setup, trigger, horizon and overlap rule, and the confidence interval of 66 of them contains that baseline. The six that do not are two results, each repeated across variants, and both point the other way: 41% of 200 cases and 39% of 131 cases.
 
 **Candle shapes.** The rule chosen on validation (two down 5-minute bars in a falling shape, predict up) was right 69% of 29 times in validation and 48% of 25 times in the final test. It lost money there at every cost level.
 
@@ -329,7 +329,7 @@ The levels mark where price turned before. On this history they did not make a r
 
 Two other runs of the same question exist, on partly different data. They differ in venue and window but not in method: the strategy runs share one code base and catalogue. A third piece of work is a forward test that has started and has no result yet.
 
-| Question | [Coinbase run](results/hype_suite_20261127.md) | [31-day Binance run](results/hype_study_2026-11-27.md) | This paper |
+| Question | [Coinbase run](https://oraclebot.io/#research/hype-suite-20261127-7b1f7d42) | [31-day Binance run](https://oraclebot.io/#research/hype-study-2026-11-27-37eea104) | This paper |
 |---|---|---|---|
 | Data | Coinbase HYPE/USD: a 46-hour gap-free minute run, and 294 days of 5-minute, hourly and daily bars | Binance HYPE/USDT: 44,640 consecutive minute bars over 31 days; Hyperliquid daily and hourly | Binance HYPE/USDT: 10,080 minute bars over 7 days; Hyperliquid daily and hourly |
 | Is any strategy validated? | No. Every validation-selected rule in the 294-day run lost on test; the 46-hour minute run's 5-minute pick was positive on about 9 hours of test bars | No. Most validation-selected picks did not hold | No. Nothing beat holding over two years; no hourly rule made money in both parts |
@@ -341,7 +341,7 @@ The three agree that no rule, pattern or level has an edge, wherever they overla
 
 They disagree most clearly in one place, and the disagreement is the most useful thing in the comparison. This paper's week ranks ATR-sized trend following first on 5-minute bars. The 31-day run, which contains this week, reports that the trend-following families it lists (ATR-sized, EMA crossover, Ichimoku, moving-average crossover and SMA regime) lost money over the full window: none of the 5-minute ATR-sized settings was positive, and the family's median was −38%. Its best individual rules over the month were dip buyers and Keltner breakouts. **The ranking flips with the window.** The week's result describes a single week that ended in a rally. It should not be extrapolated.
 
-A 14-day forward trial of the hourly RSI dip buyer (RSI 14, buy below 30, exit above 55) began on 2026-11-27 at 13:00 UTC and ends on 2026-12-11. It uses simulated accounts only. It has no result yet, and fourteen days will hold only a few trades, enough to check a hypothesis but not to tell an edge from noise. The trial uses the exit above 55 that the two other runs tested; this paper's own hourly table used an exit above 50. [A companion paper](results/hype_walk_forward_2026-11-27.md) reports rolling walk-forward tests of that rule and how the trial will be read.
+A 14-day forward trial of the hourly RSI dip buyer (RSI 14, buy below 30, exit above 55) began on 2026-11-27 at 13:00 UTC and ends on 2026-12-11. It uses simulated accounts only. It has no result yet, and fourteen days will hold only a few trades, enough to check a hypothesis but not to tell an edge from noise. The trial uses the exit above 55 that the two other runs tested; this paper's own hourly table used an exit above 50. [A companion paper](https://oraclebot.io/#research/hype-walk-forward-2026-11-27-2d398ef3) reports rolling walk-forward tests of that rule and how the trial will be read.
 
 ## 8. Limits
 
@@ -372,8 +372,8 @@ Two candidates are worth that test: the 5-minute ATR-sized trend rule, which thi
 
 The files behind the numbers in this paper are public.
 
-- [The underlying study](HYPE-STUDY.md), with the same tables.
-- [The weekly run report](../json/hype-week-20261127/report.md) and [the price-structure report](../json/hype-structure-20261127/structure.md).
+- [The underlying study](https://oraclebot.io/#research/hype-study-4441b222), with the same tables.
+- [The weekly run report](https://oraclebot.io/#research/report-152fd518) and [the price-structure report](https://oraclebot.io/#research/structure-0269b55a).
 - [The weekly run's evidence](https://github.com/mithudso/solmargintrader/tree/master/research/json/hype-week-20261127): the report, a summary, and the complete run as one archive.
 - [The long-history evidence](https://github.com/mithudso/solmargintrader/tree/master/research/json/hype-structure-20261127): the venue's raw responses, the candles as CSV, the structure results and six backtest comparisons.
 - [The price-structure code](https://github.com/mithudso/solmargintrader/blob/master/research/scripts/coin_structure.py). It accepts any Hyperliquid perpetual with at least 60 daily and 336 hourly bars.

@@ -66,7 +66,7 @@ Run `.venv/bin/python mongo/load.py --dry-run` for the current artifact counts.
 
 | Collection | Shape |
 | --- | --- |
-| `bars` | **Time series.** `ts` + `series` meta `{asset, interval, source, frame_checksum}` |
+| `bars` | **Time series.** `ts` and metadata including asset, interval, source, pair, source path and frame checksum |
 | `spot_prices` | **Time series.** The JLP snapshot — not OHLCV, see below |
 | `equity_points` | **Time series.** `ts` + `curve` meta `{run_id, strategy}` |
 | `strategies` | One per loaded strategy card, with live registry facts when a registry key is present |
@@ -83,9 +83,10 @@ Run `.venv/bin/python mongo/load.py --dry-run` for the current artifact counts.
 ### Four design decisions you will run into
 
 **Bars are a native time series collection.** Filter on `series.*` and a time
-range; MongoDB maintains the meta+time index itself and there are no user indexes
-to add. Provenance lives on the metaField, where it is stored once per bucket
-rather than once per bar.
+range. Keep each source, pair, path and frame checksum together when computing
+returns. Combining two SOL histories can pair a USD opening price with a USDT
+closing price. The provenance report groups by the full checksums before
+displaying their first 12 characters.
 
 **`spot_prices` is separate.** `data/JLP_spot.csv` is a Jupiter
 price snapshot with columns `timestamp,iso,mint,usd_price,source` — no OHLCV at
@@ -116,7 +117,7 @@ mongosh solmargintrader mongo/queries/01-coins-and-bars.js
 | Question | File | Collections |
 | --- | --- | --- |
 | What price history exists, and how stale is it? | `01-coins-and-bars.js` | `bars`, `spot_prices` |
-| 30-day return per coin; biggest single-day drops | `01-coins-and-bars.js` | `bars` |
+| Return per series in the last 30 days and biggest single-day drops | `01-coins-and-bars.js` | `bars` |
 | What strategies exist; which actually run | `02-strategies-and-cards.js` | `strategies` |
 | What could I build next, and what is blocked on data? | `02-strategies-and-cards.js` | `strategies` |
 | What does this signal actually compare? | `03-signals-and-indicators.js` | `signals`, `strategies` |

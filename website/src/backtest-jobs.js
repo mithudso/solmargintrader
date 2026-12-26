@@ -121,7 +121,14 @@ export async function listBacktestJobs(env, user) {
   return { jobs: rows.results.map(row => publicJob(row)) };
 }
 export async function reconcileBacktestJobs(env, services) {
-  const rows = await query(env, "SELECT * FROM hosted_backtest_jobs WHERE state IN ('queued','running') ORDER BY updated_at,id LIMIT 20").all();
+  // Each state is an ordered range of the (state, updated_at, id) index.
+  // Merge the disjoint ranges before applying one global batch limit.
+  const rows = await query(env, `
+    SELECT * FROM hosted_backtest_jobs WHERE state='queued'
+    UNION ALL
+    SELECT * FROM hosted_backtest_jobs WHERE state='running'
+    ORDER BY updated_at, id LIMIT 20
+  `).all();
   for (const row of rows.results) {
     try { await snapshot(env, row, 'post', services); }
     catch { await query(env, "UPDATE hosted_backtest_jobs SET updated_at=? WHERE id=? AND state IN ('queued','running')", at(), row.id).run(); }

@@ -4,6 +4,7 @@ import { createBacktestRecovery } from './backtest-recovery.js';
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const main = $('#main');
+const overviewTitle = document.title;
 const TIMING = Object.freeze({ requestTimeoutMs: 25000, toastMs: 6500, oraclePollMs: 15000, evidenceCheckMs: 1000 });
 const state = { config: { coins: ['SOL', 'BTC', 'ETH', 'ZEC'], trialDays: 7 }, user: null, subscription: null, usage: null, portalAvailable: false, bots: [], botsNextPage: null, botsUnavailable: false, accountStatus: 'loading', accountEpoch: 0, accountRequest: 0, accountTransition: false, navigationEpoch: 0, backtestRequest: 0, articles: [], researchStatus: 'idle', strategies: [], coin: 'SOL', oracle: null, view: 'overview', search: '', category: 'all', loadingOracle: false, oracleRequest: 0 };
 const agentAccess = createAgentAccess({ api, getUser: () => state.accountTransition ? null : state.user, isSettings: () => state.view === 'settings', openWallet, toast });
@@ -111,7 +112,7 @@ function oraclePanel(full = false) {
   const panel = el('section', `panel${full ? ' oracle-full' : ''}`);
   panel.setAttribute('aria-label', 'Leading strategy for selected coin');
   const top = el('div', 'panel-top');
-  const label = el('h3', '', 'Strategy outlook'); label.prepend(el('span', 'small-star', '◎')); top.append(label, coinTabs()); panel.append(top);
+  const label = el(full ? 'h2' : 'h3', '', 'Strategy outlook'); label.prepend(el('span', 'small-star', '◎')); top.append(label, coinTabs()); panel.append(top);
   const body = el('div', 'signal-body');
   const detail = el('div', 'signal-detail'); appendText(detail, 'h3', '', state.oracle?.instrument || `${coinNames[state.coin] || state.coin} · quote unavailable`); appendText(detail, 'p', '', 'The leading eligible strategy for this coin.');
   const status = el('div', 'signal-status'); status.append(el('span', 'status-dot'), el('span', '', state.loadingOracle ? 'CHECKING' : leader ? 'EVIDENCE AVAILABLE' : 'AWAITING EVIDENCE'));
@@ -143,7 +144,7 @@ function featuredArticles() {
   return [...selected, ...state.articles.filter(article => !selected.includes(article))].slice(0, 3);
 }
 function overview() {
-  main.innerHTML = `<div class="page-intro"><div><p class="eyebrow">A BETTER PERSPECTIVE</p><h1>Your edge starts here.</h1><p>Explore market signals, test strategies against historical data, and save paper configurations.</p></div><span class="date-label" id="today-date"></span></div><section class="hero"><div class="hero-content"><p class="eyebrow">MEET YOUR NEW RESEARCH PARTNER</p><h2>Less noise.<br>More <em>conviction.</em></h2><p>Find the strategy. Understand the signal. Test your thesis before putting capital behind it.</p><a href="#oracle" class="button button-lime">Explore the oracle <span aria-hidden="true">↗</span></a></div>${orbit()}<span class="hero-coordinate">OBSERVE / TEST / REFINE</span></section>${sectionHeading('01', 'Your market perspective', 'oracle', 'Open the oracle')}<div class="overview-grid" id="overview-grid"></div><div class="feature-row"><a href="#bots" class="feature-card"><div class="feature-head"><span class="feature-symbol" aria-hidden="true">⌘</span><span aria-hidden="true">↗</span></div><h3>A strategy of your own.</h3><p>Build a Coinbase spot bot or a Jupiter leveraged position configuration.</p></a><a href="#backtest" class="feature-card"><div class="feature-head"><span class="feature-symbol" aria-hidden="true">⌁</span><span aria-hidden="true">↗</span></div><h3>Test the idea. Not your luck.</h3><p>Explore historical performance with costs and risk built into the model.</p></a><a href="/research/" class="feature-card"><div class="feature-head"><span class="feature-symbol" aria-hidden="true">▤</span><span aria-hidden="true">↗</span></div><h3>Read the journal.</h3><p>Read the reasoning, experiments and limitations behind the strategies.</p></a></div>${sectionHeading('02', 'Notes from the research desk', 'research', 'Browse the library')}<div class="journal-grid" id="journal-preview"></div>`;
+  main.innerHTML = `<div class="page-intro"><div><p class="eyebrow">ORACLEBOT</p><h1>Strategy research and paper trading</h1><p>Explore market signals, test strategies against historical data, and save paper configurations.</p></div><span class="date-label" id="today-date"></span></div><section class="hero"><div class="hero-content"><p class="eyebrow">MEET YOUR NEW RESEARCH PARTNER</p><h2>Less noise.<br>More <em>conviction.</em></h2><p>Find the strategy. Understand the signal. Test your thesis before putting capital behind it.</p><a href="#oracle" class="button button-lime">Explore the oracle <span aria-hidden="true">↗</span></a></div>${orbit()}<span class="hero-coordinate">OBSERVE / TEST / REFINE</span></section>${sectionHeading('01', 'Your market perspective', 'oracle', 'Open the oracle')}<div class="overview-grid" id="overview-grid"></div><div class="feature-row"><a href="#bots" class="feature-card"><div class="feature-head"><span class="feature-symbol" aria-hidden="true">⌘</span><span aria-hidden="true">↗</span></div><h3>A strategy of your own.</h3><p>Build a Coinbase spot bot or a Jupiter leveraged position configuration.</p></a><a href="#backtest" class="feature-card"><div class="feature-head"><span class="feature-symbol" aria-hidden="true">⌁</span><span aria-hidden="true">↗</span></div><h3>Test the idea. Not your luck.</h3><p>Explore historical performance with costs and risk built into the model.</p></a><a href="/research/" class="feature-card"><div class="feature-head"><span class="feature-symbol" aria-hidden="true">▤</span><span aria-hidden="true">↗</span></div><h3>Read the journal.</h3><p>Read the reasoning, experiments and limitations behind the strategies.</p></a></div>${sectionHeading('02', 'Notes from the research desk', 'research', 'Browse the library')}<div class="journal-grid" id="journal-preview"></div>`;
   $('#today-date').textContent = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).toUpperCase();
   const setup = el('section', 'panel getting-started');
   setup.innerHTML = `<h3>Make yourself at home.</h3><p>A thoughtful first trade starts well before execution.</p><div class="step"><span class="step-number${state.user ? ' done' : ''}">${state.user ? '✓' : '1'}</span><div><h4>Connect your wallet</h4><p>One signature. Your own account.</p></div><button class="text-link" data-action="wallet" aria-label="Connect your wallet">↗</button></div><div class="step"><span class="step-number">2</span><div><h4>Find your perspective</h4><p>Explore a coin and its leading strategy.</p></div><a class="text-link" href="#oracle" aria-label="Explore the oracle">↗</a></div><div class="step"><span class="step-number">3</span><div><h4>Put an idea to the test</h4><p>Start in the backtest lab. Stay curious.</p></div><a class="text-link" href="#backtest" aria-label="Open backtest lab">↗</a></div>`;
@@ -155,7 +156,7 @@ function oracleView() {
   main.append(oraclePanel(true));
   const info = el('div', 'info-strip'); info.append(el('span', '', 'ⓘ'), el('span', '', 'The top strategy is selected from measured evidence for your coin. If evidence is stale or missing, the oracle withholds a direction. Agreement is not a probability of profit.')); main.append(info);
   if (Array.isArray(state.oracle?.strategies) && state.oracle.strategies.length) {
-    const section = el('section', 'panel panel-pad'); appendText(section, 'h3', '', 'Strategy evidence');
+    const section = el('section', 'panel panel-pad'); appendText(section, 'h2', 'panel-heading', 'Strategy evidence');
     const table = el('table', 'data-table');
     const head = el('thead'); const row = el('tr'); for (const name of ['Strategy', 'Direction', 'Score', 'Samples']) row.append(el('th', '', name)); head.append(row); table.append(head);
     const body = el('tbody'); for (const strategy of state.oracle.strategies) { const tr = el('tr'); for (const value of [strategy.name || strategy.id, strategy.direction || 'Unavailable', displayNumber(strategy.score), displayNumber(strategy.sampleSize, 0)]) tr.append(el('td', '', value)); body.append(tr); } table.append(body); section.append(table); main.append(section);
@@ -177,7 +178,7 @@ function botsView() {
     const list = el('div', 'bot-list');
     for (const bot of visibleBots) {
       const card = el('article', 'panel bot-card'); const top = el('div', 'bot-card-header');
-      const detail = el('div'); appendText(detail, 'h3', '', bot.name); appendText(detail, 'small', '', `${bot.coin} · ${bot.venue === 'jupiter' ? 'Jupiter' : 'Coinbase'} · ${bot.status || 'configured'}`);
+      const detail = el('div'); appendText(detail, 'h2', 'panel-heading', bot.name); appendText(detail, 'small', '', `${bot.coin} · ${bot.venue === 'jupiter' ? 'Jupiter' : 'Coinbase'} · ${bot.status || 'configured'}`);
       top.append(el('span', 'coin-icon', coinSymbols[bot.coin] || '◎'), detail); card.append(top);
       const grid = el('div', 'metric-grid');
       for (const [name, value] of [['Paper capital', currency(bot.budget ?? bot.capital)], ['Leverage', `${bot.leverage || 1}×`], ['Mode', bot.automation?.enabled ? 'Automated spot' : 'Paper']]) { const metric = el('div', 'metric'); metric.append(el('small', '', name), el('strong', '', value)); grid.append(metric); }
@@ -261,7 +262,7 @@ async function openAutomation(bot) {
 function backtestView() {
   main.innerHTML = heading('THE LAB, BEFORE THE MARKET', 'Let the evidence speak.', 'Run a historical simulation with the same canonical engine used by the local research tools. Costs stay in the calculation.');
   const grid = el('div', 'backtest-grid');
-  grid.innerHTML = '<section class="panel form-panel"><h3>Design your experiment.</h3><form id="backtest-form"><div class="form-grid"><label>Coin<select name="coin" data-coin-select></select></label><label>Bar interval<select name="interval"><option value="1h">1 hour</option><option value="1d">1 day</option><option value="1m">1 minute</option></select></label></div><label>Strategy<select name="strategy" data-strategy-select><option value="ema_crossover">Moving average crossover</option><option value="rsi">RSI</option><option value="bb_reversion">Bollinger reversion</option><option value="grid">Grid</option></select></label><div class="form-grid"><label>Starting capital (USD)<input type="number" name="capital" min="10" max="1000000" step="0.01" value="1000" required></label><label>Leverage<select name="leverage"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option></select></label></div><div class="inline-note">Historical, cached bars only. Fees, slippage and perpetual borrowing costs remain part of the engine model.</div><p id="backtest-message" class="form-message" role="status"></p><button type="submit" class="button button-dark button-full">Run backtest <span aria-hidden="true">↗</span></button></form></section><section class="panel backtest-output" id="backtest-output" aria-live="polite"><div class="empty-state"><span class="empty-symbol" aria-hidden="true">⌁</span><h2>Every hypothesis deserves a test.</h2><p>Your costed simulation, performance metrics and available equity history will appear here. We never fill gaps with estimated results.</p><span class="tiny-label">SIMULATION ONLY</span></div></section>';
+  grid.innerHTML = '<section class="panel form-panel"><h2 class="panel-heading">Design your experiment.</h2><form id="backtest-form"><div class="form-grid"><label>Coin<select name="coin" data-coin-select></select></label><label>Bar interval<select name="interval"><option value="1h">1 hour</option><option value="1d">1 day</option><option value="1m">1 minute</option></select></label></div><label>Strategy<select name="strategy" data-strategy-select><option value="ema_crossover">Moving average crossover</option><option value="rsi">RSI</option><option value="bb_reversion">Bollinger reversion</option><option value="grid">Grid</option></select></label><div class="form-grid"><label>Starting capital (USD)<input type="number" name="capital" min="10" max="1000000" step="0.01" value="1000" required></label><label>Leverage<select name="leverage"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option></select></label></div><div class="inline-note">Historical, cached bars only. Fees, slippage and perpetual borrowing costs remain part of the engine model.</div><p id="backtest-message" class="form-message" role="status"></p><button type="submit" class="button button-dark button-full">Run backtest <span aria-hidden="true">↗</span></button></form></section><section class="panel backtest-output" id="backtest-output" aria-live="polite"><div class="empty-state"><span class="empty-symbol" aria-hidden="true">⌁</span><h2>Every hypothesis deserves a test.</h2><p>Your costed simulation, performance metrics and available equity history will appear here. We never fill gaps with estimated results.</p><span class="tiny-label">SIMULATION ONLY</span></div></section>';
   main.append(grid); populateSelects(grid);
   const current = usagePanel(); if (current) main.append(current);
   if (state.config.durableBacktests && state.user) recentBacktests(accountContext(), state.navigationEpoch);
@@ -298,7 +299,7 @@ async function followBacktest(job, context, current, message, idempotencyKey) {
   return null;
 }
 async function recentBacktests(context, navigation) {
-  const panel = el('section', 'panel'); appendText(panel, 'h3', '', 'Recent calculations');
+  const panel = el('section', 'panel'); appendText(panel, 'h2', 'panel-heading', 'Recent calculations');
   const message = appendText(panel, 'p', 'muted', 'Loading saved jobs…'); main.append(panel);
   const current = () => currentAccount(context) && state.navigationEpoch === navigation && panel.isConnected;
   try {
@@ -373,7 +374,7 @@ function renderArticles(container, articles) {
   if (!articles.length) { appendText(container, 'p', 'fine-print', state.articles.length ? 'No articles match your search.' : 'No notes have been published yet.'); return; }
   for (const article of articles) {
     const card = el('article', 'article-card'); const meta = el('div', 'article-meta'); meta.append(el('span', '', article.category || 'Research'), el('span', '', article.status?.startsWith('incomplete') ? 'INCOMPLETE' : 'RESEARCH NOTE')); card.append(meta);
-    const link = el('a'); link.href = `#research/${encodeURIComponent(article.slug)}`; appendText(link, 'h3', '', article.title); card.append(link);
+    const link = el('a'); link.href = `#research/${encodeURIComponent(article.slug)}`; appendText(link, state.view === 'research' ? 'h2' : 'h3', '', article.title); card.append(link);
     appendText(card, 'p', '', article.summary || 'Explore the methods, assumptions and limitations in this research note.');
     const read = el('a', 'text-link', 'Read the note'); read.href = link.href; read.append(el('span', '', '↗')); card.append(read); container.append(card);
   }
@@ -542,15 +543,15 @@ function pricingView() {
 function settingsView() {
   main.innerHTML = heading('YOUR WORKSPACE, YOUR TERMS', 'The details that matter.', 'Manage your account, membership and permissions. Keep your keys in your wallet.');
   const grid = el('div', 'settings-grid');
-  const account = el('section', 'panel'); appendText(account, 'h3', '', 'Your account'); appendText(account, 'p', '', state.accountStatus !== 'ready' ? 'Your current wallet session has not been established.' : state.user ? 'Signed in using a verified wallet signature.' : 'Connect a Solana wallet and sign a one-time message to access your account.');
+  const account = el('section', 'panel'); appendText(account, 'h2', 'panel-heading', 'Your account'); appendText(account, 'p', '', state.accountStatus !== 'ready' ? 'Your current wallet session has not been established.' : state.user ? 'Signed in using a verified wallet signature.' : 'Connect a Solana wallet and sign a one-time message to access your account.');
   if (state.user) appendText(account, 'span', 'settings-value', state.user.wallet);
   const accountButton = el('button', 'button button-outline', state.accountStatus !== 'ready' ? 'Retry account check' : state.user ? 'Sign out' : 'Connect wallet'); accountButton.dataset.action = state.accountStatus !== 'ready' ? 'refresh-account' : state.user ? 'logout' : 'wallet'; accountButton.disabled = state.accountStatus === 'loading'; account.append(accountButton);
   if (state.user) { const remove = el('button', 'button button-outline', 'Delete account'); remove.dataset.action = 'delete-account'; account.append(remove); appendText(account, 'p', 'fine-print', 'Deletes your account and saved configurations. Cancel subscriptions and finish or expire pending checkout first. A hashed trial-use record prevents repeat free trials.'); }
-  const billing = el('section', 'panel'); appendText(billing, 'h3', '', 'Membership & billing'); appendText(billing, 'p', '', state.subscription?.status ? `Subscription status: ${state.subscription.status}. Manage payment details and cancellation through Stripe.` : 'No active subscription is recorded. The seven-day trial starts only after successful Stripe Checkout.');
+  const billing = el('section', 'panel'); appendText(billing, 'h2', 'panel-heading', 'Membership & billing'); appendText(billing, 'p', '', state.subscription?.status ? `Subscription status: ${state.subscription.status}. Manage payment details and cancellation through Stripe.` : 'No active subscription is recorded. The seven-day trial starts only after successful Stripe Checkout.');
   const canManage = state.portalAvailable || state.subscription?.status;
   const billingButton = el('button', 'button button-outline', canManage ? 'Manage or cancel membership' : 'Explore membership'); billingButton.dataset.action = canManage ? 'portal' : 'pricing'; billing.append(billingButton);
-  const permissions = el('section', 'panel'); permissions.innerHTML = '<h3>Wallet & execution permissions</h3><p>Your sign-in signature only proves ownership of your wallet. It does not approve a transaction or grant spending permissions.</p><p>Bot configurations start in paper mode. Live Coinbase trading and Jupiter leveraged execution require separately provisioned, verified account connections.</p>';
-  const risk = el('section', 'panel'); risk.innerHTML = '<h3>Risk & privacy</h3><p>Trading can result in loss. Leverage increases losses and can lead to liquidation. Past or simulated performance does not predict future results.</p><p>Your account stores your public wallet address, sessions, bot configurations and subscription references. Payment details are handled by Stripe. Never enter a wallet private key or seed phrase. Dedicated Coinbase trade-only API credentials use the account connection form.</p><p>Session cookies support sign-in. This site loads Google AdSense for site verification. Google may collect device and browsing information and use cookies or similar technologies.</p>';
+  const permissions = el('section', 'panel'); permissions.innerHTML = '<h2 class="panel-heading">Wallet & execution permissions</h2><p>Your sign-in signature only proves ownership of your wallet. It does not approve a transaction or grant spending permissions.</p><p>Bot configurations start in paper mode. Live Coinbase trading and Jupiter leveraged execution require separately provisioned, verified account connections.</p>';
+  const risk = el('section', 'panel'); risk.innerHTML = '<h2 class="panel-heading">Risk & privacy</h2><p>Trading can result in loss. Leverage increases losses and can lead to liquidation. Past or simulated performance does not predict future results.</p><p>Your account stores your public wallet address, sessions, bot configurations and subscription references. Payment details are handled by Stripe. Never enter a wallet private key or seed phrase. Dedicated Coinbase trade-only API credentials use the account connection form.</p><p>Session cookies support sign-in. This site loads Google AdSense for site verification. Google may collect device and browsing information and use cookies or similar technologies.</p>';
   grid.append(account, billing, permissions, risk); main.append(grid);
   if (state.user && state.config.billingPlanChanges) membershipChanges(billing);
   if (state.user && state.accountStatus === 'ready') connectionSettings(permissions);
@@ -597,7 +598,7 @@ async function reviewPlanChange(button) {
 async function membershipChanges(panel) {
   const context = accountContext(); const navigation = state.navigationEpoch;
   const current = () => currentAccount(context) && state.navigationEpoch === navigation && panel.isConnected;
-  const section = el('div', 'membership-changes'); section.append(el('h4', '', 'Saved membership changes')); panel.append(section);
+  const section = el('div', 'membership-changes'); section.append(el('h3', '', 'Saved membership changes')); panel.append(section);
   const message = appendText(section, 'p', 'fine-print', 'Loading saved changes…');
   try {
     const result = await api('/api/billing/plan-changes', {}, context.userId); if (!current()) return;
@@ -641,7 +642,7 @@ function coinbaseSecret(value) {
 function connectionSettings(panel) {
   const context = accountContext(); const navigation = state.navigationEpoch;
   const current = () => currentAccount(context) && state.navigationEpoch === navigation && panel.isConnected;
-  appendText(panel, 'h4', '', 'Connect a Coinbase portfolio');
+  appendText(panel, 'h3', '', 'Connect a Coinbase portfolio');
   appendText(panel, 'p', '', 'Enter a dedicated Coinbase ECDSA API key with View and Trade permissions only. Transfer permission is refused. Connecting an account does not start a bot or approve an agent policy.');
   const form = el('form', 'connection-form');
   form.autocomplete = 'off';
@@ -710,8 +711,7 @@ function render() {
   const [rawView, ...rest] = location.hash.slice(1).split('/'); const view = views[rawView] ? rawView : 'overview'; state.view = view;
   $('#page-label').textContent = views[view];
   for (const link of $$('[data-view]')) { const active = link.dataset.view === view; link.classList.toggle('active', active); if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); }
-  document.title = `${views[view]} · Oraclebot`;
-  $('#sidebar').classList.remove('open'); $('#menu-button').setAttribute('aria-expanded', 'false');
+  document.title = view === 'overview' ? overviewTitle : `${views[view]} · Oraclebot`;
   if (view === 'research' && rest.length) { let slug; try { slug = decodeURIComponent(rest.join('/')); } catch { slug = ''; } articleView(slug); }
   else ({ overview, oracle: oracleView, bots: botsView, backtest: backtestView, research: researchView, pricing: pricingView, settings: settingsView })[view]();
   if (state.accountStatus !== 'ready') main.prepend(accountNotice());
@@ -905,11 +905,47 @@ document.addEventListener('change', event => {
   if (event.target.id === 'research-category') { state.category = event.target.value; filterResearch(); }
   if (event.target.form?.id === 'bot-form' && event.target.name === 'venue') { const leverage = $('[name="leverage"]', event.target.form); if (event.target.value === 'coinbase') leverage.value = '1'; leverage.disabled = event.target.value === 'coinbase'; }
 });
-$('#menu-button').addEventListener('click', () => { const open = $('#sidebar').classList.toggle('open'); $('#menu-button').setAttribute('aria-expanded', String(open)); $('#menu-button').setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation'); });
-document.addEventListener('keydown', event => { if (event.key === 'Escape') { $('#sidebar').classList.remove('open'); $('#menu-button').setAttribute('aria-expanded', 'false'); } });
+const sidebar = $('#sidebar');
+const menuButton = $('#menu-button');
+function setNavigationOpen(open) {
+  sidebar.classList.toggle('open', open);
+  menuButton.setAttribute('aria-expanded', String(open));
+  menuButton.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  if (open) $('#menu-close').focus();
+}
+function dismissNavigation() {
+  setNavigationOpen(false);
+  menuButton.focus();
+}
+$('#menu-button').addEventListener('click', () => setNavigationOpen(!sidebar.classList.contains('open')));
+$('#menu-close').addEventListener('click', dismissNavigation);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && sidebar.classList.contains('open')) dismissNavigation();
+});
+document.addEventListener('focusin', event => {
+  if (sidebar.classList.contains('open') && !sidebar.contains(event.target)) setNavigationOpen(false);
+});
+const mobile = window.matchMedia('(max-width: 720px)');
+mobile.addEventListener('change', () => {
+  setNavigationOpen(false);
+  if (mobile.matches && sidebar.contains(document.activeElement)) menuButton.focus();
+});
+sidebar.addEventListener('click', event => {
+  // Choosing the current view has no hashchange. Keep any form edits intact.
+  if (sidebar.classList.contains('open') && event.target.closest('a[href], [data-action="pricing"]')) {
+    setNavigationOpen(false);
+    main.focus({ preventScroll: true });
+  }
+});
+$('.skip-link').addEventListener('click', event => {
+  // The fragment belongs to the router. Replacing it with #main resets the view.
+  event.preventDefault();
+  main.focus({ preventScroll: true });
+  main.scrollIntoView();
+});
 for (const dialog of $$('dialog')) dialog.addEventListener('click', event => { if (event.target !== dialog) return; const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); });
 window.addEventListener('pagehide', clearConnectionCredentials);
-window.addEventListener('hashchange', () => { state.navigationEpoch++; for (const dialog of $$('.automation-dialog')) dialog.remove(); render(); main.focus({ preventScroll: true }); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { state.navigationEpoch++; setNavigationOpen(false); for (const dialog of $$('.automation-dialog')) dialog.remove(); render(); main.focus({ preventScroll: true }); window.scrollTo(0, 0); });
 $('#year').textContent = new Date().getFullYear();
 render();
 async function loadResearchCatalog() {

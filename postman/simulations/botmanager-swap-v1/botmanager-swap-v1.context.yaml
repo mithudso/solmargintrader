@@ -4,9 +4,9 @@ purpose:
 assumptions:
   - id: quote-shape
     status: supported
-    claim: The simulated200response follows the documented Swap v1 ExactIn example for0.1SOL toUSDC.
-    reason: The provider example defines field names and units; its sample values are synthetic in this stand-in.
-    verification: Contract compared on2026-11-09; source collector HTTP acceptance passed9cases on2026-11-10; see plan-private m3-quote-http-acceptance.json.
+    claim: The simulated HTTP 200 response follows the Swap v1 ExactIn example for 0.1 SOL to USDC.
+    reason: The fixture uses the provider's field names and units with synthetic values.
+    verification: The contract comparison ran on 2026-11-09. The source collector passed nine HTTP checks on 2026-11-10 (private receipt m3-quote-http-acceptance.json).
     source: https://dev.jup.ag/docs/swap/get-quote; postman/collections/botmanager-swap-v1.postman_collection.json
     updated_at: "2026-11-09"
   - id: executable-current-quote
@@ -18,13 +18,23 @@ assumptions:
     updated_at: "2026-11-09"
   - id: caller-failure-handling
     status: supported
-    claim: In the simulated source run, the collector refused429, malformed responses, mint mismatch and excessive latency without storing certified evidence.
-    reason: The actual urllib caller ran against a local Postman server; quote count remained one after each failure. This establishes caller behavior for these configured responses.
-    verification: On2026-11-10 nine source checks passed: valid200 storedoneuncertifiedobservation;429,503HTML,invalidJSON,wrongmint,excesslatency and timeout eachrefused afteroneGET withnoextraobservation; disabledcollection madezeroGETs; anothercoinarchive couldnotbypass a fullsharedbudget. Postman requestevents and archive rowcount verified. The final9case run used the regular installed Oracle0.2.1 client outside the checkout with Python-I; it also verified onlyDirectRoutes=true and exact observed price-impact fraction0. SourceSHA256c014305f455ce4763a55e7608226390e09710569ab6737b0a268d123fa2dafdb matches reviewedda2cae09. Actual provider/chain behavior remains unverified.
+    claim: The collector rejected HTTP 429, malformed responses, mismatched mints and excessive latency without certifying an observation.
+    reason: The urllib caller contacted a local Postman server. The quote count stayed at one after each failure.
+    verification: >-
+      Nine checks passed on 2026-11-10. A valid HTTP 200 response stored one
+      uncertified observation. HTTP 429, HTML with status 503, invalid JSON,
+      a wrong mint, excessive latency and a timeout each took one GET and
+      added no observations. Disabled collection made zero GETs. Another
+      coin archive respected the shared budget after it ran out.
+      The checks verified Postman request events and the archive row count.
+      The final run used installed Oracle 0.2.1 outside the checkout with
+      Python -I and verified onlyDirectRoutes=true and a price impact of zero.
+      The source SHA256 c014305f455ce4763a55e7608226390e09710569ab6737b0a268d123fa2dafdb
+      matched revision da2cae09. Provider and chain behavior remain unverified.
     source: oracle/quotes.py
     updated_at: "2026-11-09"
 fingerprints:
   - id: initial-contract
     date: "2026-11-09"
     commit: 13525f2a27bc96d68dcab2a90059c2b11e1791dc
-    cli: Postman1.87.0
+    cli: Postman 1.87.0

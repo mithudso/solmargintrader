@@ -11,8 +11,8 @@ from unittest.mock import patch
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "index"))
-import search
 import build
+import search
 
 
 class SemanticBindingTests(unittest.TestCase):
@@ -24,9 +24,12 @@ class SemanticBindingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             item = {"id": "fixture", "path": "source.py", "ext": ".py", "title": "source", "summary": "", "symbols": []}
-            with patch.object(build, "REPO", root), patch.object(Path, "read_text", side_effect=PermissionError("fixture")):
-                with self.assertRaises(OSError):
-                    build.build_text({"files": [item], "generatedAt": "fixture"})
+            with (
+                patch.object(build, "REPO", root),
+                patch.object(Path, "read_text", side_effect=PermissionError("fixture")),
+                self.assertRaises(OSError),
+            ):
+                build.build_text({"files": [item], "generatedAt": "fixture"})
 
     def test_rejects_mixed_generation_before_starting_runtime(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -66,13 +69,16 @@ class SemanticBindingTests(unittest.TestCase):
             root = Path(directory)
             array, manifest = root / "array.npz", root / "manifest.json"
             with patch.multiple(build, REPO=root, SEMANTIC_NPZ=array, SEMANTIC_MANIFEST=manifest), \
-                 patch.object(build, "semantic_corpus", return_value=(["fixture"], ["A"])), \
+                 patch.object(build, "semantic_corpus", return_value=(["first", "second"], ["A", "A"])), \
                  patch.object(build.ollama_ensure, "ensure", return_value=SimpleNamespace(ok=True, message="fixture")), \
-                 patch.object(build, "embed", return_value=[[1, 0]]):
-                self.assertEqual(build.build_semantic({"files": []}), 0)
-            self.assertEqual(json.loads(manifest.read_text())["arraySha256"],
-                             hashlib.sha256(array.read_bytes()).hexdigest())
-            self.assertEqual(search._semantic_matrix((manifest, array))[2], ["A"])
+                 patch.object(build, "embed", return_value=[[1, 0], [0, 1]]):
+                files = [{"path": "A", "sha1": "included"}, {"path": "B", "sha1": "excluded"}]
+                self.assertEqual(build.build_semantic({"files": files}), 0)
+            data = json.loads(manifest.read_text())
+            self.assertEqual(data["arraySha256"], hashlib.sha256(array.read_bytes()).hexdigest())
+            self.assertEqual(data["files"], 1)
+            self.assertEqual(data["sourceSha1"], {"A": "included"})
+            self.assertEqual(search._semantic_matrix((manifest, array))[2], ["A", "A"])
 
     def test_requested_limit_and_kind_are_applied_before_semantic_truncation(self):
         entries = [{"id": str(i), "path": f"{i}.py", "kind": "wanted" if i == 40 else "other",

@@ -1,5 +1,37 @@
 # Work continuation
 
+## Repository deep optimizer results
+
+Version: 1018
+Delta: v1017 to v1018. Record the repairs and evidence limits from the repository review.
+
+The review started at 23dd9d8. The [review report](docs/repository-review-2026-12-25.md)
+records the scope, measurements and evidence still needed. Website 0.4.2 fixes
+keyboard navigation, draft retention, contrast, citations and queue ordering.
+The database examples keep source histories separate. The strategy audit
+applies the trade floor to verdicts, verifies duplicate results and compares
+shared peers with tied ranks. Its trial count and variance use the same
+search population. The five-minute guide includes new evaluation cases.
+Documentation checks use exact committed test paths, and keyword searches
+skip semantic startup. The bot editor tests now wait for initial tab loading
+before replacing the configuration response.
+
+Local checks included Chromium, offline risk controls, database fixtures,
+strategy reproductions and documentation counts. Delivery requires current
+generated inventories, a tracked index check and the merge checks for the
+final revision. Follow-up evidence includes 160 data-dependent and 15 live
+strategy methods, live site performance and remaining lint diagnostics in
+untouched files. Preserve archived results, paused indexing and trading settings.
+
+## Repository deep optimizer scope
+
+Version: 1017
+Delta: v1016 to v1017. Start the repository review at 23dd9d8.
+
+Inventory tracked components, run applicable optimizers and check repairs.
+Preserve the concurrent JupMonitor and extension review, operational settings,
+prior research results and outstanding evidence requirements.
+
 ## JupMonitor terminal 2.6.1
 
 Version: 1016

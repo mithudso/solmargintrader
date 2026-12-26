@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from website.scripts import build_paper
+from website.scripts import build_discovery, build_paper
 from website.scripts.build_paper import PaperError
 
 SOURCE = "research/papers/EXAMPLE.md"
@@ -297,6 +297,25 @@ class PrintPdfTest(unittest.TestCase):
 
 class PublishedPaperTest(unittest.TestCase):
     """Every committed build file must still render against the committed paper."""
+
+    def test_full_discovery_text_links_to_published_research(self):
+        full = build_discovery.render()["llms-full.txt"].decode()
+        slugs = build_paper.catalog_slugs()
+        for label, source in (
+            ("Paired fee rerun", "research/papers/results/borrow_fee_rerun_20261130.md"),
+            ("The weekly run report", "research/json/hype-week-20261127/report.md"),
+        ):
+            self.assertIn(f"[{label}](https://oraclebot.io/#research/{slugs[source]})", full)
+        self.assertNotRegex(full, r"\]\((?:\.\./|results/)")
+
+    def test_discovery_preserves_code_and_drops_unpublished_destinations(self):
+        literal = "`[example](OTHER.md)`\n```\n[example](OTHER.md)\n```\n"
+        external = "[public](https://example.org/paper)"
+        markdown = literal + f"{external} [draft](unlisted.md) [note](OTHER.md)"
+        self.assertEqual(
+            build_discovery.paper_links(markdown, SOURCE, SLUGS),
+            literal + f"{external} draft [note](https://oraclebot.io/#research/other-12345678)",
+        )
 
     def test_each_build_file_renders(self):
         builds = sorted((build_paper.ROOT / "research/json").glob("*/paper.json"))

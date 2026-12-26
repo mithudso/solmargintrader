@@ -23,9 +23,8 @@ and says so rather than silently returning worse results.
 
 **Semantic and hybrid make sure ollama is up.** Before embedding the query, a local ollama
 is reached (started if it is not running) and the model checked; if that fails the search
-says why and falls back to keyword. **Every query also runs the idle check**
-(`idle.py`): if the semantic index is missing or stale and the machine is idle, a
-low-priority background rebuild starts by itself and writes only gitignored files.
+says why and falls back to keyword. Semantic and hybrid queries also check whether
+a low-priority background rebuild is due. Keyword searches skip that check.
 
 **Library use.** `run_query()` returns structured hits and never prints; the soltui Docs tab
 uses it. The big structures (the 12 MB keyword postings, the embedding matrix) are read on
@@ -49,10 +48,11 @@ OUT = REPO / "index"
 if str(OUT) not in sys.path:  # sibling modules, whether run as a script or imported
     sys.path.insert(0, str(OUT))
 
-import build  # noqa: E402
-import idle  # noqa: E402
-import ollama_ensure  # noqa: E402
-import text_index  # noqa: E402
+import build
+import idle
+import ollama_ensure
+import text_index
+
 INDEX_JSON = OUT / "INDEX.json"
 TEXT_JSON = OUT / "TEXT-INDEX.json.gz"
 CONCEPT_JSON = OUT / "CONCEPT-INDEX.json"
@@ -150,7 +150,7 @@ def _semantic_matrix(pair: tuple[Path, Path]):
             return hit
         manifest = json.loads(pair[0].read_text())
         if not isinstance(manifest, dict):
-            raise ValueError("semantic manifest must be an object")
+            raise TypeError("semantic manifest must be an object")
         data = pair[1].read_bytes()
         if manifest.get("arraySha256") != hashlib.sha256(data).hexdigest():
             raise ValueError("semantic array and manifest do not belong to the same publication")
@@ -180,8 +180,9 @@ def semantic(query: str, limit: int | None = 40, notes: list[str] | None = None,
     if pair is None:
         return None
     try:
-        import numpy as np
         import urllib.request
+
+        import numpy as np
     except ImportError:
         return None
     try:
@@ -295,7 +296,7 @@ def unload(model: bool = True) -> str:
                            "keep_alive": 0}).encode()
         req = urllib.request.Request(f"{base}/api/embed", data=body,
                                      headers={"Content-Type": "application/json"})
-        ollama_ensure.local_urlopen(req, timeout=10).read()  # noqa: S310 - local only
+        ollama_ensure.local_urlopen(req, timeout=10).read()
     except Exception as exc:  # noqa: BLE001 - best effort; the cache is already cleared
         return f"cleared the in-process index cache; could not unload the model ({type(exc).__name__})"
     return "cleared the in-process index cache and asked ollama to unload the embedding model"
@@ -322,7 +323,8 @@ def run_query(query: str, mode: str = "hybrid", limit: int = 20, kind: str | Non
     Nothing is read until this is called, so importing the module costs nothing. Keyword
     scoring never touches ollama; disable auto_index too to suppress background rebuilds.
     Semantic and hybrid make sure it is up (see `semantic`) and fall
-    back to keyword with a note when it cannot be. `auto_index` runs the idle check.
+    back to keyword with a note when it cannot be. `auto_index` enables the
+    idle check for semantic and hybrid searches.
     """
     if mode not in MODES:
         raise ValueError(f"mode must be one of {', '.join(MODES)}")
@@ -432,8 +434,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     q = " ".join(args.query).strip()
-    if q:
-        print(f"  [{idle.maybe_start()}]")
     if not q:
         c = meta["counts"]
         print(f"Index: {c['files']} files, {c['bytes'] / 1e6:.1f} MB, "
@@ -442,6 +442,8 @@ def main(argv: list[str] | None = None) -> int:
         print("\nGive a query, or try --concepts. See --help.")
         return 0
 
+    if args.semantic or not args.text:
+        print(f"  [{idle.maybe_start()}]")
     if args.semantic:
         hits = semantic(q, limit=None if args.kind else max(40, args.limit))
         if hits is None:
