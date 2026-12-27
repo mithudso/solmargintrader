@@ -7,17 +7,28 @@ const path = require('node:path');
 const vm = require('node:vm');
 const calls = [];
 const selected = {_id: 'run-a', manifest: {}, results: []};
-function collection(name, run = selected) {
+function collection(name, run = selected, trades = []) {
   return {
     countDocuments() { return 0; }, getIndexes() { return []; },
-    aggregate(pipeline) { calls.push({name, pipeline}); return {toArray: () => []}; },
-    find(filter, projection) { calls.push({name, filter, projection}); return {sort() {return this;}, limit() {return this;}, toArray: () => []}; },
+    aggregate(pipeline) {
+      calls.push({name, pipeline});
+      return {toArray: () => name === 'trades' ? evaluate(pipeline, trades) : []};
+    },
+    find(filter, projection) {
+      const call = {name, filter, projection};
+      calls.push(call);
+      return {
+        sort(order) { call.order = order; return this; },
+        limit(limit) { call.limit = limit; return this; },
+        toArray() { return []; },
+      };
+    },
     findOne(filter = {}) { calls.push({name, filter}); return run; },
   };
 }
-function execute(file, run = selected) {
+function execute(file, run = selected, trades = []) {
   calls.length = 0;
-  const db = new Proxy({}, {get: (_, name) => collection(name, run)});
+  const db = new Proxy({}, {get: (_, name) => collection(name, run, trades)});
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../queries', file), 'utf8'),
     {db, print() {}, printjson() {}, Date, Infinity}, {filename: file, timeout: 1000});
   return JSON.parse(JSON.stringify(calls));
@@ -29,8 +40,12 @@ function expr(value, row) {
   if (Array.isArray(value)) return value.map(x => expr(x, row));
   for (const [op, args] of Object.entries(value)) {
     if (op === '$subtract') {const [a,b] = expr(args,row); return a-b;}
-    if (op === '$divide') {const [a,b] = expr(args,row); return a/b;}
-    if (op === '$multiply') return expr(args,row).reduce((a,b) => a*b,1);
+    if (op === '$cond') return expr(args[expr(args[0], row) ? 1 : 2], row);
+    if (op === '$gt') {const [a,b] = expr(args,row); return a>b;}
+    if (op === '$max') return Math.max(...expr(args,row));
+    if (op === '$and') return expr(args,row).every(Boolean);
+    if (op === '$divide') {const [a,b] = expr(args,row); assert.notEqual(b,0); return a/b;}
+    if (op === '$multiply') return expr(args,row).reduce((a,b) => a == null || b == null ? null : a*b,1);
     if (op === '$eq') {const [a,b] = expr(args,row); return a===b;}
     if (op === '$substrCP') {const [text,start,length] = expr(args,row); return text.slice(start,start+length);}
   }
@@ -43,7 +58,9 @@ function matches(row, query) {
     if (!value || typeof value !== 'object') return actual === value;
     return Object.entries(value).every(([op, expected]) => {
       if(op==='$gt') return actual > expected;
+      if(op==='$lt') return actual < expected;
       if(op==='$gte') return actual >= new Date(expected).getTime();
+      if(op==='$lte') return actual <= new Date(expected).getTime();
       if(op==='$in') return expected.includes(actual);
       if(op==='$ne') return actual !== expected;
       if(op==='$type' && expected==='number') return typeof actual === 'number';
@@ -92,7 +109,10 @@ function evaluate(pipeline, input) {
           const [op,value]=Object.entries(spec)[0], values=group.map(row=>expr(value,row));
           if(op==='$sum')out[key]=values.reduce((a,b)=>a+b,0);
           else if(op==='$max')out[key]=Math.max(...values);
-          else if(op==='$min')out[key]=Math.min(...values);
+          else if(op==='$min') {
+            const known = values.filter(v => v != null);
+            out[key] = known.length ? Math.min(...known) : null;
+          }
           else if(op==='$first')out[key]=values[0];
           else if(op==='$last')out[key]=values.at(-1);
           else throw Error('unsupported group '+op);
@@ -110,7 +130,7 @@ const daily = barQueries.find(call => call.pipeline?.some(s=>s.$setWindowFields)
 const series = {asset:'SOL',interval:'1d',source:'fixture',pair:'SOLUSD',frame_checksum:'same'};
 // The same asset can have overlapping USD and USDT quotes, and multiple
 // snapshots of the same pair. Neither is a continuous price history.
-const now = Date.now();
+const now = Date.now()-60000;
 const sources = [
   {...series, source_path:'a', source_sha256:'file-a'},
   {...series, source_path:'b', source_sha256:'file-b', source:'other', pair:'SOLUSDT'},
@@ -133,9 +153,27 @@ for (const row of evaluate(returns.pipeline, prices)) {
   assert.ok(Math.abs(row.returnPct-10)<1e-8 && Math.abs(row.rangePct-10)<1e-8);
 }
 assert.deepEqual(evaluate(provenance.pipeline, prices).map(r=>r.file).sort(), ['file-a','file-b','file-c']);
+const tomorrow = {...prices[0],ts:now+86400000,close:50};
+const partial = evaluate(returns.pipeline,[prices[1],tomorrow]);
+assert.equal(partial.length,1);
+assert.equal(partial[0].bars,1);
+assert.equal(partial[0].firstTs,now);
+assert.equal(partial[0].lastTs,now);
+assert.equal(partial[0].returnPct,null);
+assert.deepEqual(evaluate(daily.pipeline,[prices[1],tomorrow]),[]);
+const invalid = evaluate(returns.pipeline,[{...prices[0],low:0,close:0},prices[1]])[0];
+assert.equal(invalid.returnPct,null);
+assert.equal(invalid.rangePct,null);
 const drops = evaluate(daily.pipeline,[{series,ts:86400000,close:100},{series,ts:172800000,close:90},{series,ts:345600000,close:9}]);
 assert.equal(drops.length,1); assert.equal(drops[0].changePct,-9.999999999999998); assert.equal(drops[0].ts,172800000);
-const reports = execute('05-backtests.js');
+assert.deepEqual(evaluate(daily.pipeline,prices),[], 'rising markets have no drops');
+assert.deepEqual(evaluate(daily.pipeline,[{series,ts:0,close:10},{series,ts:86400000,close:10}]),[]);
+const trades = [
+  ...Array.from({length: 7}, (_, ts) => ({run_id:'run-a', strategy:'main', ts})),
+  {run_id:'run-a', strategy:'other', ts:1},
+  ...Array.from({length: 9}, (_, ts) => ({run_id:'run-b', strategy:'other', ts})),
+];
+const reports = execute('05-backtests.js', selected, trades);
 for(const call of reports.filter(x=>['equity_points','trades'].includes(x.name))) {
   const match=call.filter || call.pipeline[0].$match;
   assert.equal(match[call.name==='equity_points'?'curve.run_id':'run_id'],'run-a');
@@ -143,6 +181,30 @@ for(const call of reports.filter(x=>['equity_points','trades'].includes(x.name))
 const equity = reports.find(x=>x.name==='equity_points' && x.pipeline);
 const curves=evaluate(equity.pipeline,[{ts:1,curve:{strategy:'same',run_id:'run-a'},equity:100},{ts:2,curve:{strategy:'same',run_id:'run-a'},equity:110},{ts:3,curve:{strategy:'same',run_id:'run-b'},equity:1}]);
 assert.equal(curves.length,1); assert.equal(curves[0].points,2); assert.equal(curves[0].last,110);
+function curveStats(values, manifest) {
+  const query = manifest ? execute('05-backtests.js',{...selected,manifest})
+    .find(x=>x.name==='equity_points' && x.pipeline) : equity;
+  return evaluate(query.pipeline, values.map((equity,ts) => ({
+    ts, equity, curve:{run_id:'run-a',strategy:'main'},
+  })).reverse())[0];
+}
+const zero = curveStats([0,0]);
+assert.equal(zero.totalReturnPct,null);
+assert.equal(zero.maxDrawdownPct,null);
+assert.equal(curveStats([0,10,7]).maxDrawdownPct,-30);
+assert.equal(curveStats([100,0]).totalReturnPct,-100);
+assert.equal(curveStats([100,0]).maxDrawdownPct,-100);
+const fees = curveStats([99,98], {initial_capital:100});
+assert.ok(Math.abs(fees.totalReturnPct+2)<1e-8);
+assert.equal(fees.maxDrawdownPct,-2);
+assert.equal(curveStats([99,120,90], {initial_capital:100}).maxDrawdownPct,-25);
+assert.equal(curveStats([99,98], {initial_capital:0}).totalReturnPct,null);
+const samples = calls => calls.filter(c => c.name === 'trades' && c.projection);
+assert.deepEqual(samples(reports).map(c => [c.filter, c.order, c.limit]), [
+  [{run_id:'run-a',strategy:'main'}, {ts:1,source_row:1}, 3],
+  [{run_id:'run-a',strategy:'main'}, {ts:-1,source_row:-1}, 3],
+]);
+assert.deepEqual(samples(execute('05-backtests.js')), []);
 assert.equal(execute('05-backtests.js',null).filter(c=>c.name==='trades'||c.name==='equity_points').length,0);
 const sweep=execute('06-experiments-and-pbo.js').find(x=>x.pipeline?.[0]?.$match?.kind==='sweep');
 const rankings=evaluate(sweep.pipeline,[{kind:'sweep',section:'result',rankable:'True',label:'maintained-label',oos_sharpe:2,oos_trades:40},{kind:'sweep',section:'result',rankable:'False',label:'not-rankable',oos_sharpe:99,oos_trades:1},{kind:'cpcv',section:'result',strategy:'other',median_sharpe:100,total_trades:2}]);

@@ -136,6 +136,18 @@ mongosh solmargintrader mongo/queries/01-coins-and-bars.js
 **Start with `06` before `05`.** A Sharpe with a PBO of 0.9 beside it is not a
 result; `research/cpcv_sweep.interpret()` exists precisely to stop that reading.
 
+The 30-day report shows each series' observed start and end. It excludes
+future bars and needs two distinct timestamps to show a return. The daily
+drops list includes only declines between consecutive daily bars.
+
+The backtest report measures return and drawdown from manifest capital,
+including entry costs. Older exports without capital show the observed
+change from the first point. An invalid baseline leaves percentages blank.
+The fill sample shows up to three trades at each end of the busiest
+strategy, breaking count ties by name. The samples overlap on short runs.
+New loads use the CSV row number to order fills at the same time.
+Older stores lack that ordering until the next load.
+
 ## From Python
 
 ```python

@@ -237,7 +237,8 @@ class AuditDataIntegrityTests(unittest.TestCase):
                               "median_sharpe": [1., 1., .1], "n_paths": 21, "usable_blocks": 7})
         other = frame.assign(median_sharpe=[-1., 1., .1])
         with patch.object(dso_audit, "bars_for", return_value=(1875, "synthetic")):
-            for field, value in (("n_paths", 0), ("usable_blocks", 1), ("usable_blocks", 9)):
+            for field, value in (("n_paths", 0), ("n_paths", 20), ("n_paths", 28),
+                                 ("usable_blocks", 1), ("usable_blocks", 8), ("usable_blocks", 9)):
                 sample = other.copy()
                 sample.loc[0, field] = value
                 reports = {"left": frame, "right": sample}
@@ -245,6 +246,42 @@ class AuditDataIntegrityTests(unittest.TestCase):
                 report = "\n".join(dso_audit.s2_burden({"right": sample}, 1875, 8, 2, 3))
                 self.assertNotIn("SOL a ", report)
                 self.assertIn("SOL b ", report)
+                self.assertIn("TOTAL 3 configurations", report)
+                self.assertIn("benchmark uses 2 finite", report)
+
+    def test_path_counts_follow_the_requested_combination_size(self):
+        frame = pd.DataFrame({"strategy": list("abc"), "total_trades": 41,
+                              "median_sharpe": [8., 1., .1], "n_paths": [21, 35, 35],
+                              "usable_blocks": 7})
+        with patch.object(dso_audit, "bars_for", return_value=(80, "synthetic")):
+            report = "\n".join(dso_audit.s2_burden({"sample": frame}, 80, 8, 3, 3))
+        self.assertNotIn("SOL a ", report)
+        self.assertIn("SOL b ", report)
+        self.assertIn("benchmark uses 2 finite", report)
+
+    def test_path_count_without_blocks_still_has_to_be_possible(self):
+        frame = pd.DataFrame({"strategy": list("abcd"), "total_trades": 41,
+                              "median_sharpe": [4., 3., 2., 1.], "n_paths": [999, 22, 21, 28]})
+        with patch.object(dso_audit, "bars_for", return_value=(80, "synthetic")):
+            report = "\n".join(dso_audit.s2_burden({"sample": frame}, 80, 8, 2, 4))
+        self.assertIn("Withheld 2 verdicts", report)
+        self.assertNotIn("SOL a ", report)
+        self.assertNotIn("SOL b ", report)
+        self.assertIn("SOL c ", report)
+        self.assertIn("SOL d ", report)
+
+    def test_observations_count_elapsed_returns_in_the_shortest_path(self):
+        frame = pd.DataFrame({"strategy": ["a", "b"], "total_trades": 40,
+                              "median_sharpe": [1., .5]})
+        # Eight ten-bar blocks each contribute nine returns. With 87 bars,
+        # seven blocks have ten returns and the shortest one still has nine.
+        # With 23 bars, only the seven three-bar blocks are long enough.
+        for bars, expected in ((80, 18), (87, 19), (23, 4)):
+            with self.subTest(bars=bars), patch.object(
+                dso_audit, "bars_for", return_value=(bars, "synthetic"),
+            ):
+                report = "\n".join(dso_audit.s2_burden({"sample": frame}, bars, 8, 2, 2))
+                self.assertEqual(report.count(f"T={expected} "), 2)
 
     def test_missing_values_identify_the_market(self):
         frame = pd.DataFrame({"asset": ["BTC", "ETH"], "strategy": "a", "_file": "sample",
@@ -252,6 +289,66 @@ class AuditDataIntegrityTests(unittest.TestCase):
         report = "\n".join(dso_audit.s3_evidence_floor(frame, 30))
         self.assertIn("[sample] BTC a: total_trades unavailable", report)
         self.assertIn("[sample] ETH a: median_sharpe unavailable", report)
+
+    def test_mutable_cache_does_not_rewrite_historical_duration(self):
+        frame = pd.DataFrame({"strategy": list("ab"), "total_trades": 40,
+                              "median_sharpe": [2., 1.]})
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            dso_audit, "DATA_DIR", Path(directory), create=True,
+        ):
+            def report():
+                return "\n".join(dso_audit.s2_burden({"trial_1h.csv": frame}, 1875, 8, 2, 1))
+
+            before = report()
+            (Path(directory) / "SOL_1h.csv").write_text("timestamp\n" + "0\n" * 33754)
+            self.assertEqual(before, report())
+            self.assertIn("assumed", before)
+            self.assertIn("conditional", before)
+            self.assertIn("interval 1h", before)
+            self.assertIn("T=466 ", before)
+
+    def test_infeasible_blocks_cannot_set_variance_replace_leader_or_move_ranks(self):
+        frame = pd.DataFrame({"strategy": list("abc"), "total_trades": 40,
+                              "median_sharpe": [9., 2., 1.], "n_paths": [21, 1, 1],
+                              "usable_blocks": [7, 2, 2]})
+        report = "\n".join(dso_audit.s2_burden({"tiny": frame}, 18, 8, 2, 1))
+        self.assertIn("benchmark uses 2 finite", report)
+        self.assertIn("SOL b ", report)
+        self.assertNotIn("SOL a ", report)
+        other = frame.assign(median_sharpe=[-4., 2., 1.])
+        self.assertFalse(dso_audit.s5_attribution({"x": frame, "y": other}, 1, bars=18))
+
+    def test_exported_evidence_flags_and_block_geometry_gate_scores_and_ranks(self):
+        frame = pd.DataFrame({"strategy": list("abc"), "total_trades": 40,
+                              "median_sharpe": [9., 2., 1.]})
+        for col, values in (("insufficient", [True, False, False]),
+                            ("insufficient", ["yes", "False", "0"]),
+                            ("n_groups", [7, 8, 8]), ("k_test", [1, 2, 2])):
+            with self.subTest(col=col, values=values):
+                bad = frame.assign(**{col: values})
+                report = "\n".join(dso_audit.s2_burden({"sample": bad}, 1875, 8, 2, 1))
+                self.assertIn("benchmark uses 2 finite", report)
+                self.assertIn("SOL b ", report)
+                other = frame.assign(median_sharpe=[-1., 2., 1.])
+                self.assertFalse(dso_audit.s5_attribution({"x": bad, "y": other}, 1))
+
+    def test_mixed_horizons_use_their_own_intervals_and_comparison_sets(self):
+        frame = pd.DataFrame({"strategy": list("abab"), "total_trades": 40,
+                              "median_sharpe": [9., 2., 1., 2.],
+                              "horizon": ["short", "short", "medium", "medium"]})
+        report = "\n".join(dso_audit.s2_burden({"sample.csv": frame}, 1875, 8, 2, 2))
+        self.assertEqual(report.count("T="), 4)
+        self.assertIn("interval 1h", report)
+        self.assertIn("interval 1d", report)
+        self.assertIn("short", report)
+        self.assertIn("medium", report)
+        conflict = "\n".join(dso_audit.s2_burden({"sample_1d.csv": frame}, 1875, 8, 2, 2))
+        self.assertIn("benchmark uses 2 finite", conflict)
+        self.assertEqual(conflict.count("T="), 2)
+        incompatible = {"sample_1d.csv": frame[frame.horizon == "short"]}
+        self.assertFalse(dso_audit.s5_attribution(incompatible, 1))
+        coverage = dso_audit.s5_attribution(incompatible, 1, include_coverage=True)
+        self.assertIn("Insufficient comparable results", "\n".join(coverage))
 
     def test_rank_comparisons_require_shared_unambiguous_peers(self):
         frame = pd.DataFrame({"strategy": ["a", "b", "c"], "median_sharpe": [1., 3., 2.],

@@ -1,11 +1,12 @@
 # solmargintrader — operating guide
 Source: https://github.com/mithudso/solmargintrader
 <!-- llms-full grammar: mintlify -->
-<!-- Navigation and links verified-as-of 2026-12-25 on 23dd9d8 plus this update. Historical catalogues retain their November 2026 scope. -->
+<!-- Navigation and links verified-as-of 2026-12-26 on 55edeb5 plus this update. Historical catalogues retain their November 2026 scope. -->
 
 ## Where to start
 - [Component map](docs/COMPONENTS.md): Research, forecasts, local paper operation, hosted accounts and execution have separate owners.
 - [JupMonitor](eth_perps/README.md#sort-and-filter-the-monitor): Hover over a column heading for its definition. Press F to inspect hidden fields.
+- [Live trade review](docs/JUPITER-PERPS-PAPER.md#investigate-a-live-request): Check Jupiter and pending wallet requests before retrying an unconfirmed order.
 - [Forward tests](eth_perps/README.md#compare-paper-tests): Paper trades and historical backtest results measure different periods and costs.
 - [Source versions](llms-full.txt#facts): Package manifests describe source. An installed launcher or deployed service requires its own verification.
 - [Operator commands](docs/bot-manager-managed-suite.md): The status command checks availability. Opening the interface can start the managed suite.

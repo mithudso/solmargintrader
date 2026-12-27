@@ -21,13 +21,13 @@ Three retrieval modes, because they fail differently:
 Semantic requires the gitignored array. If it is absent, hybrid degrades to text
 and says so rather than silently returning worse results.
 
-**Semantic and hybrid make sure ollama is up.** Before embedding the query, a local ollama
-is reached (started if it is not running) and the model checked; if that fails the search
-says why and falls back to keyword. Semantic and hybrid queries also check whether
+**Semantic and hybrid make sure ollama is up.** Before embedding a query, search checks
+the local model and starts Ollama if needed. If embeddings are unavailable, hybrid
+uses keyword results and semantic-only reports the failure. Both modes check whether
 a low-priority background rebuild is due. Keyword searches skip that check.
 
 **Library use.** `run_query()` returns structured hits and never prints; the soltui Docs tab
-uses it. The big structures (the 12 MB keyword postings, the embedding matrix) are read on
+uses it. The keyword postings and embedding matrix are read on
 first use and held in `_CACHE`; `unload()` drops them.
 """
 
@@ -72,9 +72,11 @@ BM25_B = 0.75
 RRF_K = 60  # Reciprocal-rank-fusion constant; 60 is the value from the original paper.
 
 
-def load(path: Path, what: str) -> dict:
+def load(path: Path, what: str, *, catalog: dict | None = None) -> dict:
     if path == TEXT_JSON:
-        catalog = load(INDEX_JSON, "the file catalog")
+        # Bind postings to the same catalog used to resolve the result IDs.
+        if catalog is None:
+            catalog = load(INDEX_JSON, "the file catalog")
         digest = catalog.get("textSha256")
         if not isinstance(digest, str) or len(digest) != 64:
             raise ValueError("file catalog lacks text index binding; rebuild the index")
@@ -302,17 +304,19 @@ def unload(model: bool = True) -> str:
     return "cleared the in-process index cache and asked ollama to unload the embedding model"
 
 
-def _cached_json(path: Path, what: str) -> dict:
+def _cached_json(path: Path, what: str, *, catalog: dict | None = None) -> dict:
     paths = [path]
     if path == TEXT_JSON:
         paths.append(path.with_suffix(path.suffix + ".sha256"))
         paths.append(INDEX_JSON)
     key = f"json:{path}:" + ":".join(str(p.stat().st_mtime_ns if p.exists() else 0) for p in paths)
+    if catalog is not None:
+        key += ":" + str(catalog.get("textSha256"))
     hit = _CACHE.get(key)
     if hit is None:
         for stale in [k for k in _CACHE if k.startswith(f"json:{path}:")]:
             del _CACHE[stale]
-        hit = _CACHE[key] = load(path, what)
+        hit = _CACHE[key] = load(path, what, catalog=catalog)
     return hit  # type: ignore[return-value]
 
 
@@ -320,21 +324,21 @@ def run_query(query: str, mode: str = "hybrid", limit: int = 20, kind: str | Non
               *, start_ollama: bool = True, auto_index: bool = True) -> QueryResult:
     """Search without printing. `mode` is keyword, semantic or hybrid.
 
-    Nothing is read until this is called, so importing the module costs nothing. Keyword
-    scoring never touches ollama; disable auto_index too to suppress background rebuilds.
-    Semantic and hybrid make sure it is up (see `semantic`) and fall
-    back to keyword with a note when it cannot be. `auto_index` enables the
-    idle check for semantic and hybrid searches.
+    Keyword mode skips both Ollama and background indexing. Only hybrid
+    falls back to keyword results when embeddings are unavailable.
+    `auto_index` enables the idle check for semantic and hybrid searches.
     """
     if mode not in MODES:
         raise ValueError(f"mode must be one of {', '.join(MODES)}")
+    if type(limit) is not int or limit < 1:
+        raise ValueError("limit must be a positive integer")
     result = QueryResult()
     meta = _cached_json(INDEX_JSON, "the file metadata index")
     if auto_index and mode != "keyword":
         result.notes.append(idle.maybe_start(**({} if start_ollama else {"start_ollama": False})))
     tx: list[tuple[str, float]] = []
     if mode in ("keyword", "hybrid"):
-        tx = bm25(query, _cached_json(TEXT_JSON, "the text index"))
+        tx = bm25(query, _cached_json(TEXT_JSON, "the text index", catalog=meta))
     sm = None
     if mode in ("semantic", "hybrid"):
         sm = semantic(query, limit=None if kind else max(40, limit),
@@ -387,8 +391,9 @@ def show(hits: list[tuple[str, float]], meta: dict, limit: int, label: str,
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("query", nargs="*", help="free text")
-    ap.add_argument("--text", action="store_true", help="BM25 only")
-    ap.add_argument("--semantic", action="store_true", help="embeddings only")
+    modes = ap.add_mutually_exclusive_group()
+    modes.add_argument("--text", action="store_true", help="BM25 only")
+    modes.add_argument("--semantic", action="store_true", help="embeddings only")
     ap.add_argument("--concept", metavar="ID", help="files bearing on one concept")
     ap.add_argument("--concepts", action="store_true", help="list every concept")
     ap.add_argument("--file", metavar="PATH", help="show one file's index entry")
@@ -396,7 +401,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("-n", "--limit", type=int, default=10)
     args = ap.parse_args(argv)
 
-    meta = load(INDEX_JSON, "the file metadata index")
+    if args.limit < 1:
+        ap.error("--limit must be a positive integer")
 
     if args.concepts:
         con = load(CONCEPT_JSON, "the concept index")
@@ -407,6 +413,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\nDetail: python3 index/search.py --concept <id>")
         return 0
 
+    meta = load(INDEX_JSON, "the file metadata index")
     if args.concept:
         con = load(CONCEPT_JSON, "the concept index")
         m = next((c for c in con["concepts"] if c["id"] == args.concept), None)
@@ -442,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\nGive a query, or try --concepts. See --help.")
         return 0
 
-    if args.semantic or not args.text:
+    if not args.text:
         print(f"  [{idle.maybe_start()}]")
     if args.semantic:
         hits = semantic(q, limit=None if args.kind else max(40, args.limit))
@@ -452,7 +459,7 @@ def main(argv: list[str] | None = None) -> int:
         show(hits, meta, args.limit, f"semantic: {q!r}", args.kind)
         return 0
 
-    text = load(TEXT_JSON, "the text index")
+    text = load(TEXT_JSON, "the text index", catalog=meta)
     tx = bm25(q, text)
     if args.text:
         show(tx, meta, args.limit, f"text/BM25: {q!r}", args.kind)

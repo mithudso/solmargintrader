@@ -222,7 +222,7 @@ Load the extension: `chrome://extensions` → Developer mode → **Load unpacked
 ```bash
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1734 tests (TUI dependencies required)
-python3 -m unittest discover -s mongo/tests -t .        # 73 tests
+python3 -m unittest discover -s mongo/tests -t .        # 74 tests
 cd extension && npm test                                # 1486 tests
 ```
 
@@ -287,14 +287,16 @@ Full reference: [docs/API.md](docs/API.md).
 useful: it identified the intended venue, yielded real token mints, and revealed a bundled
 `vendor-anchor-*.js` implying client-side Anchor instruction building. It is gitignored (~42 MB).
 
-**The extension's Perps adapter remains read-only.** It does not implement
-leveraged orders. Its separate live-capable adapter targets **Trigger V2** price
-orders, whose bundled signing path remains blocked pending an independent
-transaction-intent verifier. Jupiter's **GUM Beta** markets expose a distinct
-order Action API; the optional Oracle TradingView worker implements ZEC execution
-through that API. That implementation does not make the extension adapter live or
-verify arbitrary deposit transactions. See [the separate GUM account and signing
-boundary](docs/JUPITER-ZEC-WEBHOOK.md).
+**The Perps data adapter is read-only. A confirmed live session can place real orders.**
+The extension uses the trading controls in a dedicated Jupiter tab. Check the
+contract and risk limits before confirming. For a missing confirmation, follow
+[the reconciliation steps](docs/JUPITER-PERPS-PAPER.md#investigate-a-live-request)
+before attempting another entry.
+
+The separate **Trigger V2** signing path remains blocked pending independent
+transaction verification. The optional Oracle TradingView worker can trade
+ZEC through the **GUM Beta** order Action API. See [its funding and signing
+requirements](docs/JUPITER-ZEC-WEBHOOK.md).
 
 ## Project wiki
 

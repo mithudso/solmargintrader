@@ -1,11 +1,9 @@
 """Mechanical half of the /dso statistical-honesty passes, run over the CPCV result CSVs.
 
-    python3 research/scripts/dso_audit.py                 # audit every cpcv_* result file
+    python3 research/scripts/dso_audit.py                 # audit the cpcv_all25 exports
     python3 research/scripts/dso_audit.py --floor 30      # raise the evidence floor
 
-`/dso` (the deep-strategy-optimizer skill) defines 19 audit passes. Four of them are
-arithmetic rather than judgement, so they belong in code where they can be re-run and
-cannot be forgotten:
+This script implements four statistical checks from the deep-strategy optimizer:
 
     S2  multiple-testing burden  — how many configurations were searched, and does the
                                    best of them beat the expected maximum of that many
@@ -37,6 +35,8 @@ inputs at all.
 from __future__ import annotations
 
 import argparse
+import math
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -50,7 +50,8 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from backtester.core.data import resolve_data_dir
+from research.sweep import HORIZONS
+
 from backtester.core.deflated_sharpe import (
     DeflatedSharpeError,
     deannualise,
@@ -59,7 +60,7 @@ from backtester.core.deflated_sharpe import (
     expected_max_sharpe,
     trial_sharpe_variance,
 )
-from backtester.core.types import periods_per_year
+from backtester.core.types import INTERVAL_SECONDS, periods_per_year
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 
@@ -101,49 +102,54 @@ def load(path: Path) -> pd.DataFrame:
 KNOWN_PAIR = ("bb_reversion", "zscore")
 DEFAULT_FLOOR = 30
 
-# The sweep splits each series into `--groups` blocks and builds every path from
-# `--k` of them, so one path Sharpe rests on k/groups of the series.
+# The engine concatenates the returns from each choice of k usable blocks.
 DEFAULT_GROUPS, DEFAULT_K = 8, 2
 
-# Histories are NOT the same length across assets, and T matters to the DSR: more
-# observations raise confidence in the same Sharpe. Assuming one length for all of
-# them borrows the wrong number. Measured lengths differ by a lot -- ZEC has 2,043
-# daily bars against SOL's 1,875, and SOL hourly has 8,823 -- so this reads each
-# asset's own history from the fetch cache.
-DATA_DIR = resolve_data_dir(REPO)
-
-# A result file with no `asset` column predates the multi-asset runs and is SOL.
+# Older single-market exports omit the asset. Use an explicitly labelled
+# scenario for duration until a result carries a verified source binding.
 DEFAULT_ASSET = "SOL"
-
-ASSET_TOKENS = ("BTC", "ETH", "SOL", "DOGE", "ZEC", "JUP", "JLP")
+DEFAULT_BARS = 1875
 
 
 def bars_for(asset: str, interval: str, fallback: int) -> tuple[int, str]:
-    """Bars in `asset`'s history, read from the fetch cache when it is present.
-
-    Returns (bars, provenance). `data/` is a gitignored cache, so a caller on a
-    fresh clone gets the fallback and is told so rather than being handed a silent
-    guess.
-    """
-    path = DATA_DIR / f"{asset.upper()}_{interval}.csv"
-    if not path.exists():
-        return fallback, f"fallback --bars ({path.name} not in the cache)"
-    try:
-        with path.open(encoding="utf-8") as handle:
-            n = max(0, sum(1 for _ in handle) - 1)
-    except OSError:
-        return fallback, f"fallback --bars ({path.name} unreadable)"
-    if n < 2:
-        return fallback, f"fallback --bars ({path.name} has {n} rows)"
-    return n, f"measured from {path.name}"
+    """The current price cache cannot establish the sample in a past export."""
+    return fallback, f"assumed --bars for {asset} {interval}, historical length unverified"
 
 
-def interval_of(filename: str) -> str:
-    """Bar interval encoded in a result filename, e.g. cpcv_all25_1h.csv -> 1h."""
-    for token in Path(filename).stem.split("_"):
-        if token in ("1h", "1d", "6h", "15m", "5m", "1m"):
-            return token
-    return "1d"
+def _datasets(frames: dict[str, pd.DataFrame]):
+    """Separate horizon presets even when they share the same bar interval."""
+    for name, frame in frames.items():
+        tokens = {t for t in Path(name).stem.lower().split("_") if re.fullmatch(r"[0-9]+[mhdw]", t)}
+        fields = [key for key in ("horizon", "interval") if key in frame]
+        if fields:
+            frame = frame.assign(**{key: frame[key].astype("string").str.strip().str.lower() for key in fields})
+        parts = frame.groupby(fields, dropna=False, sort=False) if fields else [((), frame)]
+        for _, part in parts:
+            labels = {key: str(part[key].iloc[0]) for key in fields}
+            key = name + "".join(f" [{field}={value}]" for field, value in labels.items())
+            intervals = set(tokens)
+            if "horizon" in labels:
+                intervals.add(HORIZONS.get(labels["horizon"], {}).get("interval"))
+            if "interval" in labels:
+                intervals.add(labels["interval"])
+            # The legacy daily assumption applies only when no cadence was
+            # supplied. Conflicting or unknown declarations cannot be ranked.
+            if not intervals:
+                yield key, "1d", part
+            elif len(intervals) == 1 and intervals <= INTERVAL_SECONDS.keys():
+                yield key, intervals.pop(), part
+            else:
+                yield key, None, part
+
+
+def _path_capacity(bars: int, groups: int, k: int) -> tuple[int, int]:
+    """Return possible blocks and the fewest elapsed returns in a k-block path."""
+    size, remainder = divmod(bars, groups)
+    # The engine needs three levels per block. Only the first remainder
+    # blocks get an extra level. Each block loses one level to differencing.
+    if size < 3:
+        return (remainder, 2 * k) if size == 2 else (0, 0)
+    return groups, k * (size - 1) + max(0, k - (groups - remainder))
 
 
 def _measurements(frame: pd.DataFrame, *columns: str) -> pd.DataFrame:
@@ -160,14 +166,48 @@ def _measurements(frame: pd.DataFrame, *columns: str) -> pd.DataFrame:
     return frame.assign(**cleaned)
 
 
-def _scores(frame: pd.DataFrame, groups: int, k: int) -> pd.DataFrame:
-    """A legacy export may omit path counts. Supplied counts must support a path."""
-    df = _measurements(frame, "median_sharpe", "total_trades", "n_paths", "usable_blocks")
+def _blocks_for_paths(paths: float, groups: int, k: int) -> int | None:
+    """Find the unique usable-block count for this many CPCV combinations."""
+    if pd.isna(paths) or paths < 1:
+        return None
+    # C(n,k) increases strictly for n >= k. Older CSVs omit the block count.
+    count = int(paths)
+    low, high = k, min(groups, k + count - 1)
+    while low <= high:
+        n = (low + high) // 2
+        # C(n,k) >= 2**min(k,n-k). Avoid constructing huge coefficients
+        # when a malformed export or CLI argument already rules out a match.
+        possible = count + 1 if min(k, n - k) >= count.bit_length() else math.comb(n, k)
+        if possible > count:
+            high = n - 1
+        elif possible < count:
+            low = n + 1
+        else:
+            return n
+    return None
+
+
+def _scores(frame: pd.DataFrame, groups: int, k: int, bars: int | None = None) -> pd.DataFrame:
+    """A legacy export may omit counts. Supplied counts must agree."""
+    df = _measurements(frame, "median_sharpe", "total_trades", "n_paths", "usable_blocks",
+                       "n_groups", "k_test")
     if "median_sharpe" in df:
+        for field, expected in (("n_groups", groups), ("k_test", k)):
+            if field in df:
+                df["median_sharpe"] = df["median_sharpe"].where(df[field].eq(expected))
+        if "insufficient" in df:
+            flag = df["insufficient"].astype("string").str.strip().str.lower()
+            df["median_sharpe"] = df["median_sharpe"].where(flag.isin(["false", "0", "0.0"]))
+        capacity = groups if bars is None else _path_capacity(bars, groups, k)[0]
+        if capacity < k:
+            df["median_sharpe"] = np.nan
         if "n_paths" in df:
-            df["median_sharpe"] = df["median_sharpe"].where(df["n_paths"].ge(1))
+            inferred = df["n_paths"].map(lambda n: _blocks_for_paths(n, groups, k))
+            if "usable_blocks" not in df:
+                df["usable_blocks"] = inferred
+            df["median_sharpe"] = df["median_sharpe"].where(df["usable_blocks"].eq(inferred))
         if "usable_blocks" in df:
-            df["median_sharpe"] = df["median_sharpe"].where(df["usable_blocks"].between(k, groups))
+            df["median_sharpe"] = df["median_sharpe"].where(df["usable_blocks"].between(k, capacity))
     return df
 
 
@@ -198,42 +238,50 @@ def s2_burden(
     floor: int = DEFAULT_FLOOR,
 ) -> list[str]:
     """Size the search, then deflate the leaders' Sharpes by the expected maximum."""
-    out = []
+    out = [
+        "  Benchmarks and DSR estimates are conditional on the supplied trials and settings.",
+        f"  Assume {bars} bars per history (default {DEFAULT_BARS}), groups={groups} and k={k}.",
+        "  Duration is unverified. Changing --bars changes confidence and can change eligibility.",
+        "  The audit ignores mutable price caches. Block combinations share observations.",
+        "  Interval follows the file, horizon or export. Missing interval and asset default to 1d and SOL.",
+    ]
     total = sum(len(df) for df in frames.values())
     seen = set()
     overlaps = 0
-    for name, df in frames.items():
-        out.append(f"  {name}: {len(df)} configurations")
+    measured = {}
+    pairs = 0
+    trial_scores = []
+    capacity, n_obs = _path_capacity(bars, groups, k)
+    if capacity < k:
+        out.append(f"  insufficient observations for {k} of {groups} groups from {bars} assumed bars")
+    for name, interval, frame in _datasets(frames):
+        out.append(f"  {name}: {len(frame)} configurations")
+        if interval is None:
+            out.append(f"  [{name}] Unknown or conflicting interval or horizon. Scores withheld.")
+            continue
+        df = _scores(frame, groups, k, bars)
+        measured[name] = (interval, df)
         assets = df["asset"] if "asset" in df else [DEFAULT_ASSET] * len(df)
-        interval = interval_of(name)
         keys = {
             (asset, interval, strategy)
             for asset, strategy in zip(assets, df["strategy"], strict=True)
         }
         overlaps += len(seen & keys)
         seen.update(keys)
-    if overlaps:
-        out.append(
-            f"  {overlaps} repeated asset/interval/strategy keys across files. "
-            "The conservative trial count retains them. Check run provenance "
-            "before treating repeated results as independent replications."
-        )
-    # Count trials and estimate their dispersion over the same search. A file
-    # boundary must not change the benchmark for an otherwise identical trial.
-    pairs = 0
-    trial_scores = []
-    measured = {}
-    for name, frame in frames.items():
-        df = _scores(frame, groups, k)
-        measured[name] = df
         if _confirmed_pair(name, df):
             pairs += 1
             df = df[~((df["asset"] == "BTC") & (df["strategy"] == "zscore"))]
         if "median_sharpe" in df:
             trial_scores.extend(df["median_sharpe"].dropna())
+    if overlaps:
+        out.append(
+            f"  {overlaps} repeated asset/interval/strategy keys across exports or horizons. "
+            "Their provenance and independence are unknown. Retaining repeats can raise "
+            "or lower the benchmark."
+        )
     eff = effective_trials(total, (2,) * pairs)
     out.append(
-        f"  TOTAL {total} configurations across {len(frames)} files; "
+        f"  TOTAL {total} configurations across {len(frames)} files. "
         f"{eff:.0f} after collapsing matching BTC daily bb_reversion/zscore pairs ({pairs}). "
         "Other datasets and conflicting or incomplete outputs count separately."
     )
@@ -246,22 +294,21 @@ def s2_burden(
     except DeflatedSharpeError as exc:
         return [*out, f"  Cannot estimate the search benchmark: {exc}"]
     out.append(
-        f"\n  T is derived PER ASSET as k/groups of that asset's own history (k={k}, "
-        f"groups={groups}),\n"
-        "  because histories differ and T changes the DSR. The result CSVs lack higher\n"
-        "  moments. The estimates assume normality (skew 0, kurtosis 3)."
+        f"\n  T estimates the shortest path under the assumed history (k={k}, groups={groups}).\n"
+        "  Each block contributes one fewer return than bars. Paths reuse blocks.\n"
+        "  The result CSVs lack higher moments. Estimates assume skew 0 and kurtosis 3."
     )
 
-    for name, df in measured.items():
+    for name, (interval, df) in measured.items():
         eligible = _eligible(df, floor)
-        if len(eligible) < len(df):
+        withheld = len(df) - len(eligible)
+        if withheld:
             out.append(
-                f"  [{name}] Withheld {len(df) - len(eligible)} verdicts. Each needs a unique "
-                f"strategy per asset, a usable path, a finite score and at least {floor} trades."
+                f"  [{name}] Withheld {withheld} verdict{'s' if withheld != 1 else ''}. Each needs a unique "
+                f"strategy per asset, sufficient evidence, feasible blocks, a finite score and at least {floor} trades."
             )
         if eligible.empty:
             continue
-        interval = interval_of(name)
         ppy = periods_per_year(interval)
         # Convert the common variance to this leader's per-bar units.
         var = var_annual / ppy
@@ -274,21 +321,13 @@ def s2_burden(
             f"\n  [{name}] interval {interval}, trial Sharpe sd "
             f"{var_annual ** 0.5:+.3f} annualised\n"
             f"      benchmark SR_0 = {sr0 * (ppy ** 0.5):+.3f} annualised "
-            f"({sr0:+.5f} per bar) — this is what a result must beat"
+            f"({sr0:+.5f} per bar) — conditional comparison"
         )
         ordered = eligible.sort_values("median_sharpe", ascending=False).head(top)
         for _, r in ordered.iterrows():
             asset = str(r.get("asset", DEFAULT_ASSET)) or DEFAULT_ASSET
             label = f"{asset} {r['strategy']}".strip()
             n_bars, provenance = bars_for(asset, interval, bars)
-            n_obs = k * n_bars // groups
-            # The CPCV engine rejects blocks shorter than three measurable bars.
-            if n_obs < 3 * k:
-                out.append(
-                    f"      {label}: insufficient observations for {k} of {groups} groups "
-                    f"from {n_bars} bars ({provenance})"
-                )
-                continue
             try:
                 res = deflated_sharpe_ratio(
                     deannualise(float(r["median_sharpe"]), ppy), n_obs, eff, var,
@@ -376,12 +415,15 @@ def s4_degeneracy(df: pd.DataFrame) -> list[str]:
 
 def s5_attribution(
     frames: dict[str, pd.DataFrame], swing: int, floor: int = DEFAULT_FLOOR,
-    *, groups: int = DEFAULT_GROUPS, k: int = DEFAULT_K, include_coverage: bool = False,
+    *, groups: int = DEFAULT_GROUPS, k: int = DEFAULT_K, bars: int | None = None,
+    include_coverage: bool = False,
 ) -> list[str]:
     """Rank the same eligible strategies everywhere so missing peers cannot move a rank."""
     scores = {}
-    for name, df in frames.items():
-        df = _scores(df, groups, k)
+    for name, interval, frame in _datasets(frames):
+        if interval is None:
+            continue
+        df = _scores(frame, groups, k, bars)
         for asset, sub in (
             df.groupby("asset") if "asset" in df else [(name, df)]
         ):
@@ -390,7 +432,7 @@ def s5_attribution(
             scores[key] = (eligible.set_index("strategy")["median_sharpe"]
                            if not eligible.empty else pd.Series(dtype=float))
     if not scores:
-        return []
+        return ["  Insufficient comparable results. No datasets have a usable interval."] if include_coverage else []
     common = pd.concat(scores, axis=1, join="inner")
     out = []
     if include_coverage:
@@ -435,8 +477,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--floor", type=int, default=DEFAULT_FLOOR, help="minimum trades to count as evidence")
     ap.add_argument("--swing", type=int, default=10, help="rank change that triggers S5")
     ap.add_argument("--glob", default="cpcv_all25*.csv", help="which result files to audit")
-    ap.add_argument("--bars", type=int, default=1875,
-                    help="fallback series length when an asset is not in data/")
+    ap.add_argument("--bars", type=int, default=DEFAULT_BARS,
+                    help="assumed bars per history for sensitivity checks (default 1875)")
     ap.add_argument("--groups", type=int, default=DEFAULT_GROUPS, help="CPCV blocks used")
     ap.add_argument("--k", type=int, default=DEFAULT_K, help="blocks per CPCV path")
     ap.add_argument("--top", type=int, default=5, help="leaders to deflate per file")
@@ -479,7 +521,7 @@ def main(argv: list[str] | None = None) -> int:
     section("S4 — degenerate twins (identical result vectors)", degen_rows)
     section(f"S5 — attribution (rank swing >= {args.swing})",
             s5_attribution(frames, args.swing, args.floor, groups=args.groups, k=args.k,
-                           include_coverage=True))
+                           bars=args.bars, include_coverage=True))
 
     print(
         "\nFlags are claims to re-examine, not defects. Some coincidences are benign.\n"

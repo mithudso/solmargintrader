@@ -82,6 +82,13 @@ class ObservationPreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "price"):
             schema.validate_batches({"trades": docs})
 
+    def test_equal_timestamp_fills_retain_csv_order_and_original_fields(self):
+        context = self.context(trades="ts,side,price,source_row\n60,buy,100,88\n60,sell,97,77\n")
+        docs = load.load_trades(run_snapshot=context)
+        schema.validate_batches({"trades": docs})
+        self.assertEqual([row["source_row"] for row in docs], [2, 3])
+        self.assertEqual([row["source_fields"]["source_row"] for row in docs], [88, 77])
+
     def test_preflight_rejects_batch_before_database_mutation(self):
         docs = load.load_trades(run_snapshot=self.context())
         docs[0]["price"] = True

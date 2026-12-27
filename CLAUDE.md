@@ -137,7 +137,7 @@ Ecosystem setup and control room use `python -m pip install ./backtester ./oracl
 ```bash
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1734 tests (TUI dependencies required)
-python3 -m unittest discover -s mongo/tests -t .        # 73 tests
+python3 -m unittest discover -s mongo/tests -t .        # 74 tests
 cd extension && npm test                                # 1486 tests
 node tools/dryrun.js --ticks 8 --osc 6 --offline 100    # a round trip must still close positive
 cd extension && npm run e2e                             # real Chrome for Testing: load, dry-run, rails (needs one; see below)
@@ -215,8 +215,8 @@ Quick answers:
 
 - Ten trading components plus the separate hosted website retain independent owners. [src: README.md; docs/COMPONENTS.md]
 - Misbelief: SolTUI is read-only and cannot move money. Actually: it retains a separately armed manual Coinbase path. [src: docs/repo-bootstrap-audit-2026-11-11.md; CLAUDE.md#what-this-is]
-- Misbelief: Jupiter has no public REST write API for leveraged orders. Actually: the separate GUM Beta API supports the optional Oracle ZEC order Action path; the extension Perps adapter remains read-only. [src: https://github.com/mithudso/solmargintrader/blob/5914d2268b770079e54078e4479d166e9c75c90e/llms-facts.txt; README.md#two-findings-that-shaped-the-extension; docs/JUPITER-ZEC-WEBHOOK.md]
-- Misbelief: Every repository search dispatches the idle semantic-index check. Actually: current keyword run_query skips idle dispatch; semantic and hybrid modes retain the guarded check. [src: https://github.com/mithudso/solmargintrader/blob/5914d2268b770079e54078e4479d166e9c75c90e/index/README.md#ollama-idle-indexing-and-the-docs-tab; index/search.py:311]
+- The Perps data adapter only reads market data. A confirmed live session can submit through the Jupiter page. The optional Oracle ZEC worker uses a separate GUM Beta order API. [src: README.md#two-findings-that-shaped-the-extension; docs/JUPITER-PERPS-PAPER.md#investigate-a-live-request; docs/JUPITER-ZEC-WEBHOOK.md]
+- Misbelief: Every repository search dispatches the idle semantic-index check. Actually: current keyword run_query skips idle dispatch; semantic and hybrid modes retain the guarded check. [src: https://github.com/mithudso/solmargintrader/blob/5914d2268b770079e54078e4479d166e9c75c90e/index/README.md#ollama-idle-indexing-and-the-docs-tab; index/search.py:338]
 
 Use the existing hub retrieval connector when available. For bounded local text
 retrieval, set `INDEX_NO_AUTO=1` and use `index/search.py --text "<query>"`.

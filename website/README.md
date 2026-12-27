@@ -1,10 +1,10 @@
 # oraclebot.io
 
-Version: 0.4.2
+Version: 0.4.3
 
-Delta from 0.4.1 — Keep keyboard focus in view on small screens, preserve drafts
-when skipping navigation, improve label contrast and link published citations
-from the full discovery text.
+Delta from 0.4.2 — The recent calculations query reads six fields for each of
+the latest 50 jobs. Creation time and job ID determine the order. The saved
+inputs and failure status remain available for recovery.
 
 Oraclebot separates the public account service, analysis runtime and customer
 execution service. The local owner control room remains independent. This source

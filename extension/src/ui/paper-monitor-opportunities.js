@@ -132,7 +132,7 @@ function tradePicker(live, review) {
         review(selected);
       });
       button.textContent = side.toUpperCase() + ' · ' + rule;
-      button.setAttribute('aria-label', 'Review ' + side + ' on ' + market + ' · ' + rule);
+      button.setAttribute('aria-label', button.textContent + ' · Review on ' + market);
       return button;
     })));
     if (!dialog.open) dialog.showModal();
@@ -189,8 +189,8 @@ export function mountOpportunities(snapshot, live, review) {
       const open = r === selected;
       button.dataset.opportunity = key(r);
       button.setAttribute('aria-expanded', String(open));
-      button.setAttribute('aria-label', 'Inspect ' + r.market + ' · ' + r.id);
       button.textContent = r.symbol + ' · ' + r.venue;
+      button.setAttribute('aria-label', button.textContent + ' · Inspect ' + r.id);
       if (focus?.opportunity === key(r)) restore = button;
       tr.insertCell().append(button);
       for (const value of [r.phase, r.id, r.side, pct(r.score), pct(r.winRate), r.trades, money.format(r.net)]) {

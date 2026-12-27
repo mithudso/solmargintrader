@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T23:00:47+00:00",
+  "generatedAt": "2026-12-27T04:02:17+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4634,
+      "matchingFiles": 4633,
       "shown": 30,
       "files": [
         {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1883,
+      "matchingFiles": 1884,
       "shown": 30,
       "files": [
         {
@@ -852,7 +852,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1868,
+      "matchingFiles": 1867,
       "shown": 30,
       "files": [
         {
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 1034,
+      "matchingFiles": 1035,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 858,
+      "matchingFiles": 859,
       "shown": 30,
       "files": [
         {
@@ -2077,7 +2077,7 @@
         "k_test",
         "path_sharpes"
       ],
-      "matchingFiles": 354,
+      "matchingFiles": 355,
       "shown": 30,
       "files": [
         {

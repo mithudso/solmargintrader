@@ -1,6 +1,10 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.72.2 · Review real trades directly from a profile or opening.
+Extension 0.72.3 · Changing the trade under review clears consent.
+
+On a narrow screen, review starts at the contract name. Check the new
+details and tick the box again if you switch contracts. A delayed response
+cannot reopen the review after you leave it.
 
 On **Opportunities**, choose **Start live trade** beside a ready match.
 The review is tied to the venue, coin, side, strategy, plan and signal bar.

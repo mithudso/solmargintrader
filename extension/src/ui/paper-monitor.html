@@ -196,7 +196,7 @@
   </dialog>
   <dialog id="live-review" aria-labelledby="live-title" aria-describedby="live-risk">
     <p class="label">Real funds · Jupiter</p>
-    <h2 id="live-title"></h2>
+    <h2 id="live-title" tabindex="-1" autofocus></h2>
     <p id="live-terms"></p>
     <div id="live-order">
       <label for="live-collateral">Collateral in USDC · 10 maximum</label>
@@ -211,7 +211,7 @@
     </div>
     <p id="live-risk"></p>
     <label class="consent"><input id="live-consent" type="checkbox" autocomplete="off"><span id="live-ack"></span></label>
-    <div class="row"><button id="live-cancel" autofocus>Cancel</button><button id="live-start" disabled>Confirm and start live auto</button></div>
+    <div class="row"><button id="live-cancel">Cancel</button><button id="live-start" disabled>Confirm and start live auto</button></div>
   </dialog>
 </body>
 </html>

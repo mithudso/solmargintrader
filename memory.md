@@ -1,5 +1,49 @@
 # Work continuation
 
+## Repository optimizer results
+
+Version: 1025
+Delta: v1024 to v1025. Record the verified repairs and evidence gaps.
+
+Reviewed the 16 optimizer families plus the MongoDB and project configuration
+checks against 55edeb5. The initial router assigned 8,271 paths. Additional
+checks covered executable queries, manifests and the new signal regression.
+The review has the following limits and results.
+
+- Extension 0.72.3 resets approval on a contract change and cancels stale
+  review requests. An isolated browser at 320 pixels verified both behaviors.
+  The venue simulation passed with Chrome for Testing 156.
+- Website 0.4.3 reads six fields for the latest 50 calculations. All 30
+  independent owner and ordering comparisons matched in local SQLite.
+  The concept list also avoids reading the full file catalog.
+- A temporary MongoDB instance passed 74 tests. The curve report matched
+  the simulator on initial costs. The two sample reads examined six documents
+  in a 1,000-fill run. Reloaded fills retain CSV order on equal timestamps.
+- The strategy audit excludes infeasible splits before ranking and reports
+  sample lengths as assumptions. Of 310 strategy checks, 112 ran, 148 need
+  more evidence, 15 need live observations and 35 do not apply. Starting
+  dates changed the return sign for 16 of 34 strategies on stored HYPE data.
+  No settings, strategies or archived results changed.
+- Signal guide 1.8.2 uses the net result for each set of directional calls.
+  Fixture checks do not measure model dispatch. Historical catalog links,
+  earlier lint findings and production-only checks remain open. The local
+  review does not establish deployed website behavior, provider readiness
+  or any live trading result.
+
+For a follow-up, use a result export bound to its original price history
+before drawing conclusions about sample size. Preserve paused services,
+the disabled liquidity worker and all live authorization boundaries.
+
+## Repository optimizer verification
+
+Version: 1024
+Delta: v1023 to v1024. Start a fresh review of 55edeb5.
+
+Recheck the repository against the installed optimizer catalogues, including
+the latest changes to trading review. Verify findings with offline fixtures,
+record evidence gaps and deliver verified repairs. Preserve active sessions,
+trading settings, archived work and paused indexing.
+
 ## Interrupted session review in place
 
 Version: 1023

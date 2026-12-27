@@ -1,5 +1,12 @@
 # Prompt history
 
+## Fresh repository optimizer run
+
+Version: 518
+Delta: v517 to v518. Record the repeat request after the live review update.
+
+> Run all the deep optimizers on this repo.
+
 ## NVDA live trade control
 
 Version: 517

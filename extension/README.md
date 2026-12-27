@@ -31,7 +31,7 @@ If a refresh is incomplete, the monitor keeps the last usable table and
 disables actions until it reconnects. **Confirm** checks the current
 paper terms again. **Cancel** still works during that check.
 
-## Strategy activity and Opportunities (0.72.2)
+## Strategy activity and Opportunities (0.72.3)
 
 On Jupiter Perps, select **Strategy activity ↗** to see live decisions.
 The dashboard and the dedicated live banner also have this button.
@@ -49,7 +49,8 @@ the review for that contract's current signal. If several strategies
 qualify, select the direction and strategy you want. If none qualify,
 the window explains why. A closed 1000x contract stays on 1000x even
 when the same ticker has a Perps signal. Only **Confirm live trade**
-authorizes one entry. Check Live auto for the result.
+authorizes one entry. Changing routes before confirmation dismisses the
+previous review and resets consent. Check Live auto for the result.
 
 If the same contract already has a session, its status and controls appear
 directly. An interrupted attempt with zero confirmed entries can still have
