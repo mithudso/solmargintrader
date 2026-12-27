@@ -1,16 +1,17 @@
 # solmargintrader — operator and architecture reference
 Source: https://github.com/mithudso/solmargintrader
 <!-- llms-full grammar: mintlify -->
-<!-- Navigation and links verified-as-of 2026-12-25 on 23dd9d8 plus this update. Historical catalogues retain their November 2026 scope. -->
+<!-- Navigation and links verified-as-of 2026-12-26 on 55edeb5 plus this update. Historical catalogues retain their November 2026 scope. -->
 
 ## Facts
 - JupMonitor shows column explanations on hover, including Compare. F opens the column list for fields hidden on narrow screens. [src: eth_perps/README.md#sort-and-filter-the-monitor]
+- A confirmed Perps session can place real orders through the Jupiter page. Changing the trade under review clears consent. Reconcile unresolved attempts before retrying. [src: docs/JUPITER-PERPS-PAPER.md#investigate-a-live-request; extension/src/ui/monitor-live-controls.js; extension/src/1000x/perps-live-content.js]
 - The return and provenance queries keep price series separate by asset, interval, source, trading pair, path and frame checksum. [src: mongo/queries/01-coins-and-bars.js; mongo/queries/08-provenance-and-health.js]
 - The local Oracle forecast/MCP service stays read-only; a separately enabled TradingView worker can submit Coinbase spot orders or GUM ZEC perpetual Actions. Dry-run remains the default. [src: oracle/README.md#mcp-contract-and-subscriptions; docs/JUPITER-ZEC-WEBHOOK.md]
 - GUM application funding, perps collateral deposits and locally verified order Actions are separate boundaries. The order signer does not verify an opaque funding transaction. [src: docs/JUPITER-ZEC-WEBHOOK.md#capital-and-account-requirements; oracle/gum_orders.py]
 - The owner selected ZEC/USDC with 2x leverage and 75 percent of available USDC as collateral; this policy does not establish a profitable strategy. [src: docs/JUPITER-ZEC-WEBHOOK.md#capital-and-account-requirements]
 - Eleven components separate research, observations, paper ownership, hosted accounts, UI and optional execution. [src: README.md#solmargintrader; docs/COMPONENTS.md]
-- Source versions at this update are Bot Manager 0.7.11, ecosystem 0.4.20, SolTUI 0.4.8, Oracle 0.2.7, backtester 0.2.2 and website 0.4.2. Installed and deployed versions require separate checks. [src: botmanager/pyproject.toml; ecosystem/pyproject.toml; soltui/pyproject.toml; oracle/pyproject.toml; backtester/pyproject.toml; website/package.json]
+- Source versions at this update are Bot Manager 0.7.11, ecosystem 0.4.20, SolTUI 0.4.8, Oracle 0.2.7, backtester 0.2.2 and website 0.4.3. Installed and deployed versions require separate checks. [src: botmanager/pyproject.toml; ecosystem/pyproject.toml; soltui/pyproject.toml; oracle/pyproject.toml; backtester/pyproject.toml; website/package.json]
 - Website analysis covers SOL, BTC, ETH and ZEC. Monthly base prices are $9.99, $29.99 and $49.99. The first eligible subscription has a seven-day trial. Billing and execution still require provider acceptance. [src: website/README.md; website/src/worker.js; website/src/managed-bots.js]
 - Hosted MCP 2025-11-25 JSON POST uses OAuth PKCE S256 and resource-bound bearer grants. Account status and intents always belong to that bearer wallet; cookies and caller-supplied wallet/account/signer overrides cannot replace it. [src: website/src/oauth.js; website/src/mcp.js; website/docs/MCP-DESIGN.md]
 - Trading consent signs finite wallet-owned authority once. Legacy policies permit spot at 1x. Policy v2 explicitly binds products/leverage plus venue/assets, fee-inclusive notional caps and expiry. Managed bots sign a distinct immutable config/strategy/connection binding. Settings revocation is immediate. [src: website/src/policy-scope.js; website/src/oauth.js; website/src/managed-bots.js]
@@ -59,5 +60,5 @@ Source: https://github.com/mithudso/solmargintrader
 
 ## Contested
 - SolTUI has a separately armed manual Coinbase order path. [src: CLAUDE.md#what-this-is]
-- The optional Oracle ZEC order path uses the GUM Beta API. The extension Perps adapter remains read-only. [src: docs/JUPITER-ZEC-WEBHOOK.md; README.md#two-findings-that-shaped-the-extension]
+- The optional Oracle ZEC order path uses the GUM Beta API. The extension’s Perps data adapter and its live page controls are separate. [src: docs/JUPITER-ZEC-WEBHOOK.md; README.md#two-findings-that-shaped-the-extension]
 - Keyword searches through --text and library mode keyword skip the automatic semantic rebuild check. Semantic and hybrid searches retain it. [src: index/search.py; index/README.md#ollama-idle-indexing-and-the-docs-tab]

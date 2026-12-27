@@ -6,6 +6,7 @@ function fixture() {
   if (location.protocol !== 'chrome-extension:') return;
   // Begin away from the Classic minute boundary. Keep the clock running so
   // age and candle checks still apply during review.
+  if (location.search === '?delay-status') globalThis.delayStatus = true;
   const clock = Date.now, offset = clock() - Date.UTC(2026, 11, 24, 12, 0, 20);
   Date.now = () => clock() - offset;
   const now = Math.floor(Date.now() / 1000);
@@ -407,7 +408,7 @@ export async function verifyPaperMonitor(browser, isolation) {
     await wait(`document.querySelector('#trade-picker').open && document.querySelectorAll('${options}').length === 2`);
     assert.equal(await ev("document.title"), 'Live trade · GUM:NVDA · v' + await ev("chrome.runtime.getManifest().version"));
     assert.equal(await ev("document.querySelector('#trade-title').textContent"), 'GUM:NVDA · Live trade');
-    const trend = options + '[aria-label="Review long on GUM:NVDA · 60m.trend.long"]';
+    const trend = options + '[aria-label="LONG · 60m.trend.long · Review on GUM:NVDA"]';
     await ev(`document.querySelector('${trend}').click()`);
     assert.ok(await ev("!document.querySelector('#live-review').open"));
     await click(trend);
@@ -474,6 +475,38 @@ export async function verifyPaperMonitor(browser, isolation) {
     assert.ok(await ev("document.querySelector('#live-start').disabled && !document.querySelector('#live-consent').checked"));
     await click('live-cancel');
     assert.ok(await ev("liveCalls.every(m => m.action === 'status') && document.querySelector('#live-clear').checkVisibility()"));
+  }
+  async function checkReviewNavigation() {
+    await visit('trade?coin=NVDA&venue=GUM');
+    await wait("document.querySelector('#trade-picker').open");
+    await call('Emulation.setDeviceMetricsOverride', { width: 320, height: 630, deviceScaleFactor: 1, mobile: false });
+    try {
+      await click('#trade-choices button');
+      await wait("document.querySelector('#live-review').open");
+      assert.ok(await ev("document.querySelector('#live-title').innerText.startsWith('GUM:NVDA')"));
+      assert.ok(await ev("document.querySelector('#live-review').scrollTop === 0"), 'Show the contract and terms first');
+      await click('live-consent');
+      await wait("!document.querySelector('#live-start').disabled");
+      // Back, Forward and in-tab shortcuts can change the market without a reload.
+      await ev("location.hash = 'trade?coin=BTC&venue=JLP'");
+      await wait("document.title.includes('JLP:BTC')");
+      assert.ok(await ev("document.querySelector('#live-review').open && document.querySelector('#live-title').innerText.startsWith('JLP:BTC')"));
+      assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
+      await click('live-cancel');
+      assert.ok(await ev("!document.querySelector('dialog[open]') && liveCalls.every(m => m.action === 'status')"));
+    } finally {
+      await call('Emulation.clearDeviceMetricsOverride');
+    }
+
+    // A pending terminal link must not reappear after leaving its route.
+    const params = new URLSearchParams({ market: 'JLP:BTC', strategy: '60m.trend.long', planId: 'a'.repeat(32) });
+    await call('Page.navigate', { url: page + '?delay-status#' + params });
+    await wait("!!globalThis.releaseStatus");
+    await ev("location.hash = 'opportunities'");
+    await wait("document.querySelector('h1').textContent === 'Opportunities'");
+    await ev("globalThis.delayStatus = false; releaseStatus()");
+    await wait("document.querySelector('#opportunity-rows tr') !== null && !document.querySelector('#sync').disabled");
+    assert.ok(await ev("!document.querySelector('dialog[open]') && liveCalls.every(m => m.action === 'status')"));
   }
   async function checkChangedOpening() {
     await visit('perps');
@@ -652,6 +685,7 @@ export async function verifyPaperMonitor(browser, isolation) {
     await call('Emulation.clearDeviceMetricsOverride');
     await checkComparisons();
     await checkVenueReview();
+    await checkReviewNavigation();
     await checkChangedOpening();
     await checkSecondCoin();
     await checkOpeningLaunch('GUM:NEAR', '60m.trend.short', 'b'.repeat(32), 'perpsLiveAuto', 3600, 'short');

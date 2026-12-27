@@ -368,6 +368,12 @@ function mount() {
   const reviewOpening = target => {
     if (!proposal && !dialog.open) live.review(target);
   };
+  // Discard even a pending terminal request before the next route renders.
+  window.addEventListener('hashchange', () => {
+    link = null;
+    if (proposal) dismiss();
+    if ($('live-review').open) live.dismiss();
+  });
   const opportunities = mountOpportunities(snapshot, live, reviewOpening);
   const current = () => state?.markets.find(row => row.market === selected);
   const marketView = columnView('market', markets);
@@ -622,7 +628,7 @@ function mount() {
   document.addEventListener('visibilitychange', () => {
     clearTimeout(timer);
     if (document.hidden && proposal) dismiss();
-    if (document.hidden && $('live-review').open) $('live-cancel').click();
+    if (document.hidden && $('live-review').open) live.dismiss();
     if (!document.hidden) void update();
   });
   window.addEventListener('pagehide', () => { stopped = true; clearTimeout(timer); clearTimeout(openingTimer); });

@@ -117,7 +117,10 @@ export async function getBacktestJob(env, user, id, services) {
 }
 export async function listBacktestJobs(env, user) {
   checkOwner(user);
-  const rows = await query(env, 'SELECT * FROM hosted_backtest_jobs WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 50', user.id).all();
+  const rows = await query(env, `
+    SELECT id, state, request_json, created_at, updated_at, error_code
+    FROM hosted_backtest_jobs WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 50
+  `, user.id).all();
   return { jobs: rows.results.map(row => publicJob(row)) };
 }
 export async function reconcileBacktestJobs(env, services) {

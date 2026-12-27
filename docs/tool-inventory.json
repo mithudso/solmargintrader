@@ -72,7 +72,7 @@
     },
     {
       "path": "extension/package.json",
-      "sha256": "6cbe1afa646329c6a4a95415c36fd58d1faa42d29685f0c0ba8d2c789ebabc45"
+      "sha256": "4a7c5432b184192ec33cb81a681e5617d944032c70ebbcffe2b2d17b8f4501d7"
     },
     {
       "path": "extension/src/core/commands.js",
@@ -140,7 +140,7 @@
     },
     {
       "path": "website/package.json",
-      "sha256": "455d03100e74f38a2dfae811cbf61d13723897bf5812c2d9fd8f7675ae1145ac"
+      "sha256": "c0eb310a031374ce978b27e48ac1d647711392b4dc63a466e25aeeed86eb50d8"
     }
   ],
   "tools": [

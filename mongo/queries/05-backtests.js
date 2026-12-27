@@ -31,11 +31,15 @@ if (!run) {
 if (!db.equity_points.findOne({ "curve.run_id": run._id })) {
   print("No equity points match the selected run; curve report unavailable.");
 }
-if (!db.trades.findOne({ run_id: run._id })) {
-  print("No trade rows match the selected run; fill reports unavailable.");
-}
+// The first recorded value can already include entry costs. Only legacy
+// exports without capital use the observed curve as a point-to-point report.
+const capital = run.manifest.initial_capital;
+const legacy = capital === undefined;
+const initial = Number.isFinite(capital) && capital > 0 ? capital : null;
+const basis = legacy ? "$first" : initial;
 printjson({
   run: run._id,
+  equityBasis: legacy ? "First observation" : initial === null ? "Invalid initial capital" : initial,
   bars: run.manifest.bar_count,
   fill_delay: run.manifest.fill_delay,
   leverage: run.manifest.leverage,
@@ -57,7 +61,6 @@ printjson(
   db.equity_points
     .aggregate([
       { $match: { "curve.run_id": run._id } },
-      { $sort: { ts: 1 } },
       {
         $setWindowFields: {
           partitionBy: "$curve.strategy",
@@ -67,7 +70,18 @@ printjson(
           },
         },
       },
-      { $addFields: { drawdown: { $divide: [{ $subtract: ["$equity", "$peak"] }, "$peak"] } } },
+      ...(!legacy ? [{ $addFields: {
+        peak: initial === null ? null : { $max: ["$peak", initial] },
+      } }] : []),
+      // A zero peak has no percentage drawdown. Falling to zero from a
+      // positive peak is still a complete loss.
+      { $addFields: { drawdown: { $cond: [
+        { $gt: ["$peak", 0] },
+        { $divide: [{ $subtract: ["$equity", "$peak"] }, "$peak"] },
+        null,
+      ] } } },
+      // Window calculations use ts internally but do not promise output order.
+      { $sort: { ts: 1 } },
       {
         $group: {
           _id: "$curve.strategy",
@@ -80,7 +94,11 @@ printjson(
       {
         $addFields: {
           totalReturnPct: {
-            $multiply: [{ $subtract: [{ $divide: ["$last", "$first"] }, 1] }, 100],
+            $cond: [
+              { $gt: [basis, 0] },
+              { $multiply: [{ $subtract: [{ $divide: ["$last", basis] }, 1] }, 100] },
+              null,
+            ],
           },
         },
       },
@@ -90,8 +108,7 @@ printjson(
 );
 
 print("\n=== fills per strategy, and what they cost ===");
-printjson(
-  db.trades
+const fillTotals = db.trades
     .aggregate([
       { $match: { run_id: run._id } },
       {
@@ -103,10 +120,10 @@ printjson(
           realised: { $sum: "$realized_pnl" },
         },
       },
-      { $sort: { fills: -1 } },
+      { $sort: { fills: -1, _id: 1 } },
     ])
-    .toArray(),
-);
+    .toArray();
+printjson(fillTotals);
 
 print("\n=== why a fill happened: the reason field ===");
 // `liquidation` and `final` are not signals. A run with liquidations is telling
@@ -122,12 +139,15 @@ printjson(
 );
 
 print("\n=== the first and last few fills of one strategy ===");
-printjson(
-  db.trades
-    .find({ run_id: run._id, strategy: { $exists: true } }, { _id: 0, source_path: 0, source_sha256: 0, loaded_at: 0 })
-    .sort({ ts: 1 })
-    .limit(3)
-    .toArray(),
-);
+if (fillTotals.length) {
+  // The CSV ordinal preserves execution order for same-time fills.
+  const filter = { run_id: run._id, strategy: fillTotals[0]._id };
+  const fields = { _id: 0, source_path: 0, source_sha256: 0, loaded_at: 0 };
+  const sample = (direction) => db.trades.find(filter, fields)
+    .sort({ ts: direction, source_row: direction }).limit(3).toArray();
+  printjson({ strategy: filter.strategy, first: sample(1), last: sample(-1).reverse() });
+} else {
+  print("No trade rows match the selected run; fill reports unavailable.");
+}
 
 }

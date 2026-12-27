@@ -1,9 +1,10 @@
 # solmargintrader — source facts
-> Navigation updated 2026-12-25. The file lists and historical studies retain their original dates.
-<!-- Navigation and links verified-as-of 2026-12-25 on 23dd9d8 plus this update. Historical catalogues retain their November 2026 scope. -->
+> Navigation updated 2026-12-26. The file lists and historical studies retain their original dates.
+<!-- Navigation and links verified-as-of 2026-12-26 on 55edeb5 plus this update. Historical catalogues retain their November 2026 scope. -->
 
 ## Operating modes
 - JupMonitor shows column explanations on hover, including Compare. F opens the column list for fields hidden on narrow screens. [src: eth_perps/README.md#sort-and-filter-the-monitor]
+- A confirmed Perps session can place real orders through the Jupiter page. Changing the trade under review clears consent. Reconcile unresolved attempts before retrying. [src: docs/JUPITER-PERPS-PAPER.md#investigate-a-live-request; extension/src/ui/monitor-live-controls.js; extension/src/1000x/perps-live-content.js]
 - The extension installs disarmed in dry-run mode. Risk checks fail closed. [src: CLAUDE.md#non-negotiables--extension]
 - The local Oracle forecast service is read-only. A separately enabled webhook worker can submit orders. [src: oracle/README.md#mcp-contract-and-subscriptions; docs/JUPITER-ZEC-WEBHOOK.md]
 - SolTUI has a separately armed manual Coinbase order path. [src: CLAUDE.md#what-this-is]

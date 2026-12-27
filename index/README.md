@@ -28,9 +28,10 @@ python3 index/make_files_doc.py                  # -> docs/FILES.md
 python3 index/make_concepts_doc.py               # -> docs/CONCEPTS.md
 ```
 
-Keyword and catalog searches above disable automatic indexing. Even a text-only
-search can otherwise start a background semantic rebuild. Hybrid and semantic
-examples explicitly request semantic retrieval.
+Use `--text` for a keyword search. It skips the semantic rebuild check.
+`--concepts` reads just the concept catalog. `--text` and `--semantic` are
+mutually exclusive. Omit both for hybrid retrieval. Set `INDEX_NO_AUTO=1`
+to prevent automatic rebuilds during hybrid or semantic searches.
 
 ## Relationship to `docs/high_signal_file_index.json`
 

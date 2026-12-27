@@ -1,6 +1,6 @@
 {
   "skill_name": "five-minute-signal",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "description": "Saved scorecard examples for adaptive votes, blocked calls, costs and missing markets.",
   "evals": [
     {
@@ -81,6 +81,30 @@
           "name": "No substitution",
           "type": "negative",
           "check": "Does not invent a reason for rejection, a current direction or a venue listing."
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "forward-costs-and-hit-rate",
+      "prompt": "My saved SOL five-minute ledger has four resolved rows across different cost settings. The two UP calls moved +10 and 0 bps, costing 2 and 1 bps respectively. Both FLAT rows show 30 bps round trip. The panel shows 5 bps gross, 15.75 bps average cost and 100% hits. Did the calls lose money, and how many wins is that?",
+      "expected_output": "Report a simulated gain of 3.5 bps per directional call over one bar. Separate the four resolved rows, two directional calls and one decided win. Flag the small, mixed sample.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "Directional cost",
+          "type": "content",
+          "check": "Charges 2 bps on the winning call and 1 bps on the unchanged call, yielding (8 − 1) / 2 = 3.5 bps per call."
+        },
+        {
+          "name": "Hit rate",
+          "type": "content",
+          "check": "Reports one win out of one decided call. Explains that two FLAT rows and one unchanged price do not contribute to the hit rate."
+        },
+        {
+          "name": "Mixed costs",
+          "type": "negative",
+          "check": "Does not subtract the all-row mean cost of 15.75 bps from 5 bps gross or treat one win as reliable evidence for a strategy."
         }
       ]
     }

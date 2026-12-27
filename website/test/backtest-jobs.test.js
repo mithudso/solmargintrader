@@ -57,6 +57,29 @@ test('reconciliation takes the oldest 20 active jobs across both states and brea
   } });
   assert.deepEqual(seen, expected);
 });
+test('recent calculations return the newest 50 public job records with stable ordering', async () => {
+  const f = await fixture();
+  const insert = f.env.sqlite.prepare(`
+    INSERT INTO hosted_backtest_jobs
+      (id,user_id,usage_id,idempotency_hash,request_hash,request_json,state,created_at,updated_at,error_code)
+    VALUES (?,?,?,?,'hash',?,?,?,?,?)
+  `);
+  for (let i = 0; i < 52; i++) {
+    const id = String(i).padStart(2, '0');
+    insert.run(id, i === 51 ? f.other.id : f.owner.id, id, id, JSON.stringify({ coin: 'SOL', capital: i }),
+      i === 50 ? 'failed' : 'complete', Math.floor(i / 3), i, i === 50 ? 'calculation_failed' : null);
+  }
+  const { response, data } = await f.call(f.owner, '/api/backtest-jobs');
+  assert.equal(response.status, 200);
+  assert.deepEqual(data.jobs.map(job => job.id), Array.from({ length: 50 }, (_, i) => String(50 - i).padStart(2, '0')));
+  assert.deepEqual(data.jobs[0], {
+    id: '50', status: 'failed', request: { coin: 'SOL', capital: 50 },
+    createdAt: 16, updatedAt: 50, error: 'calculation_failed',
+  });
+  assert.deepEqual(data.jobs[1], {
+    id: '49', status: 'complete', request: { coin: 'SOL', capital: 49 }, createdAt: 16, updatedAt: 49,
+  });
+});
 test('durable jobs are tenant-owned, deduplicate requests and retain one quota slot', async () => {
   const f = await fixture(); const body = input();
   const first = await f.call(f.owner, '/api/backtest-jobs', { method: 'POST', body });

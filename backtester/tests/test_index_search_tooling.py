@@ -322,8 +322,13 @@ class QueryTests(unittest.TestCase):
         self.addCleanup(lambda: search.unload(model=False))
 
     def test_keyword_mode_never_touches_ollama_and_prints_nothing(self):
-        with mock.patch.object(oe, "ensure") as ensure, mock.patch("builtins.print") as printed:
+        with (
+            mock.patch.object(oe, "ensure") as ensure,
+            mock.patch("builtins.print") as printed,
+            mock.patch.object(search, "load", wraps=search.load) as load,
+        ):
             result = search.run_query("slippage fee", "keyword", 5, auto_index=False)
+        self.assertEqual([call.args[0] for call in load.call_args_list], [search.INDEX_JSON, search.TEXT_JSON])
         ensure.assert_not_called()
         printed.assert_not_called()
         self.assertEqual(result.mode_used, "keyword")
@@ -339,6 +344,9 @@ class QueryTests(unittest.TestCase):
             result = search.run_query("slippage", "keyword", 3)
             self.assertEqual(search.main(["--text", "-n", "3", "slippage"]), 0)
             self.assertTrue(show.call_args.args[0])
+            with mock.patch("builtins.print"), mock.patch.object(search, "load", wraps=search.load) as load:
+                self.assertEqual(search.main(["--concepts"]), 0)
+                self.assertEqual([call.args[0] for call in load.call_args_list], [search.CONCEPT_JSON])
         start.assert_not_called()
         self.assertEqual(result.mode_used, "keyword")
         self.assertTrue(result.hits)
@@ -398,9 +406,21 @@ class QueryTests(unittest.TestCase):
         self.assertTrue(result.hits)
         self.assertTrue(all(h.kind == "test" for h in result.hits))
 
-    def test_unknown_mode_is_refused(self):
-        with self.assertRaises(ValueError):
-            search.run_query("x", "fuzzy", auto_index=False)
+    def test_invalid_search_arguments_are_refused_before_loading_or_starting_services(self):
+        with (
+            mock.patch.object(idle, "maybe_start", side_effect=AssertionError("semantic dispatch")),
+            mock.patch.object(search, "load", side_effect=AssertionError("index read")),
+            mock.patch("sys.stderr"),
+        ):
+            with self.assertRaises(ValueError):
+                search.run_query("x", "fuzzy", auto_index=False)
+            for limit in (0, -1, True, 1.5):
+                with self.subTest(limit=limit), self.assertRaises(ValueError):
+                    search.run_query("x", limit=limit)
+            for args in (["--text", "--semantic"], ["-n", "0"], ["--limit", "-2"]):
+                with self.subTest(args=args), self.assertRaises(SystemExit) as error:
+                    search.main([*args, "x"])
+                self.assertEqual(error.exception.code, 2)
 
     def test_the_auto_index_note_is_included_when_enabled(self):
         with mock.patch.object(idle, "maybe_start", return_value="semantic index is fresh"), \

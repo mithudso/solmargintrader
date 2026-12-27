@@ -38,10 +38,9 @@ upserting. See its docstring.
 
 from __future__ import annotations
 
-import sys
-
 import argparse
 import math
+import sys
 from datetime import datetime
 from typing import Any
 
@@ -242,13 +241,15 @@ COLLECTIONS: dict[str, dict[str, Any]] = {
                 "run_id": {"bsonType": "string"},
                 "strategy": {"bsonType": "string"},
                 "ts": {"bsonType": "date"},
+                "source_row": {"bsonType": ["int", "long"]},
                 "side": {"bsonType": "string"},
                 "price": {"bsonType": "double"},
             },
             ["run_id", "strategy", "ts"],
         ),
         "indexes": [
-            ([("run_id", 1), ("strategy", 1), ("ts", 1)], {"name": "run_strategy_time"}),
+            ([("run_id", 1), ("strategy", 1), ("ts", 1), ("source_row", 1)],
+             {"name": "run_strategy_time_row"}),
         ],
         "comment": "One document per fill",
     },

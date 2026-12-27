@@ -31,12 +31,13 @@ printjson(
 );
 
 print("\n=== the latest 5 SOL daily bars across sources ===");
+const asOf = new Date();
 // Filtering the metaField first, then sorting on time, is the access pattern time
 // series collections are built for.
 printjson(
   db.bars
     .find(
-      { "series.asset": "SOL", "series.interval": "1d" },
+      { "series.asset": "SOL", "series.interval": "1d", ts: { $lte: asOf } },
       { _id: 0, ts: 1, open: 1, high: 1, low: 1, close: 1, volume: 1,
         "series.source": 1, "series.pair": 1, "series.frame_checksum": 1 },
     )
@@ -46,16 +47,18 @@ printjson(
 );
 
 print("\n=== return and realised range per series in the last 30 days ===");
-const cutoff = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+const cutoff = new Date(asOf.getTime() - 30 * 24 * 3600 * 1000);
 printjson(
   db.bars
     .aggregate([
-      { $match: { "series.interval": "1d", ts: { $gte: cutoff } } },
+      { $match: { "series.interval": "1d", ts: { $gte: cutoff, $lte: asOf } } },
       { $sort: { ts: 1 } },
       {
         $group: {
           _id: barSeriesKey,
           bars: { $sum: 1 },
+          firstTs: { $first: "$ts" },
+          lastTs: { $last: "$ts" },
           firstClose: { $first: "$close" },
           lastClose: { $last: "$close" },
           lowest: { $min: "$low" },
@@ -64,12 +67,16 @@ printjson(
       },
       {
         $addFields: {
-          returnPct: {
-            $multiply: [{ $subtract: [{ $divide: ["$lastClose", "$firstClose"] }, 1] }, 100],
-          },
-          rangePct: {
-            $multiply: [{ $divide: [{ $subtract: ["$highest", "$lowest"] }, "$lowest" ] }, 100],
-          },
+          returnPct: { $cond: [
+            { $and: [{ $gt: ["$lastTs", "$firstTs"] }, { $gt: ["$firstClose", 0] }] },
+            { $multiply: [{ $subtract: [{ $divide: ["$lastClose", "$firstClose"] }, 1] }, 100] },
+            null,
+          ] },
+          rangePct: { $cond: [
+            { $gt: ["$lowest", 0] },
+            { $multiply: [{ $divide: [{ $subtract: ["$highest", "$lowest"] }, "$lowest"] }, 100] },
+            null,
+          ] },
         },
       },
       { $sort: { returnPct: -1, _id: 1 } },
@@ -83,7 +90,7 @@ print("\n=== biggest single-day drops, all coins ===");
 printjson(
   db.bars
     .aggregate([
-      { $match: { "series.interval": "1d" } },
+      { $match: { "series.interval": "1d", ts: { $lte: asOf } } },
       {
         $setWindowFields: {
           partitionBy: barSeriesKey,
@@ -102,6 +109,7 @@ printjson(
           },
         },
       },
+      { $match: { changePct: { $lt: 0 } } },
       { $sort: { changePct: 1 } },
       { $limit: 5 },
       { $project: { _id: 0, asset: "$series.asset", source: "$series.source", pair: "$series.pair",

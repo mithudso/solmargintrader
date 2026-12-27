@@ -132,6 +132,7 @@ function liveFixture(t, status = () => ({ phase: 'off' })) {
   };
   const mocks = {
     window: { addEventListener() {} },
+    location: { hash: '#monitor' },
     document: { getElementById: id => field(id.slice('live-'.length)), createElement: () => ({ dataset: {} }) },
     Option: class { constructor(text, value) { this.textContent = text; this.value = value; } },
     chrome: { runtime: { id: 'fixture', sendMessage: async m => {
@@ -452,6 +453,16 @@ test('interrupted sessions without a confirmed holding still offer separate veri
   assert.equal(field('resume').hidden, true);
   field('resume').onclick(press);
   assert.ok(!field('review').open);
+  field('clear').onclick(press);
+  field('consent').checked = true;
+  field('consent').onchange(press);
+  // A trusted click can arrive before the next hashchange handler runs.
+  location.hash = '#opportunities';
+  field('start').onclick(press);
+  assert.equal(field('review').open, false);
+  assert.equal(field('consent').checked, false);
+  assert.equal(field('start').disabled, true);
+  assert.ok(calls.every(m => m.action === 'status'));
   field('clear').onclick(press);
   field('consent').checked = true;
   field('consent').onchange(press);

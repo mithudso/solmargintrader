@@ -1,9 +1,9 @@
 ---
 name: five-minute-signal
-version: "1.8.1"
-updated: "2026-12-25"
+version: "1.8.2"
+updated: "2026-12-26"
 metadata:
-  delta: "Explain adaptive votes, missing trends, asset eligibility and costs using the reported evidence."
+  delta: "Match forward costs and hit rates to the calls each metric counts."
 description: >-
   Produce and explain an UP / DOWN / FLAT call for the next five-minute bar of a crypto asset
   (SOL by default) from the solmargintrader compound scorecard. Explain adaptive weights,
@@ -97,9 +97,17 @@ Verify each relevant claim in the linked source before using it.
    Assessment <after-cost evidence and limitations>
    ```
 
-   A hit rate above 50% alone cannot establish profitability. Compare the reported
-   `round_trip_bps` with the matching gross bps per call. If costs are missing, leave
-   the net result unknown. A longer holding period needs its own test.
+   A hit rate above 50% alone cannot establish profitability.
+   - In forward `status`, `resolved` includes FLAT calls. For the compound or a single
+     metric, `calls` counts directional calls. Its hit rate uses only `decided` calls,
+     which also exclude unchanged prices. A directional call at an unchanged price
+     still incurs costs.
+   - Use that row’s `net_bps_per_call_if_one_bar` for the simulated one-bar result.
+     The overall `round_trip_bps` averages all resolved rows, including FLAT ones.
+     Subtracting that average from directional gross bps can reverse the result.
+   - For a backtest, subtract costs from gross bps only when they cover the same
+     calls and holding period. If costs are missing, leave the net result unknown.
+     A longer holding period needs its own test.
 
 ## Several coins
 
@@ -148,4 +156,4 @@ existing results. Run a new backtest or sweep only when requested.
 
 - This skill only reports evidence. Never submit, size or authorize a real order.
 - Do not tune weights on the same window you then quote as evidence. Quote OOS only.
-- Do not quote a forward-test hit rate under ~100 resolved calls as anything but noise.
+- Do not quote a forward-test hit rate under ~100 decided calls as anything but noise.

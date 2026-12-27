@@ -1,9 +1,10 @@
 # solmargintrader — family index
-> Navigation updated 2026-12-25. The file lists and historical studies retain their original dates.
-<!-- Navigation and links verified-as-of 2026-12-25 on 23dd9d8 plus this update. Historical catalogues retain their November 2026 scope. -->
+> Navigation updated 2026-12-26. The file lists and historical studies retain their original dates.
+<!-- Navigation and links verified-as-of 2026-12-26 on 55edeb5 plus this update. Historical catalogues retain their November 2026 scope. -->
 
 ## Monitor and operations
 - [JupMonitor](eth_perps/README.md#sort-and-filter-the-monitor): Column help, sorting, filters, Compare and the difference between history and closed paper trades.
+- [Live trade review](docs/JUPITER-PERPS-PAPER.md#investigate-a-live-request): Check Jupiter and pending wallet requests before retrying an unconfirmed order.
 - [Paper tests](eth_perps/README.md#compare-paper-tests): How the monitor compares matched samples and reports forward results.
 - [Bot Manager](docs/bot-manager-managed-suite.md): Availability, component alerts and the commands for opening the local interface.
 - [Trading boundaries](CLAUDE.md#what-this-is): Distinguishes research and paper observations from explicitly enabled execution paths.

@@ -146,7 +146,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   const dialog = $('review'), consent = $('consent'), amount = $('collateral');
   const units = $('exit-units');
   const channels = new Map();
-  let choice, recovery, focus, posted, seen, agreed, timer;
+  let choice, recovery, focus, posted, seen, agreed, reviewHash, timer;
   // The records that had a button here when the owner last chose a session.
   const known = new Set();
   const settled = e => !e.pending && idle(e.state);
@@ -261,8 +261,15 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     dismiss(posted.text);
   }
 
+  function showReview() {
+    reviewHash = location.hash;
+    dialog.showModal();
+    // A previous review may have been scrolled down to the consent controls.
+    dialog.scrollTop = 0;
+  }
+
   function dismiss(message) {
-    choice = recovery = agreed = null;
+    choice = recovery = agreed = reviewHash = null;
     $('exit').hidden = true;
     units.value = '';
     consent.checked = false;
@@ -382,7 +389,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     consent.checked = false;
     agreed = null;
     validate();
-    dialog.showModal();
+    showReview();
   }
 
   const find = id => sessions().find(e => e.state?.id === id);
@@ -432,6 +439,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   dialog.oncancel = () => dismiss();
   $('start').onclick = event => {
     if (!event.isTrusted || event.detail > 1 || !dialog.open || !consent.checked || $('start').disabled) return;
+    // The URL can change before the browser dispatches hashchange.
+    if (location.hash !== reviewHash) return dismiss();
     if (recovery) {
       const { id, exit } = recovery, session = find(id);
       const exitOnly = exit && exitRequest(exit, units.value);
@@ -477,7 +486,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     consent.checked = false;
     agreed = null;
     validate();
-    dialog.showModal();
+    showReview();
   };
   $('clear').onclick = event => {
     const s = shown().state;
@@ -492,7 +501,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     $('start').textContent = 'Clear session record';
     consent.checked = false;
     validate();
-    dialog.showModal();
+    showReview();
   };
 
   // The dedicated venue tab takes focus on launch. Keep the heartbeat
@@ -515,7 +524,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   window.addEventListener('pagehide', () => { clearInterval(timer); dismiss(); });
   window.addEventListener('pageshow', event => { if (event.persisted) connect(); });
   connect();
-  return { review, markets, picker, sessionIssue, revealSession, checking: () => states().includes(undefined), check() {
+  return { review, dismiss, markets, picker, sessionIssue, revealSession, checking: () => states().includes(undefined), check() {
     showLaunch();
     if (dialog.open && choice && JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) dismiss(changed(choice));
   } };

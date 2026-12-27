@@ -503,7 +503,7 @@ def load_trades(*, run_snapshot=None) -> list[dict[str, Any]]:
                     raise ValueError(f"{path.name}: CSV row {index}: invalid trade price")
                 data["price"] = float(price)
             docs.append(protected_row(data, {"run_id": run_id, "strategy": strategy, "ts": ts,
-                                            "manifest_provenance": manifest_prov, **prov}))
+                                            "source_row": index, "manifest_provenance": manifest_prov, **prov}))
     return docs
 
 
