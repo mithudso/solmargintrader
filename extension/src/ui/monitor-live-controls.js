@@ -357,8 +357,11 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
       : ' One entry within 24 hours. A current signal can trade immediately. ') +
       (leverage === 500 ? 'Classic locks exits for 15 seconds. A small move can liquidate the full stake. ' : '') +
       'An existing long or short on ' + symbol + ' blocks entry. Positions in other coins can stay open. ' +
-      (leverage === 500 ? '' : perpsOrders + ' ') +
-      'Check the connected wallet in Jupiter. Keep both tabs open through exit. The wallet may prompt. Stops can slip or fail. Stopping automation leaves positions open.';
+      (choice.market.startsWith('GUM:')
+        ? 'GUM API · Isolated USDC with local signing. Fill or kill with 0.5% maximum slippage from the best quote. Lot rounding can reduce exposure. Keep this monitor open. '
+        : (leverage === 500 ? '' : 'JLP uses the Jupiter website and wallet. ' + perpsOrders + ' ') +
+          'Check the connected wallet in Jupiter. Keep both tabs open through exit. The wallet may prompt. ') +
+      'Stops can slip or fail. Stopping automation leaves positions open.';
     if ($('risk').textContent !== text) $('risk').textContent = text;
   }
 
@@ -383,7 +386,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
       'Stop ' + percent(stop), 'Target ' + percent(take), 'Exit after ' + duration(hold),
       onFlat && 'Exit on lost direction'].filter(Boolean).join(' · ');
     reviewRisk();
-    $('ack').textContent = 'I authorize one real ' + side + ' on ' + market + ' with these settings and its automated exit.';
+    const method = market.startsWith('GUM:') ? ' via the GUM API' : market.startsWith('JLP:') ? ' via the Jupiter wallet' : '';
+    $('ack').textContent = 'I authorize one real ' + side + ' on ' + market + method + ' with these settings and its automated exit.';
     $('order').hidden = false;
     $('start').textContent = choice.opening ? 'Confirm live trade' : 'Confirm and start live auto';
     amount.value = '10';
@@ -455,6 +459,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
       if (!args || agreed !== args.collateral || sessionIssue(choice.market) ||
           JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) return dismiss(changed(choice));
       const { type, symbol, market } = choice;
+      if (market.startsWith('JLP:')) args.route = 'page';
       dismiss();
       act({ type, key: type + ':' + symbol, name: market }, symbol, 'start', args);
     }
@@ -481,7 +486,9 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     $('exit').hidden = exit.sizeBase !== undefined;
     $('exit-label').textContent = s.symbol + ' quantity';
     units.value = '';
-    $('risk').textContent = 'No new entries. This can close the entire matching position immediately if an exit is due. Keep both tabs open. Watch for wallet prompts. Exits can slip or fail.';
+    $('risk').textContent = 'No new entries. This can close the entire matching position immediately if an exit is due. ' +
+      (s.route === 'api' ? 'Keep the monitor open for GUM API exits. ' : 'Keep both tabs open. Watch for wallet prompts. ') +
+      'Exits can slip or fail.';
     $('ack').textContent = 'I verified this wallet, position and orders on Jupiter. Authorize exits only.';
     $('start').textContent = 'Confirm exits only';
     consent.checked = false;

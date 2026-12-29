@@ -22,6 +22,9 @@ const notices = {
 const messages = {
   ...notices,
   requested: 'Order request prepared.',
+  api_signed: 'Local signer authorized for the reviewed order.',
+  api_send: 'Authorized one GUM API submission.',
+  api_pending: 'GUM acknowledged the request. Checking the fill and position.',
   submit: 'Authorized one press of the order button.',
   quick: 'Authorized Quick close.',
   confirm: 'Authorized close confirmation.',
@@ -100,9 +103,10 @@ export function createOrderLog(storage, now, hints) {
       .map(({ at, code }) => ({ at, code }));
     if (!events.length) return null;
     const has = code => events.some(event => event.code === code);
+    const api = has('api_signed') && has('api_send');
     const validResult = terminalCodes.has(row.result) && events.at(-1).code === row.result &&
-      (row.result !== 'opened' || (row.action === 'open' && has('submit') && has('clicked'))) &&
-      (row.result !== 'closed' || (row.action === 'close' && has('quick') && has('clicked') && has('first_flat')));
+      (row.result !== 'opened' || (row.action === 'open' && (api || (has('submit') && has('clicked'))))) &&
+      (row.result !== 'closed' || (row.action === 'close' && (api || (has('quick') && has('clicked'))) && has('first_flat')));
     if (!validResult && row.result !== undefined) damaged = true;
     const result = validResult ? row.result : 'interrupted';
     const { at, action, side, symbol, rule } = row;

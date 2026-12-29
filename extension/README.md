@@ -67,9 +67,16 @@ Markets table shows the first actionable strategy in the same ranking beside
 each coin. The popup's **View opportunities** opens the full list. The default sort accounts for
 sample size. Scores describe past wins and cannot predict a fill or profit.
 
-## Live auto (0.72.5)
+## Live auto (0.73.0)
 
-Perps runs one live session per coin, each in its own Jupiter tab. An
+GUM markets use the local API host by default. Check the collateral in
+the configured GUM Perps account before confirming. A request stays on
+that account and needs no connected Jupiter tab. See the
+[GUM order setup](../docs/JUPITER-PERPS-PAPER.md#gum-order-api).
+JLP markets use the separately labeled website route. There is no
+automatic switch between the two.
+
+Perps runs one live session per coin. An
 interrupted trade blocks only its own coin. With more than one, buttons at the
 top of **Live auto** choose the coin to watch, stop or review. Classic runs one
 session at a time, and a coin cannot run on both at once.
@@ -87,7 +94,7 @@ save notice text, wallet identifiers, signatures or balances in this log.
 The observer can miss notices and cannot see inside a separate wallet
 popup. An unknown outcome requires checking Jupiter and the wallet.
 
-A visible Jupiter dialog pauses Perps trading. The session keeps checking
+On the website route, a visible Jupiter dialog pauses trading. The session keeps checking
 the account. Once the check succeeds, the banner clears the warning and
 shows the current strategy result. A waiting session can still trade when
 its signal arrives. **Stop live auto** ends automation for the chosen coin and
@@ -142,7 +149,9 @@ for each profile. **Manual live trade** opens a USDC draft for you to submit.
 For [live auto](../docs/JUPITER-PERPS-PAPER.md#live-auto-on-a-selected-profile),
 choose **Start live trade** directly on a profile, HYPE trial or bot row to review
 10× long and short trades. Enter USDC per entry and a maximum entry count,
-check the total and confirm. The new Jupiter tab uses the wallet shown in
+check the total and confirm. On GUM the selected route resets to API
+when a new review starts. Changing the route clears consent.
+On the website route, the new Jupiter tab uses the wallet shown in
 its top-right button, including the compact Jupiter Wallet address. A connected
 account needs no second login. A position on the selected coin stops startup.
 Live auto allows open orders only when the complete Positions table accounts

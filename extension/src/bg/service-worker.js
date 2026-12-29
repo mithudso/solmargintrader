@@ -26,6 +26,7 @@ import { createNativeTransport } from './soltui-transport.js';
 import { createZecAdvisory } from './zec-advisory.js';
 import { createTicketRelay } from '../perps/portfolio-ticket.js';
 import { createPerpsSessions } from '../perps/live-sessions.js';
+import { createGumApi } from '../perps/gum-api.js';
 import { createClassicAuto } from '../1000x/monitor-live.js';
 import { exclusiveSessions, signalReader } from './monitor-sessions.js';
 import { runPortfolio } from '../perps/portfolio-runner.js';
@@ -109,7 +110,7 @@ const ticketRelay = chrome.storage?.session && chrome.tabs?.create
   ? createTicketRelay({ runtime: chrome.runtime, storage: chrome.storage.session, tabs: chrome.tabs }) : null;
 const liveDeps = chrome.storage?.local && chrome.tabs?.create && chrome.runtime?.getContexts
   ? { runtime: chrome.runtime, storage: chrome.storage.local, tabs: chrome.tabs, windows: chrome.windows, configStore,
-    monitorSignal: signalReader(nativeTransport) } : null;
+    monitorSignal: signalReader(nativeTransport), gumApi: createGumApi(chrome.runtime) } : null;
 const sessions = exclusiveSessions(liveDeps && createPerpsSessions(liveDeps), liveDeps && createClassicAuto(liveDeps));
 const { perpsLive, classicLive } = sessions;
 const browserUiStore = {};

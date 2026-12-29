@@ -48,6 +48,14 @@ export function perpsRuntimeReady(runtime, generation, limits) {
     runtime.stopGeneration === generation;
 }
 
+// A route is part of the review. Neither missing native support nor a
+// same-ticker market on another venue can redirect API authority to a tab.
+export function perpsRoute(route, venue) {
+  if (route === 'page') return 'page';
+  if (route !== 'api' || venue !== 'GUM') throw new Error('This contract has no verified GUM API route.');
+  return 'api';
+}
+
 // The venue computes the market fill. Check actual public fee, funding and
 // size constraints here. Paper slippage and network estimates never enter it.
 export function perpsEntryBlock(session, account, quote, market, side, nowMs) {
@@ -56,6 +64,8 @@ export function perpsEntryBlock(session, account, quote, market, side, nowMs) {
       !Number.isSafeInteger(nowMs) || !Number.isSafeInteger(session.started) ||
       nowMs < session.started || nowMs - session.started >= 86_400_000) return 'Entry budget or time limit reached.';
   const amount = Number(session.collateral), notional = 10 * amount;
+  if (session.apiSession && (market?.venue !== 'GUM' || !account?.address ||
+      account.address !== quote?.[side]?.address)) return 'GUM contract identity has changed.';
   if (account?.ok !== true || account.position !== null || !session.wallet || session.wallet !== account.wallet ||
       !Number.isFinite(account.balance) || account.balance < amount) return 'Check wallet, open orders, positions and available USDC.';
   const { time, price } = quote?.mark ?? {};

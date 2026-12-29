@@ -93,6 +93,11 @@ export function validPosition(row, symbol) {
 export function matchesEntry(row, session) {
   if (!validPosition(row, session.symbol) || session.intent?.side !== row.side) return false;
   const amount = Number(session.collateral);
+  // The native host already matched the committed lot count, side, fee,
+  // fill history and net position. Coarse lots can round exposure down by
+  // more than a display-based estimate allows.
+  if (session.apiSession) return row.collateralUsd <= amount + 0.01 &&
+    row.sizeUsd <= amount * 10 + 0.01 && Math.abs(row.entry / session.intent.price - 1) <= 0.02;
   // Allow normal display rounding, fees and GUM lot rounding, never an
   // oversized, unrelated or unparseable row. Size and collateral must come
   // from separate fields on the page, not a concatenation of USD and units.

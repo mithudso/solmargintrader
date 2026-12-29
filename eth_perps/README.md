@@ -205,7 +205,13 @@ authorizes an order.
 Check direction, trigger, leverage, price stop, target, holding limit and
 any lost-direction exit. Enter collateral, check the real-funds consent
 box and choose **Confirm and start live auto**. Editing collateral clears consent.
-The dedicated Jupiter tab must show one connected wallet, the correct
+For GUM, the extension checks the configured Perps account through its
+[local API host](../docs/JUPITER-PERPS-PAPER.md#gum-order-api).
+It signs locally only during an authorized session and checks both
+the matching fill and position. Keep the monitor open through exit.
+Its paper service has no access to the signer.
+
+For website execution, the dedicated Jupiter tab must show one connected wallet, the correct
 market and order form, and a complete Positions table. On either venue,
 a long or short already open for the selected coin blocks entry. Other coins
 can stay open. Perps allows open orders only when the full Positions table

@@ -3,7 +3,8 @@
  * blocks new grants, but can never authorize a press or resume a session.
  * While the same worker lives, a confirmed position with no request in flight
  * keeps its approved exits through sleep or an outage. Entries never do. */
-import { matchesOpening, monitorEntryDeadline, perpsEntryBlock, perpsRuntimeReady, validatePerpsSession } from '../core/risk.js';
+import { matchesOpening, monitorEntryDeadline, perpsEntryBlock, perpsRoute, perpsRuntimeReady, validatePerpsSession } from '../core/risk.js';
+import { apiIssue, apiRequest } from './gum-api.js';
 import { monitorMarket, readExitPrices, readSnapshot, readMinutes } from './market.js';
 import { MARKETS } from './model.js';
 import { closedIndicators, RULE_BY_ID, SYMBOLS } from './portfolio-signals.js';
@@ -41,6 +42,7 @@ function summary(s) {
   const { id, phase, symbol, rule, entries, used, collateral, entryDeadline, message } = s;
   const selection = s.market ? { market: s.market, planId: s.planId } : {};
   return { id, phase, symbol, rule, ...selection, entries, used, collateral, entryDeadline,
+    ...(s.apiSession ? { route: 'api' } : {}),
     confirmedEntries: s.confirmedEntries, diagnostic: s.diagnostic,
     message: s.accountWarning || message, recovery: phase === 'blocked' };
 }
@@ -73,6 +75,7 @@ function priceExit(s, quote, rule, nowMs) {
 function checkpoint(s) {
   // Never persist page capabilities, wallet labels, DOM contents or balances.
   const record = summary(s);
+  if (s.apiSession) record.apiSession = s.apiSession;
   if (s.intent) record.intent = { ...s.intent };
   if (s.position) record.holding = { side: s.position.side, entry: s.position.entry, opened: s.opened,
     sizeBase: s.position.sizeBase };
@@ -82,7 +85,7 @@ function checkpoint(s) {
 
 function matchesCheckpoint(s, saved) {
   const expected = checkpoint(s);
-  return ['id', 'symbol', 'rule', 'market', 'planId', 'phase', 'entries', 'used', 'collateral', 'entryDeadline']
+  return ['id', 'symbol', 'rule', 'market', 'planId', 'apiSession', 'phase', 'entries', 'used', 'collateral', 'entryDeadline']
     .every(key => saved?.[key] === expected[key]) &&
     Object.entries(expected.intent).every(([key, value]) => saved.intent?.[key] === value) &&
     (expected.holding ? saved.holding?.side === expected.holding.side && saved.holding?.entry === expected.holding.entry
@@ -136,7 +139,7 @@ const PAUSED = ' Exit monitoring is paused until the same wallet and position ar
 // Only a confirmed position with no request in flight can outlast a gap.
 const held = s => Boolean(s.position && !s.intent);
 
-export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, monitorSignal,
+export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, monitorSignal, gumApi,
   now = Date.now, uuid = () => crypto.randomUUID(), snapshot = readSnapshot, exitPrices = readExitPrices, minutes = readMinutes,
   key = CHECKPOINT, log = createOrderLog(storage, now, hints), others = () => [], uptime = () => performance.now() }) {
   let current, pending, stopping, last = OFF;
@@ -382,7 +385,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         !['entry','side','opened','sl','tp','hold'].every(k => x[k] === proof.review[k])) return null;
     const sizeBase = base.includes('.') ? base.replace(/0+$/, '').replace(/\.$/, '') : base;
     const amount = Number(saved.collateral), exposure = Number(sizeBase) * x.entry;
-    if (exposure < amount * 9 || exposure > amount * 10 + 0.01 ||
+    if ((!saved.apiSession && exposure < amount * 9) || exposure > amount * 10 + 0.01 ||
         (proof.review.sizeBase !== undefined && proof.review.sizeBase !== sizeBase)) return null;
     const exitOnly = { entry: x.entry, side: x.side, opened: x.opened, sizeBase };
     return { saved, exitOnly, plan: proof.plan };
@@ -397,6 +400,11 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     const monitor = fromMonitor(sender);
     validatePerpsSession(args);
     if (!validProfile(args, monitor)) throw new Error('Choose a Perps profile on this page.');
+    const venue = monitor ? monitorMarket(args.market).venue : MARKETS[symbol].venue;
+    // Old exit-only records stay on their original account and transport.
+    const route = perpsRoute(resume ? (args.apiSession ? 'api' : 'page') :
+      (args.route ?? 'api'), venue);
+    if (route === 'api' && !gumApi) throw new Error('The local GUM API host is unavailable.');
     if (monitor && typeof monitorSignal !== 'function') throw new Error('The live strategy monitor is unavailable.');
     if (current || (!resume && (await status()).recovery)) return;
     const [source, settings, limits] = await Promise.all([
@@ -426,6 +434,14 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       phase: 'starting', message: 'Opening the dedicated Jupiter tab. Keep both tabs open.',
       cursor: { time: 0, boundary: 0, spent: 0 }, lastTick: started,
     };
+    if (route === 'api') {
+      s.apiSession = resume ? args.apiSession : s.id;
+      s.bound = true;
+      s.message = 'Checking the GUM API account and market.';
+      await save(s);
+      if (active(s)) keepLoaded(s);
+      return;
+    }
     await save(s);
     if (!active(s)) return;
     const url = entryUrl(s);
@@ -487,7 +503,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     s.due = null;
     log.begin(s);
     if (action === 'open') s.used++;
-    state(s, action === 'open' ? 'opening' : 'closing', reason + ' · Check Jupiter for a wallet prompt.');
+    state(s, action === 'open' ? 'opening' : 'closing', reason +
+      (s.apiSession ? ' · Checking the GUM API order.' : ' · Check Jupiter for a wallet prompt.'));
     try { await save(s); }
     catch (error) { log.finish(s, 'checkpoint_failed'); throw error; }
     if (!await authorized(s)) return;
@@ -495,6 +512,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       log.finish(s, 'expired');
       return finish(s, 'Order deadline passed.');
     }
+    if (s.apiSession) return submitApi(s);
     const fields = action === 'open' ? { side, collateral: s.collateral, reference: price } : { position: s.position };
     if (!retry || s.hidden) toFront(s);
     // Round-trip back to this worker immediately before each funded press.
@@ -545,6 +563,41 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     s.message = 'Waiting for Jupiter to confirm the ' + action + '. No automatic retry.';
   }
 
+  async function submitApi(s) {
+    const intent = s.intent;
+    const valid = () => active(s) && s.intent === intent && now() >= intent.at && now() < intent.expires;
+    let stage = 0;
+    const approve = async step => {
+      if (!valid() || step !== stage + 1 || step > 2) return false;
+      if (s.market && intent.action === 'open' && !await signalMatches(s, intent)) return false;
+      if (!await authorized(s) || !matchesCheckpoint(s, (await storage.get(key))[key]) || !valid()) return false;
+      stage = step;
+      log.add(s, step === 1 ? 'api_signed' : 'api_send');
+      if (step === 2) s.askedAt = uptime();
+      return true;
+    };
+    const result = await gumApi(apiRequest(s, intent.action), approve).catch(() => null);
+    s.sentAt = null;
+    if (!active(s)) return;
+    if (stage !== 2) {
+      log.finish(s, 'refused');
+      s.intent = null;
+      if (intent.action === 'open') s.used--;
+      return finish(s, apiIssue(result) + ' No order sent.');
+    }
+    // A lost reply can still have created an order. Reconcile the same
+    // persisted intent on later ticks. There is no second publish path.
+    if (result?.ok && result.pending) log.add(s, 'api_pending');
+    s.message = 'Checking GUM order history and the position. No automatic retry.';
+  }
+
+  async function signalMatches(s, intent) {
+    const signal = await observation(s);
+    const plan = monitorPlan(s, signal);
+    return monitorDeadline(s, signal, now()) && matchesOpening(s, signal) && plan && signal.side === intent.side &&
+      signal.address === s.plan.address && Object.keys(plan).every(key => plan[key] === s.plan[key]);
+  }
+
   async function permit(s, sender, { id, stage }) {
     const g = s.grant, intent = s.intent;
     const matches = () => active(s) && pending && g && s.grant === g && intent && g.id === id &&
@@ -556,10 +609,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       // Rendering the final order can outlast a study refresh. Read the
       // exact row again before releasing the one-use click permission.
       if (sender.url !== 'https://jup.ag/perps/' + intent.side + '/USDC-' + s.symbol) return { permitted: false };
-      const signal = await observation(s);
-      const plan = monitorPlan(s, signal);
-      if (!matches() || !monitorDeadline(s, signal, now()) || !matchesOpening(s, signal) || !plan || signal.side !== intent.side ||
-          signal.address !== s.plan.address || Object.keys(plan).some(key => plan[key] !== s.plan[key])) return { permitted: false };
+      if (!await signalMatches(s, intent) || !matches()) return { permitted: false };
     }
     if (!await authorized(s)) return { permitted: false };
     const saved = (await storage.get(key))[key];
@@ -755,9 +805,30 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       keepLoaded(s);
     }
     let account;
-    try { account = await page(s, 'read', { readAt: at }); }
+    try {
+      account = s.apiSession ? await gumApi(apiRequest(s, 'read')) : await page(s, 'read', { readAt: at });
+    }
     catch (error) { log.add(s, 'read_failed'); throw error; }
     if (!active(s)) return;
+    if (s.apiSession) {
+      if (!account?.ok || !/^[a-f0-9]{64}$/.test(account.wallet ?? '') ||
+          (s.plan && s.plan.address !== account.address) || (s.intent && account.verified !== s.intent.action)) {
+        if (s.intent && now() - s.intent.at <= CONFIRM_MS && account?.error !== 'gum_order_cancelled') {
+          s.message = 'Awaiting GUM fill and position verification. No retry.';
+          return;
+        }
+        if (held(s) && !['gum_account_changed', 'gum_position_changed'].includes(account?.error)) {
+          pause(s, apiIssue(account));
+          return;
+        }
+        return finish(s, apiIssue(account) + (s.intent ? ' Check GUM history. No retry.' : ' No order sent.'));
+      }
+      if (!s.position && !s.intent && !s.exitOnly) {
+        if (account.position !== null) return finish(s, 'An existing ' + s.symbol + ' position blocks API entry.');
+        if (!Number.isFinite(account.balance) || account.balance < Number(s.collateral))
+          return finish(s, 'Insufficient free USDC in the GUM API account. No order sent.');
+      }
+    }
     s.awayAt = null;
     s.hidden = account?.hidden === true;
     const readAt = now();
@@ -814,7 +885,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     s.accountWarning = '';
     const rule = s.market ? s.plan : RULE_BY_ID.get(s.rule);
     await decide(s, account, at, rule, readAt);
-    if (!active(s)) return;
+    if (!active(s) || s.apiSession) return;
     // Only the completed check knows what to show. A slow banner must never
     // delay reconciliation, authorize a press or cause an order retry.
     const label = (s.market ? s.rule : rule.name) + ' · ' + (s.accountWarning || s.message);

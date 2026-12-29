@@ -112,7 +112,7 @@ function desk(data = {}) {
   f.venue = (coin, side = 'long') => ({ id: 'example', url: 'https://jup.ag/perps/' + side + '/USDC-' + coin, documentId: 'jup-' + coin, frameId: 0,
     tab: { id: [...f.tabs].findLast(([, tab]) => tab.coin === coin)[0] } });
   f.send = (args, from = monitor) => runCommand({ name: 'perpsLiveAuto', args, deps: { store: {}, perpsLive: f.sessions, sender: from } });
-  f.start = (coin, patch) => f.send({ ...plan(coin), action: 'start', collateral: '10', entries: 1, confirmed: true, ...patch });
+  f.start = (coin, patch) => f.send({ ...plan(coin), action: 'start', route: 'page', collateral: '10', entries: 1, confirmed: true, ...patch });
   f.tick = (seconds = 5, from = monitor) => { f.time += seconds * 1000; return f.send({ action: 'tick' }, from); };
   // The owner reviews an interrupted holding and turns its exits on again.
   f.resume = async coin => {
@@ -193,7 +193,7 @@ test('two coins trade side by side and each exit closes only its own position', 
 
 test('a dashboard profile and a monitor strategy share the one session of their coin', async () => {
   const f = desk();
-  const profile = { action: 'start', symbol: 'ZEC', rule: 'channel-600-guard', collateral: '10', entries: 1, confirmed: true };
+  const profile = { action: 'start', route: 'page', symbol: 'ZEC', rule: 'channel-600-guard', collateral: '10', entries: 1, confirmed: true };
   assert.equal((await f.send(profile, dashboard)).phase, 'starting');
   const again = await f.start('ZEC');
   assert.deepEqual(again.sessions.map(s => [s.symbol, s.market, s.owner]), [['ZEC', undefined, false]]);
@@ -492,7 +492,7 @@ test('the exits of a held coin can be resumed after a restart, by one session on
 
 test('sessions of this page lead, then unresolved records, other pages and results', async () => {
   const f = desk({ [LEGACY]: interrupted('ZEC') });
-  await f.send({ action: 'start', symbol: 'SOL', rule: 'channel-600-guard', collateral: '10', entries: 1, confirmed: true }, dashboard);
+  await f.send({ action: 'start', route: 'page', symbol: 'SOL', rule: 'channel-600-guard', collateral: '10', entries: 1, confirmed: true }, dashboard);
   await f.start('NEAR');
   await f.start('JUP');
   await f.send({ action: 'stop', symbol: 'JUP' });
@@ -726,7 +726,7 @@ test('a stop during a slow admission cancels the start before a tab opens', asyn
 test('a stop reaches the start it names at every saved record that start still reads', async () => {
   const cases = {
     exits: ({ id, exitReview }) => [{ action: 'start', id, confirmed: true, exitOnly: exitReview }, { action: 'stop', id, symbol: 'ZEC' }],
-    entry: () => [{ ...plan('JUP'), action: 'start', collateral: '10', entries: 1, confirmed: true }, { action: 'stop', symbol: 'JUP' }],
+    entry: () => [{ ...plan('JUP'), action: 'start', route: 'page', collateral: '10', entries: 1, confirmed: true }, { action: 'stop', symbol: 'JUP' }],
   };
   for (const [name, make] of Object.entries(cases)) {
     for (let n = 0, held = true; held; n++) {
@@ -774,7 +774,7 @@ test('Perps and Classic exclude each other on one coin only', async () => {
   await assert.rejects(live.classicLive.command(monitor, start('ZEC')), /ZEC.*reconcile/);
   await live.classicLive.command(monitor, start('JUP'));
   assert.deepEqual(calls, [['start', 'JUP']]);
-  const perps = coin => ({ ...plan(coin), action: 'start', collateral: '10', entries: 1, confirmed: true });
+  const perps = coin => ({ ...plan(coin), action: 'start', route: 'page', collateral: '10', entries: 1, confirmed: true });
   await assert.rejects(live.perpsLive.command(monitor, perps('SOL')), /SOL.*reconcile/);
   assert.equal((await live.perpsLive.command(monitor, perps('JUP'))).phase, 'starting');
   assert.equal(live.active(), true);

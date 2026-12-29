@@ -290,7 +290,7 @@ test('Stop cancels exactly the start that is still out', async t => {
   assert.match(p.text('live-stop'), /ETH$/);
   p.field('live-stop').onclick();
   assert.deepEqual(p.calls.slice(-2), [
-    { action: 'start', symbol: 'ETH', rule: 'channel-600-guard', collateral: '10', entries: 1, confirmed: true },
+    { action: 'start', route: 'page', symbol: 'ETH', rule: 'channel-600-guard', collateral: '10', entries: 1, confirmed: true },
     { action: 'stop', symbol: 'ETH' }]);
 });
 
@@ -400,4 +400,30 @@ test('status reads never start trades and manual recovery can clear only the cur
   requests[2].resolve({ phase: 'off' });
   await clear;
   assert.equal(renders.at(-1).state.phase, 'off');
+});
+
+test('GUM defaults to the API on each review and a route change clears consent', async t => {
+  const p = await panel(t, []);
+  p.live.select(profile('ZEC'));
+  p.field('live-top').onclick();
+  assert.match(p.text('live-method'), /GUM API.*0.5%/);
+  p.field('live-collateral').value = '10';
+  p.field('live-collateral').oninput();
+  const check = p.field('live-check'), page = p.field('live-page');
+  check.checked = true;
+  check.onchange(click);
+  page.checked = true;
+  page.onchange(click);
+  assert.match(p.text('live-method'), /wallet execution/);
+  assert.equal(check.checked, false);
+  assert.equal(p.field('live-start').disabled, true);
+  p.field('live-cancel').onclick();
+  p.field('live-top').onclick();
+  assert.equal(page.checked, false);
+  p.field('live-collateral').value = '10';
+  p.field('live-collateral').oninput();
+  check.checked = true;
+  check.onchange(click);
+  p.field('live-start').onclick(click);
+  assert.equal(p.calls.at(-1).route, 'api');
 });
