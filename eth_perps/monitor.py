@@ -13,7 +13,7 @@ from . import bars, console, forward, market, rotation, venues
 from . import monitor_study as study
 
 # The service can add status fields without changing portfolio or plan identity.
-MONITOR_VERSION = "2.6.0"
+MONITOR_VERSION = "2.7.0"
 
 
 @contextmanager

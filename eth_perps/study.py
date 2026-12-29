@@ -188,12 +188,12 @@ def _test(path, target, features, cuts, breakout, frames=None):
     return result, trials
 
 
-def evaluate(symbol, rows, snap, catalog, *, btc_rows=None):
+def evaluate(symbol, rows, snap, catalog, *, btc_rows=None, replay_type=paths.Replay):
     if symbol != snap["symbol"] or len(rows) < 100 or not catalog:
         raise ValueError("insufficient or mismatched study data")
     n = len(rows)
     a, b = n * 3 // 5, n * 4 // 5
-    path = paths.Replay(rows, snap)
+    path = replay_type(rows, snap)
     frames = (
         context.frames(rows, btc_rows, bars.DAY, symbol == "BTC")
         if btc_rows is not None

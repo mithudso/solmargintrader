@@ -1,5 +1,21 @@
 # Prompt history
 
+## Remove the daily entry wait
+
+Version: 521
+Delta: v520 to v521. Apply the requested daily entry rule change after the comparison.
+
+> Remove the 1% wait
+
+## Daily entry wait backtest
+
+Version: 520
+Delta: v519 to v520. Test the live 1% return condition after a BNB startup question.
+
+> Why is it waiting for the mark to return within 1% of the signal close?
+
+> Backtest the 1%  waiting, and make sure that's actually effective, becuase otherwise it feels unnecessary and wasteful
+
 ## BNB live auto order check
 
 Version: 519

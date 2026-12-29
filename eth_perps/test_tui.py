@@ -140,7 +140,7 @@ def opportunity_sample():
             net=99,
             wins=6,
             score=0.61,
-            live=dict(plan, eligible=False, entryWait="basis"),
+            live=dict(plan, eligible=False, entryWait="breakout"),
         ),
     ]
     return state
@@ -427,8 +427,8 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
                 rollover = close + interval
                 for at, now in ((close - 1, close), (rollover - 1, rollover)):
                     self.assertIn("closed candle", _entry_status(plan, at, now))
-                plan.update(eligible=False, entryWait="basis", maxBasis=float("nan"))
-                self.assertIn("entry range", _entry_status(plan, close, close))
+                plan.update(eligible=False, entryWait="breakout")
+                self.assertIn("breakout", _entry_status(plan, close, close))
 
     def test_opportunities_rank_active_profitable_patterns_without_a_score_gate(self):
         markets = opportunity_sample()["markets"]
@@ -460,7 +460,7 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(actual[3]["score_pct"], 0)
         self.assertIsNone(actual[4]["win_pct"])
         self.assertIsNone(actual[4]["score_pct"])
-        self.assertIn("entry range", actual[5]["reason"])
+        self.assertIn("breakout", actual[5]["reason"])
         self.assertNotIn("state", rows[0])
 
     def test_opportunities_recheck_conditions_even_when_eligible_is_cached(self):
@@ -605,7 +605,7 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("Monitor changed", self.label("notice"))
             self.assertFalse(self.app.query_one("#review").disabled)
             await pilot.press("v")
-            plan.update(eligible=False, entryWait="basis")
+            plan.update(eligible=False, entryWait="breakout")
             await pilot.press("y")
             await self.ready(pilot)
             self.assertIn("Monitor changed", self.label("notice"))
@@ -672,7 +672,7 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.api.writes, [])
 
     @patch("eth_perps.tui.time", return_value=100000)
-    async def test_signal_can_be_active_while_waiting_for_the_entry_range(self, _time):
+    async def test_signal_can_be_active_while_waiting_for_a_breakout(self, _time):
         row = self.api.state["markets"][0]["details"][0]
         row["live"] = {
             "planId": "a" * 32,
@@ -680,14 +680,12 @@ class PaperTerminalTests(unittest.IsolatedAsyncioTestCase):
             "bar": 93600,
             "interval": 3600,
             "eligible": False,
-            "entryWait": "basis",
-            "entryClose": 0.19802,
-            "maxBasis": 0.01,
+            "entryWait": "breakout",
         }
         async with self.app.run_test() as pilot:
             await self.ready(pilot)
             await pilot.press("t")
-            expected = "$0.1960398 to $0.2000002"
+            expected = "cross the breakout level again"
             self.assertIn(expected, self.label("detail"))
             self.assertIn("Waiting", self.label("detail"))
             self.assertFalse(self.app.query_one("#review").disabled)

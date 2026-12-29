@@ -26,7 +26,7 @@ net, then sort by **Paper net** to compare realized results.
 current tab and leave automatic trading and signal rankings unchanged.
 Price updates leave unchanged strategy rows and the activity log in place.
 Review becomes unavailable if the monitor goes offline. When it reconnects,
-check the selected strategy for the current entry range and signal status.
+check the selected strategy for its current signal and any required breakout.
 If a refresh is incomplete, the monitor keeps the last usable table and
 disables actions until it reconnects. **Confirm** checks the current
 paper terms again. **Cancel** still works during that check.
@@ -67,7 +67,7 @@ Markets table shows the first actionable strategy in the same ranking beside
 each coin. The popup's **View opportunities** opens the full list. The default sort accounts for
 sample size. Scores describe past wins and cannot predict a fill or profit.
 
-## Live auto (0.72.4)
+## Live auto (0.72.5)
 
 Perps runs one live session per coin, each in its own Jupiter tab. An
 interrupted trade blocks only its own coin. With more than one, buttons at the
@@ -97,7 +97,9 @@ Open **Paper monitor** and choose the coin, venue and strategy at the top.
 **Start live trade** opens the review for this selection. The same button
 appears on each strategy result. The menus follow the current filters.
 The live picker and review show when an entry is waiting for a signal,
-updated data, a breakout or a price within the tested range.
+updated data or a breakout. Daily entries no longer wait for the mark to
+return within 1% of the signal close. A daily plan reviewed under the old
+rule needs a fresh review before entry.
 The terminal opens this same review. Only an explicit
 **Confirm and start live auto** in Chrome authorizes the chosen plan. One entry
 can use up to 10 USDC collateral within 24 hours. Perps uses 10× and

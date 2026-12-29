@@ -358,7 +358,7 @@ test('Perps declines changed and expired openings without waiting for a future e
     await assert.rejects(f.startMonitor({ opening: { ...opening, ...patch } }), /expired or changed/);
     assert.deepEqual(f.tabs, []);
   }
-  for (const patch of [{ side: 'short' }, { eligible: false }, { entryWait: 'basis' }]) {
+  for (const patch of [{ side: 'short' }, { eligible: false }, { entryWait: 'breakout' }]) {
     const f = monitorSetup(patch);
     await f.startMonitor({ opening });
     assert.equal((await f.advance()).phase, 'stopped');
@@ -375,7 +375,7 @@ test('Perps declines changed and expired openings without waiting for a future e
 test('Perps rechecks the selected opening at the final submit permission', async () => {
   const f = monitorSetup();
   await f.startMonitor({ opening: { side: 'long', interval: 3600, bar: t - 3600 } });
-  f.hook = () => { f.signal.entryWait = 'basis'; };
+  f.hook = () => { f.signal.entryWait = 'breakout'; };
   await f.advance();
   assert.equal(f.presses.length, 0);
   assert.equal(f.actions.filter(a => a === 'open').length, 1);
@@ -452,20 +452,20 @@ test('BNB pivot reports the current signal on the first clean read after a dialo
   assert.equal(f.presses.length, 1);
 });
 
-test('JUP Hamming signal explains a missed price window and trades only on a fresh eligible read', async () => {
-  const market = 'GUM:JUP', address = 'a'.repeat(44), rule = 'tv.moving_average_hamming';
-  const f = monitorSetup({ market, address, id: rule, eligible: false, entryWait: 'basis',
-    interval: 86400, bar: t - t % 86400 - 86400, entryClose: 100, maxBasis: 0.01 });
+test('daily breakout needs a fresh confirmation and can enter far from the signal close', async () => {
+  const market = 'GUM:JUP', address = 'a'.repeat(44), rule = 'rotation.breakout';
+  const f = monitorSetup({ market, address, id: rule, eligible: false, entryWait: 'breakout',
+    interval: 86400, bar: t - t % 86400 - 86400 });
   f.terms = gumTerms('JUP', gumCatalog('JUP', address), { symbol: 'JUP', rateBps1h: 0, fundingUpdateTimestamp: t }, t, market).terms;
   await f.startMonitor({ market, symbol: 'JUP', rule });
   const wait = await f.advance(102);
   assert.equal(wait.phase, 'waiting');
-  assert.match(wait.message, /within 1%.*\$99 to \$101/);
+  assert.match(wait.message, /cross the breakout level/);
   assert.equal(wait.used, 0);
   assert.deepEqual(f.presses, []);
   f.signal.eligible = true;
   delete f.signal.entryWait;
-  assert.equal((await f.advance(100)).phase, 'opening');
+  assert.equal((await f.advance(105)).phase, 'opening');
   assert.equal(f.presses.length, 1);
   assert.equal(f.presses[0].msg.symbol, 'JUP');
 });

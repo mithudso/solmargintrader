@@ -151,12 +151,12 @@ function liveFixture(t, status = () => ({ phase: 'off' })) {
   return { field, calls, refresh: async () => { poll(); await new Promise(resolve => setImmediate(resolve)); } };
 }
 
-test('picker and open review follow the selected entry range without changing the grant or starting a session', async t => {
+test('picker and open review follow the selected breakout check without changing the grant or starting a session', async t => {
   const { field, calls } = liveFixture(t);
   const plan = { planId: 'a'.repeat(32), side: 'long', interval: 86400, bar: 1767139200, hold: 86400, stop: 0.03, target: 0.06, on_flat: false };
   const row = { ...markets[1], market: 'GUM:JUP', symbol: 'JUP', at: Math.floor(Date.now() / 1000), details: [
     { id: 'leader', side: 'long', live: { ...plan, planId: 'b'.repeat(32), eligible: true } },
-    { id: 'hamming', side: 'long', live: { ...plan, eligible: false, entryWait: 'basis', entryClose: 0.2, maxBasis: 0.01 } },
+    { id: 'hamming', side: 'long', live: { ...plan, eligible: false, entryWait: 'breakout' } },
   ] };
   const ui = mountLive(() => ({ ...state, markets: [row] }));
   await new Promise(resolve => setImmediate(resolve));
@@ -174,7 +174,7 @@ test('picker and open review follow the selected entry range without changing th
     assert.equal(field('strategy').value, 'hamming');
     for (const id of ['help', 'risk']) assert.match(field(id).textContent, expected);
   };
-  status(/within 1%.*\$0\.198 to \$0\.202/);
+  status(/cross the breakout level/);
   field('consent').checked = true;
   field('consent').onchange({ isTrusted: true });
   row.details[1].live = { ...plan, eligible: true };
@@ -661,7 +661,7 @@ test('opportunities rank active profitable rules across venues, including non-le
   const candidate = (id, net, score) => ({ id, side: 'short', net, score, active: true, trades: 20, wins: 13,
     live: { eligible: true, side: 'short', interval: 3600, bar: at - 3600 } });
   const waiting = candidate('wait', 99, 0.9);
-  Object.assign(waiting.live, { eligible: false, entryWait: 'basis' });
+  Object.assign(waiting.live, { eligible: false, entryWait: 'breakout' });
   const classic = candidate('fast', 2, 0.6);
   Object.assign(classic.live, { interval: 60, bar: at - 60 });
   const input = { ...state, markets: [
@@ -678,7 +678,7 @@ test('opportunities rank active profitable rules across venues, including non-le
   assert.equal(rows[3].score, null);
   assert.equal(rows[3].winRate, null);
   assert.equal(rows[4].phase, 'Waiting');
-  assert.match(rows[4].reason, /entry range/);
+  assert.match(rows[4].reason, /breakout/);
   assert.deepEqual(columnRows(rows, 'score', false, [columnFilter('winRate', '>=65'), columnFilter('score', '>=60')])
     .map(r => r.id), ['fast', 'wait']);
   assert.ok(opportunityRows({ ...input, online: false }, at * 1000).every(r => r.phase === 'Stale'));

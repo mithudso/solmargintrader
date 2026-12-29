@@ -9,7 +9,6 @@ from math import isfinite
 
 from . import gum, market
 from .bars import DAY
-from .ranking import within_basis
 
 
 class Replay:
@@ -40,10 +39,9 @@ class Replay:
         if key not in self._entries:
             previous, bar = self.rows[start - 1], self.rows[start]
             p = None
-            if bar.time - previous.time == DAY and within_basis(
-                bar.open, previous.close
-            ):
+            if bar.time - previous.time == DAY:
                 try:
+                    market._number(previous.close)
                     p = self.venue.open_position(
                         "long" if sign == 1 else "short",
                         dict(self.terms, at=bar.time, price=bar.open),

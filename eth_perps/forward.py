@@ -167,7 +167,7 @@ class Batch:
                     and plan["bar"] + plan["interval"] > used
                 ):
                     # No profit, portfolio, or ranking filter on the comparison.
-                    # The latest closed bar, terms, basis and signal were checked
+                    # The latest closed bar, terms and signal were checked
                     # by attach_plans. The venue still verifies actual fillability.
                     p = venues.open_position(spec, plan["side"], snap)
                     p.update(

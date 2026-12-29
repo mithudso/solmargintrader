@@ -111,7 +111,7 @@ and a tradable price. Each distinct strategy path counts once.</p>
 <details>
 <summary>How entries, exits and paper approval work</summary>
 <p><strong>Entry.</strong> The study reads closed Kraken USD daily candles as proxies for Jupiter markets.
-It tests entry at the next open and skips a gap of more than 1% from the signal close.
+It tests entry at the next open and rechecks any required breakout at that price.
 Each plan uses its own entry rule. “New direction alone” has no vote minimum.
 For plans that require votes, the four long confirmations are EMA 9 above EMA 21,
 a positive MACD (8, 17, 6) histogram, RSI 14 above 50 and volume above its prior 20-day mean.

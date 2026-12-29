@@ -5,7 +5,6 @@ import runpy
 import tempfile
 import unittest
 from concurrent.futures import Future
-from math import nextafter
 from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
@@ -197,8 +196,7 @@ class MonitorTests(unittest.TestCase):
         )
         for change, reason in (
             ({"price": rows[-2].high}, "breakout"),
-            ({"price": tagged["price"] * 1.02}, "basis"),
-            ({"price": tagged["price"] * 0.98}, "basis"),
+            ({"price": tagged["price"] * 0.98}, "breakout"),
             ({"long_borrow_bps": 100}, "terms"),
         ):
             self.board.quotes[KEY] = {**tagged, **change}
@@ -206,6 +204,9 @@ class MonitorTests(unittest.TestCase):
             self.assertFalse(self.get(request)["eligible"])
             self.assertEqual(self.get(request)["entryWait"], reason)
             self.assertEqual(self.get(request)["planId"], signal["planId"])
+        self.board.quotes[KEY] = dict(tagged, price=tagged["price"] * 1.03)
+        self.board.publish(self.db, START, 1)
+        self.assertTrue(self.get(request)["eligible"])
         record["best"]["days"] = 6
         self.board.publish(self.db, START, 1)
         self.assertNotEqual(self.get(request)["planId"], signal["planId"])
@@ -253,10 +254,10 @@ class MonitorTests(unittest.TestCase):
                 self.assertIsNone(history["wins"])
                 self.assertIsNone(history["score"])
 
-    def test_jup_daily_entry_wait_follows_the_selected_plan(self):
-        spec = venues._spec("GUM", "JUP", address="A" * 32)
+    def test_daily_plan_does_not_wait_for_a_return_to_the_close(self):
+        spec = venues._spec("GUM", "BNB", address="A" * 32)
         key = spec["market"]
-        _, rows, _, snap = fixture("JUP")
+        _, rows, _, snap = fixture("BNB")
         tagged = dict(snap, **venues._identity(spec), tradable=True)
         name = "tv.moving_average_hamming"
         record = dict(example(name), alias=None, current=1)
@@ -265,35 +266,24 @@ class MonitorTests(unittest.TestCase):
         )
         data = dict(daily_result(record), schedule=study.schedule(tagged))
         with (
-            patch.object(study.suite, "history", return_value={"JUP": rows}),
-            patch.object(study.selection, "_studies", return_value={"JUP": data}),
+            patch.object(study.suite, "history", return_value={"BNB": rows}),
+            patch.object(study.selection, "_studies", return_value={"BNB": data}),
         ):
             self.board.tests = study.daily(False)
         self.board.catalog = {key: spec}
         request = {"action": "signal", "market": key, "strategy": name}
         close = rows[-1].close
         plan_id = None
-        # Replay, ranking and the selected strategy include both endpoints.
-        for edge in (close * 0.99, close * 1.01):
-            outside = 0 if edge < close else 2 * close
-            for price, eligible in (
-                (nextafter(edge, close), True),
-                (edge, True),
-                (nextafter(edge, outside), False),
-            ):
-                self.board.quotes[key] = dict(tagged, price=price)
-                self.board.publish(self.db, START, 1)
-                signal = self.get(request)
-                plan_id = plan_id or signal["planId"]
-                self.assertEqual(signal["planId"], plan_id)
-                self.assertEqual(signal["entryClose"], close)
-                self.assertEqual(signal["maxBasis"], 0.01)
-                self.assertIs(signal["eligible"], eligible)
-                self.assertEqual(self.get()["markets"][0]["signal"] == "long", eligible)
-                if eligible:
-                    self.assertNotIn("entryWait", signal)
-                else:
-                    self.assertEqual(signal["entryWait"], "basis")
+        for factor in (0.90, 0.99, 1, 1.01, 1.10):
+            self.board.quotes[key] = dict(tagged, price=close * factor)
+            self.board.publish(self.db, START, 1)
+            signal = self.get(request)
+            plan_id = plan_id or signal["planId"]
+            self.assertEqual(signal["planId"], plan_id)
+            self.assertTrue(signal["eligible"])
+            self.assertEqual(self.get()["markets"][0]["signal"], "long")
+            for field in ("entryWait", "entryClose", "maxBasis"):
+                self.assertNotIn(field, signal)
         self.board.tests[key]["details"][0]["active"] = False
         self.board.publish(self.db, START, 1)
         inactive = self.get(request)

@@ -90,7 +90,7 @@ Terminal 2.4.2, paper service 2.3.2 and extension 0.69.2.
 | Watch an open paper trade | Missing marks made equity look like the realized balance. | Equity and open profit or loss become unavailable until a fresh mark arrives. The side, position and realized result remain visible. The browser fixture drops and restores the price. |
 | Refresh the market list | A reused ticker could keep the previous contract's data. | Quotes, studies and late replies are discarded for a replaced contract or feed. Independent checks permuted the completion order of catalog, study and quote jobs on two venues. |
 | Check test coverage | Closed listings appeared as data failures and retried every 30 seconds. | The summary counts open markets separately and keeps closed listings visible for pricing. Tests cover closure during a pending study, manual refresh and reopening. |
-| Compare historical entries | An intraday signal could fill after its next bar went missing. Exact range endpoints could disagree between replay and ranking. | One-minute and hourly fixtures require an adjacent bar. The existing 1% range includes both boundaries. Tests check the nearest representable values outside the range. |
+| Compare historical entries | An intraday signal could fill after its next bar went missing. Daily entry checks previously included a 1% range. | One-minute and hourly fixtures require an adjacent bar. JupMonitor 2.7.0 and the daily replay accept larger price moves while rechecking required breakouts. |
 
 ### Cost of refreshing
 

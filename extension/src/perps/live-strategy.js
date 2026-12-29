@@ -13,15 +13,6 @@ export function entryStatus(signal) {
     case 'terms': return 'Waiting for updated venue terms.';
     case 'signal': return 'Waiting for this strategy’s entry signal.';
     case 'breakout': return 'Waiting for the price to cross the breakout level again.';
-    case 'basis': {
-      const { entryClose: close, maxBasis: limit } = signal;
-      if (!(Number.isFinite(close) && close > 0 && Number.isFinite(limit) && limit > 0 && limit < 1)) {
-        return 'Waiting for the mark to return to the strategy’s entry range.';
-      }
-      const price = n => '$' + Number(n.toPrecision(7));
-      return 'Waiting for the mark to return within ' + Number((limit * 100).toFixed(4)) +
-        '% of the signal close. Entry range ≈ ' + price(close * (1 - limit)) + ' to ' + price(close * (1 + limit)) + '.';
-    }
     default: return 'Waiting for the selected strategy to signal on a tradable market.';
   }
 }
