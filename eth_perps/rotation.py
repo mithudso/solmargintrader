@@ -77,11 +77,9 @@ def _load(db):
         raise ValueError("missing portfolio")
     state = json.loads(row[0], object_pairs_hook=ledger._unique)
     p = state["position"]
-    if state["version"] in ("2.1.0", "2.2.0"):
-        state["version"] = VERSION
     # Upgrade in the same transaction as the next poll. Never reset a
     # position, signal reservation, closed result or prior review event.
-    if state["version"] in ("1.9.0", "2.0.0") or (
+    if state["version"] in ("1.9.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0") or (
         state["version"] == "1.8.0" and (p is None or p["symbol"] in market.SYMBOLS)
     ):
         # The previous approval policy's review remains in the events table.

@@ -27,7 +27,7 @@ from textual.worker import WorkerCancelled
 from .columns import LABELS, NUMERIC, TableView, column_help, predicate
 from .market import MAX_AGE
 
-UI_VERSION = "2.6.2"
+UI_VERSION = "2.7.0"
 _CLASSIC_LIVE_HOLD_S = 300
 _CLASSIC_HOLD_NOTE = "Paper only · Classic live requires a 300s hold"
 _AMBIGUOUS = {"GUM:BTC", "GUM:ETH", "GUM:SOL"}
@@ -140,17 +140,6 @@ def _entry_status(plan, at, now):
     if plan.get("eligible") is True and not plan.get("entryWait"):
         return "Signal eligible · Chrome still checks Jupiter"
     reason = plan.get("entryWait")
-    if reason == "basis":
-        close, limit = plan.get("entryClose"), plan.get("maxBasis")
-        if (
-            type(close) in (float, int)
-            and isfinite(close)
-            and close > 0
-            and type(limit) in (float, int)
-            and 0 < limit < 1
-        ):
-            return f"Waiting for mark ≈ ${close * (1 - limit):.7g} to ${close * (1 + limit):.7g}"
-        return "Waiting for mark in entry range"
     return {
         "market": "Waiting for a tradable market",
         "bar": "Waiting for the latest closed candle",

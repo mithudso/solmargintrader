@@ -1,6 +1,6 @@
 # Jupiter paper monitor
 
-Service version 2.6.0 follows the three Jupiter JLP markets and discovers GUM and
+Service version 2.7.0 follows the three Jupiter JLP markets and discovers GUM and
 1000x listings every five minutes. The same ticker can have different
 contracts. The market name includes the venue. The December 22 check found
 3 JLP, 13 GUM and 11 Classic 1000x markets, including non-crypto listings.
@@ -83,8 +83,8 @@ no effect here. A row needs a pattern on the latest tested closed bar,
 at least one completed backtest trade and positive net after modeled costs.
 
 **Ready** means the current market and the strategy's entry checks agree.
-**Waiting** explains the missing condition, such as a breakout or a price
-back within range. **Stale** covers offline or missing observations,
+**Waiting** explains the missing condition, such as a breakout or updated
+venue terms. **Stale** covers offline or missing observations,
 quotes at least 12 seconds old and expired signal candles. A match alone
 does not establish account eligibility or authorize a trade.
 
@@ -109,7 +109,7 @@ candle. Exits continue for a confirmed position. Paper Auto is independent.
 
 In **Tests**, highlight a strategy to see whether a signal can enter now.
 An active signal can still be waiting for a fresh quote, another closed
-candle or a return to the displayed price range. Press **V** to review
+candle or confirmation of a required breakout. Press **V** to review
 the selection. The dialog shows conditions when it opened. Chrome checks
 the plan again before you can authorize it. **Esc** cancels the review.
 After **Y**, the terminal starts a new status check. **Esc** can still
@@ -190,7 +190,7 @@ The same button appears on each strategy result. The menus follow the
 table filters. Switching markets, filtering out the strategy or receiving
 a changed plan clears the selection.
 
-In JupMonitor 2.6.2, highlight a market with a ready opening and choose
+In JupMonitor 2.7.0, highlight a market with a ready opening and choose
 **V Start live trade**. Chrome Beta opens the review for that coin and
 venue. If several openings qualify, choose one in Chrome. When none
 qualify, **V Choose strategy** shows the tests instead.
@@ -220,11 +220,12 @@ coin. Classic runs one session at a time. One coin cannot run on Perps and
 Classic together.
 
 The Chrome picker and order review show the selected strategy's current
-entry check. A long or short direction can remain active while the mark is
-outside the tested price range. For daily rules this range extends 1% on
-either side of the signal close. A regular strategy can wait for an eligible reading
-within the session. A new bar may change the signal or the range. A
-stopped session requires a fresh review.
+entry check. Daily plans can enter at a fresh mark even after a move of
+more than 1% from the signal close. A breakout plan must still clear its
+20-day level. A regular strategy can wait for an eligible reading within
+the session. A new bar may change the signal. Daily plans reviewed under
+the previous price rule require a new review before entry. Positions already
+open keep their original exit rules.
 
 * A regular strategy can enter once within 24 hours, including on an eligible
   closed bar. A new ranking cannot switch the selected trade. A changed
@@ -324,9 +325,9 @@ with and without closing at the first loss of the underlying signal.
 | 4% | 12% | 12 |
 | 5% | 20% | 24 |
 
-Signals use completed Kraken daily USD candles. Entries use the next
-opening price, skipping a move of more than 1% or a reversed breakout
-when required. Opening gaps fill first. A stop wins a same-day dual
+Signals use completed Kraken daily USD candles. Study 2.4.0 uses the next
+opening price regardless of the gap from the close. Plans that require a
+breakout skip the entry if it reversed. Opening gaps fill first. A stop wins a same-day dual
 touch. An intraday exit incurs the full day's adverse carry. Each window
 starts flat and counts only completed, nonoverlapping trades. Results
 include estimated liquidation, fees, slippage, network costs, and adverse
@@ -361,8 +362,10 @@ current entry signal is required before the monitor can open a position.
 
 ### Entry and exit rules of the historical leaders
 
-The next UTC open must be within 1% of the signal close. All three
-use a 24-day limit. Stops and targets refer to the underlying price.
+The December 20 study required the next UTC open to be within 1% of the
+signal close. Current studies allow larger gaps and may rank different
+plans. All three historical leaders used a 24-day limit. Stops and
+targets refer to the underlying price.
 
 - **BTC.** Three consecutive rising closes switch the rule to long. Enter
   when it first has at least three of the four confirmations above.
@@ -429,8 +432,8 @@ shorts. The saved input SHA-256 was
    comparisons after each closed bar. Rank active profitable plans by
    historical net, breaking exact ties by descending venue and symbol.
    Recheck the selected contract, terms, quote age (12 seconds maximum)
-   and available capacity. Daily rules also check basis and any required
-   breakout. Markets missing data remain ineligible until they recover.
+   and available capacity. Daily rules recheck any required breakout.
+   Markets missing data remain ineligible until they recover.
 4. Save the chosen exit rules on entry. Check held marks each loop,
    using intervening JLP and Classic ticks where available. GUM can miss
    between-poll moves. A loss can consume all collateral. A signal exit

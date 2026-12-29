@@ -1,5 +1,48 @@
 # Work continuation
 
+## Daily entry change and verification
+
+Version: 1030
+Delta: v1029 to v1030. Remove the 1% wait from daily plans and replay.
+
+JupMonitor 2.7.0, daily study 2.4.0 and extension 0.72.5 accept larger
+price moves. Daily plan identities change for fresh review. Intraday
+identities, required breakout levels, historical exit rules, account
+checks and the separate ETH TradingView observer remain intact.
+The prior training rule lives in the offline comparison only. The results
+matched byte for byte after the change. The later BNB replay used 34
+additional signal days and waiting reduced losses by $0.358 per start.
+
+Verified 242 Python perps tests, six daily Node tests, 1,486 extension
+tests, 32 browser checks and the isolated Perps session fixture. The
+639-test opportunity suite passed with one optional model test skipped.
+The packaged service passed long and short BNB checks at ±10%. Its
+paper upgrade preserved the held position, trade count and Auto state.
+Confirm fresh daily rows, the remote merge and the loaded Chrome version
+in the delivery receipt. No live order or session was requested.
+
+## Daily timing evidence and follow-up
+
+Version: 1029
+Delta: v1028 to v1029. Record the completed replay and the request to remove the wait.
+
+The paired offline run reproduced exactly. On 134 BNB signal days the
+1% rule cost $0.246 per start on average. The sign changed in the later
+sample and some single-position paths benefited. The 11 new tests passed.
+Preserve the historical comparison, remove the requested price wait across
+the daily monitor and its consumers, verify other checks and deliver.
+
+## Daily entry wait study setup
+
+Version: 1028
+Delta: v1027 to v1028. Isolate the price check on daily plans.
+
+Compare the same BNB signals with and without the symmetric 1% condition.
+The daily replay skips gaps at the next open. A live session can also start
+later and wait for a return. Replay intraday paths, preserve the other entry
+checks and costs, and count expired opportunities as zero. Verify coverage
+and uncertainty before drawing conclusions. Keep all trading settings intact.
+
 ## BNB order check verification
 
 Version: 1027

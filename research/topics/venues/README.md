@@ -32,6 +32,10 @@ The local dashboard opens at `/Users/mitch/.local/share/solmargintrader/kraken-m
 
 ## Jupiter and other perpetuals
 
+The daily entry study compares waiting within 1% of the signal close with entering immediately or skipping the signal. It covers BNB and seven other markets.
+
+https://github.com/mithudso/solmargintrader/blob/master/research/papers/DAILY-ENTRY-WAIT.md
+
 - [Experiment costs](../../papers/docs/JUPITER-EXPERIMENT-COSTS.md), [leverage economics](../../papers/LEVERAGE-ECONOMICS.md) and [SOL leverage tiers](../../papers/LEVERAGE-TIERS.md) explain the assumptions. Check the later [borrow-fee correction](../../papers/results/borrow_fee_rerun_20261130.md) and [paired tables](../../json/borrow-fee-rerun-20261130/).
 - [Jupiter paper execution](../../../docs/JUPITER-PERPS-PAPER.md) connects to the [ZEC GUM replays](../assets/README.md#zec) and the [one-second studies](../signals/README.md#seconds).
 - [Cross-chain short costs](../../papers/results/cross_chain_short_zero_fee_reread.md) revisits zero-fee claims. The [fee inputs](../../json/exchangefees.json) are dated research assumptions.

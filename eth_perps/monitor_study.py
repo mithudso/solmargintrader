@@ -13,7 +13,6 @@ from . import (
     context,
     gum,
     market,
-    ranking,
     selection,
     study,
     suite,
@@ -334,24 +333,25 @@ def attach_plans(row, spec, test, snap, now):
                 "hold": plan["days"] * bars.DAY,
                 "on_flat": plan["on_flat"],
             }
-            # The closed-bar flag includes the entry's direction, vote and
-            # first-cross conditions. Recheck the price-dependent conditions.
-            if wait is None:
-                if not ranking.within_basis(snap["price"], last.close):
-                    wait = "basis"
-                elif plan["entry"] == study.ENTRIES[4] or name == "rotation.breakout":
-                    prior = test["rows"][-21:-1]
-                    beyond = (
-                        snap["price"] > max(b.high for b in prior)
-                        if side == "long"
-                        else snap["price"] < min(b.low for b in prior)
-                    )
-                    if not beyond:
-                        wait = "breakout"
+            # Direction and votes came from the closed bar. Only breakout
+            # entries have an additional price level to clear at the mark.
+            if wait is None and (
+                plan["entry"] == study.ENTRIES[4] or name == "rotation.breakout"
+            ):
+                prior = test["rows"][-21:-1]
+                beyond = (
+                    snap["price"] > max(b.high for b in prior)
+                    if side == "long"
+                    else snap["price"] < min(b.low for b in prior)
+                )
+                if not beyond:
+                    wait = "breakout"
         else:
             limits = {**rules(spec, test["schedule"].get("terms")), "on_flat": False}
         identity = [
-            suite.VERSION,
+            # Changed daily entries require a new review. Intraday rules
+            # keep the identity they had before the daily study changed.
+            suite.VERSION if daily else "2.3.0",
             row["market"],
             row["address"],
             spec.get("feed"),
@@ -377,8 +377,6 @@ def attach_plans(row, spec, test, snap, now):
         # These describe this observation only, outside the approved plan ID.
         if wait:
             d["live"]["entryWait"] = wait
-        if daily and d["active"]:
-            d["live"].update(entryClose=last.close, maxBasis=ranking.MAX_BASIS)
 
 
 def candidate(test, snap, now):

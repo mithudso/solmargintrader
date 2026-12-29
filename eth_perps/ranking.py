@@ -8,7 +8,6 @@ from . import gum, market
 SYMBOLS = market.SYMBOLS + gum.SYMBOLS
 DAY = 86400
 MIN_VOTES = 3
-MAX_BASIS = 0.01
 # Ordered like the entry sequences in study.triggers. A strategy that uses
 # direction alone needs no extra votes at the mark.
 ENTRY_VOTES = {
@@ -18,13 +17,6 @@ ENTRY_VOTES = {
     "First alignment with all 4 votes": 4,
     "First 20-day breakout with at least 3 of 4 votes": MIN_VOTES,
 }
-
-
-def within_basis(price, close):
-    """Use the same inclusive price endpoints in the replay and both monitors."""
-    return 0 < close < math.inf and close * (1 - MAX_BASIS) <= price <= close * (
-        1 + MAX_BASIS
-    )
 
 
 def _ema(values, length):
@@ -80,6 +72,8 @@ def assess(symbol, rows, signal, snap, now, excluded=()):
         or snap["at"] < (now // DAY) * DAY
     ):
         raise ValueError("stale or mismatched comparison")
+    market._number(snap["price"])
+    market._number(rows[-1].close)
     side = signal["side"]
     on_gum = symbol in gum.SYMBOLS
     row = {
@@ -130,8 +124,6 @@ def assess(symbol, rows, signal, snap, now, excluded=()):
         needs_breakout and row["breakout_atr"] <= 0
     ):
         row["reason"] = "weak confirmation"
-    elif not within_basis(snap["price"], row["close"]):
-        row["reason"] = "mark differs from signal by more than 1%"
     elif (
         needs_breakout
         and (snap["price"] - row["breakout_level"]) * (1 if side == "long" else -1) <= 0

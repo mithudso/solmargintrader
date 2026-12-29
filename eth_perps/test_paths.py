@@ -17,12 +17,19 @@ def terms(rate=0.125):
 
 
 class ReplayTests(unittest.TestCase):
-    def test_next_open_basis_lot_and_liquidity(self):
+    def test_next_open_requires_adjacent_valid_bars_lot_and_liquidity(self):
         candles = [day(0), day(1, 101), day(2, 103, 102, 104)]
         replays = paths.Replay(candles, terms())
         self.assertFalse(replays.allowed(1, 0))
         self.assertTrue(replays.allowed(1, 1))
-        self.assertFalse(replays.allowed(1, 2))
+        self.assertTrue(replays.allowed(1, 2))
+        self.assertTrue(replays.allowed(-1, 2))
+        for prior, following in (
+            (day(0), day(2)),
+            (day(0)._replace(close=float("nan")), day(1)),
+            (day(0), day(1)._replace(open=0)),
+        ):
+            self.assertFalse(paths.Replay([prior, following], terms()).allowed(1, 1))
         self.assertFalse(replays.allowed(-1, 3))
         for snap in (
             dict(terms(), step=2),

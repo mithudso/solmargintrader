@@ -225,6 +225,18 @@ class RotationTests(unittest.TestCase):
         with closing(sqlite3.connect(self.path)) as db:
             self.assertEqual(db.execute("SELECT count(*) FROM events").fetchone()[0], 2)
 
+    def test_daily_entry_upgrade_preserves_the_open_trade_and_reserved_signal(self):
+        self.entry()
+        with closing(sqlite3.connect(self.path)) as db, db:
+            state = json.loads(db.execute("SELECT data FROM portfolio").fetchone()[0])
+            state.update(version="2.3.0", trades=4, net_usd=7.25)
+            db.execute("UPDATE portfolio SET data=?", (json.dumps(state),))
+            restored = rotation._load(db)
+        self.assertEqual(restored["version"], rotation.VERSION)
+        self.assertIsNone(restored["scan"])
+        for field in ("position", "used", "trades", "net_usd", "last_exit"):
+            self.assertEqual(restored[field], state[field])
+
     def test_upgrade_flat_discards_old_decision_and_rechecks_immediately(self):
         # An exit on a previous day must not exclude today's best market.
         old = START - rotation.DAY

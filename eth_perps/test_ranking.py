@@ -130,15 +130,20 @@ class RankingTests(unittest.TestCase):
         self.assertFalse(eth["eligible"])
         self.assertEqual(ranking.choose(complete([eth, btc, sol]))[0], sol)
 
-    def test_reversal_and_excessive_basis_reject_both_directions(self):
-        for side in ("long", "short"):
+    def test_breakout_must_hold_but_can_extend_beyond_the_signal_close(self):
+        for side, factor in (("long", 1.05), ("short", 0.95)):
             symbol, rows, signal, snap = fixture(side=side)
-            for price, why in ((rows[-1].open, "reversed"), (2400, "more than 1%")):
-                with self.subTest(side=side, price=price):
-                    mark = dict(snap, price=price)
-                    row = ranking.assess(symbol, rows, signal, mark, START)
-                    self.assertFalse(row["eligible"])
-                    self.assertIn(why, row["reason"])
+            mark = dict(snap, price=rows[-1].close * factor)
+            self.assertTrue(
+                ranking.assess(symbol, rows, signal, mark, START)["eligible"]
+            )
+            mark["price"] = rows[-1].open
+            row = ranking.assess(symbol, rows, signal, mark, START)
+            self.assertFalse(row["eligible"])
+            self.assertIn("reversed", row["reason"])
+            for price in (0, -1, float("nan"), float("inf"), True):
+                with self.assertRaises(ValueError):
+                    ranking.assess(symbol, rows, signal, dict(snap, price=price), START)
 
     def test_confirmations_never_override_cost_or_evidence_checks(self):
         symbol, rows, signal, snap = fixture(side="short")
