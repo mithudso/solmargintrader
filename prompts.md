@@ -1,5 +1,12 @@
 # Prompt history
 
+## BNB live auto order check
+
+Version: 519
+Delta: v518 to v519. Record the BNB startup refusal.
+
+> I'm getting an error starting new orders because it showed an open order. There are no bnb open orders. [Image #1]
+
 ## Fresh repository optimizer run
 
 Version: 518

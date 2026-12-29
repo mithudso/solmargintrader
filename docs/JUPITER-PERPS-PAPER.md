@@ -36,7 +36,8 @@ session into view. Check the last attempt, Jupiter positions, open orders
 and pending wallet requests. A missing confirmation leaves the outcome
 unknown. Use **Review interrupted session** only after reconciling the
 earlier attempt. Clearing a record leaves orders and positions unchanged.
-Open orders anywhere on the Perps account block a new entry.
+A new entry stays blocked unless every open order can be matched to a
+take-profit or stop-loss order on another coin.
 
 Open **Strategy activity → Live order attempts**. An entry attempt uses
 a slot as soon as the worker prepares an order. A definite refusal before
@@ -241,9 +242,15 @@ Keep the dedicated tab open.
 **Starting** means the account checks are still running. **Waiting** means
 the session is looking for a fresh signal. A long or short on the selected
 coin stops startup. For example, you can start SOL with BTC open. The
-session tracks and closes only its own SOL position. Any open Perps order
-on the account still blocks entry. The dedicated tab keeps the reason for
-a stop visible. A fresh start requires a new review and confirmation.
+session tracks and closes only its own SOL position.
+
+**Open Orders** counts the whole Perps account. For example, if it shows
+one order and ETH shows **View (1)** under **TP / SL**, BNB can start once
+the complete Positions table confirms the match. Leave ETH protection in
+place. A BNB order or any order the extension cannot account for blocks
+BNB. The extension checks the counts again before entry and exit. It never
+clicks a TP/SL control. The dedicated tab keeps the reason for a stop
+visible. A fresh start requires a new review and confirmation.
 
 The extension checks that it can identify every position and that any displayed
 count matches the rows. On narrow screens Jupiter replaces the table with

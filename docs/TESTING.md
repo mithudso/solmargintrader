@@ -118,6 +118,10 @@ node /Users/mitch/dev/solmargintrader/extension/tools/perps-ticket-e2e.mjs
 The separate live auto fixture intercepts Jupiter and market reads in an
 isolated Chrome profile. It verifies consent, a new SOL signal, one simulated
 entry, an unchanged live selection while browsing BTC, a target exit and Stop.
+BTC and its TP/SL stay untouched. An extra order that the visible TP/SL
+counts cannot explain blocks startup. The BNB unit case also moves the only
+TP/SL from ETH to BNB during exit authorization and checks that the next
+press is refused.
 While SOL is held it starts a second session on HYPE. That session ends on its
 own existing position and SOL keeps running.
 The grid stays disarmed. The general harness forbids live session commands.

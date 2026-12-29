@@ -208,7 +208,8 @@ box and choose **Confirm and start live auto**. Editing collateral clears consen
 The dedicated Jupiter tab must show one connected wallet, the correct
 market and order form, and a complete Positions table. On either venue,
 a long or short already open for the selected coin blocks entry. Other coins
-can stay open. Perps also checks for open orders across the account.
+can stay open. Perps allows open orders only when the full Positions table
+identifies all of them as TP/SL orders on other coins.
 The wallet may prompt for approval. Check the live status in the monitor.
 
 Perps runs one session per coin, so you can start a second coin while the

@@ -15,14 +15,14 @@ const api = 'https://perps-api.jup.ag/v1/';
 const feed = api + 'pyth/fixed_rate%40200ms/';
 // Deliberately match the side, price and size of the future SOL position.
 // A first-row or price-only close would hit the existing position.
-const position = (coin, side = 'Long') => `
+const position = (coin, side = 'Long', protection = 0) => `
   <div class="perps-position-table-row" id="row-${coin}">
     <div><button>${coin}</button><span>${side} 10x</span></div>
     <div>$10.00</div>
     <div>$100.00 / <span id="mark-${coin}">$100.00</span></div>
     <div>${side === 'Long' ? '$90.50' : '$109.50'}</div>
     <div><span>$100.00</span><span>1 ${coin}</span></div>
-    <div>$10.00</div><div>-- / --</div>
+    <div>$10.00</div><div>${protection ? '<button type="button">View (' + protection + ')</button>' : ''}<button type="button" aria-label="Add TP/SL"></button></div>
     <div><button id="quick-${coin}" aria-label="Quick close ${coin} position">Quick close</button></div>
   </div>`;
 
@@ -34,7 +34,7 @@ ${responsive ? '<style>@media(max-width:1439px){.perps-position-table-row{displa
   <div><span><span translate="no">8H…Pz</span></span></div>
 </button></header>
 <button id="positions" role="tab" aria-selected="true">Positions (${count})</button>
-<button role="tab" aria-selected="false">Open Orders (${orders})</button>
+<button role="tab" aria-selected="false">Open Orders<span style="display:block">(${orders})</span></button>
 <button type="button" id="all">Close All</button>
 <section id="list">${rows.join('') || 'Loading positions'}</section>
 <form>
@@ -124,7 +124,8 @@ function intercept({ method, params, sessionId }, client) {
   if (method !== 'Fetch.requestPaused') return;
   const { requestId, request, resourceType } = params;
   const document = request.method === 'GET' && [venue, occupiedVenue].includes(request.url) && resourceType === 'Document';
-  const html = document && (request.url === occupiedVenue ? occupiedPage : fixture({ responsive: true }));
+  const html = document && (request.url === occupiedVenue ? occupiedPage :
+    fixture({ responsive: true, rows: [position('BTC', 'Long', 1)], orders: 1 }));
   if (document) pages++;
   if (request.method !== 'GET') errors.push('Unexpected HTTP method ' + request.method);
   const data = request.method === 'GET' && !document && response(request.url);
@@ -468,7 +469,8 @@ try {
       'document.querySelector("#smt-perps-live")?.shadowRoot?.querySelector("button")?.disabled === true'));
     assert.ok(stopped, 'Expected venue stop. ' + await notice(session) + ' · ' + await view(`byId('live-message').textContent`) +
       ' · ' + await browser.evaluate(session, '[document.hasFocus(),document.visibilityState,innerWidth,document.readyState].join(" ")'));
-    assert.equal(await notice(session), 'HYPE live auto did not start. Jupiter showed ' + reason + '. No order was submitted.');
+    const warning = reason.includes('order') ? ' Could not rule out an order for HYPE.' : '';
+    assert.equal(await notice(session), 'HYPE live auto did not start. Jupiter showed ' + reason + '.' + warning + ' No order was submitted.');
     assert.match(await view(`byId('live-message').textContent`), dashboardReason);
     assert.deepEqual(await browser.evaluate(session, 'window.audit'), []);
   }
@@ -483,9 +485,10 @@ try {
     `document.getElementById('list').insertAdjacentHTML('beforeend', ${JSON.stringify(position('HYPE', 'Short'))})`);
   await checkVeto(incomplete, '1 HYPE position', /A position is already open for HYPE\..*Nothing was changed\./);
 
-  // Open orders remain account-wide, including during position hydration.
-  for (const options of [{ orders: 1 }, { rows: [], count: 3, orders: 1 }]) {
-    await checkVeto(await startHype(options), '1 open order', /Jupiter shows open orders\..*Nothing was changed\./);
+  // A complete table must explain every order. The ETH stop only accounts for one.
+  for (const options of [{ orders: 1 }, { rows: [position('ETH', 'Short', 1), position('ANT')], orders: 2 }]) {
+    const reason = options.orders === 1 ? '1 open order' : '2 open orders';
+    await checkVeto(await startHype(options), reason, /Jupiter shows open orders\..*Nothing was changed\./);
   }
   assert.equal(pages, 5);
   assert.ok(await dryGrid());
@@ -575,7 +578,7 @@ try {
   assert.deepEqual(errors, []);
   console.log(browser.version, '· selected SOL 10m channel · narrow table recovered · consent reset · no entry on launch',
     '· modal paused trading and first clean read restored the current strategy message',
-    '· one 10 USDC × 10 long · HYPE started and refused while SOL stayed held · SOL target exit preserved BTC · partial list, HYPE short and open orders blocked',
+    '· one 10 USDC × 10 long · HYPE started and refused while SOL stayed held · SOL target exit preserved BTC and its TP/SL · partial list, HYPE short and unverified orders blocked',
     '· strategy activity from dashboard, banner and paper panel · compact market focus · stale link blocked',
     '· missing paper mark and recovery · close race · foreground expiry · isolated fixtures only');
 } finally {

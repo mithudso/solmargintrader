@@ -1,5 +1,36 @@
 # Work continuation
 
+## BNB order check verification
+
+Version: 1027
+Delta: v1026 to v1027. Verify market attribution in extension 0.72.4.
+
+Perps live auto now reconciles a positive account total against every
+visible TP/SL count on other coins in the complete Positions table. It
+rechecks that attribution after each authorization. Same-coin positions,
+unexplained orders, contradictory counts and changed evidence block the
+action. The manual draft keeps its account-wide order restriction.
+
+The BNB fixture reproduced the previous refusal. All 1,486 extension tests,
+32 isolated browser checks, the Perps live and manual fixtures, JavaScript
+lint and type checks, documentation checks and the offline round trip passed.
+Read-only checks of the visible Jupiter markup confirmed the parser handles
+the current count labels and TP/SL controls. No funded action was attempted.
+After merge, verify Chrome Beta loads 0.72.4. A stopped attempt stays stopped
+until a new review and confirmation.
+
+## BNB live auto startup
+
+Version: 1026
+Delta: v1025 to v1026. Trace the open order refusal on BNB.
+
+The Perps bridge uses the account order count at startup and during
+form validation. Reproduce the reported ETH TP/SL alongside ANT in an
+isolated BNB session. Require evidence for every unrelated order and
+keep same-coin orders, incomplete reads and ambiguous requests blocking.
+Verify entry and exit guards offline, deliver the change and check the
+loaded extension without placing, retrying or cancelling an order.
+
 ## Repository optimizer results
 
 Version: 1025

@@ -131,7 +131,7 @@
         parsed.row.sizeBase = baseQuantity(cells[4], parsed.row.coin);
         parsed.row.collateralUsd = usd(cells[5]);
       }
-      if (parsed.ok) entries.push({ row: parsed.row, button: quick.length === 1 ? quick[0] : null });
+      if (parsed.ok) entries.push({ row: parsed.row, protection: cells[6], button: quick.length === 1 ? quick[0] : null });
       else problems.push(parsed.reason);
     }
     return { recognized: true, entries, pending: 0, problems };
@@ -369,39 +369,76 @@
 
   // Validate the whole list before narrowing it. A count of other markets is
   // safe only when every row can be identified and the total is accounted for.
-  function positionsFor(doc, symbol, detailed) {
-    const list = readPositions(doc, detailed);
-    if (!list.recognized || list.pending || list.unreadable) return null;
+  function checkedPositions(doc, detailed) {
+    const list = scan(doc, detailed);
+    if (!list.recognized || list.pending || list.problems.length) return null;
     const tab = positionsTab(doc);
     if (!tab || tab.getAttribute('aria-busy') === 'true') return null;
+    let counted = true;
     for (const text of new Set([tab.textContent, tab.innerText ?? tab.textContent])) {
       const match = POSITIONS_TAB.exec(clean(text));
       if (!match) return null;
       const count = match[1] ?? match[2];
-      if (count !== undefined && Number(count) !== list.positions.length) return null;
+      if (count === undefined) counted = false;
+      else if (Number(count) !== list.entries.length) return null;
     }
-    return list.positions.filter(row => row.coin === symbol);
+    return { entries: list.entries, counted };
   }
 
-  function draftBlock(doc, parts, symbol, side, amount, live = null) {
+  // The tab counts the whole account. Only a complete set of TP/SL badges
+  // on identified positions can explain a nonzero total without guessing
+  // which market owns a pending entry. Keep this evidence in the document.
+  function otherProtection(positions, symbol, total) {
+    if (!positions.counted) return null;
+    let found = 0;
+    const seen = new Set(), evidence = [];
+    for (const { row, protection } of positions.entries) {
+      const key = row.coin + ':' + row.side;
+      if (seen.has(key) || !row.sizeBase || !visible(protection) || protection.getAttribute('aria-busy') === 'true') return null;
+      seen.add(key);
+      const label = clean(protection.innerText ?? protection.textContent);
+      if (label !== clean(protection.textContent)) return null;
+      if (/^(?:\+|--(?:\s*\/\s*--)?)?$/.test(label)) continue;
+      const match = /^View\s*\(([1-9]\d{0,5})\)$/.exec(label);
+      const named = all(protection, 'button').filter(button => clean(button.textContent));
+      if (!match || row.coin === symbol || named.length !== 1 || !visible(named[0]) || off(named[0]) ||
+          clean(named[0].textContent) !== label || clean(named[0].innerText) !== label) return null;
+      found += Number(match[1]);
+      evidence.push(key + ':' + match[1]);
+    }
+    return found === total ? evidence.sort().join('|') : null;
+  }
+
+  function orderState(doc, symbol, positions = null) {
+    const tabs = all(doc, '[role="tab"]').filter(tab => visible(tab) && /^Open Orders/.test(clean(tab.textContent)));
+    const tab = tabs[0], unknown = { reason: 'orders_unverified' };
+    if (tabs.length !== 1 || tab.getAttribute('aria-selected') !== 'false' || tab.getAttribute('aria-busy') === 'true' || off(tab)) return unknown;
+    // Jupiter puts the count in a separate span, with a visual line break.
+    const label = clean(tab.textContent), shown = clean(tab.innerText ?? tab.textContent);
+    const pattern = /^Open Orders\s*\((0|[1-9]\d{0,5})\)$/;
+    // Never accept an empty list while a position still shows protection.
+    const hasBadge = () => positions?.entries.some(({ protection }) => /\bView\b/.test(clean(protection?.textContent)));
+    // A bare label needs the dedicated session's active-list check.
+    if (positions && label === 'Open Orders' && clean(tab.innerText) === label && !hasBadge()) return { uncounted: tab };
+    const count = pattern.exec(label);
+    if (!count || count[1] !== pattern.exec(shown)?.[1]) return unknown;
+    const orders = Number(count[1]);
+    if (!orders) return hasBadge() ? unknown : {};
+    const evidence = positions && otherProtection(positions, symbol, orders);
+    return evidence ? { evidence } : { reason: 'open_orders', orders };
+  }
+
+  function draftBlock(doc, parts, symbol, side, amount, live = false) {
     if (!parts?.root) return 'order_form_not_found';
     if (parts.mode !== 'Market') return 'mode_not_market';
     if (parts.side !== side || off(parts[side])) return 'side_mismatch';
     if (!live) {
-      const matches = positionsFor(doc, symbol, false);
-      if (!matches) return 'positions_unverified';
-      if (matches.length) return 'existing_position';
+      const positions = checkedPositions(doc, false);
+      if (!positions) return 'positions_unverified';
+      if (positions.entries.some(({ row }) => row.coin === symbol)) return 'existing_position';
+      const orders = orderState(doc, symbol);
+      if (orders.reason) return orders.reason;
     }
-    const orders = all(doc, '[role="tab"]').filter(tab => visible(tab) && /^Open Orders/.test(clean(tab.textContent)));
-    const total = orders.length === 1 && /^Open Orders\s*\((\d+)\)$/.exec(clean(orders[0].textContent));
-    if (orders.length !== 1 || orders[0].getAttribute('aria-selected') !== 'false') return 'orders_unverified';
-    if (total) {
-      if (total[1] !== '0') return 'open_orders';
-    } else if (live && clean(orders[0].innerText) === 'Open Orders') {
-      // A bare label is never evidence of zero. The dedicated session must
-      // verify the actual list before a read can authorize a decision.
-      live.uncounted = orders[0];
-    } else return 'orders_unverified';
     const currency = all(parts.root, 'button').filter(button => visible(button) && clean(button.textContent) === 'USDC');
     if (currency.length !== 1 || !Number.isFinite(parts.balance) || parts.balance < amount ||
         [parts.input, parts.range].some(field => off(field) || field.readOnly || field.matches(':disabled'))) return 'collateral_unavailable';
@@ -528,17 +565,6 @@
     return { wallet: text };
   }
 
-  // Orders are account-wide. Only positions on the requested coin conflict.
-  function startupConflict(doc, matches) {
-    const tabs = all(doc, '[role="tab"]').filter(visible).map(tab => clean(tab.innerText ?? tab.textContent));
-    const orders = tabs.map(text => /^Open Orders\s*\((\d+)\)$/.exec(text)?.[1]).filter(Boolean);
-    const hasPositions = matches?.length > 0, hasOrders = orders.some(value => /[1-9]/.test(value));
-    if (!hasPositions && !hasOrders) return null;
-    const reason = hasPositions && hasOrders ? 'existing_positions_and_orders' : hasPositions ? 'existing_positions' : 'open_orders';
-    const count = orders.length === 1 && /^[1-9]\d{0,5}$/.test(orders[0]) ? Number(orders[0]) : null;
-    return { reason, positions: matches?.length, orders: count };
-  }
-
   // A page can still render its empty placeholder or a cached row while
   // reporting a failed account read. A failed read cannot establish absence.
   function accountReadFailed(doc) {
@@ -558,21 +584,26 @@
     const redrawn = held && control;
     if (reason && !redrawn) return { reason };
     if (accountReadFailed(doc)) return { reason: 'account_read_failed' };
-    const matches = positionsFor(doc, symbol, true);
-    const conflict = starting && startupConflict(doc, matches);
-    if (conflict) return conflict;
-    if (!matches) return { reason: 'positions_unverified' };
+    const positions = checkedPositions(doc, true);
+    if (!positions) return { reason: 'positions_unverified' };
+    const matches = positions.entries.filter(({ row }) => row.coin === symbol);
+    const orders = orderState(doc, symbol, positions);
+    if (starting && matches.length) {
+      return { reason: orders.reason === 'open_orders' ? 'existing_positions_and_orders' : 'existing_positions',
+        positions: matches.length, orders: orders.orders };
+    }
+    if (orders.reason) return orders;
     if (matches.length > 1) return { reason: 'other_position' };
     const dialogs = all(doc, '[role="dialog"], [role="alertdialog"], dialog[open]').filter(visible);
     if (confirming ? dialogs.length !== 1 || !clean(dialogs[0].textContent).includes(CLOSE_TITLE) : dialogs.length) {
       return { reason: 'dialog_open' };
     }
-    const parts = formParts(doc, symbol), live = {};
+    const parts = formParts(doc, symbol);
     if (!parts?.side) return { reason: 'order_form_not_found' };
-    const problem = draftBlock(doc, parts, symbol, parts.side, 0, live);
+    const problem = draftBlock(doc, parts, symbol, parts.side, 0, true);
     if (problem) return { reason: problem };
     if (parts.leverage === null || !visible(parts.input) || !visible(parts.range)) return { reason: 'invalid_form' };
-    const position = matches[0] ?? null;
+    const position = matches[0]?.row ?? null;
     if (position && (!position.mark || !position.bust || !position.sizeUsd || !position.sizeBase || !position.collateralUsd)) {
       return { reason: 'positions_unverified' };
     }
@@ -581,7 +612,7 @@
       if (!samePosition(position, held)) return { reason };
       compactControls.set(doc, control);
     }
-    return { parts, wallet: wallet ?? control.text, position, uncounted: live.uncounted };
+    return { parts, wallet: wallet ?? control.text, position, uncounted: orders.uncounted, orderEvidence: orders.evidence };
   }
 
   // Jupiter sometimes omits the count. Search only the active tab's smallest
@@ -603,7 +634,7 @@
   // an open position has to be readable but not constant. An order on another
   // coin moves the free USDC, which matters only to a new entry.
   function sameAccount(a, b) {
-    return a?.parts && b?.parts && a.wallet === b.wallet && a.uncounted === b.uncounted
+    return a?.parts && b?.parts && a.wallet === b.wallet && a.uncounted === b.uncounted && a.orderEvidence === b.orderEvidence
       && ['side', 'input', 'range', ...(a.position ? [] : ['balance'])].every(key => a.parts[key] === b.parts[key])
       && samePosition(a.position, b.position);
   }
@@ -650,7 +681,7 @@
 
   function verifiedStill(checked, now) {
     if (!sameAccount(checked, now)) return false;
-    if (!now.uncounted) return true; // An explicit, current Open Orders (0).
+    if (!now.uncounted) return true; // The explicit count and any TP/SL evidence were checked again.
     // Confirmation dialogs prevent another tab switch. Only the exact list
     // just verified before Quick close is usable during that short interval.
     const age = Date.now() - checked.checkedAt;
