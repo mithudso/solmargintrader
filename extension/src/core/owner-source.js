@@ -96,6 +96,7 @@ export const OWNER_SOURCE_FILES = [
   "src/perps/archive-presets.js",
   "src/perps/candle-learning.js",
   "src/perps/chart-candles.js",
+  "src/perps/gum-api.js",
   "src/perps/hype-auto.js",
   "src/perps/live-auto.js",
   "src/perps/live-controls.js",

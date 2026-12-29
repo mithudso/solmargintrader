@@ -68,12 +68,13 @@
           autocomplete="off" value="1" aria-describedby="live-total"></label>
       </div>
       <p id="live-total" role="status"></p>
+      <label class="accept" id="live-route"><input id="live-page" type="checkbox" autocomplete="off">
+        <span>Use the Jupiter website and wallet for this session instead of the GUM API</span></label>
+      <p id="live-method"></p>
       <p><strong>The selected coin must have no open position on either side.</strong>
-        Positions in other coins can stay open. Open orders block startup unless every order is a verified TP/SL on another coin.
-        Check the wallet button at the top of the new Jupiter tab. A connected account needs no second login.
-        The next fresh signal may open a 10× long or short. Your wallet may request approval.
+        The next fresh signal may open a 10× long or short.
         After 24 hours or the entry limit, only exit monitoring continues.</p>
-      <p class="warning">You can lose all collateral plus fees. Keep both tabs open.
+      <p class="warning">You can lose all collateral plus fees. Keep this dashboard open.
         Exits depend on the browser and fresh prices. Stopping or restarting ends automation.
         Manage any remaining positions and requests on Jupiter yourself.</p>
       <label class="accept"><input id="live-check" type="checkbox" autocomplete="off" disabled>

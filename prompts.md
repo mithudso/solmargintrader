@@ -1,5 +1,19 @@
 # Prompt history
 
+## One live order
+
+Version: 523
+Delta: v522 to v523. Record the request for one funded submission.
+
+> yes, please submit a live order. I've been trying to get you to actively trade for weeks now.
+
+## Jupiter Perps API
+
+Version: 522
+Delta: v521 to v522. Change the Perps order route.
+
+> Instead of using the jupiter wallet for the jupiter perps use the api
+
 ## Remove the daily entry wait
 
 Version: 521

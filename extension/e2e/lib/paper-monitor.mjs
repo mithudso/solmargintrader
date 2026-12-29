@@ -746,7 +746,8 @@ export async function verifyPaperMonitor(browser, isolation) {
         type === 'perpsLiveAuto' ? /0\/1 entry attempts/ : /0\/1 entries used/);
       assert.ok(await ev("!document.querySelector('#live-launch').disabled && !!document.querySelector('#results button.review:enabled')"));
       assert.deepEqual(await ev("liveCalls.filter(m => !['status', 'tick'].includes(m.action))"), [
-        { type, action: 'start', symbol: market.split(':')[1], market, rule, planId, entries: 1, collateral: '10', confirmed: true },
+        { type, action: 'start', symbol: market.split(':')[1], market, rule, planId, entries: 1, collateral: '10', confirmed: true,
+          ...(market === 'JLP:BTC' ? { route: 'page' } : {}) },
         { type, action: 'stop', id },
       ]);
       assert.ok(await ev("paperCalls.every(r => r.action === 'status')"));

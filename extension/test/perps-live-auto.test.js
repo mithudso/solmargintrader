@@ -11,7 +11,7 @@ import { gumTerms, monitorMarket, readExitPrices, readSnapshot } from '../src/pe
 const url = 'chrome-extension://example/src/perps/portfolio.html';
 const sender = { id: 'example', url, documentId: 'doc', frameId: 0, tab: { id: 3, active: true } };
 const venue = { ...sender, url: 'https://jup.ag/perps/long/USDC-SOL', documentId: 'jup', tab: { id: 9 } };
-const start = { action: 'start', symbol: 'SOL', rule: 'channel-600-guard', collateral: '10', entries: 1, confirmed: true };
+const start = { action: 'start', route: 'page', symbol: 'SOL', rule: 'channel-600-guard', collateral: '10', entries: 1, confirmed: true };
 const t = 1800000000;
 const terms = { ...MARKETS.SOL, baseBps: 6, maxImpactBps: 50, maintenanceBps: 20, carryBps: 1 };
 const candles = (from, end) => Array.from({ length: (end - from) / 60 }, (_, i) =>
@@ -1899,5 +1899,119 @@ test('Chrome is asked to keep both session tabs loaded, and a refusal changes no
     await g.startMonitor();
     assert.equal((await g.advance()).phase, 'opening');
     assert.equal((await g.send({ action: 'stop' }, monitor)).phase, 'blocked');
+  }
+});
+
+function apiFixture(options = {}) {
+  const address = 'a'.repeat(44), sent = [];
+  const f = monitorSetup({ market: 'GUM:BNB', symbol: 'BNB', address }, {
+    gumApi: async (request, permit) => {
+      sent.push(request);
+      if (request.action === 'read') {
+        if (options.unavailable) return null;
+        return { ok: true, wallet: 'd'.repeat(64), balance: options.balance ?? 10, position: f.position ?? null,
+          address: options.changed ? 'b'.repeat(44) : address, verified: options.unknown ? null : request.pending };
+      }
+      if (await permit(1)) {
+        await options.between?.(f);
+        if (await permit(2)) {
+          f.published = (f.published ?? 0) + 1;
+          if (options.lost) return null;
+          return { ok: true, pending: true };
+        }
+      }
+      return null;
+    },
+  });
+  f.sent = sent;
+  f.terms = { venue: 'GUM', symbol: 'BNB', address, active: true, max: 50, baseBps: 3.5, maintenanceBps: 100,
+    carryBps: 1, liquidationBps: 75, stepSize: 0.01, maxQty: 15, firstTierCap: 10000, minOrder: 5, maxOrder: 10000,
+    tierMax: 50, minQty: 0.01, maxCloseQty: 15, maxCloseOrder: 10000, maxPosition: 100000, room: 10000 };
+  f.begin = () => {
+    const args = { ...selected, symbol: 'BNB', market: 'GUM:BNB' };
+    delete args.route;
+    return f.send(args, monitor);
+  };
+  return f;
+}
+
+test('API entry and reduce-only exit use one account, two permits and no Jupiter tab', async () => {
+  const f = apiFixture();
+  assert.equal((await f.begin()).route, 'api');
+  assert.equal((await f.advance()).phase, 'opening');
+  assert.equal(f.published, 1);
+  f.position = { ...row, coin: 'BNB', size: '0.85 BNB', sizeBase: '0.85', sizeUsd: 85, entryText: '100' };
+  assert.equal((await f.advance()).phase, 'holding');
+  assert.equal((await f.advance(107)).phase, 'closing');
+  assert.equal(f.published, 2);
+  assert.deepEqual(f.sent.filter(x => x.action !== 'read').map(x => [x.action, x.number, x.sizeBase, x.entry]),
+    [['open', 1, undefined, undefined], ['close', 1, '0.85', '100']]);
+  f.position = null;
+  await f.advance();
+  assert.equal((await f.advance()).phase, 'stopped');
+  assert.deepEqual([f.tabs, f.actions, f.presses], [[], [], []]);
+  assert.ok(!JSON.stringify(f.data).includes('d'.repeat(64)));
+});
+
+test('lost API response stays locked without a matching receipt, even with a plausible position', async () => {
+  const f = apiFixture({ lost: true, unknown: true });
+  await f.begin();
+  await f.advance();
+  f.position = { ...row, coin: 'BNB', size: '1 BNB' };
+  assert.equal((await f.advance()).phase, 'opening');
+  f.time += 70000;
+  await f.advance();
+  f.time += 20000;
+  assert.equal((await f.advance()).phase, 'blocked');
+  f.restart();
+  assert.equal((await f.begin()).phase, 'blocked');
+  assert.equal(f.published, 1);
+});
+
+test('GUM API failures never request a wallet or allow a stale plan to publish', async () => {
+  for (const options of [
+    { balance: 0.01 }, { unavailable: true }, { changed: true },
+    { between: f => { f.signal.side = 'short'; } },
+    { between: f => { f.settings.killSwitch = true; } },
+    { between: f => { f.data.perpsLiveCheckpoint.collateral = '9'; } },
+    { between: f => f.send({ action: 'stop' }, monitor) },
+  ]) {
+    const f = apiFixture(options);
+    await f.begin();
+    await f.advance();
+    assert.deepEqual([f.tabs, f.actions, f.published], [[], [], undefined]);
+  }
+  const f = monitorSetup();
+  await assert.rejects(f.startMonitor({ route: 'api' }), /no verified/);
+  assert.deepEqual(f.tabs, []);
+});
+
+test('native port requires the original worker for sign and send, fails closed on disconnect', async () => {
+  const { createGumApi } = await import('../src/perps/gum-api.js');
+  for (const stop of ['sign', 'publish', 'disconnect', 'early', 'none']) {
+    let message, disconnect;
+    const approvals = [], sent = [];
+    const runtime = {
+      connectNative(name) {
+        assert.equal(name, 'com.mitchhudson.solmargintrader_perps');
+        return {
+          onMessage: { addListener(fn) { message = fn; } },
+          onDisconnect: { addListener(fn) { disconnect = fn; } },
+          postMessage(data) { sent.push(data); }, disconnect() {},
+        };
+      },
+    };
+    const result = createGumApi(runtime)({ action: 'open' }, async stage => {
+      approvals.push(stage);
+      return stop !== (stage === 1 ? 'sign' : 'publish');
+    });
+    if (stop === 'early') await message({ ok: true });
+    await message({ authorize: 'a'.repeat(32) });
+    if (stop === 'disconnect') disconnect();
+    await message({ authorize: 'b'.repeat(32) });
+    await message({ ok: true, pending: true });
+    assert.equal((await result)?.ok === true, stop === 'none');
+    assert.deepEqual(approvals, stop === 'early' ? [] : ['sign', 'disconnect'].includes(stop) ? [1] : [1, 2]);
+    assert.equal(sent.length, ({ early: 1, sign: 1, publish: 2, disconnect: 2, none: 3 })[stop]);
   }
 });

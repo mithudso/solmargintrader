@@ -1,6 +1,6 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.72.3 · Changing the trade under review clears consent.
+Extension 0.73.0 · GUM uses the order API by default. Changing the trade under review clears consent.
 
 On a narrow screen, review starts at the contract name. Check the new
 details and tick the box again if you switch contracts. A delayed response
@@ -220,11 +220,58 @@ by this check. Every new entry still requires current market terms.
    The total requested collateral is limited to 100 USDC across all entries.
    A 10 USDC entry targets 100 USDC of exposure. Venue minimums, rounding and
    fees apply. You can lose the full collateral plus fees.
-4. Check the authorization box and choose **Confirm live trade**. Keep the dashboard
-   and the new Jupiter tab open and Chrome awake. Check the connected account.
-   Start with no position on the selected coin and no open Perps orders on the
-   account. Other coins can stay open, with or without a live session. Keep the
-   market form and Positions table visible and watch for wallet approval prompts.
+4. Check the execution method and authorization box and choose **Confirm live trade**.
+   Keep the dashboard open and Chrome awake. Start with no position or
+   open orders on the selected coin. The GUM API checks the configured
+   trading account independently of any website wallet.
+
+### GUM order API
+
+The monitor and dashboard use the signed GUM order API for supported
+Beta markets. The dashboard can explicitly select website execution for
+that review. JLP uses a different contract and continues to require a
+website review. An API failure cannot open a wallet tab or submit elsewhere.
+
+Install the native host with the Python environment that has Oracle's signing
+dependencies. Supply the extension ID, public owner, subaccount number and
+absolute path to its existing private signer. Keep signing material outside
+the repository. Run from the checkout root.
+
+```sh
+python -m oracle.install_perps_api --extension-id "$EXTENSION_ID" --owner "$GUM_OWNER" --subaccount "$GUM_SUBACCOUNT" --key-file "$SIGNER_PATH"
+```
+
+The default installation permits reads only. The installer targets Chrome
+Beta unless given `--browser Chrome`. Adding `--reviewed-orders` permits
+locally signed orders after a new live review. No session starts on install.
+Use a dedicated GUM parent account with settled USDC. Never select another
+bot's reserved account. The host cannot fund the account, change leverage
+preferences, sign arbitrary transactions or withdraw funds. The extension
+receives a binding identifier and a position summary. Keys stay local.
+
+The host limits each isolated order to the reviewed collateral, targets at
+most 10× exposure at planning time and reserves for taker fees and adverse
+execution before rounding down to whole lots. The market order must fill
+in full within 0.5% of the best quote or cancel. The host checks depth,
+trading status, fees, limits, address and lot sizes before signing. The
+worker must reauthorize both signing and submission. An exit can reduce
+only a position tied to this session's recorded entry.
+
+The private journal records an intent before the POST. An acknowledgment
+alone cannot establish a fill. The host checks matching history, transaction
+amounts and positions. After a lost reply it only reads. An unresolved
+intent blocks further sends until reconciled. Clearing browser state cannot
+erase an unresolved native intent. An emergency stop ends monitoring and
+leaves any position open. Browser stops and targets are local checks and
+are unavailable while the browser is closed.
+
+The official order contract is documented at
+https://github.com/jupnet/gum-perp-sdk/blob/08bc398d78350a49ae047ecbdd3ffc6233c082d3/docs/REST_API.md
+
+### Jupiter website route
+
+Keep the Jupiter tab open with the market form and Positions table
+visible. Watch for wallet approval prompts.
 
 **Where to connect.** Use the wallet button at the top right of the Jupiter
 tab opened by **Start live trade**. For HYPE this is https://jup.ag/perps/long/USDC-HYPE

@@ -1,4 +1,4 @@
-"""Exact ZEC isolated-perpetual orders through the official GUM JTX Action API.
+"""Exact isolated-perpetual orders through the official GUM JTX Action API.
 
 Order messages are constructed locally from checked economics. This module never
 signs a server-supplied transaction, creates an account, deposits, or retries a
@@ -20,6 +20,7 @@ import urllib.error
 import urllib.request
 from contextlib import contextmanager
 from copy import deepcopy
+from dataclasses import dataclass
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -127,6 +128,39 @@ def _short(value: int) -> bytes:
             return bytes(result)
 
 
+@dataclass(frozen=True)
+class Contract:
+    symbol: str
+    address: str
+    base_lot: int
+    quote_lot: int
+
+    @property
+    def step(self) -> Decimal:
+        return Decimal(self.base_lot) / 1_000_000
+
+    @property
+    def tick(self) -> Decimal:
+        return Decimal(self.quote_lot) / self.base_lot
+
+
+# Pin market identity and both integer units independently of the quote.
+# The legacy webhook and Volty worker remain bound to ZEC alone.
+ZEC = Contract("ZEC", MARKET_ID, 1000, 10)
+CONTRACTS = {c.symbol: c for c in (
+    ZEC,
+    Contract("ANT", "bVNiUqUux4JvdXqwSsJrcf6ynitpa2aJgG4G796zwCV", 10000, 100),
+    Contract("BNB", "5e6CPzSSc7xHY8vSonZtBSEoxG3sjKEzYoKnzWqDWgHC", 10000, 100),
+    Contract("HYPE", "3f4iReP7hpp7jCgcCVxTritLLTqvNJm9y4FSLXsaaXpk", 10000, 10),
+    Contract("JUP", "85AmsZmsou6iW88qDgvpSxi3xbxjZTWuG9CFKF2yMxVH", 100000, 1),
+    Contract("NEAR", "BWPFGu67UPxh3vtD753iwerEzQsTb1mY9R5949SkwibW", 100000, 100),
+    Contract("NVDA", "HgVyzwVwPqgaZmeQgRHhZnBbpc79zDtpi4zMXxMiBcRo", 10000, 100),
+    Contract("SKHYNIX", "BoLrFCftBY1BjtKKs7x8v1XBdRL9tNDfZ6Y6ybAJWitJ", 10000, 100),
+    Contract("SNDK", "FfYhvEvZnrrBjdUR364myneT28Cyc8gCC6CFM1sWrGG3", 10000, 100),
+    Contract("SPCX", "6YMTk5fL9UtGaKRBbUY2mwGUm9ntzkFPy6FpLUBiYeyQ", 10000, 100),
+)}
+
+
 def action_message(
     owner: str,
     blockhash: str,
@@ -138,6 +172,7 @@ def action_message(
     reduce_only: bool,
     collateral_native: int,
     client_order_id: str,
+    symbol: str = "ZEC",
 ) -> bytes:
     """The SDK's PlaceOrderIsolated + market/FOK Action; no arbitrary program/data."""
     _integer(subaccount_id, zero=True, maximum=199)
@@ -162,7 +197,9 @@ def action_message(
     # tag30, collateral u64, subaccount u8, Borsh String, price/base u64,
     # Side(Bid=0,Ask=1), OrderType(Market=1), bool, TIF(FOK=2), Option<u64>.
     data = struct.pack("<BQB", 30, collateral_native, subaccount_id)
-    data += struct.pack("<I", 3) + b"ZEC"
+    if symbol not in CONTRACTS:
+        raise GumError("gum_market_identity_changed")
+    data += struct.pack("<I", len(symbol)) + symbol.encode("ascii")
     data += struct.pack(
         "<QQBBBBBQ", price_lots, base_lots, side == "sell", 1, reduce_only, 2, 1, client
     )
@@ -226,22 +263,22 @@ def discover(owner: str, *, call=None) -> dict:
     return result
 
 
-def _market(data: dict) -> dict:
+def _market(data: dict, contract: Contract = ZEC) -> dict:
     if (
         not isinstance(data, dict)
-        or data.get("symbol") != "ZEC"
-        or data.get("pubkey") != MARKET_ID
+        or data.get("symbol") != contract.symbol
+        or data.get("pubkey") != contract.address
     ):
         raise GumError("gum_market_identity_changed")
     if (
         data.get("baseDecimals"),
         data.get("baseLotSize"),
         data.get("quoteLotSize"),
-    ) != (6, 1000, 10):
+    ) != (6, contract.base_lot, contract.quote_lot):
         raise GumError("gum_market_lot_identity_changed")
-    if _decimal(data.get("tickSize")) != Decimal("0.01") or _decimal(
+    if _decimal(data.get("tickSize")) != contract.tick or _decimal(
         data.get("stepSize")
-    ) != Decimal("0.001"):
+    ) != contract.step:
         raise GumError("gum_invalid_market_units")
     for key in (
         "markPrice",
@@ -281,8 +318,8 @@ def _market(data: dict) -> dict:
     return data
 
 
-def _quote_fresh(market, received_at):
-    _market(market)
+def _quote_fresh(market, received_at, contract: Contract = ZEC):
+    _market(market, contract)
     elapsed = time.monotonic() - received_at
     if (
         elapsed < 0
@@ -331,6 +368,19 @@ def gum_account_owner(venue, lane: str, inbox: Path):
 
 
 class GumOrders:
+    contract = ZEC
+    shared_isolated = False
+
+    def _check_symbol(self, symbol):
+        _symbol(symbol)
+
+    def _collateral(self, state):
+        allocated = _decimal(state["free_usdc"], zero=True) * self.allocation / 100
+        return allocated if self.allocation_basis == "collateral" else allocated / self.leverage
+
+    def _binding_fields(self):
+        return ()
+
     def __init__(
         self,
         owner: str,
@@ -377,7 +427,7 @@ class GumOrders:
             raise GumError("gum_account_required")
         value = [
             "jupiter-gum",
-            "ZEC-PERP",
+            self.contract.symbol + "-PERP",
             self.owner,
             self.account_id,
             self.subaccount_id,
@@ -392,6 +442,7 @@ class GumOrders:
                 if self.max_order_notional_usdc is not None else None,
                 self.require_exact_leverage,
             ])
+        value.extend(self._binding_fields())
         return hashlib.sha256(
             json.dumps(value, separators=(",", ":")).encode()
         ).hexdigest()
@@ -431,7 +482,32 @@ class GumOrders:
             raise GumError("gum_account_missing_or_not_owned")
         return rows
 
+    def _market_rows(self, rows, entries, *, orders=False):
+        # Webhook and Volty require a dedicated parent, including its children.
+        if not self.shared_isolated:
+            return entries
+        children = {r.get("market") for r in rows
+                    if r["isolated"] and r["subaccountId"] == self.subaccount_id}
+        selected = []
+        for row in entries:
+            if not isinstance(row, dict) or not isinstance(row.get("symbol"), str):
+                raise GumError("gum_unknown_market_row")
+            if row["symbol"] == self.contract.symbol:
+                selected.append(row)
+            elif not row["symbol"] or row["symbol"] not in children or row.get("isolated") is not True:
+                raise GumError("gum_foreign_or_cross_position")
+            elif orders and row.get("reduceOnly") is not True:
+                raise GumError("gum_open_orders_or_unavailable")
+        return selected
+
+    def _check_orders(self, rows, account_ids):
+        for account_id in account_ids:
+            orders = self._get(f"/tradingAccount/{account_id}/orders")
+            if not isinstance(orders, list) or self._market_rows(rows, orders, orders=True):
+                raise GumError("gum_open_orders_or_unavailable")
+
     def _positions(self, rows):
+        self._position_row = None
         positions = self._get(f"/tradingAccount/{self.account_id}/positions")
         if not isinstance(positions, list):
             raise GumError("gum_invalid_positions")
@@ -445,7 +521,10 @@ class GumOrders:
         direct = []
         for account in isolated:
             current = self._get(f"/tradingAccount/{account['pubkey']}/positions")
-            if not isinstance(current, list):
+            if not isinstance(current, list) or (self.shared_isolated and any(
+                not isinstance(p, dict) or p.get("symbol") != account.get("market")
+                or p.get("isolated") is not True for p in current
+            )):
                 raise GumError("gum_invalid_positions")
             direct.extend(current)
         aggregated = [
@@ -464,6 +543,7 @@ class GumOrders:
             identity(p) for p in aggregated
         ):
             raise GumError("gum_inconsistent_isolated_snapshot")
+        positions = self._market_rows(rows, positions)
         if len(positions) > 1:
             raise GumError("gum_account_not_dedicated")
         if not positions:
@@ -471,15 +551,16 @@ class GumOrders:
         row = positions[0]
         if (
             not isinstance(row, dict)
-            or row.get("symbol") != "ZEC"
+            or row.get("symbol") != self.contract.symbol
             or row.get("isolated") is not True
             or row.get("side") not in ("Bid", "Ask")
         ):
             raise GumError("gum_foreign_or_cross_position")
         size = _decimal(row.get("size"))
-        if size % Decimal("0.001"):
+        if size % self.contract.step:
             raise GumError("gum_invalid_position_lots")
         _decimal(row.get("collateral"))
+        self._position_row = row
         return {
             "side": "buy" if row["side"] == "Bid" else "sell",
             "size": _text(size),
@@ -488,11 +569,9 @@ class GumOrders:
 
     def get_net_position(self, account_id=None):
         rows = self._account(account_id)
-        for row in rows:
-            if row["subaccountId"] == self.subaccount_id:
-                orders = self._get(f"/tradingAccount/{row['pubkey']}/orders")
-                if not isinstance(orders, list) or orders:
-                    raise GumError("gum_open_orders_or_unavailable")
+        self._check_orders(rows, [
+            row["pubkey"] for row in rows if row["subaccountId"] == self.subaccount_id
+        ])
         return self._positions(rows)
 
     def preflight(self):
@@ -500,7 +579,7 @@ class GumOrders:
         health = self._get("/health")
         if not isinstance(health, dict) or health.get("trading_available") is not True:
             raise GumError("gum_trading_unavailable")
-        market = _market(self._get("/market/ZEC"))
+        market = _market(self._get(f"/market/{self.contract.symbol}"), self.contract)
         received_at = time.time()
         received_monotonic = time.monotonic()
         if self.leverage > _decimal(market["maxLeverage"]):
@@ -511,10 +590,7 @@ class GumOrders:
             for r in rows
             if r["isolated"] and r["subaccountId"] == self.subaccount_id
         ]
-        for account_id in account_ids:
-            orders = self._get(f"/tradingAccount/{account_id}/orders")
-            if not isinstance(orders, list) or orders:
-                raise GumError("gum_open_orders_or_unavailable")
+        self._check_orders(rows, account_ids)
         preferences = self._get(f"/tradingAccount/{self.account_id}/leverage")
         if not isinstance(preferences, list):
             raise GumError("gum_invalid_leverage_preferences")
@@ -525,7 +601,7 @@ class GumOrders:
                 or type(preference.get("isolated")) is not bool
             ):
                 raise GumError("gum_invalid_leverage_preferences")
-            if preference.get("symbol") == "ZEC" and preference["isolated"]:
+            if preference.get("symbol") == self.contract.symbol and preference["isolated"]:
                 selected.append(_integer(preference.get("leverage"), maximum=50))
         if len(selected) > 1:
             raise GumError("gum_ambiguous_leverage_preference")
@@ -549,14 +625,16 @@ class GumOrders:
         residual = Decimal(0)
         for row in rows:
             if row["isolated"] and row["subaccountId"] == self.subaccount_id:
-                if row.get("market") != "ZEC":
+                if row.get("market") != self.contract.symbol:
+                    if self.shared_isolated and isinstance(row.get("market"), str) and row["market"]:
+                        continue
                     raise GumError("gum_account_not_dedicated")
                 data = self._get(f"/tradingAccount/{row['pubkey']}/balances")
                 residual += max(
                     _decimal(data.get("freeBalance"), zero=True),
                     Decimal(_integer(data.get("tokenBalance"), zero=True)) / 1000000,
                 )
-        _quote_fresh(market, received_monotonic)
+        _quote_fresh(market, received_monotonic, self.contract)
         return {
             "venue": "jupiter-gum",
             "owner": self.owner,
@@ -573,7 +651,7 @@ class GumOrders:
         }
 
     def plan(self, symbol, side, account_id=None):
-        _symbol(symbol)
+        self._check_symbol(symbol)
         if side not in ("buy", "sell"):
             raise GumError("gum_invalid_side")
         if account_id is not None and account_id != self.account_id:
@@ -594,8 +672,8 @@ class GumOrders:
         )
         plan = {
             "venue": "jupiter-gum",
-            "product_id": "ZEC-PERP",
-            "symbol": "ZEC",
+            "product_id": self.contract.symbol + "-PERP",
+            "symbol": self.contract.symbol,
             "owner": self.owner,
             "account_id": self.account_id,
             "subaccount_id": self.subaccount_id,
@@ -618,7 +696,7 @@ class GumOrders:
         }
         if action == "noop":
             return plan
-        tick, step = Decimal("0.01"), Decimal("0.001")
+        tick, step = self.contract.tick, self.contract.step
         slip = Decimal(self.max_slippage_bps) / 10000
         cap = (
             (_decimal(market["bestAsk"]) * (1 + slip) / tick).to_integral_value(
@@ -653,12 +731,7 @@ class GumOrders:
         else:
             if _decimal(state["idle_isolated_usdc"], zero=True):
                 raise GumError("gum_idle_isolated_collateral_requires_reconciliation")
-            allocated = _decimal(state["free_usdc"], zero=True) * self.allocation / 100
-            collateral = (
-                allocated
-                if self.allocation_basis == "collateral"
-                else allocated / self.leverage
-            )
+            collateral = self._collateral(state)
             collateral_native = int(
                 (collateral * 1000000).to_integral_value(rounding=ROUND_FLOOR)
             )
@@ -741,6 +814,10 @@ class GumOrders:
         )
         return plan
 
+    def _tighten_cap(self, plan, fresh):
+        # These callers have already committed an immutable quote.
+        raise GumError("gum_price_cap_widened")
+
     def submit_leg(
         self,
         plan,
@@ -770,7 +847,7 @@ class GumOrders:
         # can improve the bound; it cannot widen the already-persisted cap.
         if type(timing) is dict:
             timing["fresh_quote_started"] = time.monotonic()
-        fresh = self.plan("ZEC", plan.get("target_side"), self.account_id)
+        fresh = self.plan(self.contract.symbol, plan.get("target_side"), self.account_id)
         if type(timing) is dict:
             timing["fresh_quote_received"] = fresh.get("quote_monotonic_at")
             timing["fresh_quote_finished"] = time.monotonic()
@@ -799,7 +876,7 @@ class GumOrders:
             or quantity_dec * _decimal(plan["risk_price"]) > self.max_order_notional_usdc
         ):
             raise GumError("gum_order_notional_cap_exceeded")
-        if quantity_dec * 1000 != _integer(plan.get("base_lots")):
+        if quantity_dec != _integer(plan.get("base_lots")) * self.contract.step:
             raise GumError("gum_plan_lots_changed")
         collateral_native = _integer(plan.get("collateral_native"), zero=True)
         if plan["action"] == "close":
@@ -815,20 +892,21 @@ class GumOrders:
             ):
                 raise GumError("gum_plan_budget_changed")
         price_lots = _integer(plan.get("price_lots"))
-        if _decimal(plan.get("price_cap")) != Decimal(price_lots) / 100:
+        if _decimal(plan.get("price_cap")) != price_lots * self.contract.tick:
             raise GumError("gum_price_lots_changed")
         if (plan["side"] == "buy" and price_lots > fresh["price_lots"]) or (
             plan["side"] == "sell" and price_lots < fresh["price_lots"]
         ):
-            raise GumError("gum_price_cap_widened")
+            self._tighten_cap(plan, fresh)
+            price_lots = fresh["price_lots"]
         price, quantity = float(plan["price_cap"]), float(plan["quantity"])
-        # Match the SDK/API f64 lot conversion before signing. This bounded ZEC
+        # Match the SDK/API f64 lot conversion before signing. This bounded
         # subset has integral decimal lots; refuse any conversion discrepancy.
         if (
             not math.isfinite(price)
             or not math.isfinite(quantity)
-            or round(price * 1000) // 10 != price_lots
-            or round(quantity * 1000) != plan["base_lots"]
+            or round(price * self.contract.base_lot) // self.contract.quote_lot != price_lots
+            or round(quantity * 1_000_000) // self.contract.base_lot != plan["base_lots"]
         ):
             raise GumError("gum_wire_lot_mismatch")
         block = self._get("/blockhash")
@@ -845,6 +923,7 @@ class GumOrders:
             reduce_only=plan["reduce_only"],
             collateral_native=plan["collateral_native"],
             client_order_id=client_order_id,
+            symbol=self.contract.symbol,
         )
 
         def fresh_and_enabled():
@@ -885,7 +964,7 @@ class GumOrders:
             raise GumError("gum_signature_owner_mismatch") from None
         body = {
             "subaccountId": self.subaccount_id,
-            "symbol": "ZEC",
+            "symbol": self.contract.symbol,
             "side": "Bid" if plan["side"] == "buy" else "Ask",
             "orderType": "market",
             "price": price,
@@ -906,7 +985,7 @@ class GumOrders:
             result = self.call("POST", "/order/create", self.owner, body)
             if (
                 not isinstance(result, dict)
-                or result.get("symbol") != "ZEC"
+                or result.get("symbol") != self.contract.symbol
                 or result.get("clientOrderId") != client_order_id
             ):
                 raise GumAmbiguous("gum_unverified_submission_identity")
@@ -917,7 +996,7 @@ class GumOrders:
             "account_id": self.account_id,
             "owner": self.owner,
             "subaccount_id": self.subaccount_id,
-            "symbol": "ZEC",
+            "symbol": self.contract.symbol,
             "side": plan["side"],
             "status": "pending",
         }
@@ -925,7 +1004,7 @@ class GumOrders:
     def _order_history(self):
         for offset in range(0, 50000, 500):
             data = self._get(
-                f"/tradingAccount/{self.account_id}/orderHistory?symbol=ZEC&limit=500&offset={offset}"
+                f"/tradingAccount/{self.account_id}/orderHistory?symbol={self.contract.symbol}&limit=500&offset={offset}"
             )
             if not isinstance(data, dict) or not isinstance(data.get("orders"), list):
                 raise GumError("gum_invalid_order_history")
@@ -936,10 +1015,10 @@ class GumOrders:
         raise GumError("gum_history_pagination_incomplete")
 
     def filled_order_identifiers(self):
-        """Return all filled ZEC order identities on the configured parent."""
+        """Return all filled order identities on the configured parent."""
         filled = set()
         for row in self._order_history():
-            if not isinstance(row, dict) or row.get("symbol") != "ZEC":
+            if not isinstance(row, dict) or row.get("symbol") != self.contract.symbol:
                 raise GumError("gum_invalid_order_history")
             if _decimal(row.get("filledSize"), zero=True) == 0:
                 continue
@@ -966,7 +1045,7 @@ class GumOrders:
             raise GumError("gum_duplicate_client_id")
         order = matches[0]
         if (
-            order.get("symbol") != "ZEC"
+            order.get("symbol") != self.contract.symbol
             or order.get("side") != ("Bid" if plan["side"] == "buy" else "Ask")
             or order.get("isolated") is not True
             or order.get("reduceOnly") != plan["reduce_only"]
@@ -1022,7 +1101,7 @@ class GumOrders:
                 )
                 fee = _decimal(transaction["fee"], zero=True)
                 if (
-                    size % Decimal("0.001")
+                    size % self.contract.step
                     or (plan["side"] == "buy" and price > Decimal(plan["price_cap"]))
                     or (plan["side"] == "sell" and price < Decimal(plan["price_cap"]))
                 ):
@@ -1083,7 +1162,7 @@ class GumOrders:
             "account_id": self.account_id,
             "owner": self.owner,
             "subaccount_id": self.subaccount_id,
-            "symbol": "ZEC",
+            "symbol": self.contract.symbol,
             "side": plan["side"],
             "reduce_only": plan["reduce_only"],
             "isolated": True,

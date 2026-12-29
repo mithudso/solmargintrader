@@ -1,5 +1,34 @@
 # Work continuation
 
+## Jupiter Perps API verification
+
+Version: 1032
+Delta: v1031 to v1032. Route reviewed GUM orders through the native API.
+
+Extension 0.73.0 defaults to the local 1.0.0 API host for supported GUM
+markets. The host checks the account, order book, instrument, fees, price
+limit and per-session authority. An ambiguous result blocks resubmission.
+JLP retains its explicit page route. New installs remain disarmed.
+
+The installed host passed read-only verification. One approved operation
+was reconciled against fills and the resulting position. Keep its terms,
+funding and receipts private. Do not repeat it or resume trading. The
+extension passed 1,491 tests, all 32 browser checks and the Perps fixture.
+Oracle ran 314 tests with one skip. Finish repository checks and delivery,
+then verify the installed Chrome build and native host together.
+
+## Jupiter Perps API execution
+
+Version: 1031
+Delta: v1030 to v1031. Inspect order routing and the current account boundary.
+
+Replace Jupiter page interaction for supported Perps orders with bounded,
+locally signed GUM actions. Preserve separate JLP contracts, per-coin order
+checks, existing ZEC account ownership and interrupted position recovery.
+Verify the live order terms and available collateral before sending once.
+An unresolved submit requires venue reconciliation. Test the API flow with
+fixtures and check the installed route independently.
+
 ## Daily entry change and verification
 
 Version: 1030

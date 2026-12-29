@@ -168,7 +168,7 @@ try {
   async function click(id, tab = dashboard, path = url) {
     if (tab === dashboard) {
       assert.equal(path, url);
-      assert.ok(['hype-live', 'live-cancel', 'live-profile', 'live-check', 'live-start', 'live-stop', 'row-live'].includes(id));
+      assert.ok(['hype-live', 'live-cancel', 'live-profile', 'live-page', 'live-check', 'live-start', 'live-stop', 'row-live'].includes(id));
     } else {
       assert.equal(path.split('#')[0], url.replace('portfolio.html', 'activity.html'));
       assert.equal(id, 'activity-launch');
@@ -442,6 +442,9 @@ try {
       tab.active && !tab.pendingUrl && document.hasFocus() && !document.hidden && !byId('hype-live').disabled)`)),
     'HYPE review requires the visible, active dashboard');
     await click('hype-live');
+    assert.match(await view("byId('live-method').textContent"), /GUM API/);
+    await click('live-page');
+    assert.match(await view("byId('live-method').textContent"), /wallet execution/);
     await edit('live-collateral', '10');
     await click('live-check');
     await click('live-start');

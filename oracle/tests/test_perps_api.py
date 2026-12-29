@@ -1,0 +1,216 @@
+"""No network, real keys or browser profiles in native host tests."""
+from __future__ import annotations
+
+import io
+import json
+import struct
+import tempfile
+import time
+import unittest
+import uuid
+import zipfile
+from contextlib import closing
+from decimal import Decimal
+from pathlib import Path
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from oracle.gum_orders import CONTRACTS, GumAmbiguous, GumError, GumOrders, b58encode
+from oracle.install_perps_api import install
+from oracle.perps_api import (
+    HOST,
+    VERSION,
+    PerpsOrders,
+    _account_view,
+    _book,
+    _dispatch,
+    process,
+    receive,
+    send,
+    serve,
+)
+from oracle.tests.test_gum_orders import ACCOUNT, BLOCKHASH, ISOLATED, Provider
+
+
+class Market(Provider):
+    def __init__(self):
+        super().__init__()
+        self.market.update(symbol="BNB", status="active", pubkey=CONTRACTS["BNB"].address,
+                           baseLotSize=10000, quoteLotSize=100, stepSize=0.01,
+                           markPrice=500, bestBid=499.99, bestAsk=500,
+                           maxMarketOpenInterest=100000, openInterest=1000, liquidationFeeBps=75)
+        self.market["riskTiers"][0]["maintenanceMarginRatioBps"] = 100
+        self.conditions = []
+        self.posts = []
+        self.depth = 12
+        self.improve = False
+
+    def __call__(self, method, path, owner, body=None):
+        if method == "POST":
+            self.posts.append(body)
+            if self.response_error:
+                raise OSError("test: lost response")
+            return {"clientOrderId": body["clientOrderId"], "symbol": "BNB"}
+        if path.endswith("/conditionalOrders"):
+            return self.conditions
+        if path == "/market/BNB":
+            response = super().__call__(method, "/market/ZEC", owner)
+            if self.improve:
+                self.market.update(bestAsk=499.90, bestBid=499.89)
+            return response
+        if path.startswith("/orderbook/BNB"):
+            return {"symbol": "BNB", "timestamp": int(time.time()), "lastUpdatedMs": 1,
+                    "asks": [[500, self.depth]], "bids": [[499.90, self.depth]]}
+        return super().__call__(method, path, owner, body)
+
+    def fill(self, body):
+        close = body["reduceOnly"]
+        qty = str(body["quantity"])
+        self.history.append({
+            "orderId": str(len(self.posts)), "clientOrderId": body["clientOrderId"], "symbol": "BNB",
+            "side": body["side"], "isolated": True, "reduceOnly": close, "orderType": "market",
+            "timeInForce": "fok", "originalSize": qty, "filledSize": qty, "status": "filled",
+            "initialCollateral": str(Decimal(body["collateralAmount"]) / 1000000),
+            "executedCollateral": "-9" if close else "10",
+            "transactions": [{"type": "fill", "signature": BLOCKHASH, "timestamp": int(time.time()),
+                              "price": "500", "size": qty, "fee": "0.01"}],
+        })
+        if close:
+            self.positions = []
+            self.balance.update(freeBalance="99", availableToTrade="99", tokenBalance=99000000)
+        else:
+            self.position(size=qty)
+            self.account_rows[-1]["market"] = "BNB"
+            self.positions[0].update(symbol="BNB", avgEntryPrice="500.00", liquidationPrice="451",
+                                     markPrice="501", collateral="9.99")
+            self.balance.update(freeBalance="90", availableToTrade="90", tokenBalance=90000000)
+
+
+class PerpsApiTests(unittest.TestCase):
+    def setUp(self):
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.db = self.enterContext(closing(_book(":memory:")))
+        self.key = Ed25519PrivateKey.generate()
+        self.policy = {"owner": b58encode(self.key.public_key().public_bytes_raw()), "account": ACCOUNT,
+                       "subaccount": 2, "key_file": str(self.home / "absent"), "reviewed_orders": False,
+                       "origin": "chrome-extension://" + "a" * 32 + "/"}
+        self.market = Market()
+        self.venue = PerpsOrders(self.policy, "BNB", "10", call=self.market, signer=self.key.sign)
+        self.request = {"version": VERSION, "session": str(uuid.uuid4()), "number": 1, "entries": 1,
+                        "symbol": "BNB", "address": CONTRACTS["BNB"].address, "source": "monitor",
+                        "binding": self.venue.binding, "action": "open", "side": "long", "reference": 500,
+                        "expires": int(time.time() * 1000) + 11000, "collateral": "10"}
+
+    def submit(self, permit=lambda: True, **changes):
+        return _dispatch(self.db, self.venue, {**self.request, **changes}, permit, lambda: True)
+
+    def read(self, leg):
+        return _account_view(self.db, self.venue, {**self.request, "pending": leg})
+
+    def test_exact_open_and_exit_receipts_no_adoption_or_pyramiding(self):
+        approvals = []
+        self.assertTrue(self.submit(lambda: approvals.append(1) is None)["pending"])
+        self.assertEqual(len(approvals), 2)
+        order, = self.market.posts
+        self.assertEqual((order["symbol"], order["price"], order["quantity"], order["collateralAmount"]),
+                         ("BNB", 502.5, 0.18, 10000000))
+        self.assertEqual((order["side"], order["timeInForce"], order["reduceOnly"]), ("Bid", "FillOrKill", False))
+        self.market.fill(order)
+        position = self.read("open")["position"]
+        self.assertEqual((position["entryText"], position["sizeBase"]), ("500", "0.18"))
+        with self.assertRaisesRegex(GumError, "duplicate_intent"):
+            self.submit()
+        for mismatch in ({"entry": "501"}, {"sizeBase": "0.17"}, {"session": str(uuid.uuid4())}):
+            with self.assertRaisesRegex(GumError, "position_changed"):
+                self.submit(**{"action": "close", "entry": "500", "sizeBase": "0.18", **mismatch})
+        self.submit(action="close", entry="500", sizeBase="0.18")
+        first, close = self.market.posts
+        self.assertEqual((close["side"], close["quantity"], close["reduceOnly"], close["collateralAmount"]),
+                         ("Ask", first["quantity"], True, 0))
+        self.market.fill(close)
+        self.assertIsNone(self.read("close")["position"])
+        self.assertEqual(len(self.market.posts), 2)
+
+    def test_missing_and_ambiguous_responses_cannot_resend(self):
+        self.market.response_error = True
+        with self.assertRaises(GumAmbiguous):
+            self.submit()
+        with self.assertRaisesRegex(GumError, "pending_order"):
+            self.submit()
+        self.market.fill(self.market.posts[0])
+        self.assertEqual(self.read("open")["verified"], "open")
+        self.assertEqual(len(self.market.posts), 1)
+
+    def test_recheck_tightens_price_and_records_actual_lots_before_post(self):
+        self.market.improve = True
+        self.submit()
+        self.assertEqual(self.market.posts[0]["price"], 502.39)
+        row = self.db.execute("SELECT plan FROM attempts").fetchone()
+        self.assertEqual(json.loads(row[0])["price_lots"], 50239)
+        self.assertNotIn("signature", row[0])
+
+    def test_market_identity_ambiguity_and_depth_refuse_before_signing(self):
+        for changes in ({"address": ISOLATED}, {"binding": "unknown"}, {"expires": 1},
+                        {"action": "close"}, {"reference": 440}):
+            with self.assertRaises(GumError):
+                self.submit(**changes)
+        self.market.conditions = [{"symbol": "BNB", "kind": "StopLoss", "isolated": True}]
+        with self.assertRaisesRegex(GumError, "gum_open_orders"):
+            self.submit()
+        self.market.conditions = []
+        self.market.depth = 0.01
+        with self.assertRaises(GumError):
+            self.submit()
+        self.market.market["baseLotSize"] = 1
+        with self.assertRaisesRegex(GumError, "lot_identity"):
+            self.submit()
+        self.assertEqual(self.market.posts, [])
+
+    def test_separate_isolated_protection_does_not_block_bnb(self):
+        self.market.position()
+        self.market.conditions = [{"symbol": "ZEC", "isolated": True, "kind": "TakeProfit"}]
+        self.market.orders = [{"symbol": "ZEC", "isolated": True, "reduceOnly": True}]
+        self.assertEqual(self.venue.plan("BNB", "buy")["action"], "open")
+        self.market.orders[0]["reduceOnly"] = False
+        with self.assertRaises(GumError):
+            self.submit()
+        self.market.orders.clear()
+        self.market.direct_positions = []
+        with self.assertRaisesRegex(GumError, "inconsistent"):
+            self.submit()
+
+    def test_stopping_at_either_permit_prevents_publication(self):
+        for stages in ([False], [True, False]):
+            with self.assertRaisesRegex(GumError, "approval|refused"):
+                self.submit(iter(stages).__next__)
+        self.assertEqual(self.market.posts, [])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM attempts").fetchone()[0], 0)
+
+    def test_native_host_restricts_origin_limits_and_policy(self):
+        path = install(self.home, self.home / "manifests", self.policy)
+        manifest = json.loads((self.home / "manifests" / (HOST + ".json")).read_text())
+        self.assertEqual(manifest["allowed_origins"], [self.policy["origin"]])
+        with zipfile.ZipFile(path) as bundle:
+            self.assertEqual(len(bundle.namelist()), 5)
+        for args in ({}, {"collateral": "11"}, {"number": 2}, {"symbol": "SOL"}):
+            with self.assertRaises(GumError):
+                process(self.home, self.policy, {**self.request, **args}, lambda: True, call=self.market)
+        for origin in ["", "https://jup.ag/", self.policy["origin"]]:
+            source, destination = io.BytesIO(), io.BytesIO()
+            send(source, {"action": "ping", "version": VERSION})
+            source.seek(0)
+            serve(self.home, origin, source, destination)
+            destination.seek(0)
+            self.assertEqual(receive(destination)["ok"], origin == self.policy["origin"])
+        with self.assertRaises(GumError):
+            receive(io.BytesIO(struct.pack("<I", 4097)))
+
+    def test_baseline_webhook_remains_zec_only(self):
+        with self.assertRaisesRegex(GumError, "zec_only"):
+            GumOrders(self.policy["owner"], ACCOUNT, 2, leverage=2).plan("BNB", "buy")
+        for symbol in CONTRACTS:
+            venue = PerpsOrders(self.policy, symbol, "10")
+            if symbol != "BNB":
+                self.assertNotEqual(venue.binding, self.venue.binding)
+        with self.assertRaisesRegex(GumError, "unsupported"):
+            PerpsOrders(self.policy, "SOL", "10")
