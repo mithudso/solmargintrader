@@ -260,8 +260,8 @@
     compact_layout: 'Jupiter hides the table in narrow views. Undock DevTools or widen this tab to 1440 pixels.',
     account_read_failed: 'Jupiter could not load positions or orders. Check the selected Perps account.',
     other_position: 'Multiple positions are listed for this coin.',
-    open_orders: 'Open orders exist.',
-    orders_unverified: 'Waiting for the open order count.',
+    open_orders: 'An open order may belong to this coin.',
+    orders_unverified: 'Waiting to verify open orders.',
     collateral_unavailable: 'Check available USDC.',
     amount_not_empty: 'The amount changed outside live auto.',
     dialog_open: 'A Jupiter dialog is open.',
@@ -283,8 +283,9 @@
       const items = [];
       if (reason !== 'open_orders') items.push(count(view.positions, symbol + ' position'));
       if (reason !== 'existing_positions') items.push(count(view.orders, 'open order'));
+      const warning = reason === 'existing_positions' ? '' : ' Could not rule out an order for ' + symbol + '.';
       startupBlock = symbol + ' live auto did not start. Jupiter showed ' + items.join(' and ') +
-        '. No order was submitted.';
+        '.' + warning + ' No order was submitted.';
       status.textContent = startupBlock;
       return refuse(reason);
     }

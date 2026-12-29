@@ -79,12 +79,24 @@ function venue(symbol = 'SOL') {
       '[role="dialog"], [role="alertdialog"]': dialogs,
     }[selector] ?? root.querySelectorAll(selector)),
   };
-  function addPosition(coin = symbol, side = 'Long') {
+  function addPosition(coin = symbol, side = 'Long', protection) {
     const cells = [coin + side + ' 10x', '$10', '$100 / $104', side === 'Long' ? '$90' : '$110',
       '$100.001 ' + coin, '$10.00', '--', 'Close'].map(t => node(t));
     cells[0].querySelectorAll = () => [node(coin)];
     cells[4].firstElementChild = node('$100.00');
     cells[4].children = [cells[4].firstElementChild, node('1 ' + coin)];
+    if (protection !== undefined) {
+      const cell = cells[6];
+      cell.innerText = cell.textContent = protection ? 'View (' + protection + ')' : '';
+      // Jupiter keeps the unlabeled add icon beside any existing View button.
+      cell.children = (protection ? [cell.textContent, ''] : ['']).map(label => {
+        const button = node(label);
+        button.innerText = label;
+        button.onclick = () => actions.push('TP/SL ' + coin);
+        return button;
+      });
+      cell.querySelectorAll = selector => selector === 'button' ? cell.children : [];
+    }
     const quick = node('', { 'aria-label': 'Quick close ' + coin });
     quick.onclick = () => {
       actions.push('quick');
@@ -276,7 +288,18 @@ test('the compact Jupiter HYPE header passes account and order checks without su
   assert.deepEqual(v.actions, []);
 });
 
-test('only selected coin positions count at startup, while open orders still block the account', async () => {
+function bnbWithProtection() {
+  const v = venue('BNB');
+  const eth = v.addPosition('ETH', 'Short', 1);
+  const ant = v.addPosition('ANT', 'Long', 0);
+  v.positions.textContent = 'Positions(2)';
+  Object.defineProperty(v.positions, 'innerText', { get: () => v.positions.textContent.replace(/\s*\(/, '\n(') });
+  v.orders.innerText = 'Open Orders\n(1)';
+  v.orders.textContent = 'Open Orders(1)';
+  return { v, eth, ant };
+}
+
+test('selected positions and orders that could belong to the selected coin block startup', async () => {
   for (const [side, orders, reason, expected] of [
     ['Long', 2, 'existing_positions_and_orders', '1 HYPE position and 2 open orders'],
     ['Long', 0, 'existing_positions', '1 HYPE position'],
@@ -291,12 +314,38 @@ test('only selected coin positions count at startup, while open orders still blo
     await v.send('bind');
     assert.deepEqual(await v.send('read'), { ok: false, reason });
     const [notice, button] = v.banners[0].children[0].children;
-    assert.equal(notice.textContent, 'HYPE live auto did not start. Jupiter showed ' + expected + '. No order was submitted.');
+    const warning = orders ? ' Could not rule out an order for HYPE.' : '';
+    assert.equal(notice.textContent, 'HYPE live auto did not start. Jupiter showed ' + expected + '.' + warning + ' No order was submitted.');
     const before = notice.textContent;
     assert.equal((await v.send('stop', { stopCode: reason })).stopped, true);
     assert.equal(button.disabled, true);
     assert.equal(v.timer, undefined);
     assert.equal(notice.textContent, before);
+    assert.equal((await v.open()).ok, false);
+    assert.deepEqual(v.actions, []);
+  }
+  for (const invalidate of [
+    v => { v.orders.innerText = v.orders.textContent = 'Open Orders (0)'; },
+    v => { bareOrders(v); },
+    v => { v.orders.innerText = v.orders.textContent = 'Open Orders (2)'; },
+    v => { v.positions.textContent = 'Positions (3)'; },
+    v => { v.positions.textContent = 'Positions'; },
+    v => { v.orders.innerText = 'Open Orders (2)'; },
+    v => { v.orders.attrs['aria-busy'] = 'true'; },
+    (v, cell) => { cell.hidden = true; },
+    (v, cell) => { cell.children[0].hidden = true; },
+    (v, cell) => { cell.children[0].disabled = true; },
+    (v, cell, eth) => { eth[4].children[1].textContent = '1 BNB'; },
+    (v, cell) => { cell.innerText = cell.textContent = 'View (1) pending'; },
+    (v, cell) => { cell.innerText = ''; },
+    v => { v.orders.innerText = v.orders.textContent = 'Open Orders (2)'; v.addPosition('ETH', 'Short', 1); },
+    v => v.addPosition('BTC', 'Long', 1),
+    v => v.addPosition('BNB', 'Short', 1),
+  ]) {
+    const { v, eth } = bnbWithProtection();
+    invalidate(v, eth[6], eth);
+    await v.send('bind');
+    assert.equal((await v.send('read')).ok, false);
     assert.equal((await v.open()).ok, false);
     assert.deepEqual(v.actions, []);
   }
@@ -307,12 +356,13 @@ test('counts alone never establish which coin is open, and a complete table can 
   await v.send('bind');
   v.doc.body.innerText = 'Loading positions';
   v.positions.textContent = 'Positions (2)';
+  v.orders.textContent = 'Open Orders (1)';
   assert.equal((await v.send('read')).reason, 'positions_unverified');
   v.addPosition('BTC');
   v.positions.textContent = 'Positions (2)';
   assert.equal((await v.send('read')).reason, 'positions_unverified');
   assert.equal((await v.open()).ok, false);
-  v.addPosition('ETH', 'Short');
+  v.addPosition('ETH', 'Short', 1);
   v.positions.innerText = 'Positions (3)';
   assert.equal((await v.send('read')).reason, 'positions_unverified');
   v.positions.innerText = v.positions.textContent;
@@ -322,7 +372,7 @@ test('counts alone never establish which coin is open, and a complete table can 
   assert.deepEqual(v.actions, []);
 });
 
-test('other coins survive entry, fill reconciliation and exact close with counted and uncounted orders', async () => {
+test('other positions and their verified TP/SL orders survive entry, reconciliation and exact close', async () => {
   for (const bare of [false, true]) {
     const v = venue('SOL');
     v.addPosition('BTC');
@@ -345,9 +395,27 @@ test('other coins survive entry, fill reconciliation and exact close with counte
     assert.equal((await v.open({ side: 'short' })).clicked, true);
     assert.deepEqual(v.actions, [['Long/Buy', '10.00', '10'], 'quick', 'confirm', 'Short', ['Short/Sell', '10.00', '10']]);
   }
+  for (const total of [1, 3]) {
+    const { v } = bnbWithProtection();
+    if (total === 3) {
+      v.addPosition('BTC', 'Long', 2);
+      v.orders.innerText = v.orders.textContent = 'Open Orders (3)';
+    }
+    const rows = v.doc.querySelectorAll('.perps-position-table-row');
+    const before = [...rows];
+    await v.ready();
+    assert.equal((await v.open()).clicked, true);
+    v.addPosition('BNB', 'Long', 0);
+    const { position } = await v.send('read');
+    assert.equal(position.coin, 'BNB');
+    assert.equal((await v.close(position)).clicked, true);
+    assert.equal((await v.send('read')).position, null);
+    assert.deepEqual(rows, before);
+    assert.deepEqual(v.actions, [['Long/Buy', '10.00', '10'], 'quick', 'confirm']);
+  }
 });
 
-test('the final submit grant rechecks the selected coin in both directions', async () => {
+test('the final submit grant rechecks the selected coin in both directions and all order evidence', async () => {
   for (const [coin, side] of [['SOL', 'Long'], ['SOL', 'Short'], ['ETH', 'Long']]) {
     const v = venue('SOL');
     v.addPosition('BTC');
@@ -357,6 +425,19 @@ test('the final submit grant rechecks the selected coin in both directions', asy
     assert.equal(result.ok, coin === 'ETH');
     assert.deepEqual(v.actions, coin === 'ETH' ? [['Long/Buy', '10.00', '10']] : []);
     assert.deepEqual(v.sent.map(m => m.stage), ['submit']);
+  }
+  for (const move of [false, true]) {
+    const { v, eth, ant } = bnbWithProtection();
+    await v.ready();
+    v.permit = () => {
+      // Even another non-BNB order is different evidence for this press.
+      if (move) [eth[6], ant[6]] = [ant[6], eth[6]];
+      else eth[6].hidden = true;
+      return allowed;
+    };
+    assert.equal((await v.open()).ok, false);
+    assert.deepEqual(v.sent.map(m => m.stage), ['submit']);
+    assert.deepEqual(v.actions, []);
   }
 });
 
@@ -871,6 +952,19 @@ test('quick close and confirmation require separate grants and recheck the expec
       assert.equal(v.sent.filter(msg => msg.stage === required).length, 1);
       assert.deepEqual(v.actions.slice(1), required === 'confirm' ? ['quick'] : []);
     }
+    const { v, eth } = bnbWithProtection();
+    await v.ready();
+    assert.equal((await v.open()).clicked, true);
+    const bnb = v.addPosition('BNB', 'Long', 0);
+    const { position } = await v.send('read');
+    v.permit = stage => {
+      // Same total, but the only protective order now belongs to BNB.
+      if (stage === required) [eth[6], bnb[6]] = [bnb[6], eth[6]];
+      return allowed;
+    };
+    assert.equal((await v.close(position)).ok, false);
+    assert.deepEqual(v.sent.map(m => m.stage), required === 'confirm' ? ['submit', 'quick', 'confirm'] : ['submit', 'quick']);
+    assert.deepEqual(v.actions.slice(1), required === 'confirm' ? ['quick'] : []);
   }
 });
 

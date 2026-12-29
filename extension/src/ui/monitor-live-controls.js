@@ -7,6 +7,7 @@ import { extensionConnected } from '../core/page-runtime.js';
 const types = ['perpsLiveAuto', 'classicLiveAuto'];
 const idle = s => s && ['off', 'stopped'].includes(s.phase) && !s.recovery;
 const stale = 'This strategy or market changed. Choose the current test and review again.';
+const perpsOrders = 'Open orders block entry unless every order is a verified TP/SL on another coin.';
 const $ = id => document.getElementById('live-' + id);
 
 export function routeIssue(row) {
@@ -356,7 +357,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
       : ' One entry within 24 hours. A current signal can trade immediately. ') +
       (leverage === 500 ? 'Classic locks exits for 15 seconds. A small move can liquidate the full stake. ' : '') +
       'An existing long or short on ' + symbol + ' blocks entry. Positions in other coins can stay open. ' +
-      (leverage === 500 ? '' : 'Open orders anywhere on this Perps account block entry. ') +
+      (leverage === 500 ? '' : perpsOrders + ' ') +
       'Check the connected wallet in Jupiter. Keep both tabs open through exit. The wallet may prompt. Stops can slip or fail. Stopping automation leaves positions open.';
     if ($('risk').textContent !== text) $('risk').textContent = text;
   }
@@ -496,7 +497,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     $('terms').textContent = [s.message, orderNotice(s)].filter(Boolean).join(' · ');
     $('order').hidden = true;
     $('risk').textContent = 'Clearing this record cannot cancel an order, close a position or restart trading.' +
-      (s.market.startsWith('1000x:') ? '' : ' Open orders anywhere on this Perps account block new entries.');
+      (s.market.startsWith('1000x:') ? '' : ' ' + perpsOrders);
     $('ack').textContent = 'I checked Jupiter and resolved all positions, orders and wallet requests for this session.';
     $('start').textContent = 'Clear session record';
     consent.checked = false;

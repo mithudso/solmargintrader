@@ -67,7 +67,7 @@ Markets table shows the first actionable strategy in the same ranking beside
 each coin. The popup's **View opportunities** opens the full list. The default sort accounts for
 sample size. Scores describe past wins and cannot predict a fill or profit.
 
-## Live auto (0.72.0)
+## Live auto (0.72.4)
 
 Perps runs one live session per coin, each in its own Jupiter tab. An
 interrupted trade blocks only its own coin. With more than one, buttons at the
@@ -142,8 +142,10 @@ choose **Start live trade** directly on a profile, HYPE trial or bot row to revi
 10× long and short trades. Enter USDC per entry and a maximum entry count,
 check the total and confirm. The new Jupiter tab uses the wallet shown in
 its top-right button, including the compact Jupiter Wallet address. A connected
-account needs no second login. A position on the selected coin or any open
-Perps order on the account stops startup. Keep the Jupiter tab and dashboard open.
+account needs no second login. A position on the selected coin stops startup.
+Live auto allows open orders only when the complete Positions table accounts
+for all of them as TP/SL orders on other coins. It rechecks before each press.
+Keep the Jupiter tab and dashboard open.
 If Jupiter hides the table, the extension can move its dedicated tab into
 a maximized window and adjust that tab's zoom during startup.
 Stopping, reloading or losing the browser can leave
