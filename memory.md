@@ -1,5 +1,44 @@
 # Work continuation
 
+## Crypto research collection and recovery
+
+Version: 1046
+Delta: v1045 to v1046. Record the catalog, evidence checks and remaining publication step.
+
+The migration covers the public source revision fc6d3c71e26317e254e9b57a340675b201237247.
+The review accounted for all 9,182 tracked paths and 6,084 members of nine ZIP archives.
+The catalog maps 7,681 tracked files and the archive members to 5,049 distinct bodies.
+It separates the original checksum from the released checksum for 3,251 edited occurrences.
+The 114 catalog pages passed readback. The SKaaS reader reconstructed a journal edition,
+a result CSV, an archive-only report and a sanitized study with matching digests.
+
+The collection guide is at
+https://app.skaas.io/app/mithudso/repos/crypto/docs/crypto-research-guide
+
+The file catalog is at
+https://app.skaas.io/app/mithudso/repos/crypto/browse?category=research&item=crypto-research-index
+
+The catalog SHA-256 is eba9c286f1f766c80b2d40e638ddb72fb4c1baeddf4856b957e65643ac0cbcdc.
+Use the migration run in the personal research library for the final transfer receipts and coverage.
+The evidence includes all 202 editions and their 612 source references, study and method excerpts,
+rule definitions, comparisons, negative outcomes and dataset profiles. The 25 source-linked
+findings were recorded with validation pending. Repeated reports share evidence. The original
+journal schedule still applies. Private activity and restricted third-party inputs stay local.
+
+SKaaS reserved the public visibility change for the owner. Verify unauthenticated access after
+the owner changes it. Keep the tracked sources in place because the website export, citations
+and result checks depend on them. Recheck those dependencies before any source retirement.
+
+## Crypto research migration
+
+Version: 1045
+Delta: v1044 to v1045. Record the scope and destinations before transfer.
+
+Audit the source tree at fc6d3c71e26317e254e9b57a340675b201237247, reconcile local research and archive members,
+and retain provenance and study limitations. The new mithudso/crypto repository starts private.
+SKaaS reserves the visibility change for a person. Verify destination reads and dependency coverage before retiring any source.
+The personal MongoDB research library is the evidence store. Transfer, distillation, audit and delivery remain open.
+
 ## GUM order checks and live activity
 
 Version: 1044
