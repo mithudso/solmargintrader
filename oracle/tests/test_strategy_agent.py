@@ -463,11 +463,38 @@ class OwnerTests(unittest.TestCase):
             "phase": "Holding",
             "Last confirmed position": "long from $1,000",
             "Last mark": "$980",
+            "Mark time": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
             "Last account read": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
         }
-        info = {"monitors": {"JLP:BTC": view}, "btc_turn": 1}
+        info = {"monitors": {"JLP:BTC": view}, "btc_turn": 1, "gaps": []}
         agent.positions(info, [], None)
         self.assertAlmostEqual(-0.02, view["price_move"])
         self.assertTrue(view["confirmed_turn"])
         self.assertEqual("preserve monitor", view["action"])
         self.assertFalse(self.market.posts)
+        view["Mark time"] = "2026-01-01 00:00:00 UTC"
+        info["monitor_observed"] = self.now + 180
+        agent.positions(info, [], None)
+        self.assertEqual(["monitor_stale:JLP:BTC"], info["gaps"])
+
+    def test_wallet_rows_are_read_only_and_incomplete_rows_are_unknown(self):
+        rows = [["ANT\n13.13x Long", "$150/\n$147"], ["BTC\n8x Short", "$45,000/\n$45,450"]]
+        view = agent.displayed_moves(rows)
+        self.assertEqual("observe only", view["ANT"]["action"])
+        self.assertAlmostEqual(-0.01, view["BTC"]["price_move"])
+        self.assertIsNone(agent.displayed_moves([*rows, None]))
+        self.assertIsNone(agent.displayed_moves(rows + rows))
+        self.assertEqual({}, agent.displayed_moves([]))
+        now = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
+        watching = {
+            "BTC": {
+                "Mark time": now,
+                "Last account read": now,
+                "Last mark": "$45,450",
+                "Last confirmed position": "short from $45,000",
+            }
+        }
+        stale = agent.displayed_moves([["ETH\n8x Long", "$1,500/\n$1,551"]])
+        self.assertEqual(view, agent.matching_table(watching, [stale, view]))
+        self.assertIsNone(agent.matching_table(watching, [stale]))
+        self.assertIsNone(agent.matching_table(watching, [view, {"BTC": view["BTC"]}]))

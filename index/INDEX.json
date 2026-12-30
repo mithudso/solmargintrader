@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-30T02:31:56+00:00",
+  "generatedAt": "2026-12-30T02:46:25+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "ba51e72",
+  "commit": "9cfe02b",
   "counts": {
     "files": 9111,
-    "bytes": 446150702,
+    "bytes": 446159119,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1732,
@@ -65777,9 +65777,9 @@
       "title": "Autonomous Jupiter Perps strategy agent",
       "summary": "Version 1.0.0 adds a separate account-zero job. The browser keeps its existing sessions and exit rules. The agent cannot inherit those positions. Only an explicitly armed local installation can open, increase once, or fully close an",
       "summarySource": "opening-prose",
-      "bytes": 9621,
-      "lines": 152,
-      "sha1": "d2d3e59c01bf651ae628e235b63fea231a69461a",
+      "bytes": 10072,
+      "lines": 158,
+      "sha1": "da7566383e7863f06e19b89a305ae6b4c1df5303",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -88195,11 +88195,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 1041 Delta: v1040 to v1041. Anchor reviews to fixed clock times. The interval timer counted processing time between launches. Use the six",
+      "summary": "Version: 1042 Delta: v1041 to v1042. Surface stale monitor data and reject unrelated tabs. Two calendar reviews started 599 seconds apart. A Holding label can outlive",
       "summarySource": "opening-prose",
-      "bytes": 1264989,
-      "lines": 8222,
-      "sha1": "d40089a3e768750d28f39cba7b14a342efa3c3e3",
+      "bytes": 1265571,
+      "lines": 8234,
+      "sha1": "eeaa47de47edcb1068206c34cb5f0ea30c9a98a7",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -89746,12 +89746,15 @@
       "title": "strategy_agent",
       "summary": "Every ten minutes, review all strategies. Use a separate fast exit job.",
       "summarySource": "docstring",
-      "bytes": 19219,
-      "lines": 491,
-      "sha1": "adafdd2544910a546dcccf506347d476320656c3",
+      "bytes": 25150,
+      "lines": 627,
+      "sha1": "8277ef0be62c498beeeb2b158ca72dc6479591ce",
       "symbols": [
         "public_error()",
         "activities()",
+        "visible_positions()",
+        "matching_table()",
+        "displayed_moves()",
         "exclusive()",
         "study()",
         "positions()",
@@ -90650,9 +90653,9 @@
       "title": "test_strategy_agent",
       "summary": "Synthetic venue only. Never use the installed policy, market network or a real key.",
       "summarySource": "docstring",
-      "bytes": 20231,
-      "lines": 474,
-      "sha1": "e37328b36ac0134c409b833e3af21fdf8a158392",
+      "bytes": 21684,
+      "lines": 501,
+      "sha1": "b7db3f7ff102ec189a89371f47cc4c7377c2c336",
       "symbols": [
         "quote()",
         "record()",
@@ -277157,5 +277160,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "b8551a80de2ad48b696db9f8fcfeb1c0541d47fbf926bacd50261871ed1890ec"
+  "textSha256": "ed251bae05586a3b719d55cb349c961e5fb1afc4a0c7d9fdf5d9786c92ea2370"
 }

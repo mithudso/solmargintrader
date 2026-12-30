@@ -94,6 +94,7 @@ end tell
                     k: values[k]
                     for k in (
                         "Last mark",
+                        "Mark time",
                         "Last account read",
                         "Last confirmed position",
                         "Stop loss",
@@ -103,6 +104,117 @@ end tell
                 }
             )
     return monitors or None
+
+
+def visible_positions(monitors):
+    """Read displayed Jupiter rows only. No navigation, clicks, balances or wallet identity."""
+    watching = {
+        name[4:]: view
+        for name, view in (monitors or {}).items()
+        if name.startswith("JLP:") and view.get("phase") == "Holding"
+    }
+    if not watching:
+        return None
+    js = r"""(()=>{
+        if(!MARKETS.some(s=>location.pathname.endsWith('-'+s))) return '';
+        const shown = el => el.checkVisibility() && el.getAttribute('aria-busy') !== 'true';
+        const selected = [...document.querySelectorAll('[role=tab][aria-selected=true]')]
+            .filter(el => shown(el) && /^Positions\b/.test(el.innerText.trim()));
+        if(selected.length !== 1) return '';
+        const caption = selected[0].innerText.trim();
+        if(/^Positions$/.test(caption) && /No (open )?positions/i.test(document.body.innerText)) return '[]';
+        const match = /^Positions\s*\((\d+)\)$/.exec(caption);
+        const rows = [...document.querySelectorAll('.perps-position-table-row')].filter(shown);
+        if(!match || Number(match[1]) !== rows.length) return '';
+        return JSON.stringify(rows.map(row=>row.children.length === 8 ?
+            [row.children[0].innerText.slice(0,60), row.children[2].innerText.slice(0,80)] : null));
+    })()"""
+    script = """
+if application "Google Chrome Beta" is not running then return ""
+tell application "Google Chrome Beta"
+set tables to ""
+repeat with w in windows
+repeat with t in tabs of w
+if URL of t starts with "https://jup.ag/perps/" then
+set viewRows to execute t javascript JS_READ
+if viewRows is not "" then set tables to tables & viewRows & linefeed
+end if
+end repeat
+end repeat
+return tables
+end tell
+"""
+    result = subprocess.run(
+        ["/usr/bin/osascript", "-"],
+        input=script.replace("JS_READ", json.dumps(js.replace("MARKETS", json.dumps(list(watching))))),
+        text=True,
+        capture_output=True,
+        timeout=4,
+        check=True,
+    )
+    return matching_table(
+        watching,
+        [displayed_moves(json.loads(line)) for line in result.stdout.strip().splitlines() if line.strip()],
+    )
+
+
+def matching_table(watching, tables):
+    """Background tabs can show older holdings. Require a fresh matching monitor."""
+    matches = []
+    for table in tables:
+        if table is None or not watching.keys() <= table.keys():
+            continue
+        delta = 0
+        for symbol, view in watching.items():
+            row = table[symbol]
+            side, entry = view["Last confirmed position"].split(" from ")
+            basis = float(entry.replace(",", "").removeprefix("$"))
+            stamp = datetime.strptime(view["Mark time"], "%Y-%m-%d %H:%M:%S UTC")
+            account_at = datetime.strptime(view["Last account read"], "%Y-%m-%d %H:%M:%S UTC")
+            if (
+                row["side"].lower() != side
+                or row["basis"] != basis
+                or not -5 <= time.time() - account_at.replace(tzinfo=UTC).timestamp() <= 75
+                or not -5 <= time.time() - stamp.replace(tzinfo=UTC).timestamp() <= 20
+            ):
+                break
+            check = float(view["Last mark"].replace(",", "").removeprefix("$"))
+            if not 0 < check < float("inf"):
+                break
+            delta += abs(row["mark"] - check)
+        else:
+            identity = sorted((s, r["basis"], r["side"]) for s, r in table.items())
+            matches.append((delta, identity, table))
+    if not matches or any(x[1] != matches[0][1] for x in matches):
+        return None
+    return min(matches, key=lambda x: x[0])[2]
+
+
+def displayed_moves(rows):
+    """Unverified UI observations can only exclude a market from new entries."""
+    if not isinstance(rows, list):
+        return None
+    positions = {}
+    for row in rows:
+        if not isinstance(row, list) or len(row) != 2:
+            return None
+        label = re.fullmatch(r"([A-Z][A-Z0-9]{0,11})\s+[\d.]+x\s+(Long|Short)", row[0].strip())
+        prices = re.fullmatch(r"\$([\d,.]+)\s*/\s*\$([\d,.]+)", row[1].strip())
+        if not label or not prices or label[1] in positions:
+            return None
+        basis, mark = (float(p.replace(",", "")) for p in prices.groups())
+        if not 0 < basis < float("inf") or not 0 < mark < float("inf"):
+            return None
+        direction = 1 if label[2] == "Long" else -1
+        positions[label[1]] = {
+            "side": label[2],
+            "basis": basis,
+            "mark": mark,
+            "price_move": direction * (mark / basis - 1),
+            "action": "observe only",
+            "source": "displayed wallet, unverified",
+        }
+    return positions
 
 
 @contextmanager
@@ -204,7 +316,11 @@ def study(db, records, info, now):
                 r["outcome"] = "pause"
     ranked.sort(key=lambda r: (-r["score"], r["key"]))
     inventory = info.get("inventory") or {}
-    reserved = set(inventory.get("positions", {})) | set(inventory.get("reserved", []))
+    reserved = (
+        set(inventory.get("positions", {}))
+        | set(inventory.get("reserved", []))
+        | set(info.get("wallet_view") or {})
+    )
     available = [
         r
         for r in ranked
@@ -261,6 +377,11 @@ def study(db, records, info, now):
 
 def positions(info, records, active):
     # Browser values never supply order prices or proof of ownership.
+    for symbol, row in (info.get("wallet_view") or {}).items():
+        direction = 1 if row["side"] == "Long" else -1
+        turn = info.get("btc_turn") if symbol == "BTC" else info["quotes"].get(symbol, {}).get("turn")
+        row["confirmed_turn"] = turn == direction if turn is not None else None
+        row["adjustment"] = "outside agent ownership"
     for name, view in (info.get("monitors") or {}).items():
         if view.get("phase") != "Holding":
             continue
@@ -268,7 +389,12 @@ def positions(info, records, active):
         view["adjustment"] = "no verified incremental net benefit"
         try:
             checked = datetime.strptime(view["Last account read"], "%Y-%m-%d %H:%M:%S UTC")
-            if not 0 <= time.time() - checked.replace(tzinfo=UTC).timestamp() <= 75:
+            at = info.get("monitor_observed", time.time())
+            mark_time = datetime.strptime(view["Mark time"], "%Y-%m-%d %H:%M:%S UTC")
+            if (
+                not -5 <= at - checked.replace(tzinfo=UTC).timestamp() <= 75
+                or not -5 <= at - mark_time.replace(tzinfo=UTC).timestamp() <= 20
+            ):
                 raise ValueError
             side, entry = view["Last confirmed position"].split(" from ")
             direction = {"long": 1, "short": -1}[side]
@@ -283,6 +409,7 @@ def positions(info, records, active):
             view["confirmed_turn"] = turn == direction if turn is not None else None
         except (KeyError, TypeError, ValueError):
             view["adjustment"] = "monitor data unavailable or stale"
+            info["gaps"].append("monitor_stale:" + name)
     inventory = info.get("inventory")
     if not inventory:
         return
@@ -374,12 +501,21 @@ def cycle(db, policy):
             info["blocked"] = public_error(exc)
         try:
             info["monitors"] = activities(policy)
+            info["monitor_observed"] = int(time.time())
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             info["monitors"] = None
+        try:
+            info["wallet_view"] = visible_positions(info["monitors"])
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
+            info["wallet_view"] = None
         records, data = discover(db, policy, reads, samples, now)
         info.update(data)
         if info["monitors"] is None:
             info["gaps"].append("browser_visibility")
+        if info["wallet_view"] is None:
+            info["gaps"].append("wallet_positions_unverified")
+        if info.get("blocked"):
+            info["gaps"].append("account:" + info["blocked"])
         when = int(time.time())
         winner = study(db, records, info, when)
         positions(info, records, get(db, "active"))

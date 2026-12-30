@@ -47,7 +47,13 @@ in one database snapshot. It records existing forward counts as context.
 Unsupported markets and missing plans receive exclusion reasons. Empty lists,
 missing inventory, a stale snapshot and an unavailable browser view have distinct
 representations. Existing open activity pages provide read-only labels and exit
-levels. The GUM aggregate must match direct isolated account reads. Open orders,
+levels. A stale monitor appears in the main gap list. For a monitored JLP
+position, the browser view requires a recent account check, a recent mark and
+agreement on symbol, side and entry. Conflicting tables are withheld. Other rows
+in a matching table remain unverified and cannot supply an order price or
+authorize an adjustment. Keep the Positions tab visible on the dedicated
+Jupiter page. Selecting Open Orders there can pause the browser's exit checks.
+The GUM aggregate must match direct isolated account reads. Open orders,
 conditional orders, cash, position identity, historical fills, FOK depth and
 market terms are checked again on the execution path.
 

@@ -1,5 +1,17 @@
 # Work continuation
 
+## External position visibility
+
+Version: 1042
+Delta: v1041 to v1042. Surface stale monitor data and reject unrelated tabs.
+
+Two calendar reviews started 599 seconds apart. A Holding label can outlive
+the underlying account observation. Check account and mark times independently.
+Show missing or stale views in the gap list. A matched Jupiter table is advisory
+only. An active browser session needs the Positions view to confirm exits.
+Preserve the existing tab, monitor and rules. Never reload it to fix a hidden
+table. No new agent trades qualified during the installed checks.
+
 ## Strategy review cadence
 
 Version: 1041
