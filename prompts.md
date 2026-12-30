@@ -1,5 +1,12 @@
 # Prompt history
 
+## Crypto research migration
+
+Version: 529
+Delta: v528 to v529. Capture the SKaaS and research library request.
+
+> Create a new crypto skaas public repository and move all of the crypto research files, results, papers, strategies, datasets, etc to it. And distill All of the papers and experiments in this repo into the research library. Go through every file and make sure that any useful and reusable piece of data is incorporated and fully ingested into the crypto public repo.
+
 ## Live auto refusals and strategy readiness
 
 Version: 528

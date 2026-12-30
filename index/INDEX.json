@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-30T10:36:52+00:00",
+  "generatedAt": "2026-12-30T19:06:00+00:00",
   "schemaVersion": 1,
   "repoRoot": "~/dev/solmargintrader",
-  "commit": "2d2ce14",
+  "commit": "fc6d3c7",
   "counts": {
     "files": 9111,
-    "bytes": 446184109,
+    "bytes": 446186922,
     "byKind": {
       "strategy-card": 4434,
       "doc": 1732,
@@ -88197,11 +88197,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Work continuation",
-      "summary": "Version: 1044 Delta: v1043 to v1044. Verify the host and preserve the active browser session. Reproduced gum_plan_budget_changed during read-only checks. Request history",
+      "summary": "Version: 1046 Delta: v1045 to v1046. Record the catalog, evidence checks and remaining publication step. The migration covers the public source revision fc6d3c71e26317e254e9b57a340675b201237247.",
       "summarySource": "opening-prose",
-      "bytes": 1267090,
-      "lines": 8264,
-      "sha1": "9343b8596322d9205d4704fce50c12d37e39acce",
+      "bytes": 1269421,
+      "lines": 8303,
+      "sha1": "33771c856708a6eef6c2aa6535c38455682e756d",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -96872,11 +96872,11 @@
       "ext": ".md",
       "kind": "doc",
       "title": "Prompt history",
-      "summary": "Version: 528 Delta: v527 to v528. Trace a refusal, an interrupted exit and an active strategy waiting for a signal. The full order history stays in the private incident record. The supplied",
+      "summary": "Version: 529 Delta: v528 to v529. Capture the SKaaS and research library request. Version: 528",
       "summarySource": "opening-prose",
-      "bytes": 398517,
-      "lines": 6832,
-      "sha1": "429de6dfc76dc472ae131d30e7d5df72fbfa334f",
+      "bytes": 398999,
+      "lines": 6839,
+      "sha1": "6568789e256d1b8de1548bb67fd9c7768718845c",
       "symbols": [],
       "imports": [],
       "internalImports": [],
@@ -277164,5 +277164,5 @@
       "frontmatter": {}
     }
   ],
-  "textSha256": "4c55ae5b090883ae2cd936f734d7e7b25eab1837e4f76ef211769f83f1541ddd"
+  "textSha256": "dd687194002901ee7e57f83a91fb4e3eccdba5870cbd2c59052add4d49d08bf7"
 }
