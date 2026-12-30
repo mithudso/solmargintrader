@@ -1,5 +1,14 @@
 # Prompt history
 
+## BTC live strategy start
+
+Version: 524
+Delta: v523 to v524. Verify the order attribution before starting the selected strategy.
+
+> Now I'm getting this error starting a btc strategy: BTC live auto did not start. Jupiter showed 1 open order. Could not rule out an order for BTC. No order was submitted.
+
+> Yes, start the strategy. Make it work
+
 ## One live order
 
 Version: 523

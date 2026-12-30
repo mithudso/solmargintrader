@@ -1,5 +1,30 @@
 # Work continuation
 
+## Verified Jupiter limit close handling
+
+Version: 1034
+Delta: v1033 to v1034. Validate the guarded start path in 0.73.1.
+
+The bridge reads the complete Open Orders list twice, restores Positions,
+and verifies the order fingerprint again before submitting. It refuses
+unknown, changing or same-market orders. A read-only check on Jupiter
+recognized an unrelated limit close and returned to Positions. All 1,494
+extension tests, 32 browser checks and the isolated Perps scenarios passed.
+After delivery, verify the loaded code and active sessions before launching
+the selected BTC plan once. Check activity before any retry. Preserve other
+markets and their automated exits.
+
+## Account-wide limit close reconciliation
+
+Version: 1033
+Delta: v1032 to v1033. Verify Jupiter limit closes on other instruments.
+
+The Positions view groups TP/SL orders but does not count a regular
+limit close in the position's badge. Reconcile the dedicated tab's full
+Open Orders panel against the position list, block ambiguous or same-market
+orders, and preserve any active session during delivery. Verify the installed
+build and the selected BTC launch. Keep private receipts outside Git.
+
 ## Jupiter Perps API verification
 
 Version: 1032

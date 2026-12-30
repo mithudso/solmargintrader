@@ -432,7 +432,9 @@
         };
         if (!check(false)) return refuse('page_changed');
         closing = true;
-        if (!await permit('quick') || !check(false)) {
+        const allowed = await permit('quick') && check(false);
+        if (!allowed || (initial.orderCount &&
+            ((await reservation.read(symbol, valid)).listKey !== initial.listKey || !check(false)))) {
           stop(false, 'request_unverified');
           return refuse('session_stopped');
         }

@@ -7,7 +7,7 @@ import { extensionConnected } from '../core/page-runtime.js';
 const types = ['perpsLiveAuto', 'classicLiveAuto'];
 const idle = s => s && ['off', 'stopped'].includes(s.phase) && !s.recovery;
 const stale = 'This strategy or market changed. Choose the current test and review again.';
-const perpsOrders = 'Open orders block entry unless every order is a verified TP/SL on another coin.';
+const perpsOrders = 'Open orders block entry unless all are verified TP/SL orders or all are verified limit closes on other coins.';
 const $ = id => document.getElementById('live-' + id);
 
 export function routeIssue(row) {

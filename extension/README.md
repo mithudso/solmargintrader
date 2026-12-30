@@ -67,7 +67,7 @@ Markets table shows the first actionable strategy in the same ranking beside
 each coin. The popup's **View opportunities** opens the full list. The default sort accounts for
 sample size. Scores describe past wins and cannot predict a fill or profit.
 
-## Live auto (0.73.0)
+## Live auto (0.73.1)
 
 GUM markets use the local API host by default. Check the collateral in
 the configured GUM Perps account before confirming. A request stays on
@@ -154,8 +154,10 @@ when a new review starts. Changing the route clears consent.
 On the website route, the new Jupiter tab uses the wallet shown in
 its top-right button, including the compact Jupiter Wallet address. A connected
 account needs no second login. A position on the selected coin stops startup.
-Live auto allows open orders only when the complete Positions table accounts
-for all of them as TP/SL orders on other coins. It rechecks before each press.
+Live auto checks the account-wide count against TP/SL badges on other coins.
+When there are no badges, it can also verify open limit closes on other
+positions in the dedicated tab's Open Orders list. Unexplained orders,
+mixed lists and orders for the selected coin block entry.
 Keep the Jupiter tab and dashboard open.
 If Jupiter hides the table, the extension can move its dedicated tab into
 a maximized window and adjust that tab's zoom during startup.
