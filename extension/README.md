@@ -67,6 +67,12 @@ Markets table shows the first actionable strategy in the same ranking beside
 each coin. The popup's **View opportunities** opens the full list. The default sort accounts for
 sample size. Scores describe past wins and cannot predict a fill or profit.
 
+## Position news (0.75.0)
+
+[Monitor financial and crypto feeds](../docs/POSITION-NEWS.md) for adverse events
+on existing Perps holdings. Enable paper Auto or include a full news exit
+in a fresh live review. An exit ends that session after confirmation.
+
 ## Live auto (0.74.0)
 
 GUM markets use the local API host by default. Check the collateral in

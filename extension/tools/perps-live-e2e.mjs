@@ -168,7 +168,7 @@ try {
   async function click(id, tab = dashboard, path = url) {
     if (tab === dashboard) {
       assert.equal(path, url);
-      assert.ok(['hype-live', 'live-cancel', 'live-profile', 'live-page', 'live-check', 'live-start', 'live-stop', 'row-live'].includes(id));
+      assert.ok(['hype-live', 'live-cancel', 'live-profile', 'live-page', 'live-news', 'live-check', 'live-start', 'live-stop', 'row-live'].includes(id));
     } else {
       assert.equal(path.split('#')[0], url.replace('portfolio.html', 'activity.html'));
       assert.equal(id, 'activity-launch');
@@ -291,6 +291,11 @@ try {
   assert.ok(await view(`byId('live-dialog').open && !byId('ticket').open && byId('live-start').disabled && !byId('live-check').checked`));
   await edit('live-collateral', '9');
   await edit('live-entries', '2');
+  await click('live-check');
+  assert.ok(await view(`!byId('live-news').checked`));
+  await click('live-news');
+  assert.ok(await view(`byId('live-news').checked && !byId('live-check').checked && byId('live-start').disabled`));
+  await click('live-news');
   await click('live-check');
   await edit('live-collateral', '10');
   assert.ok(await view(`!byId('live-check').checked && byId('live-start').disabled`));

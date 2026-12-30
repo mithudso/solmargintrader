@@ -104,6 +104,18 @@ export function portfolioStore(database = globalThis.indexedDB, clock = seconds)
 
   return {
     read: () => transact(database, 'readonly', false, [null], books => checked(books.get(null), null)),
+    news(enabled, expectedEpoch) {
+      return transact(database, 'readwrite', false, [null], books => {
+        const state = checked(books.get(null), null);
+        if (!state || state.epoch !== expectedEpoch || typeof enabled !== 'boolean')
+          throw new Error('Refresh the paper account before changing news exits.');
+        state.epoch++;
+        state.newsExits = enabled;
+        delete state.newsStatus;
+        for (const bot of state.bots) delete bot.newsAnchor;
+        return state;
+      });
+    },
     control: (running, expectedEpoch) => control(null, running, expectedEpoch),
     readHypeStatus: () => transact(database, 'readonly', false, HYPE_RULES, hypeStatus),
     async controlHypeTrial(rule, running, expectedEpoch) {

@@ -21,6 +21,7 @@ COMPONENTS = ("backtester", "oracle", "botmanager", "soltui", "ecosystem", "liqu
 REGISTRIES = (("soltui", "soltui/commands.py", "soltui/tests/test_bridge_parity.py"),
               ("executor", "executor/src/executor/registry.py", "executor/tests"))
 MANUAL_TOOLS = (
+    ("position-news", "scripts/position_news.py", "python3 scripts/position_news.py --help"),
     ("backtester-tools", "backtester/run.py", "python3 backtester/run.py --help"),
     ("soltui", "soltui/bin/soltui", "soltui/bin/soltui --help"),
     ("soltui-service", "soltui/soltui-service", "soltui/soltui-service --help"),

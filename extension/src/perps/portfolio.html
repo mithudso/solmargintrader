@@ -77,6 +77,9 @@
       <p class="warning">You can lose all collateral plus fees. Keep this dashboard open.
         Exits depend on the browser and fresh prices. Stopping or restarting ends automation.
         Manage any remaining positions and requests on Jupiter yourself.</p>
+      <label class="accept" id="live-news-row"><input id="live-news" type="checkbox" autocomplete="off">
+        <span>Allow a full news exit and end this session if two publishers report the same adverse event
+          and the mark then moves 0.5% against me within five minutes. Requires the local news service.</span></label>
       <label class="accept"><input id="live-check" type="checkbox" autocomplete="off" disabled>
         <span>I authorize real 10× long and short trades.<strong id="live-terms"></strong></span></label>
       <button id="live-start" class="real" disabled>Start live trade</button>
@@ -137,6 +140,9 @@
         <button id="portfolio-export" class="quiet" disabled>Export JSON</button>
       </div>
     </div>
+    <label class="accept"><input id="portfolio-news" type="checkbox" autocomplete="off" disabled>
+      <span>News exits for paper Auto only · Two publishers and a 0.5% adverse move within five minutes.
+        <span id="portfolio-news-status" role="status"></span></span></label>
     <p id="error" class="warning" role="alert" hidden></p>
     <p id="notice" class="warning" role="status" hidden></p>
 

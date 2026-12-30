@@ -1,5 +1,6 @@
 /** Live authorization is separate from paper accounts and the manual draft.
  * Nothing in this page stores consent or resumes a previous session. */
+import { newsAvailable } from './position-news.js';
 import { call, el, usd } from '../ui/ui-kit.js';
 import { RULE_BY_ID } from './portfolio-signals.js';
 import { MARKETS } from './model.js';
@@ -144,7 +145,7 @@ export function mountLiveControls({ rows, showProfile }) {
   const field = id => document.getElementById('live-' + id);
   const top = field('top'), profile = field('profile'), hype = document.getElementById('hype-live');
   const dialog = field('dialog'), amount = field('collateral'), entries = field('entries');
-  const page = field('page');
+  const page = field('page'), news = field('news');
   const route = () => MARKETS[review.symbol]?.venue === 'GUM' && !page.checked ? 'api' : 'page';
   const check = field('check'), start = field('start'), stop = field('stop');
   const resolved = field('resolved'), clear = field('clear');
@@ -207,7 +208,7 @@ export function mountLiveControls({ rows, showProfile }) {
     update('message', busy ? '' : !s
       ? 'Cannot confirm live status. Check Jupiter before taking further action.'
       : [elsewhere && 'Manage this session in ' + where + '.',
-        s.message || (idle && 'Starting live auto opens a review before you authorize trades.'),
+        s.message || (idle && 'Starting live auto opens a review before you authorize trades.'), s.newsStatus,
         recovery && all.every(x => x.symbol) && 'Other coins can still trade.', orderNotice(s)].filter(Boolean).join(' '));
     stop.hidden = !running || elsewhere;
     stop.disabled = !running || elsewhere || busy === 'stop';
@@ -260,7 +261,8 @@ export function mountLiveControls({ rows, showProfile }) {
     if (!selection || !free(selection.symbol) || dialog.open) return;
     review = selection;
     field('route').hidden = MARKETS[review.symbol]?.venue !== 'GUM';
-    page.checked = false;
+    page.checked = news.checked = false;
+    field('news-row').hidden = !newsAvailable();
     field('title').textContent = describe(review);
     field('record').textContent = '#' + review.rank + (review.eligible
       ? ' passed historical validation. Future results can differ.'
@@ -288,20 +290,22 @@ export function mountLiveControls({ rows, showProfile }) {
   };
   field('cancel').onclick = () => dialog.close();
   amount.oninput = entries.oninput = edit;
-  page.onchange = edit;
+  page.onchange = news.onchange = edit;
   check.onchange = event => {
     const plan = liveLimits(amount.value, entries.value);
-    consent = event.isTrusted && check.checked && !plan.error ? { ...plan, route: route() } : null;
+    consent = event.isTrusted && check.checked && !plan.error ? { ...plan, route: route(), news: news.checked } : null;
     start.disabled = !consent;
   };
   start.onclick = event => {
     if (!event.isTrusted || !dialog.open || !free(review.symbol) || !check.checked || start.disabled || !consent) return;
-    if (selection !== review || amount.value !== consent.collateral || entries.value !== String(consent.entries) || route() !== consent.route)
+    if (selection !== review || amount.value !== consent.collateral || entries.value !== String(consent.entries) || route() !== consent.route ||
+        news.checked !== consent.news || (consent.news && !newsAvailable()))
       return edit();
     const { symbol, rule } = review;
     const { collateral, entries: count } = consent;
     dialog.close();
-    act(symbol, 'start', { symbol, rule, collateral, entries: count, confirmed: true, route: consent.route });
+    act(symbol, 'start', { symbol, rule, collateral, entries: count, confirmed: true, route: consent.route,
+      ...(consent.news && { newsExits: true }) });
   };
   stop.onclick = () => {
     if (stop.disabled) return;

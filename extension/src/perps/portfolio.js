@@ -1,3 +1,4 @@
+import { newsAvailable } from './position-news.js';
 import { mountHype } from './hype-auto.js';
 import { linkedProfile, mountLiveControls } from './live-controls.js';
 import { estimateTicket } from './portfolio-ticket.js';
@@ -419,7 +420,7 @@ function renderForward(state, now, showProfile, live) {
 
 // An older asynchronous read must not undo the state shown after a control click.
 // The store separately rejects stale controls from other windows by epoch.
-export function portfolioSession({ read, control, render }) {
+export function portfolioSession({ read, control, render, setNews }) {
   let state = null, ready = false, writing = false, reading = false, revision = 0;
   async function refresh() {
     if (writing || reading) return;
@@ -437,12 +438,12 @@ export function portfolioSession({ read, control, render }) {
       render(null, 'Cannot read the saved paper account. Controls are locked until the next successful check.');
     } finally { reading = false; }
   }
-  async function change(running) {
-    if (writing || !ready || running === (state?.running ?? false)) return;
+  async function change(running, news = false) {
+    if (writing || !ready || (news ? !state : running === (state?.running ?? false))) return;
     writing = true;
     revision++;
     try {
-      const value = await control(running, state?.epoch ?? null);
+      const value = await (news ? setNews : control)(running, state?.epoch ?? null);
       render(value);
       state = value;
     } catch {
@@ -467,7 +468,7 @@ function download(state, study) {
 
 async function mount() {
   const { STUDY } = await import('./portfolio-study.js');
-  const { readPortfolio, controlPortfolio, readHypeStatus, controlHypeTrial } = await import('./portfolio-store.js');
+  const { portfolioStore, readPortfolio, controlPortfolio, readHypeStatus, controlHypeTrial } = await import('./portfolio-store.js');
   let showProfile;
   const select = (...args) => showProfile?.(...args);
   const live = mountLiveControls({ rows: STUDY.rows, showProfile: select });
@@ -479,7 +480,8 @@ async function mount() {
   showProfile = mountProfiles(STUDY, hype.select, live);
   if (location.hash === '#hype') hype.show();
   const [start, pause, resume, save] = ['start', 'pause', 'resume', 'export'].map(id => $('portfolio-' + id));
-  const controls = [start, pause, resume, save];
+  const news = $('portfolio-news');
+  const controls = [start, pause, resume, save, news];
   const now = () => Math.floor(Date.now() / 1000);
   let state;
   function render(current, error = '') {
@@ -494,9 +496,19 @@ async function mount() {
     pause.hidden = !state?.running;
     resume.hidden = !state || state.running;
     for (const button of controls) button.disabled = button.hidden || Boolean(error);
+    news.checked = state?.newsExits === true;
+    news.disabled = !state || !newsAvailable() || Boolean(error);
+    $('portfolio-news-status').textContent = !newsAvailable() ? 'Available after the next idle update.' :
+      !state ? 'Available after starting paper Auto.' :
+      news.checked ? state.bots.some(b => b.auto && b.position) ? state.newsStatus || 'Waiting for a mark' :
+        'Waiting for an Auto position' : 'Off';
     renderForward(state, now(), showProfile, live);
   }
-  const session = portfolioSession({ read: readPortfolio, control: controlPortfolio, render });
+  const session = portfolioSession({ read: readPortfolio, control: controlPortfolio, setNews: portfolioStore().news, render });
+  news.onchange = async () => {
+    for (const control of controls) control.disabled = true;
+    await session.change(news.checked, true);
+  };
   for (const button of [start, pause, resume]) {
     button.onclick = async () => {
       if (button.disabled || button.hidden) return;

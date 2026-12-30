@@ -163,6 +163,12 @@ runs ten separate accounts with durable future-only decisions. The tiny
 authenticated live round trip validates execution plumbing; prospective profit
 remains unqualified.
 
+## Position news
+
+[Position news](docs/POSITION-NEWS.md) follows public finance and crypto feeds.
+It can close a reviewed Jupiter Perps position after a corroborated event and
+a fresh adverse move. Paper and funded exits have separate controls.
+
 ## News publication and price study
 
 The [coin-news event study](research/papers/NEWS-EVENT-STUDY.md) follows 61 reviewed
@@ -209,7 +215,7 @@ python3 -m backtester.cli --asset SOL --strategy all --split 0.7 --out results/
 
 # Extension — no install step, no dependencies
 cd extension
-npm test                                               # 1499 tests
+npm test                                               # 1507 tests
 node tools/dryrun.js --ticks 8 --osc 6 --offline 100   # end-to-end tick loop
 node tools/cli.js                                      # every available command
 ```
@@ -223,7 +229,7 @@ Load the extension: `chrome://extensions` → Developer mode → **Load unpacked
 python3 -m unittest discover -s backtester/tests -t .   # 1433 tests
 python3 -m unittest discover -s soltui/tests -t .       # 1734 tests (TUI dependencies required)
 python3 -m unittest discover -s mongo/tests -t .        # 74 tests
-cd extension && npm test                                # 1499 tests
+cd extension && npm test                                # 1507 tests
 ```
 
 Counts are asserted by CI, so a stale number here fails the build rather than

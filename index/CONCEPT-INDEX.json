@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T00:57:57+00:00",
+  "generatedAt": "2026-12-30T01:14:44+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4714,
+      "matchingFiles": 4716,
       "shown": 30,
       "files": [
         {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4637,
+      "matchingFiles": 4639,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 4056,
+      "matchingFiles": 4057,
       "shown": 30,
       "files": [
         {
@@ -852,7 +852,7 @@
         "perps",
         "solana"
       ],
-      "matchingFiles": 1874,
+      "matchingFiles": 1886,
       "shown": 30,
       "files": [
         {
@@ -865,7 +865,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 906
+          "hits": 912
         },
         {
           "path": "llms-filemap.txt",
@@ -925,7 +925,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 171
+          "hits": 172
         },
         {
           "path": "skills/trading-and-investing/references/jupiter-jlp-pool.md",
@@ -961,7 +961,7 @@
         },
         {
           "path": "docs/JUPITER-PERPS-PAPER.md",
-          "hits": 122
+          "hits": 123
         },
         {
           "path": "docs/JUPITER-1000X-SCALP.md",
@@ -1395,7 +1395,7 @@
         "benchmark",
         "baseline"
       ],
-      "matchingFiles": 1037,
+      "matchingFiles": 1040,
       "shown": 30,
       "files": [
         {
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 861,
+      "matchingFiles": 863,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 725,
+      "matchingFiles": 726,
       "shown": 30,
       "files": [
         {

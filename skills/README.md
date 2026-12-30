@@ -1,6 +1,6 @@
 # skills/
 
-This directory contains two project skills and a snapshot of their trading reference.
+This directory contains four project skills and a snapshot of their trading reference.
 
 ## Why a copy lives here
 
@@ -30,6 +30,10 @@ UP / DOWN / FLAT call, its blocking gates and its historical and prospective evi
 [coin-strategy-fit](coin-strategy-fit/SKILL.md) compares cached spot grid, averaging-down
 DCA and scheduled purchase simulations. Its launcher must resolve to this checkout.
 
-Both project skills include functional cases and a trigger corpus. The trigger
+[position-news](position-news/SKILL.md) checks financial and crypto feed health and manages subscriptions.
+[news-exit-review](news-exit-review/SKILL.md) explains an individual Perps decision and its settlement evidence.
+The collector and Perps worker handle routine operation without an interactive model.
+
+Five-minute-signal and coin-strategy-fit include functional cases and a trigger corpus. The trigger
 labels describe expected routing. Only an observed invocation can establish which
 skill a client loaded.

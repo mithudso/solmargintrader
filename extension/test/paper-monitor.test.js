@@ -723,6 +723,11 @@ test('review binds the count, window and total, then resets to a single trade', 
   globalThis.chrome.runtime.getManifest = () => ({ version: '0.74.0' });
   ui.review(target);
   assert.equal(field('budget').hidden, false);
+  assert.equal(field('news-row').hidden, true);
+  ui.dismiss();
+  globalThis.chrome.runtime.getManifest = () => ({ version: '0.75.0' });
+  ui.review(target);
+  assert.equal(field('news-row').hidden, false);
   assert.equal(field('entries').value, '1');
   assert.equal(field('window').hidden, true);
   check();
@@ -751,7 +756,11 @@ test('review binds the count, window and total, then resets to a single trade', 
   change('entries', '3');
   change('days', '7');
   check();
+  field('news').checked = true;
+  field('news').onchange();
+  assert.equal(field('consent').checked, false);
+  check();
   field('start').onclick(trusted);
   assert.deepEqual(calls.filter(m => m.action === 'start'), [{ ...target, type: 'perpsLiveAuto', action: 'start',
-    symbol: 'BTC', collateral: '10', entries: 3, entryDays: 7, confirmed: true, route: 'page' }]);
+    symbol: 'BTC', collateral: '10', entries: 3, entryDays: 7, newsExits: true, confirmed: true, route: 'page' }]);
 });

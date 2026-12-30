@@ -22,6 +22,7 @@ const notices = {
 const messages = {
   ...notices,
   requested: 'Order request prepared.',
+  news_exit: 'News exit after two publishers and a 0.5% adverse move.',
   api_signed: 'Local signer authorized for the reviewed order.',
   api_send: 'Authorized one GUM API submission.',
   api_pending: 'GUM acknowledged the request. Checking the fill and position.',
@@ -72,6 +73,13 @@ function recent(rows) {
   });
 }
 
+// Keep the original pair of headline fingerprints after the session
+// checkpoint is cleared. Never retain text supplied by a publisher.
+function articleIds(value) {
+  return typeof value === 'string' && /^[a-f0-9]{24}\/[a-f0-9]{24}$/.test(value)
+    ? { articles: value } : {};
+}
+
 function description(row, labels) {
   const outcome = labels[row.result];
   if (finalOutcomes.has(row.result)) return outcome;
@@ -110,7 +118,7 @@ export function createOrderLog(storage, now, hints) {
     if (!validResult && row.result !== undefined) damaged = true;
     const result = validResult ? row.result : 'interrupted';
     const { at, action, side, symbol, rule } = row;
-    return { at, action, side, symbol, rule, events, result };
+    return { at, action, side, symbol, rule, events, result, ...articleIds(row.articles) };
   }
 
   async function load() {
@@ -157,16 +165,18 @@ export function createOrderLog(storage, now, hints) {
 
   return {
     get warning() { return damaged || failed; },
-    begin(s) {
+    begin(s, newsEvidence) {
+      const ids = articleIds(newsEvidence?.key.split('/').slice(-2).join('/'));
       const { at, action, side } = s.intent;
       // An exit refused before permission is decided again on the next check.
       // Keep those checks in one row. They must not push the confirmed entry,
       // which recovery depends on, out of the log.
       if (action === 'close' && s.attempt?.action === action && s.attempt.result === 'refused' && rows.includes(s.attempt)) {
         delete s.attempt.result;
+        Object.assign(s.attempt, ids);
         return add(s, 'requested', at);
       }
-      s.attempt = { at, action, side, symbol: s.symbol, rule: s.rule, events: [] };
+      s.attempt = { at, action, side, symbol: s.symbol, rule: s.rule, events: [], ...ids };
       rows.unshift(s.attempt);
       rows.splice(0, rows.length, ...recent(rows));
       add(s, 'requested', at);
@@ -187,7 +197,7 @@ export function createOrderLog(storage, now, hints) {
       return recent([...rows, ...(previous ?? [])]).map(row => ({
         at: row.at, action: row.action, symbol: row.symbol, rule: row.rule, side: row.side,
         outcome: description(row, labels),
-        events: row.events.map(e => ({ ...e, message: labels[e.code] })).sort((a, b) => a.at - b.at),
+        events: row.events.map(e => ({ ...e, message: labels[e.code] + (e.code === 'news_exit' && row.articles ? ' Articles ' + row.articles : '') })).sort((a, b) => a.at - b.at),
       }));
     },
   };

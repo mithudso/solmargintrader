@@ -400,6 +400,12 @@ export async function verifyPaperMonitor(browser, isolation) {
     assert.match(await ev("document.querySelector('#live-start').innerText"), /Confirm live trade/i);
     assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
     await editCollateral('9');
+    assert.ok(await ev("!document.querySelector('#live-news').checked"));
+    if (type === 'perpsLiveAuto') {
+      await click('live-consent');
+      await click('live-news');
+      assert.ok(await ev("document.querySelector('#live-news').checked && !document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
+    } else assert.ok(await ev("document.querySelector('#live-news-row').hidden"));
     await click('live-consent');
     await wait("!document.querySelector('#live-start').disabled");
     assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));
@@ -412,7 +418,8 @@ export async function verifyPaperMonitor(browser, isolation) {
     await click('live-stop');
     await wait(`document.querySelector('${button}:enabled') && document.querySelector('#live-phase').textContent === 'stopped'`);
     assert.deepEqual(await ev("liveCalls.filter(m => !['status','tick'].includes(m.action))"), [
-      { type, action: 'start', symbol: market.split(':')[1], market, rule, planId, entries: 1, collateral: '9', confirmed: true, opening },
+      { type, action: 'start', symbol: market.split(':')[1], market, rule, planId, entries: 1, collateral: '9', confirmed: true, opening,
+        ...(type === 'perpsLiveAuto' && { newsExits: true }) },
       { type, action: 'stop', id: 'fixture-' + type },
     ]);
     assert.ok(await ev("paperCalls.every(r => r.action === 'status') && !paperState.auto"));

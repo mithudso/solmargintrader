@@ -1,3 +1,4 @@
+import { positionNews } from '../core/risk.js';
 import { barrier, carryCost, liquidationPrice, planPosition, settle } from './model.js';
 import { RULE_BY_ID } from './portfolio-signals.js';
 
@@ -36,7 +37,8 @@ function close(book, bot, time, exit) {
   }
   book.recent.push({ symbol: bot.symbol, rule: bot.rule, auto: bot.auto, direction: p.direction,
     openedAt: p.openedAt, entry: p.entry, time, price: trade.price, reason: trade.reason,
-    fees, carry: trade.carry, pnl: trade.pnl });
+    fees, carry: trade.carry, pnl: trade.pnl, ...(exit.evidence && { news: exit.evidence }) });
+  delete bot.newsAnchor;
   bot.position = null;
   bot.unrealized = 0;
 }
@@ -126,12 +128,21 @@ function review(book, bot, event, live) {
     return 0;
   }
   const protective = p && barrier(p, { open, high: open, low: open }, p.carry);
+  const news = !protective && live && p && bot.auto && book.newsExits === true && positionNews(event.news, {
+    symbol: bot.symbol, side: p.direction === 1 ? 'long' : 'short', opened: p.openedAt,
+    mark: { time, price: open }, now: event.decisionAt, anchor: recovery ? null : bot.newsAnchor, enabled: true,
+  });
+  if (news) {
+    bot.newsAnchor = news.anchor;
+    book.newsStatus = news.message;
+  }
   if (protective) close(book, bot, time, protective);
+  else if (news?.close) close(book, bot, time, { reason: 'news', price: open, evidence: news.evidence });
   else if (p && side === -p.direction) close(book, bot, time, { reason: 'signal', price: open });
   mark(bot, open);
   if (live) bot.status = bot.missing ? 'Candles unavailable' : recovery ? 'Recovery · exits only'
     : bot.position ? directionName(bot.position.direction) : 'Watching';
-  if (protective || recovery || bot.position || !side) return 0;
+  if (protective || news?.close || recovery || bot.position || !side) return 0;
   // A late mark can still close a position. Only open if the worker is
   // deciding inside the signal window, including the new side of a reversal.
   if (live) {
