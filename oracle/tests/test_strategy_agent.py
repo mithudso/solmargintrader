@@ -167,7 +167,11 @@ class StrategyTests(unittest.TestCase):
             self.assertIn("oracle/strategy_agent.py", z.namelist())
             self.assertTrue(all(x.endswith(".py") for x in z.namelist()))
             self.assertNotIn(b"--arm", z.read("__main__.py"))
-        self.assertEqual((600, 20), (spec("review")["StartInterval"], spec("guard")["StartInterval"]))
+        self.assertEqual(
+            [2, 12, 22, 32, 42, 52], [entry["Minute"] for entry in spec("review")["StartCalendarInterval"]]
+        )
+        self.assertNotIn("StartInterval", spec("review"))
+        self.assertEqual(20, spec("guard")["StartInterval"])
 
 
 class OwnerTests(unittest.TestCase):
@@ -453,3 +457,17 @@ class OwnerTests(unittest.TestCase):
         self.assertLess(net[2], 0)
         with patch.object(sources.gum, "_read", return_value=[]), self.assertRaises(ValueError):
             sources.minute_range("BNB", self.reads)
+
+    def test_external_position_reviews_cannot_own_or_act(self):
+        view = {
+            "phase": "Holding",
+            "Last confirmed position": "long from $1,000",
+            "Last mark": "$980",
+            "Last account read": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
+        }
+        info = {"monitors": {"JLP:BTC": view}, "btc_turn": 1}
+        agent.positions(info, [], None)
+        self.assertAlmostEqual(-0.02, view["price_move"])
+        self.assertTrue(view["confirmed_turn"])
+        self.assertEqual("preserve monitor", view["action"])
+        self.assertFalse(self.market.posts)

@@ -28,8 +28,9 @@ The installed Python archive handles these options.
 | `--review` | Run at most one decision per UTC ten-minute slot. Can trade when armed |
 | `--guard` | Reconcile and check only owned positions. Can close when armed |
 
-The review and guard launch agents run at login and every 600 and 20 seconds,
-respectively. Each process uses serial requests with a combined ceiling of 192
+The review runs at minutes 02, 12, 22, 32, 42 and 52 of each hour. Fixed clock
+times keep review duration from shifting the next run. The guard starts at
+login and runs every 20 seconds. Each process uses serial requests with a combined ceiling of 192
 calls per review or 96 per guard. Timeouts are 540 and 40 seconds. A process
 lock prevents overlapping reviews. A persisted slot rejects duplicate restarts.
 The separate guard can reconcile after interruption. The shared account lock

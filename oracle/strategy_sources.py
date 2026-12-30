@@ -449,7 +449,9 @@ def discover(db, policy, reads, history, now):
         return value
 
     try:
-        btc = {b[0]: b[-1] for b in cached("BTC", lambda: candles("BTC", end, reads))}
+        btc_bars = cached("BTC", lambda: candles("BTC", end, reads))
+        btc = {b[0]: b[-1] for b in btc_bars}
+        information["btc_turn"] = features(btc_bars[-9:], {}, []).get(end, {}).get("turn")
     except errors:
         btc = {}
         information["gaps"].append("BTC_lead")

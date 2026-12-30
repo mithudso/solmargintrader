@@ -1,5 +1,16 @@
 # Work continuation
 
+## Strategy review cadence
+
+Version: 1041
+Delta: v1040 to v1041. Anchor reviews to fixed clock times.
+
+The interval timer counted processing time between launches. Use the six
+calendar triggers at minutes 02 through 52 instead, keeping the independent
+guard running. Compare recorded slot starts, monitor labels and installed
+modules on verification. Treat browser moves and closed-bar reversals as
+observations only. Recheck account and position ownership at the venue.
+
 ## Ten-minute strategy agent delivery
 
 Version: 1040

@@ -14,6 +14,7 @@ import sys
 import time
 from collections import Counter
 from contextlib import closing, contextmanager
+from datetime import UTC, datetime
 
 from .gum_orders import GumError, gum_account_owner
 from .perps_api import BOOK, HOME, policy_at
@@ -259,6 +260,29 @@ def study(db, records, info, now):
 
 
 def positions(info, records, active):
+    # Browser values never supply order prices or proof of ownership.
+    for name, view in (info.get("monitors") or {}).items():
+        if view.get("phase") != "Holding":
+            continue
+        view["action"] = "preserve monitor"
+        view["adjustment"] = "no verified incremental net benefit"
+        try:
+            checked = datetime.strptime(view["Last account read"], "%Y-%m-%d %H:%M:%S UTC")
+            if not 0 <= time.time() - checked.replace(tzinfo=UTC).timestamp() <= 75:
+                raise ValueError
+            side, entry = view["Last confirmed position"].split(" from ")
+            direction = {"long": 1, "short": -1}[side]
+            mark = float(view["Last mark"].replace(",", "").removeprefix("$"))
+            basis = float(entry.replace(",", "").removeprefix("$"))
+            if not 0 < mark < float("inf") or not 0 < basis < float("inf"):
+                raise ValueError
+            view["price_move"] = direction * (mark / basis - 1)
+            turn = info.get("btc_turn") if name == "JLP:BTC" else None
+            if name.startswith("GUM:"):
+                turn = info["quotes"].get(name[4:], {}).get("turn")
+            view["confirmed_turn"] = turn == direction if turn is not None else None
+        except (KeyError, TypeError, ValueError):
+            view["adjustment"] = "monitor data unavailable or stale"
     inventory = info.get("inventory")
     if not inventory:
         return
@@ -270,11 +294,12 @@ def positions(info, records, active):
         pos["comparisons"] = {
             mode: max(
                 (
-                    r["training_net"]
+                    r["historical_usdc"][0]
                     for r in records
                     if r.get("rule", {}).get("symbol") == sym
                     and r["rule"]["mode"] == mode
-                    and r.get("training_net") is not None
+                    and r.get("historical_usdc")
+                    and r["historical_usdc"][0] is not None
                 ),
                 default=None,
             )

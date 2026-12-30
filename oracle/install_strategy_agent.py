@@ -53,15 +53,20 @@ def archive(python):
 
 
 def spec(name):
-    return {
+    config = {
         "Label": LABEL + "." + name,
         "ProgramArguments": [str(PROGRAM), "--" + name],
-        "RunAtLoad": True,
-        "StartInterval": STEP if name == "review" else 20,
         "ProcessType": "Background",
         "Umask": 0o077,
         "StandardErrorPath": str(DIRECTORY / "errors.log"),
     }
+    if name == "review":
+        # launchd interval timers also accumulate the previous job's runtime.
+        # Allow two minutes after bar close for the monitor to publish a plan.
+        config["StartCalendarInterval"] = [{"Minute": m} for m in range(2, 60, STEP // 60)]
+    else:
+        config.update(RunAtLoad=True, StartInterval=20)
+    return config
 
 
 def launch(name):
@@ -72,7 +77,17 @@ def launch(name):
     command = ["/bin/launchctl"]
     running = subprocess.run([*command, "print", job], capture_output=True, check=False).returncode == 0
     if running or path.exists():
-        require(path.is_file() and plistlib.loads(path.read_bytes()) == config, "different_job")
+        require(path.is_file() and not path.is_symlink(), "different_job")
+        prior = plistlib.loads(path.read_bytes())
+        if prior != config:
+            # Migrate only the original review job under the exclusive review
+            # lock. Never unload a guard or replace another program's job.
+            old = dict(config, RunAtLoad=True, StartInterval=STEP)
+            old.pop("StartCalendarInterval", None)
+            require(name == "review" and prior == old, "different_job")
+            if running:
+                subprocess.run([*command, "bootout", job], check=True)
+                running = False
     if not running:
         _replace(path, plistlib.dumps(config), 0o600)
         subprocess.run([*command, "bootstrap", domain, str(path)], check=True)
