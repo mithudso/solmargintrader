@@ -1,5 +1,37 @@
 # Work continuation
 
+## Ten-minute strategy agent delivery
+
+Version: 1040
+Delta: v1039 to v1040. Install independent strategy reviews and owned exits.
+
+Agent 1.0.0 reads the Jupiter monitor, pinned GUM markets, the local news
+archive and observed execution receipts. Its isolated installation uses two
+launch jobs, one private ledger and an account-bound mandate. Fresh installs
+are disarmed. The owner-approved installation completed two disarmed reviews
+and was then armed. No live order qualified during those reviews. The browser
+monitors stayed in place. The second review screened 12,406 monitor records
+and 2,800 factor combinations. None of the new combinations passed both cost
+scenarios. Distinguish simulated results from actual settlement.
+
+Keep the authorization paired with the ledger. A restart must not recreate the
+budget. For status and receipts use the installed agent. Continue collecting
+normal and delayed observations for two full 14-day windows before promotion.
+The loss threshold is a trading halt, not an execution guarantee. Historical
+fees and timing remain scenarios until matched by observed fills. See the
+versioned agent guide for qualification, protective controls and recovery.
+
+## Ten-minute strategy agent
+
+Version: 1039
+Delta: v1038 to v1039. Define standing authority for a separate trading agent.
+
+Optimize the task, then evaluate all Jupiter Perps strategies and open positions
+every ten minutes. Keep the existing owners and exits independent. Charge every
+increase against the one cumulative collateral budget. Validate unseen results
+after costs and timing, verify disarmed and armed behavior separately, then
+check service cadence and venue reconciliation after installation.
+
 ## Position news verification
 
 Version: 1038

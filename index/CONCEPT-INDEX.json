@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T01:14:44+00:00",
+  "generatedAt": "2026-12-30T02:18:17+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4716,
+      "matchingFiles": 4722,
       "shown": 30,
       "files": [
         {
@@ -161,7 +161,7 @@
         "universe",
         "top_coins"
       ],
-      "matchingFiles": 4639,
+      "matchingFiles": 4641,
       "shown": 30,
       "files": [
         {
@@ -439,7 +439,7 @@
         "borrow",
         "financing"
       ],
-      "matchingFiles": 4057,
+      "matchingFiles": 4059,
       "shown": 30,
       "files": [
         {
@@ -702,6 +702,145 @@
       "source": "backtester/core/strategies/__init__.py FAMILY"
     },
     {
+      "id": "execution-onchain",
+      "label": "On-chain execution reality",
+      "why": "Oracle-priced perps, priority fees as a product, per-account fee markets, dropped-versus-reverted. Decides whether a strategy is executable at all.",
+      "terms": [
+        "jupiter",
+        "jlp",
+        "oracle",
+        "priority",
+        "slippage",
+        "perps",
+        "solana"
+      ],
+      "matchingFiles": 1893,
+      "shown": 30,
+      "files": [
+        {
+          "path": "research/json/lab/global/BTC-ZEC-JUPITER-1000X-1s-per-trade.jsonl",
+          "hits": 1875
+        },
+        {
+          "path": "llms-executable.txt",
+          "hits": 937
+        },
+        {
+          "path": "memory.md",
+          "hits": 915
+        },
+        {
+          "path": "llms-filemap.txt",
+          "hits": 752
+        },
+        {
+          "path": "docs/FILES.md",
+          "hits": 734
+        },
+        {
+          "path": "docs/design/oracle-ui-2399/report.json",
+          "hits": 668
+        },
+        {
+          "path": "research/json/strategy_experiment/results/results.json",
+          "hits": 544
+        },
+        {
+          "path": "llms/jupsol-llms.txt",
+          "hits": 427
+        },
+        {
+          "path": "research/json/strategy_experiment/results/initial-gapped-run/results.json",
+          "hits": 408
+        },
+        {
+          "path": "prompts.md",
+          "hits": 378
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 326
+        },
+        {
+          "path": "archive/root-docs/indexes/FILES.md",
+          "hits": 284
+        },
+        {
+          "path": "research/RESEARCH-COMPENDIUM.md",
+          "hits": 273
+        },
+        {
+          "path": ".cdo/reviews-2026-11-12/oracle.json",
+          "hits": 271
+        },
+        {
+          "path": "extension/src/1000x/scalp.js",
+          "hits": 249
+        },
+        {
+          "path": "llms-infra.txt",
+          "hits": 228
+        },
+        {
+          "path": ".cdo/reviews-2026-11-12/ecosystem-combined-full-final.json",
+          "hits": 187
+        },
+        {
+          "path": "extension/README.md",
+          "hits": 172
+        },
+        {
+          "path": "skills/trading-and-investing/references/jupiter-jlp-pool.md",
+          "hits": 163
+        },
+        {
+          "path": "docs/archive/memory-2026-11-10.md",
+          "hits": 141
+        },
+        {
+          "path": "soltui/tui.py",
+          "hits": 141
+        },
+        {
+          "path": ".cdo/reviews-2026-11-13/cdo-forecast-app-delta.json",
+          "hits": 130
+        },
+        {
+          "path": "extension/test/market-recorder-fill.test.js",
+          "hits": 129
+        },
+        {
+          "path": "skills/trading-and-investing/references/jupiter-swap-routing-and-orders.md",
+          "hits": 127
+        },
+        {
+          "path": "skills/trading-and-investing/references/jupiter-perps-trading.md",
+          "hits": 125
+        },
+        {
+          "path": "skills/trading-and-investing/references/jlp-risk-profile-and-anti-patterns.md",
+          "hits": 124
+        },
+        {
+          "path": "docs/JUPITER-PERPS-PAPER.md",
+          "hits": 123
+        },
+        {
+          "path": "docs/JUPITER-1000X-SCALP.md",
+          "hits": 121
+        },
+        {
+          "path": "extension/tools/1000x-e2e.mjs",
+          "hits": 120
+        },
+        {
+          "path": "oracle_leverage/sdk/package-lock.json",
+          "hits": 115
+        }
+      ],
+      "source": "curated-from-repo-vocabulary"
+    },
+    {
       "id": "grid",
       "label": "Grid trading",
       "why": "A resting grid converts a sustained trend into a maximum-size losing position; the re-centring gate fired once in 1,875 bars.",
@@ -713,7 +852,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1887,
+      "matchingFiles": 1888,
       "shown": 30,
       "files": [
         {
@@ -840,145 +979,6 @@
       "source": "curated-from-repo-vocabulary"
     },
     {
-      "id": "execution-onchain",
-      "label": "On-chain execution reality",
-      "why": "Oracle-priced perps, priority fees as a product, per-account fee markets, dropped-versus-reverted. Decides whether a strategy is executable at all.",
-      "terms": [
-        "jupiter",
-        "jlp",
-        "oracle",
-        "priority",
-        "slippage",
-        "perps",
-        "solana"
-      ],
-      "matchingFiles": 1886,
-      "shown": 30,
-      "files": [
-        {
-          "path": "research/json/lab/global/BTC-ZEC-JUPITER-1000X-1s-per-trade.jsonl",
-          "hits": 1875
-        },
-        {
-          "path": "llms-executable.txt",
-          "hits": 937
-        },
-        {
-          "path": "memory.md",
-          "hits": 912
-        },
-        {
-          "path": "llms-filemap.txt",
-          "hits": 752
-        },
-        {
-          "path": "docs/FILES.md",
-          "hits": 734
-        },
-        {
-          "path": "docs/design/oracle-ui-2399/report.json",
-          "hits": 668
-        },
-        {
-          "path": "research/json/strategy_experiment/results/results.json",
-          "hits": 544
-        },
-        {
-          "path": "llms/jupsol-llms.txt",
-          "hits": 427
-        },
-        {
-          "path": "research/json/strategy_experiment/results/initial-gapped-run/results.json",
-          "hits": 408
-        },
-        {
-          "path": "prompts.md",
-          "hits": 373
-        },
-        {
-          "path": "website/src/journal-data.json",
-          "hits": 326
-        },
-        {
-          "path": "archive/root-docs/indexes/FILES.md",
-          "hits": 284
-        },
-        {
-          "path": "research/RESEARCH-COMPENDIUM.md",
-          "hits": 273
-        },
-        {
-          "path": ".cdo/reviews-2026-11-12/oracle.json",
-          "hits": 271
-        },
-        {
-          "path": "extension/src/1000x/scalp.js",
-          "hits": 249
-        },
-        {
-          "path": "llms-infra.txt",
-          "hits": 228
-        },
-        {
-          "path": ".cdo/reviews-2026-11-12/ecosystem-combined-full-final.json",
-          "hits": 187
-        },
-        {
-          "path": "extension/README.md",
-          "hits": 172
-        },
-        {
-          "path": "skills/trading-and-investing/references/jupiter-jlp-pool.md",
-          "hits": 163
-        },
-        {
-          "path": "docs/archive/memory-2026-11-10.md",
-          "hits": 141
-        },
-        {
-          "path": "soltui/tui.py",
-          "hits": 141
-        },
-        {
-          "path": ".cdo/reviews-2026-11-13/cdo-forecast-app-delta.json",
-          "hits": 130
-        },
-        {
-          "path": "extension/test/market-recorder-fill.test.js",
-          "hits": 129
-        },
-        {
-          "path": "skills/trading-and-investing/references/jupiter-swap-routing-and-orders.md",
-          "hits": 127
-        },
-        {
-          "path": "skills/trading-and-investing/references/jupiter-perps-trading.md",
-          "hits": 125
-        },
-        {
-          "path": "skills/trading-and-investing/references/jlp-risk-profile-and-anti-patterns.md",
-          "hits": 124
-        },
-        {
-          "path": "docs/JUPITER-PERPS-PAPER.md",
-          "hits": 123
-        },
-        {
-          "path": "docs/JUPITER-1000X-SCALP.md",
-          "hits": 121
-        },
-        {
-          "path": "extension/tools/1000x-e2e.mjs",
-          "hits": 120
-        },
-        {
-          "path": "oracle_leverage/sdk/package-lock.json",
-          "hits": 115
-        }
-      ],
-      "source": "curated-from-repo-vocabulary"
-    },
-    {
       "id": "data-integrity",
       "label": "Data integrity",
       "why": "Gaps refused rather than filled, columns resolved by name, timestamps monotone. A concatenated XRP series hides a 2.5-year join.",
@@ -990,7 +990,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1870,
+      "matchingFiles": 1872,
       "shown": 30,
       "files": [
         {
@@ -1252,6 +1252,141 @@
       "source": "backtester/core/strategies/__init__.py FAMILY"
     },
     {
+      "id": "benchmark",
+      "label": "Buy-and-hold benchmark",
+      "why": "Zero parameters, and it out-ranked all but one or two strategies on SOL and all five recommended configurations on ZEC.",
+      "terms": [
+        "buy_and_hold",
+        "benchmark",
+        "baseline"
+      ],
+      "matchingFiles": 1044,
+      "shown": 30,
+      "files": [
+        {
+          "path": ".cdo/reviews-2026-11-12/coverage.json",
+          "hits": 848
+        },
+        {
+          "path": "research/json/strategy_experiment/results/results.json",
+          "hits": 560
+        },
+        {
+          "path": "research/json/strategy_experiment/results/initial-gapped-run/results.json",
+          "hits": 424
+        },
+        {
+          "path": "research/json/results/news_events_20261112_manifest.json",
+          "hits": 280
+        },
+        {
+          "path": "research/json/strategy_experiment/audit_realism.json",
+          "hits": 178
+        },
+        {
+          "path": "research/json/big-move-cycle-20261129/binance.json",
+          "hits": 156
+        },
+        {
+          "path": "research/json/big-move-cycle-20261129/oracle.json",
+          "hits": 154
+        },
+        {
+          "path": "research/json/big-move-cycle-20261129/oracle-second-half.json",
+          "hits": 152
+        },
+        {
+          "path": "research/json/big-move-cycle-20261129/oracle-first-half.json",
+          "hits": 150
+        },
+        {
+          "path": "research/json/big-move-cycle-20261129/oracle-same-hours.json",
+          "hits": 136
+        },
+        {
+          "path": "research/json/big-move-cycle-20261129/coinbase-same-hours.json",
+          "hits": 132
+        },
+        {
+          "path": "research/json/tradingview-card-coverage.json",
+          "hits": 112
+        },
+        {
+          "path": "docs/FILES.md",
+          "hits": 92
+        },
+        {
+          "path": "research/json/lab/global/ZEC-1m.jsonl",
+          "hits": 85
+        },
+        {
+          "path": ".cdo/reviews-2026-11-12/research-scripts.json",
+          "hits": 81
+        },
+        {
+          "path": "research/json/strategy_experiment/results/auxiliary.json",
+          "hits": 77
+        },
+        {
+          "path": "memory.md",
+          "hits": 76
+        },
+        {
+          "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
+          "hits": 68
+        },
+        {
+          "path": "website/src/journal-data.json",
+          "hits": 67
+        },
+        {
+          "path": "archive/root-docs/indexes/FILES.md",
+          "hits": 61
+        },
+        {
+          "path": "research/json/tradingview-script-profiles/shard-b.jsonl",
+          "hits": 56
+        },
+        {
+          "path": "research/json/eth-week-20261117/summary.json",
+          "hits": 52
+        },
+        {
+          "path": "extension/test/fixtures/oracle-0.9-10m-state.json",
+          "hits": 51
+        },
+        {
+          "path": ".cdo/reviews-2026-11-12/final-owned-integration.json",
+          "hits": 50
+        },
+        {
+          "path": "research/json/hype-week-20261127/summary.json",
+          "hits": 48
+        },
+        {
+          "path": "research/json/tradingview-script-understanding.json",
+          "hits": 47
+        },
+        {
+          "path": "research/json/zec-expanded-20261113.llms/special-runner-summary.json",
+          "hits": 46
+        },
+        {
+          "path": ".cdo/reviews-2026-11-12/soltui-independent.json",
+          "hits": 44
+        },
+        {
+          "path": "research/hype-suite/ZEC-31d/summary.json",
+          "hits": 44
+        },
+        {
+          "path": ".cdo/reviews-2026-11-12/pipeline-pr241-ui-current.json",
+          "hits": 42
+        }
+      ],
+      "source": "curated-from-repo-vocabulary"
+    },
+    {
       "id": "family:momentum",
       "label": "Strategy family: momentum",
       "why": "A value of the FAMILY dict in backtester/core/strategies/__init__.py, which is the repo's own taxonomy rather than one imposed here.",
@@ -1387,141 +1522,6 @@
       "source": "backtester/core/strategies/__init__.py FAMILY"
     },
     {
-      "id": "benchmark",
-      "label": "Buy-and-hold benchmark",
-      "why": "Zero parameters, and it out-ranked all but one or two strategies on SOL and all five recommended configurations on ZEC.",
-      "terms": [
-        "buy_and_hold",
-        "benchmark",
-        "baseline"
-      ],
-      "matchingFiles": 1040,
-      "shown": 30,
-      "files": [
-        {
-          "path": ".cdo/reviews-2026-11-12/coverage.json",
-          "hits": 848
-        },
-        {
-          "path": "research/json/strategy_experiment/results/results.json",
-          "hits": 560
-        },
-        {
-          "path": "research/json/strategy_experiment/results/initial-gapped-run/results.json",
-          "hits": 424
-        },
-        {
-          "path": "research/json/results/news_events_20261112_manifest.json",
-          "hits": 280
-        },
-        {
-          "path": "research/json/strategy_experiment/audit_realism.json",
-          "hits": 178
-        },
-        {
-          "path": "research/json/big-move-cycle-20261129/binance.json",
-          "hits": 156
-        },
-        {
-          "path": "research/json/big-move-cycle-20261129/oracle.json",
-          "hits": 154
-        },
-        {
-          "path": "research/json/big-move-cycle-20261129/oracle-second-half.json",
-          "hits": 152
-        },
-        {
-          "path": "research/json/big-move-cycle-20261129/oracle-first-half.json",
-          "hits": 150
-        },
-        {
-          "path": "research/json/big-move-cycle-20261129/oracle-same-hours.json",
-          "hits": 136
-        },
-        {
-          "path": "research/json/big-move-cycle-20261129/coinbase-same-hours.json",
-          "hits": 132
-        },
-        {
-          "path": "research/json/tradingview-card-coverage.json",
-          "hits": 112
-        },
-        {
-          "path": "docs/FILES.md",
-          "hits": 92
-        },
-        {
-          "path": "research/json/lab/global/ZEC-1m.jsonl",
-          "hits": 85
-        },
-        {
-          "path": ".cdo/reviews-2026-11-12/research-scripts.json",
-          "hits": 81
-        },
-        {
-          "path": "research/json/strategy_experiment/results/auxiliary.json",
-          "hits": 77
-        },
-        {
-          "path": "memory.md",
-          "hits": 76
-        },
-        {
-          "path": "research/json/tradingview-script-profiles/shard-a.jsonl",
-          "hits": 68
-        },
-        {
-          "path": "website/src/journal-data.json",
-          "hits": 67
-        },
-        {
-          "path": "archive/root-docs/indexes/FILES.md",
-          "hits": 61
-        },
-        {
-          "path": "research/json/tradingview-script-profiles/shard-b.jsonl",
-          "hits": 56
-        },
-        {
-          "path": "research/json/eth-week-20261117/summary.json",
-          "hits": 52
-        },
-        {
-          "path": "extension/test/fixtures/oracle-0.9-10m-state.json",
-          "hits": 51
-        },
-        {
-          "path": ".cdo/reviews-2026-11-12/final-owned-integration.json",
-          "hits": 50
-        },
-        {
-          "path": "research/json/hype-week-20261127/summary.json",
-          "hits": 48
-        },
-        {
-          "path": "research/json/tradingview-script-understanding.json",
-          "hits": 47
-        },
-        {
-          "path": "research/json/zec-expanded-20261113.llms/special-runner-summary.json",
-          "hits": 46
-        },
-        {
-          "path": ".cdo/reviews-2026-11-12/soltui-independent.json",
-          "hits": 44
-        },
-        {
-          "path": "research/hype-suite/ZEC-31d/summary.json",
-          "hits": 44
-        },
-        {
-          "path": ".cdo/reviews-2026-11-12/pipeline-pr241-ui-current.json",
-          "hits": 42
-        }
-      ],
-      "source": "curated-from-repo-vocabulary"
-    },
-    {
       "id": "family:baseline",
       "label": "Strategy family: baseline",
       "why": "A value of the FAMILY dict in backtester/core/strategies/__init__.py, which is the repo's own taxonomy rather than one imposed here.",
@@ -1529,7 +1529,7 @@
         "buy_and_hold",
         "baseline"
       ],
-      "matchingFiles": 863,
+      "matchingFiles": 866,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 726,
+      "matchingFiles": 727,
       "shown": 30,
       "files": [
         {
@@ -1939,7 +1939,7 @@
         "bb_breakout",
         "keltner"
       ],
-      "matchingFiles": 714,
+      "matchingFiles": 716,
       "shown": 30,
       "files": [
         {
