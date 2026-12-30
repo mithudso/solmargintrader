@@ -77,7 +77,8 @@ function reconciles({ auto, bots, recent }) {
   const totals = new Map(bots.map(b => [b, { trades: 0, wins: 0, pnl: 0, fees: 0, carry: 0 }]));
   for (const row of recent) {
     const bot = bots.find(b => row?.symbol === b.symbol && row.rule === b.rule && row.auto === b.auto);
-    if (!bot || ![1, -1].includes(row.direction) || !['take', 'stop', 'signal', 'liquidation'].includes(row.reason)
+    if (!bot || ![1, -1].includes(row.direction) || !['take', 'stop', 'signal', 'liquidation', 'news'].includes(row.reason)
+        || (row.reason === 'news' && !row.auto)
         || ![row.entry, row.price, row.openedAt, row.time, row.fees].every(finiteTime)
         || row.time < row.openedAt || row.time > bot.lastPoint || !entryRecorded(bot, row)
         || !Number.isFinite(row.pnl) || !Number.isFinite(row.carry)) return false;
@@ -98,6 +99,7 @@ function reconciles({ auto, bots, recent }) {
 function verify(state, rule) {
   const { id, legs } = identity(rule);
   if (state?.version !== 1 || state.id !== id || typeof state.running !== 'boolean'
+      || (state.newsExits !== undefined && (rule !== null || typeof state.newsExits !== 'boolean'))
       || typeof state.halted !== 'boolean' || !Number.isSafeInteger(state.epoch) || state.epoch < 1
       || !finiteTime(state.started) || state.started > 8640000000000
       || !Number.isFinite(state.lastTick) || state.lastTick > 8640000000000 || (state.lastTick !== 0 && state.lastTick < state.started)
@@ -171,7 +173,7 @@ function eventFor(symbol, feed, now) {
     for (const step of STEPS) values[step] = closedIndicators(feed.history, time, step);
   }
   return { bar: { time, open: price, close: price, high: price, low: price },
-    at: time, decisionAt: now, reference: price, values, long, short, executable: true, entryBlocked };
+    news: feed.news, at: time, decisionAt: now, reference: price, values, long, short, executable: true, entryBlocked };
 }
 
 export function advancePortfolio(state, feeds, now, rule = null) {

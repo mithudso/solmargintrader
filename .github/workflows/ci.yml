@@ -102,6 +102,9 @@ jobs:
 
       # No install step: the extension has zero runtime and zero dev
       # dependencies by design, so there is nothing to cache or audit.
+      - name: Offline position news collector and native boundary
+        working-directory: .
+        run: python3 -W error::ResourceWarning -m unittest scripts.test_position_news
       - name: Unit and parity tests
         run: node --test
 

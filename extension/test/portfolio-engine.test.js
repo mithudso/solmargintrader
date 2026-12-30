@@ -332,3 +332,30 @@ test('a HYPE drawdown halt stops reads once flat and cannot be undone with pause
   main.halted = true;
   assert.equal(portfolioActive(main),true, 'the original comparisons are still active');
 });
+
+test('news closes only enabled paper Auto after a later adverse mark and charges both legs', () => {
+  const sources = ['coindesk', 'decrypt'];
+  const reports = sources.map((source, i) => ({
+    source, asset: 'ZEC', kind: 'breach', published: t + 2, seen: t + 5, id: String(i).repeat(24),
+  }));
+  const advance = (state, at, price) => {
+    const feeds = feed(t + at, price);
+    feeds.ZEC.news = { version: '1.0.0', at: t + 6, sources, reports };
+    return advancePortfolio(state, feeds, t + at);
+  };
+  for (const newsExits of [false, true]) {
+    const baseline = advance({ ...active(), newsExits }, 15, 100);
+    assert.equal(baseline.recent.length, 0);
+    const result = advance(baseline, 30, 99.4);
+    assert.equal(result.recent.length, Number(newsExits));
+    if (newsExits) {
+      assert.equal(result.recent[0].reason, 'news');
+      assert.equal(result.recent[0].news.reference, 100);
+      assert.ok(result.recent[0].fees > 0);
+      assert.equal(result.auto.equity, 2500 + result.recent[0].pnl);
+      assert.ok(result.bots.some(b => !b.auto && b.position));
+      assert.equal(advance(result, 45, 99.4).recent.length, 1);
+    }
+    assert.equal(advance(baseline, 30, 97).recent[0].reason, 'stop');
+  }
+});

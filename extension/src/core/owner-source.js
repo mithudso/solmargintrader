@@ -117,6 +117,7 @@ export const OWNER_SOURCE_FILES = [
   "src/perps/portfolio-study.js",
   "src/perps/portfolio-ticket.js",
   "src/perps/portfolio.js",
+  "src/perps/position-news.js",
   "src/perps/replay.js",
   "src/perps/strategies.js",
   "src/perps/volty-status.js",

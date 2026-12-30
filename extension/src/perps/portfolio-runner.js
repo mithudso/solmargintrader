@@ -1,5 +1,6 @@
 /** Acquire one public observation per market for every strategy in the
  * portfolio. Only a previously started paper run can trigger these reads. */
+import { readPositionNews } from './position-news.js';
 import { readMinutes, readSnapshot } from './market.js';
 import { SYMBOLS } from './portfolio-signals.js';
 import { portfolioStore } from './portfolio-store.js';
@@ -43,7 +44,7 @@ async function observe(symbol, cached, signal, snapshot, minutes, clock) {
 }
 
 export function createPortfolioRunner({
-  snapshot = readSnapshot, minutes = readMinutes,
+  snapshot = readSnapshot, minutes = readMinutes, news = readPositionNews,
   clock = () => Math.floor(Date.now() / 1000), store = () => portfolioStore(globalThis.indexedDB, clock),
 } = {}) {
   async function tick() {
@@ -54,6 +55,8 @@ export function createPortfolioRunner({
     // cannot discard healthy quotes or cause a previous price to be reused.
     const signal = AbortSignal.timeout(14000);
     const symbols = inputs.state ? SYMBOLS : ['HYPE'];
+    // Start the local cache read alongside market data, never await it.
+    if (inputs.state?.newsExits) news();
     const observations = await Promise.all(symbols.map(async symbol => [
       symbol, await observe(symbol, inputs.candles[symbol], signal, snapshot, minutes, clock),
     ]));
@@ -65,6 +68,10 @@ export function createPortfolioRunner({
     // Give every due book the same marks. Write the shared cache once, and
     // finish healthy commits before surfacing any individual write failure.
     const feeds = Object.fromEntries(observations);
+    if (inputs.state?.newsExits) {
+      const reports = news();
+      for (const feed of Object.values(feeds)) feed.news = reports;
+    }
     const writes = [];
     if (inputs.state) writes.push(ledger.commit(inputs.state, feeds, refreshed));
     for (const trial of inputs.trials ?? []) {

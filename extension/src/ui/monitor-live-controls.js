@@ -1,3 +1,4 @@
+import { newsAvailable } from '../perps/position-news.js';
 import { entryCounts, entryWindow, liveSession, orderNotice, sessionButtons, sessionsOf } from '../perps/live-controls.js';
 import { entryStatus } from '../perps/live-strategy.js';
 import { monitorMarket } from '../perps/market.js';
@@ -161,8 +162,16 @@ function choices(select, items, selected) {
 export function mountLive(snapshot, onSessionChange = () => {}) {
   const dialog = $('review'), consent = $('consent'), amount = $('collateral');
   const count = $('entries'), days = $('days');
-  const reviewed = () => count.value !== '1' && !repeatAvailable() ? null :
-    startArgs(choice, amount.value, count.value, days.value);
+  const news = $('news');
+  const reviewed = () => {
+    if (count.value !== '1' && !repeatAvailable()) return null;
+    const args = startArgs(choice, amount.value, count.value, days.value);
+    if (args && news.checked) {
+      if (choice.type !== 'perpsLiveAuto' || !newsAvailable()) return null;
+      args.newsExits = true;
+    }
+    return args;
+  };
   const units = $('exit-units');
   const channels = new Map();
   let choice, recovery, focus, posted, seen, agreed, reviewHash, timer;
@@ -356,7 +365,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
         (type === types[1] ? 'Perps can still trade other coins.' : 'Other coins can still trade.')].filter(Boolean).join(' ')
       : s?.owner === false && !idle(s) ? 'Managed in another tab. ' + s.message
       : s?.message || 'Paper Auto runs separately.';
-    const text = [...description, message, !pending && orderNotice(s)].filter(Boolean).join(' · ');
+    const text = [...description, message, s?.newsStatus, !pending && orderNotice(s)].filter(Boolean).join(' · ');
     if ($('status').textContent !== text) $('status').textContent = text;
     if (posted && sessionIssue(posted.market) !== posted.text) {
       if ($('notice').textContent === posted.text) notice('');
@@ -421,6 +430,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
       onFlat && 'Exit on lost direction'].filter(Boolean).join(' · ');
     count.value = '1';
     days.value = '1';
+    news.checked = false;
+    $('news-row').hidden = choice.type !== 'perpsLiveAuto' || !newsAvailable();
     $('budget').hidden = !repeatable(choice) || !repeatAvailable();
     reviewRisk();
     $('order').hidden = false;
@@ -468,7 +479,7 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     channels.set(type, channel);
   }
 
-  amount.oninput = units.oninput = count.onchange = days.onchange = () => {
+  news.onchange = amount.oninput = units.oninput = count.onchange = days.onchange = () => {
     agreed = null;
     consent.checked = false;
     if (choice) reviewRisk();

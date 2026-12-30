@@ -501,3 +501,64 @@ export function classicMarketBlock(session, signal, catalog, now) {
   }
   return terms.fee_brackets.at(-1)[1] === rate ? null : changed;
 }
+
+// A news item supplies neither quantity nor execution price. A freshly
+// observed move against an existing position must follow corroboration.
+// Times here are seconds, like venue marks. No feed text reaches an order.
+const publishers = new Set(['coindesk', 'cointelegraph', 'decrypt', 'cryptoslate', 'cnbc', 'marketwatch', 'fed', 'sec']);
+const newsDirection = { halt: -1, breach: -1, etf_rejected: -1, etf_approved: 1,
+  list_coinbase: 1, list_binance: 1, list_kraken: 1, list_okx: 1,
+  delist_coinbase: -1, delist_binance: -1, delist_kraken: -1, delist_okx: -1,
+  rate_hike: -1, rate_cut: 1, mention: 0, disputed: 0 };
+const timestamp = n => Number.isSafeInteger(n) && n > 0;
+const positiveMark = n => Number.isFinite(n) && n > 0;
+
+export function positionNews(feed, { symbol, side, opened, mark, now, anchor, enabled }) {
+  const hold = message => ({ message });
+  if (typeof symbol !== 'string' || !/^[A-Z][A-Z0-9]{0,11}$/.test(symbol) || !['long', 'short'].includes(side) ||
+      !positiveMark(opened) || !positiveMark(now) || !positiveMark(mark?.price) ||
+      !positiveMark(mark.time) || mark.time <= opened || mark.time > now || now - mark.time > 20 ||
+      feed?.version !== '1.0.0' || !timestamp(feed.at) || feed.at > now || now - feed.at > 300 ||
+      !Array.isArray(feed.sources) || feed.sources.length > publishers.size ||
+      !feed.sources.every(p => publishers.has(p)) || new Set(feed.sources).size !== feed.sources.length ||
+      !Array.isArray(feed.reports) || feed.reports.length > 256) return hold('News or mark unavailable');
+  if (feed.sources.length < 2) return hold('News needs two healthy publishers');
+  const reports = [];
+  for (const r of feed.reports) {
+    if (!r || !feed.sources.includes(r.source) || typeof r.id !== 'string' || !/^[a-f0-9]{24}$/.test(r.id) ||
+        typeof r.asset !== 'string' || !/^(\*|[A-Z][A-Z0-9]{0,11})$/.test(r.asset) ||
+        typeof r.kind !== 'string' || !Object.hasOwn(newsDirection, r.kind) ||
+        (r.kind !== 'disputed' && (r.asset === '*') !== r.kind.startsWith('rate_')) ||
+        !timestamp(r.published) || !timestamp(r.seen) || r.published > r.seen || r.seen > feed.at)
+      return hold('News data rejected');
+    if ((r.asset === symbol || r.asset === '*') && now - r.published <= 900 && r.published > opened)
+      reports.push(r);
+  }
+  const adverse = side === 'long' ? -1 : 1;
+  const relevant = reports.filter(r => newsDirection[r.kind] === adverse);
+  if (!relevant.length) return hold('News · ' + feed.sources.length + ' feeds · ' +
+    (reports.length ? 'no adverse event' : 'no new match'));
+  if (reports.some(r => r.kind === 'disputed' || newsDirection[r.kind] === -adverse))
+    return hold('Conflicting news · hold');
+  // Use the earliest qualifying pair. A later copy cannot move the baseline.
+  relevant.sort((a, b) => a.seen - b.seen || a.id.localeCompare(b.id));
+  for (const b of relevant) {
+    const a = relevant.find(r => r.seen <= b.seen && r.asset === b.asset && r.kind === b.kind &&
+      r.source !== b.source && r.id !== b.id && Math.abs(r.published - b.published) <= 600);
+    if (!a || mark.time <= b.seen) continue;
+    const key = [symbol, side, opened, b.kind, a.id, b.id].join('/');
+    const title = b.kind.replaceAll('_', ' ') + ' · ' + a.source + ' + ' + b.source;
+    if (anchor?.key !== key || !positiveMark(anchor.price) || !positiveMark(anchor.time) ||
+        anchor.time <= b.seen || anchor.time >= mark.time || mark.time - anchor.time > 300) {
+      return { message: title + ' · watching price', anchor: { key, time: mark.time, price: mark.price } };
+    }
+    const move = adverse * (mark.price / anchor.price - 1);
+    const exit = Number.isFinite(move) && move >= 0.005 - 1e-12;
+    return { anchor, message: title + (exit ? ' · adverse move confirmed' : ' · watching price'),
+      ...(exit && enabled === true ? { close: true, evidence: {
+        key, title, reference: anchor.price, observed: anchor.time, price: mark.price, time: mark.time,
+        expires: Math.min(a.published + 900, b.published + 900, feed.at + 300, anchor.time + 300, mark.time + 20),
+      } } : {}) };
+  }
+  return hold('News · awaiting corroboration and a fresh mark');
+}

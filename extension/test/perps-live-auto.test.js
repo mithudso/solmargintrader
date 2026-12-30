@@ -1905,6 +1905,7 @@ test('Chrome is asked to keep both session tabs loaded, and a refusal changes no
 function apiFixture(options = {}) {
   const address = 'a'.repeat(44), sent = [];
   const f = monitorSetup({ market: 'GUM:BNB', symbol: 'BNB', address }, {
+    news: () => options.report,
     gumApi: async (request, permit) => {
       sent.push(request);
       if (request.action === 'read') {
@@ -2096,4 +2097,72 @@ test('daily repeats require a new direction after exit, even on the next candle'
   }
   assert.equal(newMonitorSignal(closed, { interval, bar, since: bar }), true);
   assert.equal(newMonitorSignal((bar + interval) * 1000, { interval, bar, since: bar }), false);
+});
+
+function incident(at) {
+  const sources = ['coindesk', 'decrypt'];
+  return { version: '1.0.0', at, sources, reports: sources.map((source, i) => ({
+    source, asset: 'SOL', kind: 'halt', id: String(i).repeat(24), published: at - 2, seen: at - 1,
+  })) };
+}
+
+test('reviewed news exits reduce only the confirmed holding, record evidence and end after two flat reads', async () => {
+  let report;
+  const f = setup({ news: () => report });
+  await f.holdLong({ newsExits: true, entries: 2 });
+  report = incident(f.time / 1000 + 4);
+  assert.equal((await f.tick(100)).phase, 'holding');
+  assert.equal((await f.tick(99.4)).phase, 'closing');
+  assert.equal(f.presses.length, 2);
+  const { msg, checkpoint } = f.presses[1];
+  assert.equal(msg.action, 'close');
+  assert.deepEqual(msg.position, row);
+  assert.match(checkpoint.intent.news, /coindesk|decrypt/);
+  assert.equal(checkpoint.newsExits, true);
+  const audit = await f.send({ action: 'status' }, observer);
+  assert.ok(audit.attempts[0].events.some(event => event.message.includes(report.reports[0].id)));
+  assert.equal((await f.tick(99)).phase, 'closing');
+  f.account.position = null;
+  assert.equal((await f.tick(99)).phase, 'closing');
+  assert.equal((await f.tick(99)).phase, 'stopped');
+  assert.equal(f.presses.length, 2);
+});
+
+test('news defaults to watch only and cannot bypass an account change, a halt, or an uncertain close', async () => {
+  for (const scenario of ['watch', 'changed', 'halt', 'unknown', 'expired', 'stop']) {
+    let report;
+    const f = setup({ news: () => report });
+    await f.holdLong(scenario === 'watch' ? {} : { newsExits: true });
+    report = incident(f.time / 1000 + 4);
+    await f.tick(100);
+    if (scenario === 'changed') f.account.position = { ...row, sizeBase: '9', size: '900' };
+    if (scenario === 'halt') f.halt = true;
+    if (scenario === 'unknown') f.uncertain = true;
+    if (scenario === 'expired') report = null;
+    await f.tick(scenario === 'stop' ? 97 : 99.4);
+    await f.tick(99.4);
+    if (scenario === 'stop') assert.equal(f.presses[1].checkpoint.intent.news, undefined);
+    assert.equal(f.presses.length, ['unknown', 'stop'].includes(scenario) ? 2 : 1, scenario);
+  }
+});
+
+test('the news rule uses the matching GUM holding and both signing permits without a page fallback', async () => {
+  const options = {};
+  const f = apiFixture(options);
+  await f.begin({ newsExits: true, entries: 2, entryDays: 1 });
+  assert.equal((await f.advance()).phase, 'opening');
+  f.position = { ...row, coin: 'BNB', size: '0.85 BNB', sizeBase: '0.85', sizeUsd: 85, entryText: '100' };
+  assert.equal((await f.advance()).phase, 'holding');
+  options.report = incident(f.time / 1000 + 4);
+  for (const r of options.report.reports) r.asset = 'BNB';
+  assert.equal((await f.advance(100)).phase, 'holding');
+  assert.equal((await f.advance(99.4)).phase, 'closing');
+  assert.equal(f.published, 2);
+  assert.equal(f.sent.at(-1).sizeBase, '0.85');
+  assert.equal(f.sent.at(-1).action, 'close');
+  assert.equal(f.sent.at(-1).reference, 99.4);
+  assert.equal(f.tabs.length, 0);
+  f.position = null;
+  await f.advance();
+  assert.equal((await f.advance()).phase, 'stopped');
 });

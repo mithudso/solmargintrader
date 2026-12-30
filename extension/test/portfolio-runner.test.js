@@ -342,3 +342,14 @@ test('a failure committing one HYPE book does not roll back another', async () =
   await h.worker()();
   assert.ok((await h.ledger.readHypeStatus()).trials.every(s => s.lastTick === h.now));
 });
+
+test('news preferences persist only on the paper Auto book and invalidate concurrent ticks', async () => {
+  const { ledger } = harness();
+  const original = await ledger.control(true, null);
+  const changed = await ledger.news(true, original.epoch);
+  assert.equal(changed.newsExits, true);
+  assert.equal((await ledger.read()).newsExits, true);
+  await assert.rejects(ledger.news(false, original.epoch), /Refresh/);
+  assert.equal(await ledger.commit(original, {}, []), null);
+  assert.equal((await ledger.news(false, changed.epoch)).newsExits, false);
+});

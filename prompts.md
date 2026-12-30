@@ -1,5 +1,12 @@
 # Prompt history
 
+## Automated position news monitor
+
+Version: 526
+Delta: v525 to v526. Record the news monitor request and scope.
+
+> Create a news monitor using a subscription model to financial and crypto news feeds that checks for news items that will likely affect the price of the coins that I have positions in, and uses that information to make informed changes to the positions. Create the skills and agents and scripts necessary for this to be an entirely automated process.
+
 ## Strategy trade automation
 
 Version: 525

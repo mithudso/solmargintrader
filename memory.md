@@ -1,5 +1,29 @@
 # Work continuation
 
+## Position news verification
+
+Version: 1038
+Delta: v1037 to v1038. Connect the local collector to the existing Perps exit path.
+
+The 1.0.0 collector subscribes to eight feeds, stores bounded local metadata,
+and sends public event fields through an origin-bound read-only host. Extension
+0.75.0 needs separate paper or live approval for a full close. Two publishers
+and a fresh 0.5% adverse move after observation are required. No entries or
+account adoption. The threshold is uncalibrated.
+
+The collector and native read ran locally. A failed publisher recovered after
+backoff. Offline tests covered both sides, settlement, refusal and a lost reply.
+Isolated Chrome passed the 32 checks and Perps scenarios. Keep existing live
+monitors running until idle. Verify the loaded extension version and news
+setting on each newly reviewed session. A simulated news close ended a multi-entry grant with unused entries. The review stays hidden on older workers. No live trade was attempted.
+
+## Position news monitor in progress
+
+Version: 1037
+Delta: v1036 to v1037. Record the news monitor request and scope.
+
+Target the existing Jupiter Perps session owner. The earlier publication study gives no calibrated edge. Build configurable local financial and crypto subscriptions, corroboration and adverse price confirmation, close-only controls, automation and operator skills. Preserve concurrent Perps changes and all disarmed defaults. Remaining work includes implementation, verification and delivery.
+
 ## Bounded Perps strategy review
 
 Version: 1036

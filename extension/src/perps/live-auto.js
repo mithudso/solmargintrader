@@ -3,7 +3,8 @@
  * blocks new grants, but can never authorize a press or resume a session.
  * While the same worker lives, a confirmed position with no request in flight
  * keeps its approved exits through sleep or an outage. Entries never do. */
-import { matchesOpening, monitorEntryDeadline, newMonitorSignal, perpsEntryBlock, perpsRoute, perpsRuntimeReady, validatePerpsSession } from '../core/risk.js';
+import { readPositionNews } from './position-news.js';
+import { positionNews, matchesOpening, monitorEntryDeadline, newMonitorSignal, perpsEntryBlock, perpsRoute, perpsRuntimeReady, validatePerpsSession } from '../core/risk.js';
 import { apiIssue, apiRequest } from './gum-api.js';
 import { monitorMarket, readExitPrices, readSnapshot, readMinutes } from './market.js';
 import { MARKETS } from './model.js';
@@ -42,6 +43,7 @@ function summary(s) {
   const { id, phase, symbol, rule, entries, used, collateral, entryDeadline, message } = s;
   const selection = s.market ? { market: s.market, planId: s.planId } : {};
   return { id, phase, symbol, rule, ...selection, entries, used, collateral, entryDeadline,
+    ...(s.newsExits ? { newsExits: true } : {}),
     ...(s.entryDays && { entryDays: s.entryDays }),
     ...(s.exitOnly && { exitsOnly: true }),
     ...(s.apiSession ? { route: 'api' } : {}),
@@ -88,7 +90,7 @@ function checkpoint(s) {
 function matchesCheckpoint(s, saved) {
   const expected = checkpoint(s);
   return ['id', 'symbol', 'rule', 'market', 'planId', 'apiSession', 'phase', 'entries', 'used', 'collateral',
-    'confirmedEntries', 'entryDays', 'entryDeadline', 'exitsOnly']
+    'confirmedEntries', 'entryDays', 'entryDeadline', 'exitsOnly', 'newsExits']
     .every(key => saved?.[key] === expected[key]) &&
     Object.entries(expected.intent).every(([key, value]) => saved.intent?.[key] === value) &&
     (expected.holding ? saved.holding?.side === expected.holding.side && saved.holding?.entry === expected.holding.entry
@@ -142,7 +144,7 @@ const PAUSED = ' Exit monitoring is paused until the same wallet and position ar
 // Only a confirmed position with no request in flight can outlast a gap.
 const held = s => Boolean(s.position && !s.intent);
 
-export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, monitorSignal, gumApi,
+export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, monitorSignal, gumApi, news = readPositionNews,
   now = Date.now, uuid = () => crypto.randomUUID(), snapshot = readSnapshot, exitPrices = readExitPrices, minutes = readMinutes,
   key = CHECKPOINT, log = createOrderLog(storage, now, hints), others = () => [], uptime = () => performance.now() }) {
   let current, pending, stopping, last = OFF;
@@ -210,7 +212,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   }
 
   async function sessionStatus(sender) {
-    const running = () => ({ ...summary(current), ...(sender ? { owner: owner(current, sender) } : {}) });
+    const running = () => ({ ...summary(current),
+      ...(current.newsStatus ? { newsStatus: current.newsStatus } : {}), ...(sender ? { owner: owner(current, sender) } : {}) });
     if (current) return running();
     const data = await storage.get(key);
     if (current) return running();
@@ -261,6 +264,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   // Keep the approved exits of a held position, but act on nothing until a
   // later check has read the page again. The grant stays in this worker only.
   function pause(s, why) {
+    s.newsAnchor = null;
     s.gap = Math.min(s.lastTick, now());
     s.reverse = null;
     s.flatAt = null;
@@ -433,6 +437,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     const s = current = {
       id: uuid(), token: uuid(), symbol, rule, entries, collateral, confirmed, used: 0, confirmedEntries: 0, started, entryDeadline,
       opening: args.opening,
+      // Recovery never inherits an additional authorization from disk.
+      newsExits: !resume && args.newsExits === true,
       ...(args.entryDays && { entryDays: args.entryDays }),
       ...(resume ? { exitOnly: recovery.exitOnly, plan: recovery.plan, used: args.used, confirmedEntries: args.confirmedEntries,
         opened: recovery.exitOnly.opened, observed: { ...recovery.plan, side: recovery.exitOnly.side } } : {}),
@@ -489,7 +495,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     }
   }
 
-  async function press(s, action, reason, price, side, until, retry) {
+  async function press(s, action, reason, price, side, until, retry, newsEvidence) {
     if (!active(s)) return;
     if (s.exitOnly && action !== 'close') return finish(s, 'Exit-only session cannot open a position.');
     // An exit gives another coin's press its turn, but never waits for an order
@@ -499,16 +505,19 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       return;
     }
     if (action === 'close' && others().some(o => now() - o.live()?.sentAt < TURN_MS)) {
-      s.due = { ...s.due, reason, at: now() };
+      // A news exit must qualify again at the next fresh mark.
+      if (!newsEvidence) s.due = { ...s.due, reason, at: now() };
       s.message = 'Exit due: ' + reason + '. Another coin is sending an order. Trying again.';
       return;
     }
     const expires = Math.min(now() + PAGE_TIMEOUT, until);
     if (expires - now() < 1000) return;
     s.intent = { action, price, side, reason, at: now(), expires };
+    if (newsEvidence) s.intent.news = JSON.stringify(newsEvidence);
     s.sentAt = s.intent.at;
     s.due = null;
-    log.begin(s);
+    log.begin(s, newsEvidence);
+    if (newsEvidence) log.add(s, 'news_exit');
     if (action === 'open') s.used++;
     state(s, action === 'open' ? 'opening' : 'closing', reason +
       (s.apiSession ? ' · Checking the GUM API order.' : ' · Check Jupiter for a wallet prompt.'));
@@ -557,7 +566,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (action === 'close' && !authorizedClick && result?.ok === false && result.clicked === undefined && RECHECK.has(result.reason)) {
       log.finish(s, 'refused');
       s.intent = null;
-      s.due = { reason, at: now(), refused: true };
+      if (!newsEvidence) s.due = { reason, at: now(), refused: true };
       state(s, 'holding', 'Exit due: ' + reason + '. Nothing was sent. ' + hints[result.reason] +
         ' Trying again. Close it on Jupiter if this message stays.');
       return save(s);
@@ -684,9 +693,12 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         if (now() - s.flatAt < 1000) return false;
         s.flatAt = null;
         log.finish(s, 'closed');
+        const newsClosed = Boolean(s.intent.news);
+        s.newsAnchor = null;
+        s.newsStatus = null;
         s.intent = null;
         s.position = null;
-        if (s.exitOnly || s.used >= s.entries || now() >= s.entryDeadline) {
+        if (newsClosed || s.exitOnly || s.used >= s.entries || now() >= s.entryDeadline) {
           await finish(s, 'Position closed. Session complete.', { uncertain: false, stopCode: 'complete' });
           return false;
         }
@@ -963,6 +975,20 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       if (!s.market) s.cursor.protectiveMarks = protection.point === mark ? [mark] : [protection.point, mark];
       s.cursor.missing = true;
       return close(protection.reason);
+    }
+    if (s.position && !s.exitOnly) {
+      // News never waits on I/O and cannot preempt an existing stop or target.
+      const decision = positionNews(news(), { symbol: s.symbol, side: s.position.side,
+        opened: s.confirmedAt / 1000, mark, now: now() / 1000, enabled: s.newsExits, anchor: s.newsAnchor });
+      s.newsAnchor = decision.anchor;
+      s.newsStatus = (s.newsExits ? 'News exits on · ' : 'News watch only · ') + decision.message;
+      if (decision.close && decision.evidence.expires * 1000 - now() >= 1000) {
+        s.reverse = null;
+        s.cursor.missing = true;
+        s.cursor.time = mark.time;
+        return press(s, 'close', 'News exit · ' + decision.evidence.title, mark.price,
+          s.position.side, Math.floor(decision.evidence.expires * 1000), false, decision.evidence);
+      }
     }
     if (s.market) return monitorStep(s, account, quote, fresh, close);
     const end = Math.floor(mark.time / rule.step) * rule.step;

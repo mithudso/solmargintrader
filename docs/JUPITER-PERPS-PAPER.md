@@ -1,6 +1,8 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.74.0 · GUM uses the order API by default. Changing the trade under review clears consent.
+[Optional position news](POSITION-NEWS.md) can end a reviewed Perps session after a corroborated adverse event.
+
+Extension 0.75.0 · GUM uses the order API by default. Changing the trade under review clears consent.
 
 For multiple entries, open **Paper monitor**, select the Perps market and
 strategy, then choose **Start live trade**. The default is one entry within
