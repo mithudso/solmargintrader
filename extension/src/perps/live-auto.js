@@ -3,7 +3,7 @@
  * blocks new grants, but can never authorize a press or resume a session.
  * While the same worker lives, a confirmed position with no request in flight
  * keeps its approved exits through sleep or an outage. Entries never do. */
-import { matchesOpening, monitorEntryDeadline, perpsEntryBlock, perpsRoute, perpsRuntimeReady, validatePerpsSession } from '../core/risk.js';
+import { matchesOpening, monitorEntryDeadline, newMonitorSignal, perpsEntryBlock, perpsRoute, perpsRuntimeReady, validatePerpsSession } from '../core/risk.js';
 import { apiIssue, apiRequest } from './gum-api.js';
 import { monitorMarket, readExitPrices, readSnapshot, readMinutes } from './market.js';
 import { MARKETS } from './model.js';
@@ -42,6 +42,8 @@ function summary(s) {
   const { id, phase, symbol, rule, entries, used, collateral, entryDeadline, message } = s;
   const selection = s.market ? { market: s.market, planId: s.planId } : {};
   return { id, phase, symbol, rule, ...selection, entries, used, collateral, entryDeadline,
+    ...(s.entryDays && { entryDays: s.entryDays }),
+    ...(s.exitOnly && { exitsOnly: true }),
     ...(s.apiSession ? { route: 'api' } : {}),
     confirmedEntries: s.confirmedEntries, diagnostic: s.diagnostic,
     message: s.accountWarning || message, recovery: phase === 'blocked' };
@@ -85,7 +87,8 @@ function checkpoint(s) {
 
 function matchesCheckpoint(s, saved) {
   const expected = checkpoint(s);
-  return ['id', 'symbol', 'rule', 'market', 'planId', 'apiSession', 'phase', 'entries', 'used', 'collateral', 'entryDeadline']
+  return ['id', 'symbol', 'rule', 'market', 'planId', 'apiSession', 'phase', 'entries', 'used', 'collateral',
+    'confirmedEntries', 'entryDays', 'entryDeadline', 'exitsOnly']
     .every(key => saved?.[key] === expected[key]) &&
     Object.entries(expected.intent).every(([key, value]) => saved.intent?.[key] === value) &&
     (expected.holding ? saved.holding?.side === expected.holding.side && saved.holding?.entry === expected.holding.entry
@@ -173,9 +176,9 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
 
   async function activity() {
     const attempts = await log.read();
-    const { id, phase, symbol, market, rule, entries, used, confirmedEntries, diagnostic, entryDeadline, message } = await status();
+    const { id, phase, symbol, market, rule, entries, used, confirmedEntries, diagnostic, entryDeadline, exitsOnly, message } = await status();
     const detail = id && history?.id === id ? history.detail : {};
-    return { phase, symbol, market, rule, entries, used, entryDeadline, message, ...detail,
+    return { phase, symbol, market, rule, entries, used, entryDeadline, ...(exitsOnly && { exitsOnly }), message, ...detail,
       confirmedEntries, diagnostic, attempts, logWarning: log.warning };
   }
   const active = s => current === s && !s.cancelled;
@@ -354,15 +357,18 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   async function exitEvidence(saved) {
     const h = saved?.holding;
     if (!h || saved.intent || !['holding', 'blocked', 'starting'].includes(saved.phase) ||
-        !validProfile(saved, true) || saved.used !== 1 || saved.entries !== 1 || saved.confirmedEntries !== 1 ||
+        !validProfile(saved, true) || !Number.isSafeInteger(saved.used) || saved.used < 1 ||
+        saved.used > saved.entries || saved.confirmedEntries !== saved.used ||
         !['long', 'short'].includes(h.side) || !Number.isFinite(h.entry) || h.entry <= 0 ||
         !safeTime(saved.entryDeadline) || !monitorSignal) return null;
+    try { validatePerpsSession({ ...saved, confirmed: true }); } catch { return null; }
     // The last attempt on this coin decides. A close refused before permission
     // pressed nothing, and an order on another coin cannot change this one.
     const latest = (await log.read()).find(row => row.symbol === saved.symbol &&
       (row.action !== 'close' || row.events.at(-1)?.code !== 'refused'));
     if (latest?.action !== 'open' || latest.events.at(-1)?.code !== 'opened' || latest.side !== h.side ||
-        latest.rule !== saved.rule || latest.at > now() || latest.at >= saved.entryDeadline || latest.at < saved.entryDeadline - 86400000 ||
+        latest.rule !== saved.rule || latest.at > now() || latest.at >= saved.entryDeadline ||
+        latest.at < saved.entryDeadline - (saved.entryDays ?? 1) * 86400000 ||
         (h.opened !== undefined && h.opened !== latest.at)) return null;
     const s = await observation(saved);
     const contract = monitorMarket(saved.market);
@@ -427,7 +433,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     const s = current = {
       id: uuid(), token: uuid(), symbol, rule, entries, collateral, confirmed, used: 0, confirmedEntries: 0, started, entryDeadline,
       opening: args.opening,
-      ...(resume ? { exitOnly: recovery.exitOnly, plan: recovery.plan, used: 1, confirmedEntries: 1,
+      ...(args.entryDays && { entryDays: args.entryDays }),
+      ...(resume ? { exitOnly: recovery.exitOnly, plan: recovery.plan, used: args.used, confirmedEntries: args.confirmedEntries,
         opened: recovery.exitOnly.opened, observed: { ...recovery.plan, side: recovery.exitOnly.side } } : {}),
       ...(monitor ? { market: args.market, planId: args.planId } : {}),
       source: sender.tab.id, document: sender.documentId, generation: settings.stopGeneration,
@@ -594,7 +601,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   async function signalMatches(s, intent) {
     const signal = await observation(s);
     const plan = monitorPlan(s, signal);
-    return monitorDeadline(s, signal, now()) && matchesOpening(s, signal) && plan && signal.side === intent.side &&
+    return monitorDeadline(s, signal, now()) && matchesOpening(s, signal) && newMonitorSignal(s.closedAt, signal) &&
+      plan && signal.side === intent.side &&
       signal.address === s.plan.address && Object.keys(plan).every(key => plan[key] === s.plan[key]);
   }
 
@@ -678,10 +686,11 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         log.finish(s, 'closed');
         s.intent = null;
         s.position = null;
-        if (s.used >= s.entries || now() >= s.entryDeadline) {
+        if (s.exitOnly || s.used >= s.entries || now() >= s.entryDeadline) {
           await finish(s, 'Position closed. Session complete.', { uncertain: false, stopCode: 'complete' });
           return false;
         }
+        if (s.market) s.closedAt = now();
         state(s, 'waiting', 'Position closed. Waiting for a fresh signal.');
       }
       await save(s);
@@ -753,6 +762,10 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     }
     if (signal.planId !== planId) return finish(s, 'The selected plan changed. Review it again before trading.');
     if (!matchesOpening(s, signal)) return finish(s, 'The selected opening is no longer active. No trade sent.');
+    if (!newMonitorSignal(s.closedAt, signal)) {
+      s.message = 'Position closed. Waiting for a new signal after the confirmed exit.';
+      return;
+    }
     s.observed = {
       entry: typeof signal.entry === 'string' ? signal.entry.slice(0, 300) : undefined,
       side: signal.side, signal: entryStatus(signal), at: signal.at, interval: signal.interval, boundary: signal.bar + signal.interval,
@@ -895,7 +908,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   async function decide(s, account, at, rule, readAt) {
     if (!await reconcile(s, account) || !active(s)) return;
     if (!s.position && at >= s.entryDeadline) return finish(s, s.opening
-      ? 'The selected opening expired. No trade sent.' : 'The 24-hour session ended.', { stopCode: 'complete' });
+      ? 'The selected opening expired. No trade sent.' : s.entryDays ? 'The entry window ended.' : 'The 24-hour session ended.',
+    { stopCode: 'complete' });
     if (s.phase === 'starting') state(s, 'waiting', 'Checking closed candles.');
     if (s.gap && held(s)) {
       // The same wallet and position are verified again. Bring the record up

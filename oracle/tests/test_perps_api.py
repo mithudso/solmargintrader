@@ -12,12 +12,14 @@ import zipfile
 from contextlib import closing
 from decimal import Decimal
 from pathlib import Path
+from unittest import mock
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from oracle.gum_orders import CONTRACTS, GumAmbiguous, GumError, GumOrders, b58encode
 from oracle.install_perps_api import install
 from oracle.perps_api import (
+    BOOK,
     HOST,
     VERSION,
     PerpsOrders,
@@ -131,6 +133,68 @@ class PerpsApiTests(unittest.TestCase):
         self.assertIsNone(self.read("close")["position"])
         self.assertEqual(len(self.market.posts), 2)
 
+    def test_repeat_budget_requires_authorized_window_and_legacy_keeps_single_entry(self):
+        # process() is called directly, outside main()'s private umask.
+        (self.home / BOOK).touch(mode=0o600, exist_ok=False)
+        read = {**self.request, "action": "read"}
+
+        def check(**patch):
+            return process(self.home, self.policy, {**read, **patch}, lambda: False, call=self.market)
+
+        self.assertTrue(check(version="1.0.0")["ok"])
+        repeat = {"entries": 10, "planId": "b" * 32, "entryDays": 30,
+                  "entryDeadline": int(time.time() * 1000) + 86400000}
+        self.assertTrue(check(**repeat)["ok"])
+        for patch in ({"version": "1.0.0"}, {"entries": 11}, {"entryDays": 2}, {"entries": 1},
+                      {"entryDeadline": False}, {"planId": "bad"}, {"collateral": "10.01", "entries": 2}):
+            with self.assertRaises(GumError):
+                check(**{**repeat, **patch})
+        self.assertEqual(self.market.posts, [])
+
+    def test_legacy_monitor_can_close_on_updated_host(self):
+        # A still-running browser may have loaded the previous client.
+        self.policy["reviewed_orders"] = True
+        install(self.home, self.home / "manifests", self.policy)
+        (self.home / BOOK).touch(mode=0o600, exist_ok=False)
+
+        def legacy(action, **extra):
+            request = {**self.request, "version": "1.0.0", "action": action, **extra}
+            return process(self.home, self.policy, request, lambda: True,
+                           call=self.market, signer=self.key.sign)
+
+        with mock.patch.object(Path, "home", return_value=self.home):
+            self.assertTrue(legacy("open")["pending"])
+            self.market.fill(self.market.posts[-1])
+            position = legacy("read", pending="open")["position"]
+            self.assertTrue(legacy("close", entry=position["entryText"], sizeBase=position["sizeBase"])["pending"])
+            self.market.fill(self.market.posts[-1])
+            self.assertIsNone(legacy("read", pending="close")["position"])
+        self.assertEqual([order["reduceOnly"] for order in self.market.posts], [False, True])
+
+    def test_repeat_requires_exact_review_and_settled_previous_exit(self):
+        self.request.update(entries=2, planId="c" * 32, entryDays=7,
+                            entryDeadline=int(time.time() * 1000) + 86400000)
+        with self.assertRaisesRegex(GumError, "expired"):
+            self.submit(entryDeadline=int(time.time() * 1000) - 1)
+        with self.assertRaisesRegex(GumError, "invalid_order"):
+            self.submit(number=2)
+        self.submit()
+        self.market.fill(self.market.posts[-1])
+        self.read("open")
+        with self.assertRaisesRegex(GumError, "invalid_order"):
+            self.submit(number=2)
+        self.submit(action="close", entry="500", sizeBase="0.18")
+        self.market.fill(self.market.posts[-1])
+        self.read("close")
+        for change in ({"entries": 3}, {"planId": "d" * 32}, {"entryDays": 30}, {"side": "short"},
+                       {"collateral": "9"}, {"source": "dashboard"}):
+            with self.assertRaises(GumError):
+                self.submit(number=2, **change)
+        self.assertEqual(len(self.market.posts), 2)
+        self.submit(number=2)
+        self.assertEqual(len(self.market.posts), 3)
+        self.assertNotEqual(self.market.posts[0]["clientOrderId"], self.market.posts[2]["clientOrderId"])
+
     def test_missing_and_ambiguous_responses_cannot_resend(self):
         self.market.response_error = True
         with self.assertRaises(GumAmbiguous):
@@ -188,6 +252,10 @@ class PerpsApiTests(unittest.TestCase):
 
     def test_native_host_restricts_origin_limits_and_policy(self):
         path = install(self.home, self.home / "manifests", self.policy)
+        policy_file = self.home / "policy.json"
+        before = policy_file.stat()
+        install(self.home, self.home / "manifests", self.policy)
+        self.assertEqual(before.st_ino, policy_file.stat().st_ino)
         manifest = json.loads((self.home / "manifests" / (HOST + ".json")).read_text())
         self.assertEqual(manifest["allowed_origins"], [self.policy["origin"]])
         with zipfile.ZipFile(path) as bundle:

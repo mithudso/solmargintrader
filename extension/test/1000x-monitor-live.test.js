@@ -283,7 +283,7 @@ test('Classic rejects untrusted callers, mirrors and malformed grants before ope
   for (const change of [{ url: venue.url }, { frameId: 1 }, { documentId: null }, { id: 'other' }]) {
     await assert.rejects(v.worker.command({ ...monitor, ...change }, selected));
   }
-  for (const change of [{ confirmed: false }, { entries: 2 }, { market: 'JLP:ETH' }, { symbol: 'SOL' }, { rule: '60m.trend.short' },
+  for (const change of [{ confirmed: false }, { entries: 2 }, { entryDays: 7 }, { market: 'JLP:ETH' }, { symbol: 'SOL' }, { rule: '60m.trend.short' },
     { collateral: '4.99' }, { collateral: '10.01' }, { collateral: '1e1' }, { collateral: 10 }, { planId: 'a' }]) {
     await assert.rejects(v.worker.command(monitor, { ...selected, ...change }));
   }

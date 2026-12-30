@@ -61,6 +61,7 @@ export function orderNotice(state) {
 // blocked or ended sessions must never imply that monitoring is still active.
 export function entryWindow(state, now) {
   if (!['starting', 'waiting', 'opening', 'holding', 'closing'].includes(state?.phase)) return '';
+  if (state.exitsOnly && state.entries > 1) return 'Exits only · No further entries';
   const { entryDeadline, entries, used } = state;
   if (Number.isInteger(entries) && entries > 0 && Number.isInteger(used) && used >= entries)
     return 'Entry limit reached · No further entries';

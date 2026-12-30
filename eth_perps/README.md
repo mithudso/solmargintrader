@@ -233,12 +233,19 @@ the session. A new bar may change the signal. Daily plans reviewed under
 the previous price rule require a new review before entry. Positions already
 open keep their original exit rules.
 
-* A regular strategy can enter once within 24 hours, including on an eligible
+* A strategy defaults to one entry within 24 hours, including on an eligible
   closed bar. A new ranking cannot switch the selected trade. A changed
   plan before entry requires a new review. There is no profit cutoff for
   explicit selection. Rows without a tested plan show a disabled button.
-* Perps uses 10× with up to 10 USDC collateral. The GUM listings for BTC,
-  ETH and SOL share Jupiter routes with JLP and cannot be targeted separately.
+* A 10× Perps strategy can also authorize 2–10 entries over 24 hours,
+  7 days or 30 days. The cap is 10 USDC collateral per entry and
+  100 USDC total per review. A later entry needs two flat readings after
+  the automated close and a newly closed signal bar. A daily strategy
+  must also leave its previous direction and signal again. Expiration
+  stops new entries. An open position keeps its exit rules. Exit-only
+  recovery cannot authorize unused entries.
+* The GUM listings for BTC, ETH and SOL share Jupiter routes with JLP
+  and cannot be targeted separately.
   Other contracts must meet current venue limits.
 * Classic uses 5–10 USDC at 500×. At 10 USDC this is 5,000 USDC of
   exposure. Liquidation is possible during the 15-second exit lock.
@@ -258,7 +265,7 @@ open keep their original exit rules.
 * **Exit due** means the page could not take a close yet. Nothing was sent.
   The next check tries again. Close the position on Jupiter if it stays.
 
-**Review exits only** appears for interrupted, confirmed single-entry Perps
+**Review exits only** appears for interrupted, confirmed Perps
 positions with an unchanged fixed exit plan and a verified opening record.
 The status names the coin, side, quantity and entry. First check the connected
 account, that position and any outstanding orders on Jupiter. If the position

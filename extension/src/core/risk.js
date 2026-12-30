@@ -11,8 +11,8 @@ export const VERDICT = { ALLOW: 'allow', BLOCK: 'block' };
 
 // A single opportunity is narrower than permission to wait for a future
 // strategy signal. Its entry grant expires with the selected candle.
-export function monitorEntryDeadline({ opening, market, rule }, now) {
-  const end = now + 86_400_000;
+export function monitorEntryDeadline({ opening, market, rule, entryDays }, now) {
+  const end = now + (entryDays ?? 1) * 86_400_000;
   if (opening === undefined) return end;
   const { bar, side, interval } = opening ?? {};
   const classic = market?.startsWith('1000x:');
@@ -31,16 +31,32 @@ export function matchesOpening({ opening }, signal) {
 
 // The Perps dashboard authorizes a bounded sequence of USDC collateral
 // requests, independently of the spot grid. No balance fractions or top-ups.
-export function validatePerpsSession({ collateral, entries, confirmed, market, planId }) {
+export function validatePerpsSession({ collateral, entries, confirmed, market, planId, opening, entryDays }) {
   if (confirmed !== true || typeof collateral !== 'string' ||
       !/^(?:0|[1-9]\d{0,2})(?:\.\d{1,2})?$/.test(collateral) || !(Number(collateral) > 0) ||
       !Number.isSafeInteger(entries) || entries < 1 || entries > 10 ||
       Math.round(Number(collateral) * 100) * entries > 10000) {
     throw new Error('Confirm 1–10 entries totaling at most 100 USDC, in cents.');
   }
-  if ((market !== undefined || planId !== undefined) && (entries !== 1 || Number(collateral) > 10)) {
-    throw new Error('Confirm one monitor entry with at most 10 USDC collateral.');
+  const monitor = market !== undefined || planId !== undefined;
+  // Old reviews and one-candle opportunities never acquire repeat authority.
+  const repeat = monitor && entries > 1;
+  if ((monitor && Number(collateral) > 10) || (repeat
+    ? opening !== undefined || ![1, 7, 30].includes(entryDays) || !/^(JLP|GUM):[A-Z][A-Z0-9]{0,11}$/.test(market)
+    : entryDays !== undefined)) {
+    throw new Error('Review the monitor strategy, entry window and up to 10 USDC per entry.');
   }
+}
+
+// The exit must settle first. A price stop cannot recycle the candle that
+// opened a trade, or the same uninterrupted daily direction on a later bar.
+export function newMonitorSignal(closedAt, signal) {
+  if (closedAt === undefined) return true;
+  const { bar, interval, since } = signal;
+  if (!Number.isSafeInteger(closedAt) || (bar + interval) * 1000 <= closedAt) return false;
+  if (interval !== 86400) return true;
+  return Number.isSafeInteger(since) && since <= bar && since % interval === 0 &&
+    (since + interval) * 1000 > closedAt;
 }
 
 export function perpsRuntimeReady(runtime, generation, limits) {
@@ -62,7 +78,8 @@ export function perpsEntryBlock(session, account, quote, market, side, nowMs) {
   validatePerpsSession(session);
   if (!Number.isSafeInteger(session.used) || session.used < 0 || session.used >= session.entries ||
       !Number.isSafeInteger(nowMs) || !Number.isSafeInteger(session.started) ||
-      nowMs < session.started || nowMs - session.started >= 86_400_000) return 'Entry budget or time limit reached.';
+      nowMs < session.started || nowMs - session.started >= (session.entryDays ?? 1) * 86_400_000)
+    return 'Entry budget or time limit reached.';
   const amount = Number(session.collateral), notional = 10 * amount;
   if (session.apiSession && (market?.venue !== 'GUM' || !account?.address ||
       account.address !== quote?.[side]?.address)) return 'GUM contract identity has changed.';
@@ -393,11 +410,11 @@ export function dayKey(nowMs = Date.now()) {
 
 // The Classic monitor has one funded entry, at the same 500× as the tested
 // plan. A 1000x ticker is a different contract from a GUM or JLP ticker.
-export function validateClassicSession({ market, symbol, rule, planId, entries, collateral, confirmed }) {
+export function validateClassicSession({ market, symbol, rule, planId, entries, collateral, confirmed, entryDays }) {
   if (typeof symbol !== 'string' || !/^[A-Z][A-Z0-9]{0,11}$/.test(symbol) || market !== '1000x:' + symbol ||
       typeof rule !== 'string' || !/^1m\.(trend|breakout|reclaim|momentum)\.(long|short)$/.test(rule) ||
       typeof planId !== 'string' || !/^[a-f0-9]{32}$/.test(planId)) throw new Error('Choose a Classic monitor strategy.');
-  if (entries !== 1 || confirmed !== true || typeof collateral !== 'string' ||
+  if (entries !== 1 || entryDays !== undefined || confirmed !== true || typeof collateral !== 'string' ||
       !/^(?:[5-9]|10)(?:\.\d{1,2})?$/.test(collateral) || Number(collateral) > 10) {
     throw new Error('Confirm one 500× Classic entry with 5–10 USDC collateral.');
   }

@@ -41,6 +41,7 @@ def archive(python: str):
 def install(home, directory, policy):
     home.mkdir(exist_ok=True, parents=True, mode=0o700)
     _private(home, True)
+    prior = None
     if os.path.lexists(home / "policy.json"):
         prior = policy_at(home)
         if any(prior[key] != policy[key] for key in ("origin", "owner", "account", "subaccount", "key_file")):
@@ -57,7 +58,8 @@ def install(home, directory, policy):
         "path": str(host), "allowed_origins": [policy["origin"]],
     }
     _replace(host, archive(sys.executable), 0o700)
-    _replace(home / "policy.json", json.dumps(policy).encode(), 0o600)
+    if prior != policy:
+        _replace(home / "policy.json", json.dumps(policy).encode(), 0o600)
     _replace(manifest, json.dumps(registration, indent=2).encode(), 0o600)
     return host
 

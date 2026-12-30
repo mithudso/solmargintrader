@@ -1,6 +1,22 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.73.1 · GUM uses the order API by default. Changing the trade under review clears consent.
+Extension 0.74.0 · GUM uses the order API by default. Changing the trade under review clears consent.
+
+For multiple entries, open **Paper monitor**, select the Perps market and
+strategy, then choose **Start live trade**. The default is one entry within
+24 hours. Set **Max entries** to 2–10 to choose an **Entry window** of
+24 hours, 7 days or 30 days. Check the total before confirming. The
+10× monitor caps collateral at 10 USDC per entry and 100 USDC per review.
+Fees and trading losses can add to the cost. Changing the amount, count
+or window clears the checkbox. Existing sessions keep their original limits.
+
+The first eligible signal can open a trade immediately. The next one
+requires two flat account reads after the automated exit and a candle
+that closed afterwards. A daily strategy must signal a new direction
+period. The same uninterrupted trend cannot reopen a stopped trade.
+The entry window never renews. Exits continue after the cutoff while the
+monitor is running. An interrupted submission cannot retry automatically.
+Exit-only recovery discards any unused entries.
 
 On a narrow screen, review starts at the contract name. Check the new
 details and tick the box again if you switch contracts. A delayed response
@@ -257,6 +273,10 @@ trading status, fees, limits, address and lot sizes before signing. The
 worker must reauthorize both signing and submission. An exit can reduce
 only a position tied to this session's recorded entry.
 
+Native host 1.1.0 records the multi-entry review with each order. It
+requires matching terms and a settled exit before the next entry. It
+continues to handle existing single-entry sessions from client 1.0.0.
+
 The private journal records an intent before the POST. An acknowledgment
 alone cannot establish a fill. The host checks matching history, transaction
 amounts and positions. After a lost reply it only reads. An unresolved
@@ -272,6 +292,14 @@ https://github.com/jupnet/gum-perp-sdk/blob/08bc398d78350a49ae047ecbdd3ffc6233c0
 
 Keep the Jupiter tab open with the market form and Positions table
 visible. Watch for wallet approval prompts.
+
+The strategy review and Jupiter Wallet's Auto Approve setting are separate.
+With **Until locked**, expect a first signature for each enabled site and
+wallet after a lock or browser restart. Eligible requests on those sites
+can then run automatically, including requests outside this strategy.
+Wallet limits and security checks can still prompt for individual trades.
+See the wallet settings guide at
+https://docs.jup.ag/user-docs/manage/extension-wallet/settings.md#auto-approve
 
 **Where to connect.** Use the wallet button at the top right of the Jupiter
 tab opened by **Start live trade**. For HYPE this is https://jup.ag/perps/long/USDC-HYPE

@@ -199,8 +199,22 @@
     <h2 id="live-title" tabindex="-1" autofocus></h2>
     <p id="live-terms"></p>
     <div id="live-order">
-      <label for="live-collateral">Collateral in USDC · 10 maximum</label>
+      <label for="live-collateral">USDC per entry · 10 maximum</label>
       <input id="live-collateral" inputmode="decimal" autocomplete="off" maxlength="5">
+      <div id="live-budget" hidden>
+        <label>Max entries
+          <select id="live-entries">
+            <option value="1">1 · Single trade</option>
+            <option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+            <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+          </select>
+        </label>
+        <label id="live-window" hidden>Entry window
+          <select id="live-days">
+            <option value="1">24 hours</option><option value="7">7 days</option><option value="30">30 days</option>
+          </select>
+        </label>
+      </div>
       <p id="live-size" aria-live="polite"></p>
     </div>
     <div id="live-exit" hidden>

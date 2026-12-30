@@ -91,11 +91,26 @@ export function reviewLink(hash) {
   return target;
 }
 
-export function startArgs(choice, collateral) {
+const repeatable = choice => choice?.type === types[0] && choice.leverage === 10 && !choice.opening;
+
+// An unpacked monitor can load newer markup while the old worker is
+// protecting a position. Keep the review within that worker's capabilities.
+function repeatAvailable() {
+  const version = globalThis.chrome?.runtime?.getManifest?.()?.version;
+  if (!version) return false;
+  const [major, minor] = version.split('.').map(Number);
+  return major > 0 || (major === 0 && minor >= 74);
+}
+
+export function startArgs(choice, collateral, count = '1', days = '1') {
   if (!choice || typeof collateral !== 'string' || !/^(?:[0-9]|10)(?:\.\d{1,2})?$/.test(collateral) ||
       Number(collateral) > 10 || Number(collateral) < (choice.leverage === 500 ? 5 : 0.01)) return null;
   const { market, symbol, rule, planId } = choice;
-  return { market, symbol, rule, planId, entries: 1, collateral, confirmed: true,
+  if (typeof count !== 'string' || !/^(?:[1-9]|10)$/.test(count)) return null;
+  const entries = Number(count);
+  if (entries > 1 && (!repeatable(choice) || !['1', '7', '30'].includes(days))) return null;
+  return { market, symbol, rule, planId, entries, collateral, confirmed: true,
+    ...(entries > 1 && { entryDays: Number(days) }),
     ...(choice.opening && { opening: choice.opening }) };
 }
 
@@ -145,6 +160,9 @@ function choices(select, items, selected) {
 
 export function mountLive(snapshot, onSessionChange = () => {}) {
   const dialog = $('review'), consent = $('consent'), amount = $('collateral');
+  const count = $('entries'), days = $('days');
+  const reviewed = () => count.value !== '1' && !repeatAvailable() ? null :
+    startArgs(choice, amount.value, count.value, days.value);
   const units = $('exit-units');
   const channels = new Map();
   let choice, recovery, focus, posted, seen, agreed, reviewHash, timer;
@@ -286,14 +304,25 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
       $('start').disabled = !valid || !consent.checked || agreed !== JSON.stringify(valid);
       return;
     }
-    const args = startArgs(choice, amount.value);
+    const args = reviewed();
     if (choice) {
+      const multiple = count.value !== '1';
+      $('window').hidden = !multiple;
+      const perEntry = Number(amount.value);
       $('size').textContent = args ? choice.leverage + '× · ' +
-        (Number(amount.value) * choice.leverage).toFixed(2) + ' USDC exposure before fees'
-        : 'Enter ' + (choice.leverage === 500 ? '5' : '0.01') + '–10 USDC, with up to two decimal places.';
+        (perEntry * choice.leverage).toFixed(2) + ' USDC exposure before fees' +
+        (multiple ? ' per trade · ' + (perEntry * args.entries).toFixed(2) + ' USDC maximum total collateral' : '')
+        : 'Check the entry limit and enter ' + (choice.leverage === 500 ? '5' : '0.01') + '–10 USDC per entry.';
+      const method = choice.market.startsWith('GUM:') ? ' via the GUM API' :
+        choice.market.startsWith('JLP:') ? ' via the Jupiter wallet' : '';
+      const trades = multiple ? 'up to ' + count.value + ' real ' + choice.side + ' entries' : 'one real ' + choice.side;
+      const ack = 'I authorize ' + trades + ' on ' + choice.market + method +
+        (multiple ? ' within ' + (days.value === '1' ? '24 hours' : days.value + ' days') + ' and their automated exits.'
+          : ' with these settings and its automated exit.');
+      if ($('ack').textContent !== ack) $('ack').textContent = ack;
     }
     $('start').disabled = !consent.checked || !(recovery ||
-      (args && !sessionIssue(choice.market) && agreed === args.collateral));
+      (args && !sessionIssue(choice.market) && agreed === JSON.stringify(args)));
   }
 
   const label = ({ state: s, pending }) => pending === 'start' ? 'starting' : pending === 'stop' ? 'stopping'
@@ -353,8 +382,13 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
   function reviewRisk() {
     const { leverage, symbol } = choice;
     const text = readiness(choice) + (choice.opening
-      ? ' One entry on this signal only. It can trade immediately after confirmation. '
-      : ' One entry within 24 hours. A current signal can trade immediately. ') +
+      ? ' One entry on this signal only. It can trade immediately after confirmation. ' +
+        (leverage === 10 ? 'For multiple entries, select the strategy in the monitor instead. ' : '')
+      : count.value === '1' ? ' One entry within 24 hours. A current signal can trade immediately. '
+        : ' The first signal can trade immediately. Later entries require a confirmed exit and a fresh closed candle. ' +
+          (choice.interval === 86400 ? 'Daily trades also require a new direction signal. ' : '') +
+          'Exits stay active past the cutoff. ') +
+      (repeatable(choice) && !repeatAvailable() ? 'Multiple entries become available after the next idle update. ' : '') +
       (leverage === 500 ? 'Classic locks exits for 15 seconds. A small move can liquidate the full stake. ' : '') +
       'An existing long or short on ' + symbol + ' blocks entry. Positions in other coins can stay open. ' +
       (choice.market.startsWith('GUM:')
@@ -385,9 +419,10 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     $('terms').textContent = [side.toUpperCase(), duration(interval) + ' bars', entry,
       'Stop ' + percent(stop), 'Target ' + percent(take), 'Exit after ' + duration(hold),
       onFlat && 'Exit on lost direction'].filter(Boolean).join(' · ');
+    count.value = '1';
+    days.value = '1';
+    $('budget').hidden = !repeatable(choice) || !repeatAvailable();
     reviewRisk();
-    const method = market.startsWith('GUM:') ? ' via the GUM API' : market.startsWith('JLP:') ? ' via the Jupiter wallet' : '';
-    $('ack').textContent = 'I authorize one real ' + side + ' on ' + market + method + ' with these settings and its automated exit.';
     $('order').hidden = false;
     $('start').textContent = choice.opening ? 'Confirm live trade' : 'Confirm and start live auto';
     amount.value = '10';
@@ -433,11 +468,16 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
     channels.set(type, channel);
   }
 
-  amount.oninput = units.oninput = () => { agreed = null; consent.checked = false; validate(); };
+  amount.oninput = units.oninput = count.onchange = days.onchange = () => {
+    agreed = null;
+    consent.checked = false;
+    if (choice) reviewRisk();
+    validate();
+  };
   consent.onchange = event => {
     if (!event.isTrusted) return;
     agreed = !consent.checked ? null : recovery?.exit
-      ? JSON.stringify(exitRequest(recovery.exit, units.value)) : amount.value;
+      ? JSON.stringify(exitRequest(recovery.exit, units.value)) : JSON.stringify(reviewed());
     validate();
   };
   $('cancel').onclick = () => dismiss();
@@ -455,8 +495,8 @@ export function mountLive(snapshot, onSessionChange = () => {}) {
       dismiss();
       act(session, session.state.symbol, exit ? 'start' : 'clear', { id, confirmed: true, ...(exit && { exitOnly }) });
     } else {
-      const args = startArgs(choice, amount.value);
-      if (!args || agreed !== args.collateral || sessionIssue(choice.market) ||
+      const args = reviewed();
+      if (!args || agreed !== JSON.stringify(args) || sessionIssue(choice.market) ||
           JSON.stringify(resolve(choice)) !== JSON.stringify(choice)) return dismiss(changed(choice));
       const { type, symbol, market } = choice;
       if (market.startsWith('JLP:')) args.route = 'page';

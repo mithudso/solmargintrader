@@ -221,7 +221,8 @@ export const COMMANDS = {
   },
   perpsLiveAuto: {
     describe: 'Manage one reviewed live Jupiter Perps strategy per coin in its owning browser window or view read-only strategy activity.',
-    params: [...liveParams, { name: 'route', type: TYPE.STRING, describe: 'GUM API or explicitly reviewed Jupiter page.' }],
+    params: [...liveParams, { name: 'route', type: TYPE.STRING, describe: 'GUM API or explicitly reviewed Jupiter page.' },
+      { name: 'entryDays', type: TYPE.NUMBER, describe: 'Reviewed multi-entry strategy window in days.' }],
     browserUi: true,
     unlocked: true,
     handler({ deps, args }) {
