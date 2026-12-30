@@ -56,8 +56,28 @@ Each archive includes its original report, inputs, outputs and SHA-256 manifest.
 
 | Market | Window | Files |
 | --- | --- | ---: |
-| [Binance ETH/USDT](../../json/eth-20261117T1908Z.zip) | Nov 10–17 ending at 19:08 | 79 |
-| [Coinbase native pairs](../../json/native-pairs-20261117T2047Z.zip) | Nov 10–17 ending at 20:47, subject to availability | 338 |
-| [Binance HYPE/USDT](../../json/hype-20261127T0849Z-31d.zip) | Oct 27–Nov 27 ending at 08:49 | 81 |
+| Binance ETH/USDT | Nov 10–17 ending at 19:08 | 79 |
+| Coinbase native pairs | Nov 10–17 ending at 20:47, subject to availability | 338 |
+| Binance HYPE/USDT | Oct 27–Nov 27 ending at 08:49 | 81 |
 
 The Coinbase batch tested four of fifteen combinations. Eleven lacked a market or enough history. The 31-day HYPE run predates the [volatility-targeting correction](../../papers/results/voltarget_rerun_20261130.md). Treat affected rows as historical only. The corrected seven-day study uses a different window.
+
+#### Verified downloads
+
+The SKaaS Crypto repository holds all 498 archive members. For a complete ZIP without a SKaaS login, download the pinned original and verify its SHA-256 before extracting it.
+
+**Binance ETH/USDT** · 18,705,118 bytes · `d237ed364a1f8a591ed85d055d55bed1dbca9e0a9b699dd04f65a852558489e3`
+
+https://raw.githubusercontent.com/mithudso/solmargintrader/fc6d3c71e26317e254e9b57a340675b201237247/research/json/eth-20261117T1908Z.zip
+
+**Coinbase native pairs** · 56,409,248 bytes · `483648fe29c8357288966b92a08741e1c01fb2473138a417ca4c4a3859ca45c2`
+
+https://raw.githubusercontent.com/mithudso/solmargintrader/fc6d3c71e26317e254e9b57a340675b201237247/research/json/native-pairs-20261117T2047Z.zip
+
+**Binance HYPE/USDT** · 50,858,572 bytes · `492f03cd49ecb79c69d95d5388b2ccd7e856f97404605bee6609d04bc82c2320`
+
+https://raw.githubusercontent.com/mithudso/solmargintrader/fc6d3c71e26317e254e9b57a340675b201237247/research/json/hype-20261127T0849Z-31d.zip
+
+The SKaaS recovery record preserves the original member names, order, timestamps, hashes and compression settings. All three reconstructed ZIPs matched the digests above.
+
+https://app.skaas.io/app/mithudso/repos/crypto/browse?category=research&item=crypto-archive-layout

@@ -2,6 +2,24 @@
 
 Start with the [December strategy review](../docs/STRATEGY-REVIEW.md) for the strongest objections to the results and the next paper tests. To look up a specific rule, use the [strategy register](../docs/STRATEGY-REGISTER.md). To find a run, use the [experiment register](../docs/EXPERIMENT-REGISTER.md).
 
+## Crypto research collection
+
+The December 30, 2026 snapshot covers 202 journal papers and their sources, 2,039 rule and indicator entries, and 5,428 comparison rows. A rule description alone provides no evidence of performance. Check the data window, costs, baseline and validation result before comparing studies.
+
+The SKaaS catalog package is `mithudso/crypto/crypto-research`, version `1.0.0`. It includes the papers, original archive reports, research summaries, dataset profiles and a file directory. The release SHA-256 is `95b3efc980cb6bef60a13ec7ac130e38aa86f4e43d3ea11062a7c563ea1ddf41`. Public catalog listings require SKaaS review.
+
+https://app.skaas.io/library/mithudso/crypto
+
+With organization access, open the searchable guide and file catalog in SKaaS.
+
+https://app.skaas.io/app/mithudso/repos/crypto/docs/crypto-research-guide
+
+https://app.skaas.io/app/mithudso/repos/crypto/browse?category=research&item=crypto-research-index
+
+Without a SKaaS account, use the pinned public source revision below and the [original archive downloads](topics/assets/README.md#november-2026-archives). The pinned revision preserves the inputs and historical paths behind the journal citations.
+
+https://github.com/mithudso/solmargintrader/tree/fc6d3c71e26317e254e9b57a340675b201237247
+
 ## Browse by topic
 
 The [Sniper profit study](topics/methods/sniper-profit.md) compares 26 paper policies and 37 ETH breakout variants, including missed large moves and costs.
