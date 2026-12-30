@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T19:34:46+00:00",
+  "generatedAt": "2026-12-30T00:22:03+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -713,7 +713,7 @@
         "anchor_window",
         "levels"
       ],
-      "matchingFiles": 1885,
+      "matchingFiles": 1887,
       "shown": 30,
       "files": [
         {
@@ -865,7 +865,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 899
+          "hits": 903
         },
         {
           "path": "llms-filemap.txt",
@@ -893,7 +893,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 372
+          "hits": 373
         },
         {
           "path": "website/src/journal-data.json",

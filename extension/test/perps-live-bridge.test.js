@@ -1204,3 +1204,110 @@ test('close notices survive the first flat read and any reset of the confirmatio
     assert.deepEqual(v.actions, [['Long/Buy', '10.00', '10'], 'quick', 'confirm']);
   }
 });
+
+// Reproduces Jupiter's desktop grid. These rows have no order class or ARIA
+// row role. The hidden mobile labels are not part of the displayed cell text.
+function limitPanel(v) {
+  const { box, clicks } = bareOrders(v);
+  const { orders } = v;
+  orders.innerText = 'Open Orders\n(1)';
+  orders.textContent = 'Open Orders(1)';
+  const cell = innerText => ({ tagName: 'DIV', innerText, children: [], checkVisibility() { return !this.hidden; } });
+  const row = items => ({
+    children: items.map(cell),
+    checkVisibility() { return !this.hidden; },
+    get innerText() { return this.children.map(c => c.innerText).join('\n'); },
+  });
+  const header = row(['Position', 'Type', 'Trigger Price', 'Order Size', 'Filled Size', 'Collateral', '']);
+  const data = row(['ANT\nLong', 'Limit Close\nOpen', '$153.00', '$153.00\n1 ANT',
+    '$0.00\n0 ANT', '0 USDC\n$0.00 at trigger price', 'Cancel']);
+  const coin = { ...cell('ANT'), textContent: 'ANT', click: () => assert.fail('clicked coin') };
+  const cancel = { ...cell('Cancel'), click: () => assert.fail('cancelled another order') };
+  data.children[0].querySelectorAll = () => [coin];
+  data.children[6].querySelectorAll = () => [cancel];
+  const panel = { clicks, rows: [header, data], cells: data.children, coin, tail: '', busy: false };
+  box.querySelectorAll = selector => selector === 'div' ? panel.rows : panel.busy ? [header] : [];
+  Object.defineProperty(box, 'innerText', {
+    get: () => 'Open Orders (1)\n' + panel.rows.map(r => r.innerText).join('\n') + panel.tail,
+  });
+  return panel;
+}
+
+test('BTC can start, enter and exit beside a verified ANT limit close without touching its controls', async () => {
+  const v = venue('BTC');
+  v.addPosition('ANT', 'Long', 0);
+  const panel = limitPanel(v);
+  await v.ready();
+  assert.deepEqual(panel.clicks, ['Open Orders(1)', 'Positions (1)']);
+  assert.equal((await v.open()).clicked, true);
+  v.addPosition('BTC', 'Long', 0);
+  const { position } = await v.send('read');
+  assert.equal(position.coin, 'BTC');
+  assert.equal((await v.close(position)).clicked, true);
+  assert.equal((await v.send('read')).position, null);
+  assert.equal(v.positions.getAttribute('aria-selected'), 'true');
+  assert.equal(panel.clicks.length, 16);
+  assert.deepEqual(v.actions, [['Long/Buy', '10.00', '10'], 'quick', 'confirm']);
+});
+
+test('incomplete, mixed, mislabelled and non-reducing lists never clear the BTC guard', async () => {
+  for (const breakPanel of [
+    p => { p.cells[0].innerText = 'BTC\nLong'; },
+    p => { p.coin.textContent = 'BTC'; },
+    p => { p.coin.hidden = true; },
+    p => { p.cells[0].innerText = 'ANT\nShort'; },
+    p => { p.cells[1].innerText = 'Limit Open\nOpen'; },
+    p => { p.cells[1].innerText = 'Limit Close\nCancelled'; },
+    p => { p.cells[2].innerText = '$0'; },
+    p => { p.cells[3].innerText = '$153.00\n1 BTC'; },
+    p => { p.cells[3].innerText = '$153.00\n2 ANT'; },
+    p => { p.cells[4].innerText = '$0.00\n0 BTC'; },
+    p => { p.cells[4].innerText = '$1.53\n0.01 ANT'; },
+    p => { p.cells[5].innerText = '10 USDC\n$10 at trigger price'; },
+    p => { p.rows[0].hidden = true; },
+    p => { p.cells[1].hidden = true; },
+    p => { p.rows.push(p.rows[1]); },
+    p => { p.tail = '\nBTC Long'; },
+    p => { p.busy = true; },
+    (p, v) => { v.addPosition('ETH', 'Short', 1); v.orders.innerText = v.orders.textContent = 'Open Orders (2)'; },
+    (p, v) => { v.positions.textContent = 'Positions'; },
+    (p, v) => { v.orders.innerText = 'Open Orders (2)'; },
+    (p, v) => { v.wait = () => { v.orders.innerText = v.orders.textContent = 'Open Orders (0)'; }; },
+    (p, v) => { v.wait = () => { v.account.textContent = 'F8z3...p1k5'; }; },
+  ]) {
+    const v = venue('BTC');
+    v.addPosition('ANT', 'Long', 0);
+    const p = limitPanel(v);
+    breakPanel(p, v);
+    await v.send('bind');
+    assert.equal((await v.send('read')).ok, false, String(breakPanel));
+    if (v.orders.textContent === 'Open Orders (0)') assert.equal(v.positions.getAttribute('aria-selected'), 'true');
+    assert.equal((await v.open()).ok, false);
+    assert.deepEqual(v.actions, []);
+  }
+});
+
+test('a same-count replacement or stale list during authorization stops both entry and quick close', async () => {
+  for (const action of ['open', 'close']) {
+    for (const replace of [
+      p => { p.cells[2].innerText = '$152.00'; },
+      p => { p.cells[0].innerText = 'BTC\nLong'; },
+      (p, v) => { v.now += 4000; },
+    ]) {
+      const v = venue('BTC');
+      v.addPosition('ANT', 'Long', 0);
+      const p = limitPanel(v);
+      await v.ready();
+      let position;
+      if (action === 'close') {
+        assert.equal((await v.open()).clicked, true);
+        v.addPosition('BTC', 'Long', 0);
+        position = (await v.send('read')).position;
+      }
+      v.permit = () => { replace(p, v); return allowed; };
+      const result = await (position ? v.close(position) : v.open());
+      assert.equal(result.ok, false, String(replace));
+      assert.deepEqual(v.actions, position ? [['Long/Buy', '10.00', '10']] : []);
+    }
+  }
+});

@@ -1,6 +1,6 @@
 # Jupiter Perps paper panel and leverage replay
 
-Extension 0.73.0 · GUM uses the order API by default. Changing the trade under review clears consent.
+Extension 0.73.1 · GUM uses the order API by default. Changing the trade under review clears consent.
 
 On a narrow screen, review starts at the contract name. Check the new
 details and tick the box again if you switch contracts. A delayed response
@@ -36,8 +36,8 @@ session into view. Check the last attempt, Jupiter positions, open orders
 and pending wallet requests. A missing confirmation leaves the outcome
 unknown. Use **Review interrupted session** only after reconciling the
 earlier attempt. Clearing a record leaves orders and positions unchanged.
-A new entry stays blocked unless every open order can be matched to a
-take-profit or stop-loss order on another coin.
+For a website entry, any open orders must all match TP/SL badges or all
+be verified limit closes on other coins.
 
 Open **Strategy activity → Live order attempts**. An entry attempt uses
 a slot as soon as the worker prepares an order. A definite refusal before
@@ -298,6 +298,14 @@ place. A BNB order or any order the extension cannot account for blocks
 BNB. The extension checks the counts again before entry and exit. It never
 clicks a TP/SL control. The dedicated tab keeps the reason for a stop
 visible. A fresh start requires a new review and confirmation.
+
+A limit close does not create a TP/SL badge. If there are no badges,
+the dedicated tab can briefly show **Open Orders** and return to
+**Positions**. Every row must be an open, unfilled limit close on a
+different coin and agree with its position and side. The extension
+checks the list again before entry and exit. It never presses Cancel.
+Mixed order types, duplicate rows, incomplete lists, and orders for
+the selected coin still block trading.
 
 The extension checks that it can identify every position and that any displayed
 count matches the rows. On narrow screens Jupiter replaces the table with

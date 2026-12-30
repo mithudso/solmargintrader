@@ -409,23 +409,34 @@
     return found === total ? evidence.sort().join('|') : null;
   }
 
+  const openCount = /^Open Orders\s*\((0|[1-9]\d{0,5})\)$/;
   function orderState(doc, symbol, positions = null) {
     const tabs = all(doc, '[role="tab"]').filter(tab => visible(tab) && /^Open Orders/.test(clean(tab.textContent)));
     const tab = tabs[0], unknown = { reason: 'orders_unverified' };
     if (tabs.length !== 1 || tab.getAttribute('aria-selected') !== 'false' || tab.getAttribute('aria-busy') === 'true' || off(tab)) return unknown;
     // Jupiter puts the count in a separate span, with a visual line break.
     const label = clean(tab.textContent), shown = clean(tab.innerText ?? tab.textContent);
-    const pattern = /^Open Orders\s*\((0|[1-9]\d{0,5})\)$/;
     // Never accept an empty list while a position still shows protection.
     const hasBadge = () => positions?.entries.some(({ protection }) => /\bView\b/.test(clean(protection?.textContent)));
     // A bare label needs the dedicated session's active-list check.
-    if (positions && label === 'Open Orders' && clean(tab.innerText) === label && !hasBadge()) return { uncounted: tab };
-    const count = pattern.exec(label);
-    if (!count || count[1] !== pattern.exec(shown)?.[1]) return unknown;
+    if (positions && label === 'Open Orders' && clean(tab.innerText) === label && !hasBadge()) return { inspect: tab };
+    const count = openCount.exec(label);
+    if (!count || count[1] !== openCount.exec(shown)?.[1]) return unknown;
     const orders = Number(count[1]);
     if (!orders) return hasBadge() ? unknown : {};
     const evidence = positions && otherProtection(positions, symbol, orders);
-    return evidence ? { evidence } : { reason: 'open_orders', orders };
+    if (evidence) return { evidence };
+    // A normal limit close has no TP/SL badge. Only the reserved live tab
+    // can inspect the actual order list. An unrelated position alone never
+    // proves the order's identity. Keep mixed and incomplete lists blocked.
+    if (positions && otherProtection(positions, symbol, 0) === '') {
+      const candidates = positions.entries.map(e => e.row).filter(row => row.coin !== symbol);
+      if (candidates.length >= orders) {
+        const keys = candidates.map(row => [row.coin, row.side, row.entryText, row.sizeBase].join(':'));
+        return { inspect: tab, orders, candidates, evidence: 'limit:' + orders + ':' + keys.sort().join('|') };
+      }
+    }
+    return { reason: 'open_orders', orders };
   }
 
   function draftBlock(doc, parts, symbol, side, amount, live = false) {
@@ -589,7 +600,7 @@
     const matches = positions.entries.filter(({ row }) => row.coin === symbol);
     const orders = orderState(doc, symbol, positions);
     if (starting && matches.length) {
-      return { reason: orders.reason === 'open_orders' ? 'existing_positions_and_orders' : 'existing_positions',
+      return { reason: orders.orders ? 'existing_positions_and_orders' : 'existing_positions',
         positions: matches.length, orders: orders.orders };
     }
     if (orders.reason) return orders;
@@ -612,7 +623,47 @@
       if (!samePosition(position, held)) return { reason };
       compactControls.set(doc, control);
     }
-    return { parts, wallet: wallet ?? control.text, position, uncounted: orders.uncounted, orderEvidence: orders.evidence };
+    return { parts, wallet: wallet ?? control.text, position, inspect: orders.inspect,
+      orderCount: orders.orders, candidates: orders.candidates, orderEvidence: orders.evidence };
+  }
+
+  // The desktop Open Orders grid uses plain DIVs. Scope it to the selected
+  // tab's smallest table, and account for every row and all visible text.
+  // No row action (including Cancel) is ever pressed.
+  function limitCloses(doc, view) {
+    const headings = 'Position Type Trigger Price Order Size Filled Size Collateral';
+    let box = view.inspect.parentElement;
+    while (box && box !== doc.body && !clean(box.innerText).includes(headings)) box = box.parentElement;
+    if (!box || box === doc.body || !visible(box) ||
+        all(box, '[aria-busy="true"], [role="progressbar"]').some(visible)) return null;
+    const sections = clean(box.innerText).split(headings);
+    const [header, ...rows] = all(box, 'div').filter(node => node.children.length === 7);
+    const labels = ['Position', 'Type', 'Trigger Price', 'Order Size', 'Filled Size', 'Collateral', ''];
+    if (!visible(header) || clean(header.innerText) !== headings ||
+        labels.some((name, i) => !visible(header.children[i]) || clean(header.children[i].innerText) !== name) ||
+        sections.length !== 2 || rows.length !== view.orderCount ||
+        rows.map(node => clean(node.innerText)).join(' ') !== clean(sections[1])) return null;
+    const used = new Set(), keys = [];
+    for (const node of rows) {
+      const cells = [...node.children];
+      if (!visible(node) || cells.some(c => c.tagName !== 'DIV' || !visible(c))) return null;
+      const [position, type, trigger, size, filled, collateral, action] = cells.map(c => clean(c.innerText));
+      const match = /^([A-Z][A-Z0-9]{0,11}) (Long|Short)$/.exec(position);
+      if (!match || type !== 'Limit Close Open' || !trigger.startsWith('$') || !money(trigger) ||
+          action !== 'Cancel' || !/^0(?:\.0+)? USDC \$0(?:\.0+)? at trigger price$/.test(collateral)) return null;
+      const coin = match[1], side = match[2].toLowerCase(), id = coin + ':' + side;
+      const owner = view.candidates.find(row => row.coin === coin && row.side === side);
+      const buttons = all(cells[0], 'button');
+      const units = /^\$([\d,.]+) ([\d,.]+) ([A-Z][A-Z0-9]{0,11})$/.exec(size);
+      const zero = /^\$0(?:\.0+)? 0(?:\.0+)? ([A-Z][A-Z0-9]{0,11})$/.exec(filled);
+      if (!owner || used.has(id) || buttons.length !== 1 || !visible(buttons[0]) || off(buttons[0]) ||
+          clean(buttons[0].innerText) !== coin || clean(buttons[0].textContent) !== coin ||
+          !units || !money(units[1]) || !money(units[2]) || units[3] !== coin ||
+          money(units[2]) > Number(owner.sizeBase) || zero?.[1] !== coin) return null;
+      used.add(id);
+      keys.push([id, trigger, size, filled].join(':'));
+    }
+    return keys.sort().join('|');
   }
 
   // Jupiter sometimes omits the count. Search only the active tab's smallest
@@ -634,7 +685,7 @@
   // an open position has to be readable but not constant. An order on another
   // coin moves the free USDC, which matters only to a new entry.
   function sameAccount(a, b) {
-    return a?.parts && b?.parts && a.wallet === b.wallet && a.uncounted === b.uncounted && a.orderEvidence === b.orderEvidence
+    return a?.parts && b?.parts && a.wallet === b.wallet && a.inspect === b.inspect && a.orderEvidence === b.orderEvidence
       && ['side', 'input', 'range', ...(a.position ? [] : ['balance'])].every(key => a.parts[key] === b.parts[key])
       && samePosition(a.position, b.position);
   }
@@ -644,23 +695,31 @@
     // complete read, a failed attempt may retry with the remounted control.
     if (starting) compactControls.delete(doc);
     const before = inspectLive(doc, symbol, false, starting, held);
-    const orders = before.uncounted;
+    const orders = before.inspect;
     if (!orders) return before;
     const positions = positionsTab(doc);
-    const refused = { reason: 'orders_unverified' };
+    const refused = before.orderCount ? { reason: 'open_orders', orders: before.orderCount } : { reason: 'orders_unverified' };
+    const sameLabel = text => before.orderCount ? openCount.exec(clean(text))?.[1] === String(before.orderCount)
+      : clean(text) === 'Open Orders';
     const usable = node => node?.type === 'button' && visible(node) && !off(node) && !node.matches(':disabled');
-    const unchanged = () => valid(before.parts.side) && before.wallet === walletState(doc).wallet &&
-      usable(positions) && usable(orders) && positionsTab(doc) === positions &&
-      clean(orders.innerText) === 'Open Orders' && orders.isConnected && positions.isConnected;
-    if (!unchanged()) return refused;
+    const samePage = () => valid(before.parts.side) && before.wallet === walletState(doc).wallet &&
+      usable(positions) && usable(orders) && positionsTab(doc) === positions && orders.isConnected && positions.isConnected;
+    const sameCount = () => sameLabel(orders.innerText) && sameLabel(orders.textContent) &&
+      orders.getAttribute('aria-busy') !== 'true';
+    if (!samePage() || !sameCount()) return refused;
     orders.click();
-    let consecutive = 0, failed = false;
+    let consecutive = 0, failed = false, listKey = null;
     const selected = () => orders.getAttribute('aria-selected') === 'true' && positions.getAttribute('aria-selected') === 'false';
     for (let i = 0; i < 12 && consecutive < 2; i++) {
       await sleep(100);
-      if (!unchanged()) return refused;
+      if (!samePage()) return refused;
+      // A fill during the tab switch invalidates the read. Return to
+      // Positions on this same page so a held position can be read again.
+      if (!sameCount()) break;
       if (accountReadFailed(doc)) { failed = true; break; }
-      consecutive = selected() && emptyOrders(doc, orders) ? consecutive + 1 : 0;
+      const key = selected() && (before.orderCount ? limitCloses(doc, before) : emptyOrders(doc, orders));
+      if (listKey && key !== listKey) break;
+      if (key) { listKey = key; consecutive++; }
     }
     if (!selected()) return refused;
     const checkedAt = Date.now();
@@ -669,19 +728,20 @@
     if (consecutive < 2) return refused;
     for (let i = 0; i < 12; i++) {
       await sleep(100);
-      if (!unchanged()) return refused;
+      if (!samePage() || !sameCount()) return refused;
       const next = inspectLive(doc, symbol);
       if (next.reason === 'positions_unverified') continue;
       if (next.reason === 'account_read_failed') return next;
       if (!sameAccount(before, next)) return refused;
-      return { ...next, checkedAt };
+      return { ...next, checkedAt, listKey };
     }
     return refused;
   }
 
   function verifiedStill(checked, now) {
     if (!sameAccount(checked, now)) return false;
-    if (!now.uncounted) return true; // The explicit count and any TP/SL evidence were checked again.
+    if (!now.inspect) return true; // The explicit count and any TP/SL evidence were checked again.
+    if (!checked.listKey) return false;
     // Confirmation dialogs prevent another tab switch. Only the exact list
     // just verified before Quick close is usable during that short interval.
     const age = Date.now() - checked.checkedAt;
@@ -722,8 +782,10 @@
       }
       const fresh = () => {
         if (!valid(side)) return null;
-        const { parts, position, wallet: current } = inspectLive(doc, symbol);
-        return parts && !position && current === wallet && parts.side === side && parts.balance === balance ? parts : null;
+        const view = inspectLive(doc, symbol);
+        const { parts, position, wallet: current } = view;
+        return parts && !position && current === wallet && parts.side === side && parts.balance === balance &&
+          first.orderEvidence === view.orderEvidence && first.inspect === view.inspect ? parts : null;
       };
       const form = fresh();
       if (!form || !owns(form.input)) return refused('page_changed');
@@ -748,12 +810,16 @@
         if (!check(parts)) return refused('page_changed');
         if (readyToPress(parts) && parts.submit === ready) {
           const verified = await verifiedAccount(doc, symbol, valid);
-          if (!valid(side) || verified.wallet !== wallet || verified.position || !check(verified.parts)
-              || verified.parts.submit !== ready || !readyToPress(verified.parts)) return refused('page_changed');
+          if (!valid(side) || verified.wallet !== wallet || verified.position || !check(verified.parts) ||
+              first.orderEvidence !== verified.orderEvidence || first.listKey !== verified.listKey ||
+              verified.parts.submit !== ready || !readyToPress(verified.parts)) return refused('page_changed');
           if (!await permit('submit')) return refused('session_stopped');
-          const final = inspectLive(doc, symbol);
+          // A same-count replacement can be invisible on the Positions tab.
+          // Check the actual rows again after a worker round trip.
+          const final = verified.orderCount ? await verifiedAccount(doc, symbol, valid) : inspectLive(doc, symbol);
           const last = final.parts;
-          if (!valid(side) || !verifiedStill(verified, final) || !check(last) || last.submit !== ready ||
+          if (!valid(side) || !verifiedStill(verified, final) || (verified.orderCount && final.listKey !== verified.listKey) ||
+              !check(last) || last.submit !== ready ||
               !readyToPress(last)) return refused('page_changed');
           ready.click();
           return { clicked: true };
