@@ -22,6 +22,7 @@ from oracle.perps_api import (
     BOOK,
     HOST,
     VERSION,
+    BrowserOrders,
     PerpsOrders,
     _account_view,
     _book,
@@ -97,7 +98,7 @@ class PerpsApiTests(unittest.TestCase):
                        "subaccount": 2, "key_file": str(self.home / "absent"), "reviewed_orders": False,
                        "origin": "chrome-extension://" + "a" * 32 + "/"}
         self.market = Market()
-        self.venue = PerpsOrders(self.policy, "BNB", "10", call=self.market, signer=self.key.sign)
+        self.venue = BrowserOrders(self.policy, "BNB", "10", call=self.market, signer=self.key.sign)
         self.request = {"version": VERSION, "session": str(uuid.uuid4()), "number": 1, "entries": 1,
                         "symbol": "BNB", "address": CONTRACTS["BNB"].address, "source": "monitor",
                         "binding": self.venue.binding, "action": "open", "side": "long", "reference": 500,
@@ -142,6 +143,7 @@ class PerpsApiTests(unittest.TestCase):
             return process(self.home, self.policy, {**read, **patch}, lambda: False, call=self.market)
 
         self.assertTrue(check(version="1.0.0")["ok"])
+        self.assertTrue(check(version="1.1.0")["ok"])
         repeat = {"entries": 10, "planId": "b" * 32, "entryDays": 30,
                   "entryDeadline": int(time.time() * 1000) + 86400000}
         self.assertTrue(check(**repeat)["ok"])
@@ -212,6 +214,65 @@ class PerpsApiTests(unittest.TestCase):
         row = self.db.execute("SELECT plan FROM attempts").fetchone()
         self.assertEqual(json.loads(row[0])["price_lots"], 50239)
         self.assertNotIn("signature", row[0])
+
+    def reprice(self, **changes):
+        def quotes(method, path, owner, body=None):
+            result = self.market(method, path, owner, body)
+            if path == "/market/BNB":
+                self.market.market.update(changes)
+            return result
+        self.venue.call = quotes
+
+    def test_final_quote_can_only_reduce_unsigned_lots_within_both_caps(self):
+        self.reprice(bestAsk=500.25, bestBid=500.24, markPrice=496.9)
+        approvals = []
+        self.submit(lambda: approvals.append(True) is None)
+        self.assertEqual(len(approvals), 2)
+        order, = self.market.posts
+        self.assertEqual((order["quantity"], order["price"], order["collateralAmount"]), (0.17, 502.5, 10000000))
+        plan = json.loads(self.db.execute("SELECT plan FROM attempts").fetchone()[0])
+        self.assertEqual((plan["base_lots"], plan["price_lots"], plan["depth"]["notional"]), (17, 50250, "85.00"))
+        self.market.fill(order)
+        self.assertEqual(self.read("open")["position"]["sizeBase"], "0.17")
+
+    def test_improved_budget_never_increases_quantity(self):
+        self.market.market.update(markPrice=496.9)
+        self.reprice(markPrice=500)
+        self.submit()
+        self.assertEqual(self.market.posts[0]["quantity"], 0.17)
+
+    def test_price_and_fee_change_depth_and_slow_permissions_still_fail_closed(self):
+        self.venue.signer = mock.Mock(side_effect=AssertionError("unexpected signature"))
+        self.reprice(bestAsk=511, bestBid=510.99, markPrice=511)
+        with self.assertRaisesRegex(GumError, "reference_changed"):
+            self.submit()
+        self.market.market.update(bestAsk=500, bestBid=499.99, markPrice=500)
+        self.reprice(takerFeeBps=4)
+        with self.assertRaisesRegex(GumError, "fee_changed"):
+            self.submit()
+        self.market.depth = 0.01
+        with self.assertRaisesRegex(GumError, "insufficient_depth"):
+            self.submit()
+        self.market.depth = 12
+        clock = [100]
+
+        def delayed():
+            clock[0] += 6
+            return True
+
+        with (
+            mock.patch("oracle.perps_api.time.monotonic", side_effect=lambda: clock[0]),
+            self.assertRaisesRegex(GumError, "stale_account"),
+        ):
+            self.submit(delayed)
+        self.venue.signer.assert_not_called()
+        self.assertEqual(self.market.posts, [])
+        self.assertIsNone(self.db.execute("SELECT plan FROM attempts").fetchone())
+
+    def test_unjournaled_close_cannot_claim_a_flat_account(self):
+        with self.assertRaisesRegex(GumError, "missing_intent"):
+            self.read("close")
+        self.assertEqual(self.market.posts, [])
 
     def test_market_identity_ambiguity_and_depth_refuse_before_signing(self):
         for changes in ({"address": ISOLATED}, {"binding": "unknown"}, {"expires": 1},

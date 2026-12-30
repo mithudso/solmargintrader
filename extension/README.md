@@ -73,7 +73,14 @@ sample size. Scores describe past wins and cannot predict a fill or profit.
 on existing Perps holdings. Enable paper Auto or include a full news exit
 in a fresh live review. An exit ends that session after confirmation.
 
-## Live auto (0.74.0)
+## Live auto (0.75.1)
+
+**Running · Waiting for a signal** means the strategy is already checking
+closed candles. Strategy activity shows the next close and both closes
+against EMA 9 for a trend pullback. A live price crossing between closes
+does not count. A past entry window can end while exits remain active.
+Keep the original dashboard open. A worker timer checks for delayed tab
+updates during an active session. It cannot restore a lost session.
 
 GUM markets use the local API host by default. Check the collateral in
 the configured GUM Perps account before confirming. A request stays on

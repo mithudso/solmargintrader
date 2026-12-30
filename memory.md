@@ -1,5 +1,35 @@
 # Work continuation
 
+## GUM order checks and live activity
+
+Version: 1044
+Delta: v1043 to v1044. Verify the host and preserve the active browser session.
+
+Reproduced gum_plan_budget_changed during read-only checks. Request history
+from before this change lacks enough detail to attribute every refusal.
+Installed the verified 1.1.1 host, checked previous client compatibility,
+and confirmed unchanged journal and policy during installation. The worker
+now explains refusals, limits rechecks to fresh observations before publish
+permission and reconciles delayed exits without replay. A worker timer
+supplements hidden tab checks. The activity view explains EMA crossings.
+
+Verified 1,513 extension tests and 342 Oracle tests with one skip, plus the
+offline round trip, native read checks and isolated browser coverage. The
+original session entered on a qualifying close independently. Preserve it
+through settlement. Verify the updated worker after a safe extension reload.
+Keep account details and the incident log outside the public repository.
+
+## Live auto review
+
+Version: 1043
+Delta: v1042 to v1043. Distinguish unsubmitted requests, pending exits and signal waits.
+
+Checked account history, the native journal, the browser session and a
+closed-candle replay. A permit alone cannot establish submission. Preserve
+the active monitor. Keep all price, signal, ownership and risk checks.
+Next, shorten preflight, show safe reasons, test delayed reconciliation and
+make the next strategy decision understandable. No live order as a test.
+
 ## External position visibility
 
 Version: 1042

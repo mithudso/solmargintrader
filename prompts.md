@@ -1,5 +1,17 @@
 # Prompt history
 
+## Live auto refusals and strategy readiness
+
+Version: 528
+Delta: v527 to v528. Trace a refusal, an interrupted exit and an active strategy waiting for a signal.
+
+> The live auto trader continues to block itself for no reason: Live order attempts
+
+> I have tried repeatedly to start this strategy and it keeps not doing anything: [Image #1]
+
+The full order history stays in the private incident record. The supplied
+screen showed a running 15-minute EMA trend pullback with zero attempts.
+
 ## Ten-minute strategy agent
 
 Version: 527

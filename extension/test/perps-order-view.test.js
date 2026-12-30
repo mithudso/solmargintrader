@@ -102,6 +102,37 @@ test('activity keeps the last observed attempt visible after clear and preserves
   assert.match(field('log-warning').textContent, /incomplete/);
 });
 
+test('running EMA activity explains closed candles without offering another start or hiding warning states', async t => {
+  let refresh;
+  const now = Date.UTC(2026, 11, 14, 12, 3);
+  t.mock.method(Date, 'now', () => now);
+  const state = { symbol: 'ZEC', rule: 'pullback-900-guard', phase: 'waiting', message: 'No cross',
+    lastTick: now, lastAccount: now, mark: { time: now / 1000, price: 103 }, entryDeadline: now + 86400000,
+    boundary: now / 1000 - 180, attempts: [], signal: 'No cross',
+    pullback: { previous: 97, previousEma: 99, close: 98, fast: 98.8, slow: 97.9 } };
+  const field = display(t, () => ({ ...state, sessions: [state] }));
+  location.hash = '#market=ZEC&rule=pullback-900-guard';
+  t.mock.method(globalThis, 'setTimeout', fn => { refresh = fn; return 1; });
+  await import('../src/perps/activity.js?ema');
+  await wait();
+  assert.equal(field('activity-launch').hidden, true);
+  assert.match(field('phase').textContent, /Running/);
+  assert.match(field('decision').textContent, /below EMA 9.*closed 15-minute/);
+  const checks = Object.fromEntries(field('checks').children.map(p => p.children.map(el => el.textContent)));
+  assert.equal(checks['Next candle close'], '2026-12-14 12:15:00 UTC');
+  assert.equal(checks['Candle close / EMA 9'], '$98 / $98.8');
+  state.pullback = { previous: 99, previousEma: 98, close: 97, fast: 98, slow: 96 };
+  await refresh();
+  assert.match(field('decision').textContent, /crossed down.*EMA 21/);
+  state.message = 'An account check failed.';
+  await refresh();
+  assert.equal(field('decision').textContent, state.message);
+  state.phase = 'stopped';
+  await refresh();
+  assert.equal(field('activity-launch').hidden, false);
+  assert.equal(field('activity-launch').disabled, false);
+});
+
 test('activity switches between the sessions of several coins and leaves another coin free to start', async t => {
   let refresh;
   const zec = { symbol: 'ZEC', market: 'GUM:ZEC', rule: 'volty', phase: 'blocked' };

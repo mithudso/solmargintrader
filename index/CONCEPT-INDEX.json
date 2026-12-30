@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T02:46:25+00:00",
+  "generatedAt": "2026-12-30T10:36:52+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -22,7 +22,7 @@
         "confirm",
         "fail-closed"
       ],
-      "matchingFiles": 4722,
+      "matchingFiles": 4723,
       "shown": 30,
       "files": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 212
+          "hits": 213
         },
         {
           "path": "research/results/btc_filter.json",
@@ -238,7 +238,7 @@
         },
         {
           "path": "extension/test/perps-live-sessions.test.js",
-          "hits": 153
+          "hits": 155
         },
         {
           "path": "research/papers/coin-intelligence/doge-dogecoin.md",
@@ -300,7 +300,7 @@
         "centred",
         "shift"
       ],
-      "matchingFiles": 4118,
+      "matchingFiles": 4119,
       "shown": 30,
       "files": [
         {
@@ -727,7 +727,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 915
+          "hits": 916
         },
         {
           "path": "llms-filemap.txt",
@@ -755,7 +755,7 @@
         },
         {
           "path": "prompts.md",
-          "hits": 378
+          "hits": 376
         },
         {
           "path": "website/src/journal-data.json",
@@ -990,7 +990,7 @@
         "monotone",
         "gap"
       ],
-      "matchingFiles": 1873,
+      "matchingFiles": 1874,
       "shown": 30,
       "files": [
         {
@@ -1804,7 +1804,7 @@
         "evidence floor",
         "rankable"
       ],
-      "matchingFiles": 727,
+      "matchingFiles": 728,
       "shown": 30,
       "files": [
         {

@@ -36,6 +36,19 @@ export function createPerpsSessions({ grace = 1500, ...deps }) {
   const all = () => [...sessions.values()];
   const legacy = open(CHECKPOINT);
 
+  // Hidden tabs can run once a minute, exactly the lifetime of a cross.
+  // A timer belongs only to this worker and cannot restore a saved grant.
+  // The same busy flag, owner, stop and freshness checks govern both paths.
+  let backup;
+  function watchLiveSessions() {
+    if (backup !== undefined || !all().some(s => s.live())) return;
+    backup = setTimeout(() => {
+      backup = undefined;
+      for (const session of all()) void session.beat(true);
+      watchLiveSessions();
+    }, 10000);
+  }
+
   // Only this worker writes the records, so one listing lasts for its lifetime.
   // Until it succeeds nothing can start, because a record could be missed.
   function ready() {
@@ -105,8 +118,10 @@ export function createPerpsSessions({ grace = 1500, ...deps }) {
       if (action === 'tick') for (const other of all()) if (other !== own) void other.beat();
       return own.command(sender, args);
     }
-    if (action === 'start') await start(sender, args);
-    else if (action === 'clear') await (await find(sender, id)).session.command(sender, args);
+    if (action === 'start') {
+      await start(sender, args);
+      watchLiveSessions();
+    } else if (action === 'clear') await (await find(sender, id)).session.command(sender, args);
     else if (action === 'stop' && legacy.serves(sender)) {
       // Each session checks that the asking page is its owner. Reading the saved
       // records cannot delay a stop. One that names no session stops nothing.
