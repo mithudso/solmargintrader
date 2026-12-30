@@ -67,7 +67,7 @@ Markets table shows the first actionable strategy in the same ranking beside
 each coin. The popup's **View opportunities** opens the full list. The default sort accounts for
 sample size. Scores describe past wins and cannot predict a fill or profit.
 
-## Live auto (0.73.1)
+## Live auto (0.74.0)
 
 GUM markets use the local API host by default. Check the collateral in
 the configured GUM Perps account before confirming. A request stays on
@@ -108,15 +108,23 @@ updated data or a breakout. Daily entries no longer wait for the mark to
 return within 1% of the signal close. A daily plan reviewed under the old
 rule needs a fresh review before entry.
 The terminal opens this same review. Only an explicit
-**Confirm and start live auto** in Chrome authorizes the chosen plan. One entry
-can use up to 10 USDC collateral within 24 hours. Perps uses 10× and
+**Confirm and start live auto** in Chrome authorizes the chosen plan.
+The default is one entry within 24 hours. For a Perps strategy, you can
+choose **Max entries** from 2 to 10, then an **Entry window** of 24 hours,
+7 days or 30 days. Each entry can use up to 10 USDC collateral, up to
+100 USDC total per review. A new entry requires a confirmed exit and a
+later closed candle. Daily strategies also need a new direction signal.
+An expired window still allows the current trade to exit. The window
+does not renew. One-off Opportunities and Classic keep a single entry.
+
+Perps uses 10× and
 Classic uses 500× with a 15-second exit lock. Both venues block an entry
 if a long or short is already open on that coin. Positions in other coins
 can stay open. Keep the monitor and its Jupiter
 tabs open. Stopping automation leaves positions open. The
 [monitor guide](../eth_perps/README.md#run-one-selected-strategy-live)
-describes venue restrictions and recovery. Automated order checks use
-stand-in pages. Actual wallet prompts, fills and exits remain unverified.
+describes venue restrictions and recovery. Automated tests use simulated
+orders. Wallet settings and security checks can still require a signature.
 
 ## Jupiter Perps paper window
 

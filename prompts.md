@@ -1,5 +1,18 @@
 # Prompt history
 
+## Strategy trade automation
+
+Version: 525
+Delta: v524 to v525. Remove repeated trade approvals for automated strategies.
+
+> Yes, restore NEAR’s exits first, then start BTC
+
+> Make it stop requiring me to authorize every trade. I want these trades to be automated and not require my manual intervention
+
+> Keep both sites, require one signature until locked, preserve current limits
+
+> Yes, add an optional limit of 2–10 entries per strategy, up to 10 USDC each and 100 USDC total
+
 ## BTC live strategy start
 
 Version: 524

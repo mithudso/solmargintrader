@@ -1,7 +1,7 @@
 /** One port per operation. Only the worker can answer the native sign and
  * publish challenges. A disconnect is never a reason to submit again. */
 const HOST = 'com.mitchhudson.solmargintrader_perps';
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const reasons = {
   gum_unsupported_market: 'This contract has no verified GUM order route.',
@@ -60,6 +60,7 @@ export function apiRequest(s, action) {
   return {
     action, session: s.apiSession, symbol: s.symbol, source: s.market ? 'monitor' : 'dashboard',
     entries: s.entries, number: Math.max(s.used, 1), collateral: s.collateral,
+    ...(s.entryDays && { entryDays: s.entryDays, entryDeadline: s.entryDeadline, planId: s.planId }),
     ...(action === 'read' ? { pending: s.intent?.action } : {
       binding: s.wallet, address: s.plan.address, side: s.intent.side,
       reference: s.intent.price, expires: s.intent.expires,

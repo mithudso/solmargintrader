@@ -158,6 +158,21 @@ export async function verifyPaperMonitor(browser, isolation) {
     await wait("document.querySelector('#live-review').open");
     assert.equal(await ev("document.querySelector('#live-title').textContent"), market + ' · ' + rule);
     assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
+    if (market.startsWith('1000x:')) {
+      assert.ok(await ev("document.querySelector('#live-budget').hidden"));
+    } else {
+      assert.ok(await ev("document.querySelector('#live-entries').getClientRects().length && document.querySelector('#live-window').hidden"));
+      assert.equal(await ev("document.querySelector('#live-entries').value"), '1');
+      await chooseLive('entries', '10');
+      assert.match(await ev("document.querySelector('#live-size').textContent"), /100\.00 USDC maximum total collateral/);
+      await click('live-consent');
+      assert.ok(await ev("!document.querySelector('#live-start').disabled"));
+      await chooseLive('days', '30');
+      assert.match(await ev("document.querySelector('#live-ack').textContent"), /up to 10 real long entries.*within 30 days/);
+      assert.ok(await ev("!document.querySelector('#live-consent').checked && document.querySelector('#live-start').disabled"));
+      await chooseLive('entries', '1');
+      assert.ok(await ev("document.querySelector('#live-window').hidden"));
+    }
     await click('live-cancel');
     await wait("!document.querySelector('#live-review').open");
     assert.ok(await ev("liveCalls.every(m => m.action === 'status')"));

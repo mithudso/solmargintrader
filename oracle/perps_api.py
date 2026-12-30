@@ -32,7 +32,7 @@ from .gum_orders import (
 )
 from .gum_signer import load_signer
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 HOME = Path.home() / ".soltui" / "perps-api"
 HOST = "com.mitchhudson.solmargintrader_perps"
 SLIPPAGE_BPS = 50
@@ -270,6 +270,37 @@ def _account_view(db, venue, req):
             "position": position, "address": venue.contract.address, "verified": leg}
 
 
+def _strategy_review(db, venue, req):
+    """A new slot requires the preceding slot's settled close on this account."""
+    repeat = req["source"] == "monitor" and req["entries"] > 1
+    prior = db.execute("SELECT * FROM attempts WHERE session=? ORDER BY number, leg DESC",
+                       (req["session"],)).fetchall()
+    if not repeat:
+        if any("review" in json.loads(row["plan"]) for row in prior):
+            raise GumError("gum_invalid_order")
+        return None
+    review = {key: req[key] for key in ("entries", "collateral", "entryDays", "entryDeadline",
+                                        "planId", "symbol", "side")}
+    number = req["number"]
+    if req["action"] == "open":
+        end = review["entryDeadline"]
+        if not end - review["entryDays"] * 86400000 <= time.time() * 1000 < end or req["expires"] > end:
+            raise GumError("gum_disarmed_or_expired")
+    expected = [(i, leg) for i in range(1, number) for leg in ("open", "close")]
+    if req["action"] == "close":
+        expected.append((number, "open"))
+    if [(r["number"], r["leg"]) for r in prior] != expected:
+        raise GumError("gum_invalid_order")
+    for row in prior:
+        plan = json.loads(row["plan"])
+        receipt = json.loads(row["receipt"] or "{}")
+        if (plan.get("review") != review or plan["binding"] != venue.binding
+                or receipt.get("status") != "filled"
+                or (row["leg"] == "close" and receipt.get("settled") is not True)):
+            raise GumError("gum_position_changed")
+    return review
+
+
 def _dispatch(db, venue, req, permit, enabled):
     action, _ = _leg(req)
     deadline = _integer(req.get("expires")) / 1000
@@ -278,6 +309,7 @@ def _dispatch(db, venue, req, permit, enabled):
     _pending(db, venue)
     if _attempt(db, req, action):
         raise GumError("gum_duplicate_intent")
+    review = _strategy_review(db, venue, req)
     plan = _approved_plan(venue, req)
     if action == "close":
         opening = _attempt(db, req, "open")
@@ -299,8 +331,9 @@ def _dispatch(db, venue, req, permit, enabled):
             # Commit before the only network write. After any interruption the
             # sole permitted operation on this row is read-only reconciliation.
             with db:
+                recorded = {**plan, "review": review} if review else plan
                 db.execute("INSERT INTO attempts VALUES(?,?,?,?,?,?,NULL)",
-                           (client, req["session"], req["symbol"], req["number"], action, json.dumps(plan)))
+                           (client, req["session"], req["symbol"], req["number"], action, json.dumps(recorded)))
             if not enabled() or time.time() >= deadline:
                 raise GumError("gum_disarmed_or_expired")
         return transport(method, path, owner, body)
@@ -340,7 +373,8 @@ def policy_at(home):
 
 
 def process(home, policy, req, permit, *, call=_http, signer=None):
-    if req.get("version") != VERSION:
+    # Open positions in an already loaded 1.0.0 client retain their exits.
+    if req.get("version") not in ("1.0.0", VERSION):
         raise GumError("gum_host_version")
     if req["action"] == "ping":
         return {"ok": True, "version": VERSION, "reviewed": policy["reviewed_orders"]}
@@ -348,10 +382,18 @@ def process(home, policy, req, permit, *, call=_http, signer=None):
         raise GumError("gum_invalid_order")
     entries = _integer(req["entries"], maximum=10)
     _integer(req["number"], maximum=entries)
-    maximum = _amount(req["collateral"]) * entries
-    if (maximum > 100 or (req["source"] == "monitor" and (maximum > 10 or entries != 1))
+    amount = _amount(req["collateral"])
+    if (amount * entries > 100 or (req["source"] == "monitor" and amount > 10)
             or req["source"] not in ("monitor", "dashboard")):
         raise GumError("gum_invalid_collateral")
+    if req["source"] == "monitor" and entries > 1:
+        if (req["version"] != VERSION or not isinstance(req.get("planId"), str)
+                or not re.fullmatch("[a-f0-9]{32}", req["planId"])
+                or _integer(req.get("entryDays")) not in (1, 7, 30)):
+            raise GumError("gum_invalid_order")
+        _integer(req.get("entryDeadline"))
+    elif any(key in req for key in ("planId", "entryDays", "entryDeadline")):
+        raise GumError("gum_invalid_order")
     venue = PerpsOrders(policy, req["symbol"], req["collateral"], call=call, signer=signer)
     book = home / BOOK
     if os.path.lexists(book):

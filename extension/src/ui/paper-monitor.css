@@ -154,6 +154,8 @@ dialog .row { justify-content: flex-end; }
 #trade-choices button { text-align: left; white-space: normal; }
 #live-order { padding: 12px; background: #0d1926; border-radius: 8px; }
 #live-collateral { padding: 7px; max-width: 90px; font: inherit; margin-left: 8px; }
+#live-budget:not([hidden]) { display: flex; gap: 10px 16px; flex-wrap: wrap; margin-top: 12px; }
+#live-budget select { display: block; margin-top: 4px; font: inherit; padding: 6px; }
 #live-size { margin-bottom: 0 !important; }
 .consent { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0; }
 #live-start { background: var(--gold); color: #30230e; border-color: var(--gold); }

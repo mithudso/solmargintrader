@@ -301,7 +301,7 @@ test('five markets bind to their own dedicated USDC tabs and all 32 strategy IDs
   }
 });
 
-test('the monitor can arm only one reviewed 10× entry of at most 10 USDC, tied to one document and strategy', async () => {
+test('the default monitor review permits one 10× entry of at most 10 USDC, tied to one document and strategy', async () => {
   const f = monitorSetup();
   await assert.rejects(f.send(selected), /profile/);
   await assert.rejects(f.send(start, monitor), /profile/);
@@ -1927,8 +1927,8 @@ function apiFixture(options = {}) {
   f.terms = { venue: 'GUM', symbol: 'BNB', address, active: true, max: 50, baseBps: 3.5, maintenanceBps: 100,
     carryBps: 1, liquidationBps: 75, stepSize: 0.01, maxQty: 15, firstTierCap: 10000, minOrder: 5, maxOrder: 10000,
     tierMax: 50, minQty: 0.01, maxCloseQty: 15, maxCloseOrder: 10000, maxPosition: 100000, room: 10000 };
-  f.begin = () => {
-    const args = { ...selected, symbol: 'BNB', market: 'GUM:BNB' };
+  f.begin = (review = {}) => {
+    const args = { ...selected, symbol: 'BNB', market: 'GUM:BNB', ...review };
     delete args.route;
     return f.send(args, monitor);
   };
@@ -2014,4 +2014,86 @@ test('native port requires the original worker for sign and send, fails closed o
     assert.deepEqual(approvals, stop === 'early' ? [] : ['sign', 'disconnect'].includes(stop) ? [1] : [1, 2]);
     assert.equal(sent.length, ({ early: 1, sign: 1, publish: 2, disconnect: 2, none: 3 })[stop]);
   }
+});
+
+test('repeat permission is bounded and cannot extend an opportunity or a dashboard request', async () => {
+  const f = monitorSetup();
+  for (const change of [{ entries: 1 }, { entries: 11 }, { entries: 2.5 }, { entryDays: 365 },
+    { collateral: '10.01' }, { opening: { interval: 3600, bar: t - 3600, side: 'long' } }]) {
+    await assert.rejects(f.startMonitor({ entries: 2, entryDays: 7, ...change }));
+  }
+  await assert.rejects(setup().send({ ...start, entries: 2, entryDays: 7 }));
+  assert.deepEqual(f.tabs, []);
+  const session = await f.startMonitor({ entries: 10, entryDays: 30 });
+  assert.equal(session.entryDeadline, f.time + 30 * 86400000);
+  assert.equal(session.entries, 10);
+});
+
+test('JLP waits for a closed candle after both flat reads and never repeats beyond the limit', async () => {
+  const f = monitorSetup();
+  f.time += 3560000;
+  await f.startMonitor({ entries: 2, entryDays: 7 });
+  for (let i = 1; i <= 2; i++) {
+    assert.equal((await f.advance()).phase, 'opening');
+    f.account.position = { ...row };
+    assert.equal((await f.advance()).confirmedEntries, i);
+    assert.equal((await f.advance(107)).phase, 'closing');
+    f.account.position = null;
+    assert.equal((await f.advance()).phase, 'closing');
+    assert.equal((await f.advance()).phase, i === 1 ? 'waiting' : 'stopped');
+    if (i === 1) {
+      assert.match((await f.advance()).message, /new signal/);
+      assert.equal((await f.advance()).used, 1);
+      f.signal.bar = t;
+    }
+  }
+  assert.equal((await f.advance()).phase, 'stopped');
+  assert.deepEqual(f.presses.map(p => p.msg.action), ['open', 'close', 'open', 'close']);
+});
+
+test('GUM repeat uses the next receipt number and exit-only recovery revokes unused entries', async () => {
+  const f = apiFixture();
+  f.time += 3560000;
+  const first = await f.begin({ entries: 3, entryDays: 7 });
+  const pos = { ...row, coin: 'BNB', size: '0.85 BNB', sizeBase: '0.85', sizeUsd: 85, entryText: '100' };
+  assert.equal((await f.advance()).phase, 'opening');
+  f.position = pos;
+  assert.equal((await f.advance()).phase, 'holding');
+  assert.equal((await f.advance(107)).phase, 'closing');
+  f.position = null;
+  await f.advance();
+  assert.equal((await f.advance()).phase, 'waiting');
+  await f.advance();
+  await f.advance();
+  f.signal.bar = t;
+  assert.equal((await f.advance()).phase, 'opening');
+  f.position = pos;
+  assert.equal((await f.advance()).confirmedEntries, 2);
+  await f.send({ action: 'stop' }, monitor);
+  f.restart();
+  const saved = await f.send({ action: 'status' }, monitor);
+  assert.equal(saved.phase, 'blocked');
+  assert.ok(saved.exitReview);
+  const resumed = await f.send({ action: 'start', confirmed: true, id: saved.id, exitOnly: saved.exitReview }, monitor);
+  assert.equal(resumed.exitsOnly, true);
+  assert.equal((await f.advance()).phase, 'holding');
+  assert.equal((await f.advance(107)).phase, 'closing');
+  f.position = null;
+  await f.advance();
+  assert.equal((await f.advance()).phase, 'stopped');
+  assert.deepEqual(f.sent.filter(r => r.action !== 'read').map(r => [r.action, r.number]),
+    [['open', 1], ['close', 1], ['open', 2], ['close', 2]]);
+  assert.ok(f.sent.every(r => r.planId === selected.planId && r.session === first.id &&
+    r.entries === 3 && r.entryDays === 7 && r.entryDeadline === first.entryDeadline));
+  assert.equal(f.published, 4);
+});
+
+test('daily repeats require a new direction after exit, even on the next candle', async () => {
+  const { newMonitorSignal } = await import('../src/core/risk.js');
+  const interval = 86400, bar = Math.floor(t / interval) * interval, closed = (bar + 60) * 1000;
+  for (const since of [bar - interval, undefined, null, bar + 1, bar + interval]) {
+    assert.equal(newMonitorSignal(closed, { interval, bar, since }), false);
+  }
+  assert.equal(newMonitorSignal(closed, { interval, bar, since: bar }), true);
+  assert.equal(newMonitorSignal((bar + interval) * 1000, { interval, bar, since: bar }), false);
 });

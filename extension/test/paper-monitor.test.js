@@ -700,3 +700,58 @@ test('opportunities expire independently of polling and stay separate from waiti
     assert.equal(get(at * 1000, {}, { ...live, side: 'short' }).phase, 'Stale');
   }
 });
+
+test('review binds the count, window and total, then resets to a single trade', async t => {
+  const { field, calls } = liveFixture(t);
+  const trusted = { isTrusted: true, detail: 1 };
+  const planId = 'a'.repeat(32);
+  const plan = { planId, side: 'long', interval: 86400, bar: 1767139200, hold: 86400,
+    stop: 0.03, target: 0.06, on_flat: false, eligible: true };
+  const row = { ...markets[0], symbol: 'BTC', at: Math.floor(Date.now() / 1000), price: 100,
+    details: [{ id: 'sample', side: 'long', active: true, trades: 10, net: 1, entry: 'New direction', live: plan }] };
+  const snapshot = { ...state, markets: [row] };
+  const ui = mountLive(() => snapshot);
+  await new Promise(resolve => setImmediate(resolve));
+  const target = { market: 'JLP:BTC', rule: 'sample', planId };
+  const check = () => { field('consent').checked = true; field('consent').onchange(trusted); };
+  const change = (id, value) => { field(id).value = value; field(id).onchange(); };
+  globalThis.chrome.runtime.getManifest = () => ({ version: '0.73.1' });
+  ui.review(target);
+  assert.equal(field('budget').hidden, true);
+  assert.match(field('risk').textContent, /idle update/);
+  ui.dismiss();
+  globalThis.chrome.runtime.getManifest = () => ({ version: '0.74.0' });
+  ui.review(target);
+  assert.equal(field('budget').hidden, false);
+  assert.equal(field('entries').value, '1');
+  assert.equal(field('window').hidden, true);
+  check();
+  change('entries', '10');
+  assert.equal(field('consent').checked, false);
+  assert.equal(field('window').hidden, false);
+  assert.match(field('size').textContent, /100\.00 USDC maximum total collateral/);
+  check();
+  change('days', '30');
+  assert.equal(field('start').disabled, true);
+  assert.match(field('ack').textContent, /10 real long entries.*30 days/);
+  check();
+  field('entries').value = '2'; // A missing change event cannot transfer consent.
+  field('start').onclick(trusted);
+  assert.ok(!calls.some(m => m.action === 'start'));
+  ui.review(target);
+  assert.equal(field('entries').value, '1');
+  assert.equal(field('days').value, '1');
+  const opening = { interval: plan.interval, side: plan.side, bar: plan.bar };
+  ui.dismiss();
+  ui.review({ ...target, opening });
+  assert.equal(field('budget').hidden, true);
+  assert.equal(startArgs(liveChoice(snapshot, target.market, target.rule, planId, opening), '10', '2', '7'), null);
+  ui.dismiss();
+  ui.review(target);
+  change('entries', '3');
+  change('days', '7');
+  check();
+  field('start').onclick(trusted);
+  assert.deepEqual(calls.filter(m => m.action === 'start'), [{ ...target, type: 'perpsLiveAuto', action: 'start',
+    symbol: 'BTC', collateral: '10', entries: 3, entryDays: 7, confirmed: true, route: 'page' }]);
+});

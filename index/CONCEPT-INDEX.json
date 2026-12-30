@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T00:22:03+00:00",
+  "generatedAt": "2026-12-30T00:57:57+00:00",
   "schemaVersion": 1,
   "note": "Concepts are derived from the repo's own vocabulary \u2014 the FAMILY dict, strategy-card frontmatter, docs/trading-signals-concept-family.md, and terms verified to recur in the corpus. A concept matching no file is dropped, not kept.",
   "counts": {
@@ -865,7 +865,7 @@
         },
         {
           "path": "memory.md",
-          "hits": 903
+          "hits": 906
         },
         {
           "path": "llms-filemap.txt",
@@ -925,7 +925,7 @@
         },
         {
           "path": "extension/README.md",
-          "hits": 170
+          "hits": 171
         },
         {
           "path": "skills/trading-and-investing/references/jupiter-jlp-pool.md",
@@ -960,16 +960,16 @@
           "hits": 124
         },
         {
+          "path": "docs/JUPITER-PERPS-PAPER.md",
+          "hits": 122
+        },
+        {
           "path": "docs/JUPITER-1000X-SCALP.md",
           "hits": 121
         },
         {
           "path": "extension/tools/1000x-e2e.mjs",
           "hits": 120
-        },
-        {
-          "path": "docs/JUPITER-PERPS-PAPER.md",
-          "hits": 119
         },
         {
           "path": "oracle_leverage/sdk/package-lock.json",

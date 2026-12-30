@@ -1,5 +1,36 @@
 # Work continuation
 
+## Bounded Perps strategy review
+
+Version: 1036
+Delta: v1035 to v1036. Add optional repeat entries and preserve open positions.
+
+Extension 0.74.0 defaults to one entry. A fresh 10× strategy review can
+authorize 2–10 entries, up to 10 USDC each and 100 USDC total, with a
+24-hour, 7-day or 30-day cutoff. Wait for a confirmed exit and fresh
+signal. One-off opportunities, Classic and existing sessions keep their
+limits. Host 1.1.0 checks each repeat against the settled native history.
+Wallet auto-approval is a separate site setting. The selected duration
+was verified with the enabled sites and limits unchanged.
+
+Local checks passed for 1,499 extension tests, the 32 Chrome checks,
+isolated Perps scenarios and 317 Oracle tests with one skip. An older
+client completed a simulated entry and exit on the new host. At delivery,
+verify the registered host and both live monitors. Let the extension
+update when idle. Never restart a live owner or replay a filled order to
+test the new controls. Only a new review can authorize additional trades.
+
+## Strategy trade automation
+
+Version: 1035
+Delta: v1034 to v1035. Distinguish strategy approval from wallet signing.
+
+PR 565 shipped as de4e1cc. The installed 0.73.1 monitor restored the
+interrupted exits before the requested BTC start. Live activity and venue
+history confirmed one entry. Do not replay it. Preserve the existing
+monitors. Check the supported unattended execution routes and keep approval
+bound to the specific strategy, account, order limits and exits.
+
 ## Verified Jupiter limit close handling
 
 Version: 1034
