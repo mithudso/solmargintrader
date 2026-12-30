@@ -650,6 +650,10 @@ class GumOrders:
             "quote_monotonic_at": received_monotonic,
         }
 
+    def _increase_owned(self, state):
+        """Existing clients never increase a position, even on repeated signals."""
+        return False
+
     def plan(self, symbol, side, account_id=None):
         self._check_symbol(symbol)
         if side not in ("buy", "sell"):
@@ -658,8 +662,11 @@ class GumOrders:
             raise GumError("gum_account_changed")
         state = self.preflight()
         market, position = state["market"], state["position"]
+        increase = position["side"] == side and self._increase_owned(state)
         action = (
-            "noop"
+            "open"
+            if increase
+            else "noop"
             if position["side"] == side
             else "close"
             if position["side"]
@@ -729,7 +736,7 @@ class GumOrders:
                 _decimal(state["settlement_usdc"], zero=True),
             ))
         else:
-            if _decimal(state["idle_isolated_usdc"], zero=True):
+            if _decimal(state["idle_isolated_usdc"], zero=True) and not increase:
                 raise GumError("gum_idle_isolated_collateral_requires_reconciliation")
             collateral = self._collateral(state)
             collateral_native = int(
