@@ -47,7 +47,7 @@ function set(id, text) {
   if ($(id).textContent !== text) $(id).textContent = text;
 }
 
-function details(s) {
+function details(s, next) {
   const pairs = [
     ['Last check', when(s.lastTick)], ['Last account read', when(s.lastAccount)],
     ['Entry attempts', Number.isInteger(s.used) ? s.used + ' of ' + s.entries : '—'],
@@ -55,7 +55,13 @@ function details(s) {
   ];
   if (s.mark) pairs.push(['Last mark', usd(s.mark.price)], ['Mark time', when(s.mark.time * 1000)]);
   if (s.boundary) pairs.push(['Candle closed', when(s.boundary * 1000)]);
+  if (next) pairs.push(['Next candle close', when(next)]);
   if (s.signal) pairs.push(['Last signal check', s.signal]);
+  if (s.pullback) {
+    const { previous, previousEma, close, fast, slow } = s.pullback;
+    pairs.push(['Previous close / EMA 9', usd(previous) + ' / ' + usd(previousEma)],
+      ['Candle close / EMA 9', usd(close) + ' / ' + usd(fast)], ['EMA 21 at close', usd(slow)]);
+  }
   if (s.signalAt) pairs.push(['Monitor observation', when(s.signalAt * 1000)]);
   if (s.lower && s.upper) pairs.push(['Long at or above', usd(s.upper)], ['Short at or below', usd(s.lower)]);
   const p = s.position;
@@ -104,6 +110,15 @@ function renderAttempts(attempts) {
   }
 }
 
+function pullbackWait({ previous, previousEma, close, fast, slow }) {
+  const up = previous <= previousEma && close > fast;
+  const down = previous >= previousEma && close < fast;
+  if (up && fast <= slow) return 'Price crossed up, but EMA 9 did not close above EMA 21.';
+  if (down && fast >= slow) return 'Price crossed down, but EMA 9 did not close below EMA 21.';
+  if (close === fast) return 'Price closed on EMA 9. A crossing requires a close beyond it.';
+  return 'Both closes were ' + (close > fast ? 'above' : 'below') + ' EMA 9. Waiting for a new crossing.';
+}
+
 let lastRender;
 function render(s) {
   const now = Date.now(), phase = s.phase, cutoff = entryWindow(s, now);
@@ -111,17 +126,23 @@ function render(s) {
   const warning = !active ? '' : !(s.lastTick <= now && now - s.lastTick <= 75000)
     ? 'Checks delayed. Confirm positions and orders on Jupiter.'
     : s.mark && now - s.mark.time * 1000 > 20000 ? 'Last mark is stale. Check Jupiter before relying on these levels.' : '';
-  const key = JSON.stringify([s, cutoff, warning]);
-  if (lastRender === key) return;
   const rule = !s.market && RULE_BY_ID.get(s.rule);
+  const watching = phase === 'waiting' && !warning && s.entryDeadline > now && s.lastAccount <= now &&
+    now - s.lastAccount <= 20000 && s.mark?.time * 1000 <= now + 5000;
+  const boundary = rule && s.boundary && (s.boundary + rule.step) * 1000;
+  const next = watching && boundary > now && boundary < s.entryDeadline ? boundary : null;
+  const key = JSON.stringify([s, cutoff, warning, next, watching]);
+  if (lastRender === key) return;
   const name = rule?.name ?? [s.rule, s.side, s.interval && s.interval / 3600 + 'h'].filter(Boolean).join(' · ');
   set('strategy', s.symbol ? (s.market ?? s.symbol) + ' · ' + name
     : phase === 'off' ? 'No live Perps session' : 'Live session status');
-  set('phase', phases[phase]);
+  set('phase', watching && s.message === 'No cross' ? 'Running · Waiting for a signal' : phases[phase]);
   const own = selected && s.sessions?.find(x => x.symbol === symbol);
   launch.disabled = phase === 'unknown' || Boolean(selected && !coinFree(s, symbol));
+  launch.hidden = Boolean(own && own.symbol === s.symbol && active);
   set('launch-note', !launch.disabled ? launchNote : !own ? 'Check Jupiter before starting another session.'
     : own.phase === 'blocked' ? 'Check Jupiter before starting another session on ' + symbol + '.'
+      : launch.hidden && watching ? symbol + ' is monitoring automatically. No need to start it again.'
       : 'A live session is already running on ' + symbol + '.');
   sessionButtons($('sessions'), (s.sessions ?? []).map(x => ({ id: String(x.symbol), current: x.symbol === s.symbol,
     text: (x.market ?? x.symbol ?? 'Unknown record') + ' · ' + phases[x.phase] })), coin => {
@@ -129,7 +150,10 @@ function render(s) {
     void refresh();
   });
   $('phase').dataset.warning = String(Boolean(warning) || ['unknown', 'blocked'].includes(phase));
-  set('decision', s.message || 'Live auto is off. Open Opportunities to see current signals.');
+  const waiting = watching && s.message === 'No cross' && rule?.kind === 'pullback';
+  set('decision', waiting ? (s.pullback ? pullbackWait(s.pullback) : 'No qualifying EMA cross on the last closed candle.') +
+    ' Only closed ' + rule.step / 60 + '-minute candles trigger entries.'
+    : s.message || 'Live auto is off. Open Opportunities to see current signals.');
   set('diagnostic', s.diagnostic && s.diagnostic !== s.message ? s.diagnostic : '');
   set('log-warning', !Array.isArray(s.attempts) ? 'Order log unavailable. Any rows shown are from the last successful check.'
     : s.logWarning ? 'Order log may be incomplete. Check Jupiter.' : '');
@@ -138,7 +162,7 @@ function render(s) {
   set('delayed', warning);
   set('criteria', rule?.description || [s.entry, s.onFlat && 'Exit if the signal is lost.'].filter(Boolean).join(' '));
   set('limits', cutoff);
-  $('checks').replaceChildren(...(s.symbol ? details(s) : []));
+  $('checks').replaceChildren(...(s.symbol ? details(s, next) : []));
   $('history').hidden = !s.events?.length;
   $('events').replaceChildren(...(s.events ?? []).slice().reverse().map(e =>
     el('li', {}, el('time', { text: when(e.at) }), el('strong', { text: phases[e.phase] }), e.message)));

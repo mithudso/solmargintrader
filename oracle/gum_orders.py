@@ -574,24 +574,34 @@ class GumOrders:
         ])
         return self._positions(rows)
 
-    def preflight(self):
-        rows = self._account()
-        health = self._get("/health")
-        if not isinstance(health, dict) or health.get("trading_available") is not True:
-            raise GumError("gum_trading_unavailable")
+    def _market_view(self):
         market = _market(self._get(f"/market/{self.contract.symbol}"), self.contract)
         received_at = time.time()
         received_monotonic = time.monotonic()
         if self.leverage > _decimal(market["maxLeverage"]):
             raise GumError("gum_leverage_unavailable")
+        return market, received_at, received_monotonic
+
+    def _preflight_views(self, rows, account_ids):
+        quote = self._market_view()
         position = self._positions(rows)
+        self._check_orders(rows, account_ids)
+        preferences = self._get(f"/tradingAccount/{self.account_id}/leverage")
+        balance = self._get(f"/tradingAccount/{self.account_id}/balances")
+        return quote, position, preferences, balance
+
+    def preflight(self):
+        rows = self._account()
+        health = self._get("/health")
+        if not isinstance(health, dict) or health.get("trading_available") is not True:
+            raise GumError("gum_trading_unavailable")
         account_ids = [self.account_id] + [
             r["pubkey"]
             for r in rows
             if r["isolated"] and r["subaccountId"] == self.subaccount_id
         ]
-        self._check_orders(rows, account_ids)
-        preferences = self._get(f"/tradingAccount/{self.account_id}/leverage")
+        quote, position, preferences, balance = self._preflight_views(rows, account_ids)
+        market, received_at, received_monotonic = quote
         if not isinstance(preferences, list):
             raise GumError("gum_invalid_leverage_preferences")
         selected = []
@@ -607,7 +617,6 @@ class GumOrders:
             raise GumError("gum_ambiguous_leverage_preference")
         if self.require_exact_leverage and selected != [self.leverage]:
             raise GumError("gum_exact_leverage_preference_required")
-        balance = self._get(f"/tradingAccount/{self.account_id}/balances")
         if not isinstance(balance, dict):
             raise GumError("gum_invalid_balance")
         free = _decimal(balance.get("freeBalance"), zero=True)
@@ -825,6 +834,9 @@ class GumOrders:
         # These callers have already committed an immutable quote.
         raise GumError("gum_price_cap_widened")
 
+    def _fit_open_lots(self, plan, fresh):
+        """Committed lots stay fixed outside the interactive browser host."""
+
     def submit_leg(
         self,
         plan,
@@ -877,10 +889,13 @@ class GumOrders:
         ):
             if fresh.get(key) != plan.get(key):
                 raise GumError("gum_plan_state_changed")
+        original_risk = plan.get("risk_price")
+        if plan["action"] == "open":
+            self._fit_open_lots(plan, fresh)
         quantity_dec = _decimal(plan.get("quantity"))
         if plan["action"] == "open" and self.max_order_notional_usdc is not None and (
             quantity_dec * _decimal(fresh["risk_price"]) > self.max_order_notional_usdc
-            or quantity_dec * _decimal(plan["risk_price"]) > self.max_order_notional_usdc
+            or quantity_dec * _decimal(original_risk) > self.max_order_notional_usdc
         ):
             raise GumError("gum_order_notional_cap_exceeded")
         if quantity_dec != _integer(plan.get("base_lots")) * self.contract.step:
@@ -937,6 +952,8 @@ class GumOrders:
             if approve_fresh is not None:
                 try:
                     approved = approve_fresh(deepcopy(fresh))
+                except GumError:
+                    raise
                 except Exception:  # noqa: BLE001 - a failing authority check cannot permit signing
                     raise GumError("gum_fresh_plan_approval_unavailable") from None
                 if approved is not True:

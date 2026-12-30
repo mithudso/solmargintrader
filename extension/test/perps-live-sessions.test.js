@@ -135,6 +135,36 @@ function desk(data = {}) {
   return f;
 }
 
+test('the backup timer only drives an overdue live session in the original worker', async t => {
+  const timers = [];
+  const schedule = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (callback, ms) => ms === 10000
+    ? timers.push(callback) : schedule(callback, ms));
+  const f = desk();
+  const wake = async () => { timers.shift()(); await new Promise(resolve => setImmediate(resolve)); };
+  await f.start('ZEC');
+  assert.equal(timers.length, 1);
+  await f.tick(5);
+  const sent = f.sent.length;
+  f.time += 5000;
+  await wake();
+  assert.equal(f.sent.length, sent, 'a recent page check wins');
+  f.time += 10000;
+  await wake();
+  assert.ok(f.sent.length > sent);
+  assert.equal(f.presses.length, 1);
+  f.contexts = [];
+  f.time += 10000;
+  await wake();
+  assert.equal((await f.read()).ZEC.phase, 'blocked');
+  await wake();
+  assert.equal(timers.length, 0);
+  f.restart();
+  await f.read();
+  assert.equal(timers.length, 0);
+  assert.equal(f.presses.length, 1);
+});
+
 test('an interrupted trade from an earlier release blocks only its own coin', async () => {
   const f = desk({ [LEGACY]: interrupted('ZEC'), perpsOrderLog: [filled('ZEC')] });
   const saved = structuredClone(f.data[LEGACY]);

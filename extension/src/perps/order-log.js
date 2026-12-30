@@ -2,6 +2,8 @@
  * or retries an order. After an interruption, an exits-only review reads the confirmed
  * entry here. Only the fixed codes below cross into storage. A venue notice is evidence
  * of what the page displayed, never proof of a fill. */
+import { apiReasons } from './gum-api.js';
+
 const KEY = 'perpsOrderLog';
 const MAX_ATTEMPTS = 20, MAX_EVENTS = 64;
 const notices = {
@@ -21,10 +23,11 @@ const notices = {
 };
 const messages = {
   ...notices,
+  ...apiReasons,
   requested: 'Order request prepared.',
   news_exit: 'News exit after two publishers and a 0.5% adverse move.',
   api_signed: 'Local signer authorized for the reviewed order.',
-  api_send: 'Authorized one GUM API submission.',
+  api_send: 'Authorized one GUM API submission. Waiting for acknowledgment.',
   api_pending: 'GUM acknowledged the request. Checking the fill and position.',
   submit: 'Authorized one press of the order button.',
   quick: 'Authorized Quick close.',
@@ -84,7 +87,7 @@ function description(row, labels) {
   const outcome = labels[row.result];
   if (finalOutcomes.has(row.result)) return outcome;
   const last = predicate => row.events.findLast(e => predicate(e.code))?.code;
-  const clue = last(code => failureNotices.has(code)) ||
+  const clue = last(code => Object.hasOwn(apiReasons, code)) || last(code => failureNotices.has(code)) ||
     last(code => ['changed', 'wallet_changed', 'no_reply', 'denied', 'read_failed'].includes(code)) ||
     last(code => Object.hasOwn(notices, code) && code !== 'dialog_open') ||
     last(code => code.startsWith('page_') ||

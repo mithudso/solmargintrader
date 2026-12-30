@@ -75,6 +75,7 @@ export function indicators(bars, boundary, step) {
     rsi: previous <= 30 && r > 30 ? 1 : previous >= 70 && r < 70 ? -1 : 0,
     bands: before <= old.lower && last > next.lower ? 1 : before >= old.upper && last < next.upper ? -1 : 0,
     pullback: trend === Math.sign(e9.at(-1) - e21.at(-1)) ? trend : 0,
+    pullbackDetails: { previous: before, previousEma: e9.at(-2), close: last, fast: e9.at(-1), slow: e21.at(-1) },
     squeeze: wide ? last > range.upper ? 1 : last < range.lower ? -1 : 0 : 0,
   };
 }

@@ -275,9 +275,19 @@ trading status, fees, limits, address and lot sizes before signing. The
 worker must reauthorize both signing and submission. An exit can reduce
 only a position tied to this session's recorded entry.
 
-Native host 1.1.0 records the multi-entry review with each order. It
-requires matching terms and a settled exit before the next entry. It
-continues to handle existing single-entry sessions from client 1.0.0.
+Native host 1.1.1 reads independent account views concurrently before
+fetching a quote. Both the account checks and the quote must still be
+fresh. Before signing an entry it can round down to fewer lots if the
+updated quote requires it. It cannot increase quantity, widen the price
+limit or add collateral. Existing clients 1.0.0 and 1.1.0 retain exits.
+Multi-entry reviews still require matching terms and a settled exit.
+
+Strategy activity records a fixed reason for a failed check. For temporary
+data problems before submission permission, a running session can check
+again within its original review. Every decision requires fresh data.
+After permission, a missing reply allows only reconciliation. A delayed
+close needs a settled receipt and two flat observations. After a monitoring
+gap that confirmation ends the session even if it had unused entries.
 
 The private journal records an intent before the POST. An acknowledgment
 alone cannot establish a fill. The host checks matching history, transaction

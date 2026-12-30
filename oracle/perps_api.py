@@ -15,6 +15,7 @@ import stat
 import struct
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from decimal import Decimal
 from pathlib import Path
@@ -32,7 +33,7 @@ from .gum_orders import (
 )
 from .gum_signer import load_signer
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 HOME = Path.home() / ".soltui" / "perps-api"
 HOST = "com.mitchhudson.solmargintrader_perps"
 SLIPPAGE_BPS = 50
@@ -129,6 +130,7 @@ class PerpsOrders(GumOrders):
         return rows
 
     def preflight(self):
+        self.started = time.monotonic()
         state = super().preflight()
         market = state["market"]
         self.market = market
@@ -142,6 +144,10 @@ class PerpsOrders(GumOrders):
             state["position"]["entry"] = _text(_decimal(row.get("avgEntryPrice")).normalize())
             state["position"]["size"] = _text(_decimal(row["size"]).normalize())
         return state
+
+    def check_age(self):
+        if not 0 <= time.monotonic() - self.started <= 5:
+            raise GumError("gum_stale_account")
 
     def plan(self, symbol, side, account_id=None):
         plan = super().plan(symbol, side, account_id)
@@ -173,6 +179,47 @@ class PerpsOrders(GumOrders):
             "sizeBase": _text(size), "size": f"{_text(size)} {self.contract.symbol}", "sizeUsd": float(size * entry),
             "collateral": _text(cash), "collateralUsd": float(cash),
         }
+
+
+class BrowserOrders(PerpsOrders):
+    """Overlap only independent reads within one browser preflight."""
+
+    def _preflight_views(self, rows, account_ids):
+        # The owner and children have already been validated. Each read uses
+        # its own HTTP opener. No journal, signer or permit crosses threads.
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            positions = pool.submit(self._positions, rows)
+            orders = [pool.submit(self._check_orders, rows, [key]) for key in account_ids]
+            preferences = pool.submit(self._get, f"/tradingAccount/{self.account_id}/leverage")
+            balance = pool.submit(self._get, f"/tradingAccount/{self.account_id}/balances")
+            position = positions.result()
+            for check in orders:
+                check.result()
+            prefs, cash = preferences.result(), balance.result()
+        return self._market_view(), position, prefs, cash
+
+    def preflight(self):
+        state = super().preflight()
+        self.check_age()
+        return state
+
+    def _fit_open_lots(self, plan, fresh):
+        # This review fixes collateral. Neither the lots nor the limit price
+        # has been signed or journaled yet. Never round up or widen the cap.
+        if _decimal(plan["quantity"]) != _integer(plan["base_lots"]) * self.contract.step:
+            raise GumError("gum_plan_lots_changed")
+        if fresh["collateral_native"] != plan["collateral_native"]:
+            raise GumError("gum_plan_budget_changed")
+        if fresh["base_lots"] < plan["base_lots"]:
+            plan.update(base_lots=fresh["base_lots"], quantity=fresh["quantity"])
+        quantity = _decimal(plan["quantity"])
+        notional = quantity * _decimal(fresh["risk_price"])
+        limits = self.market["orderLimitConfig"]["market"]
+        if quantity < _decimal(limits["minOrderQty"]) or notional < _decimal(limits["minOrderNotional"]):
+            raise GumError("gum_below_minimum_order")
+        plan.update(notional_cap=_text(notional), risk_price=fresh["risk_price"],
+                    unit_margin_budget_usdc=fresh["unit_margin_budget_usdc"],
+                    estimated_open_fee_usdc=_text(notional * _decimal(fresh["taker_fee_bps"], zero=True) / 10000))
 
 
 def _leg(req):
@@ -254,7 +301,9 @@ def _account_view(db, venue, req):
         if leg not in ("open", "close"):
             raise GumError("gum_invalid_order")
         row = _attempt(db, req, leg)
-        if not row or not row["receipt"] or json.loads(row["plan"])["binding"] != venue.binding:
+        if not row:
+            raise GumError("gum_missing_intent")
+        if not row["receipt"] or json.loads(row["plan"])["binding"] != venue.binding:
             raise GumError("gum_pending_order")
         receipt = json.loads(row["receipt"])
         if receipt["status"] != "filled":
@@ -264,7 +313,7 @@ def _account_view(db, venue, req):
                     or _decimal(position["sizeBase"]) != _decimal(receipt["filled_quantity"])
                     or position["side"] != ("long" if receipt["side"] == "buy" else "short")):
                 raise GumError("gum_position_changed")
-        elif position:
+        elif position or receipt.get("settled") is not True:
             raise GumError("gum_position_changed")
     return {"ok": True, "wallet": venue.binding, "balance": float(state["free_usdc"]),
             "position": position, "address": venue.contract.address, "verified": leg}
@@ -328,6 +377,7 @@ def _dispatch(db, venue, req, permit, enabled):
         if method == "POST":
             if path != "/order/create" or not enabled() or time.time() >= deadline:
                 raise GumError("gum_disarmed_or_expired")
+            venue.check_age()
             # Commit before the only network write. After any interruption the
             # sole permitted operation on this row is read-only reconciliation.
             with db:
@@ -340,10 +390,15 @@ def _dispatch(db, venue, req, permit, enabled):
 
     def approve(fresh):
         if fresh["taker_fee_bps"] != plan["taker_fee_bps"]:
-            return False
+            raise GumError("gum_fee_changed")
+        if action == "open" and abs(_decimal(fresh["risk_price"]) / _decimal(req["reference"]) - 1) > Decimal(".02"):
+            raise GumError("gum_reference_changed")
         if "depth" not in plan:
             plan["depth"] = venue.simulate(plan)
-        return permit()
+        venue.check_age()
+        granted = permit()
+        venue.check_age()
+        return granted
 
     venue.call = record_once
     try:
@@ -373,8 +428,8 @@ def policy_at(home):
 
 
 def process(home, policy, req, permit, *, call=_http, signer=None):
-    # Open positions in an already loaded 1.0.0 client retain their exits.
-    if req.get("version") not in ("1.0.0", VERSION):
+    # Loaded clients keep their existing reviews and exits across a host update.
+    if req.get("version") not in ("1.0.0", "1.1.0", VERSION):
         raise GumError("gum_host_version")
     if req["action"] == "ping":
         return {"ok": True, "version": VERSION, "reviewed": policy["reviewed_orders"]}
@@ -387,14 +442,14 @@ def process(home, policy, req, permit, *, call=_http, signer=None):
             or req["source"] not in ("monitor", "dashboard")):
         raise GumError("gum_invalid_collateral")
     if req["source"] == "monitor" and entries > 1:
-        if (req["version"] != VERSION or not isinstance(req.get("planId"), str)
+        if (req["version"] == "1.0.0" or not isinstance(req.get("planId"), str)
                 or not re.fullmatch("[a-f0-9]{32}", req["planId"])
                 or _integer(req.get("entryDays")) not in (1, 7, 30)):
             raise GumError("gum_invalid_order")
         _integer(req.get("entryDeadline"))
     elif any(key in req for key in ("planId", "entryDays", "entryDeadline")):
         raise GumError("gum_invalid_order")
-    venue = PerpsOrders(policy, req["symbol"], req["collateral"], call=call, signer=signer)
+    venue = BrowserOrders(policy, req["symbol"], req["collateral"], call=call, signer=signer)
     book = home / BOOK
     if os.path.lexists(book):
         _private(book)

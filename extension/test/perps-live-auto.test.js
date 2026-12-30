@@ -1171,6 +1171,29 @@ test('first interval and expired crossings cannot authorize a trade', () => {
   }
 });
 
+test('a running pullback waits below EMA 9, then acts once on the next closed crossover', async () => {
+  const f = setup({ minutes: async (_asset, from, end) => candles(from, end).map((bar, i) => {
+    const price = end > t && i >= 31 * 15 ? 100 : i < 27 * 15 ? 98 : i < 30 * 15 ? 100 : 98.8;
+    return { ...bar, close: price };
+  }) });
+  await f.prime({ rule: 'pullback-900-guard' });
+  assert.equal((await f.tick(99)).message, 'No cross');
+  const state = await f.send({ action: 'status' }, observer);
+  assert.equal(state.used, 0);
+  assert.equal(state.boundary, t);
+  assert.ok(state.pullback.close < state.pullback.fast && state.pullback.previous < state.pullback.previousEma);
+  assert.ok(state.pullback.fast > state.pullback.slow);
+  for (let i = 0; i < 15; i++) {
+    f.time += 54000;
+    await f.tick(99);
+  }
+  assert.equal(f.presses.length, 0);
+  assert.equal((await f.tick(100)).phase, 'opening');
+  assert.equal(f.presses.length, 1);
+  await f.tick(100);
+  assert.equal(f.presses.length, 1);
+});
+
 test('entry rails reject missing fees, terms, margin, account and stale prices without touching the grid', () => {
   const s = { ...start, used: 0, started: t*1000, wallet: 'account' };
   const a = { ok: true, balance: 10, position: null, wallet: s.wallet };
@@ -1909,10 +1932,13 @@ function apiFixture(options = {}) {
     gumApi: async (request, permit) => {
       sent.push(request);
       if (request.action === 'read') {
+        if (options.readError) return { ok: false, error: options.readError };
         if (options.unavailable) return null;
         return { ok: true, wallet: 'd'.repeat(64), balance: options.balance ?? 10, position: f.position ?? null,
           address: options.changed ? 'b'.repeat(44) : address, verified: options.unknown ? null : request.pending };
       }
+      if (options.refusal) return { ok: false, error: options.refusal };
+      await options.before?.(f);
       if (await permit(1)) {
         await options.between?.(f);
         if (await permit(2)) {
@@ -1952,6 +1978,83 @@ test('API entry and reduce-only exit use one account, two permits and no Jupiter
   assert.equal((await f.advance()).phase, 'stopped');
   assert.deepEqual([f.tabs, f.actions, f.presses], [[], [], []]);
   assert.ok(!JSON.stringify(f.data).includes('d'.repeat(64)));
+});
+
+test('transient checks before permission preserve the reviewed window and require a fresh decision', async () => {
+  for (const code of ['gum_read_unavailable', 'gum_stale_account', 'gum_stale_market',
+    'gum_insufficient_depth', 'gum_plan_budget_changed', 'gum_intent_expired', 'gum_signal_unavailable']) {
+    const options = { readError: 'gum_read_unavailable', refusal: code };
+    if (code === 'gum_intent_expired' || code === 'gum_signal_unavailable') {
+      delete options.refusal;
+      options.before = f => { if (code === 'gum_intent_expired') f.time += 13000; else f.disconnected = true; };
+    }
+    const f = apiFixture(options);
+    const { entryDeadline } = await f.begin();
+    assert.equal((await f.advance()).phase, 'starting');
+    delete options.readError;
+    const refused = await f.advance();
+    assert.deepEqual([refused.phase, refused.used, refused.entryDeadline], ['waiting', 0, entryDeadline]);
+    const [attempt] = (await f.send({ action: 'status' }, observer)).attempts;
+    assert.deepEqual(attempt.events.map(e => e.code), ['requested', code, 'refused']);
+    assert.match(attempt.outcome, /No order sent\. .+/);
+    assert.equal(f.data.perpsLiveCheckpoint.intent, undefined);
+    delete options.before;
+    delete options.refusal;
+    f.disconnected = false;
+    f.signal.eligible = false;
+    assert.equal((await f.advance()).phase, 'waiting');
+    assert.equal(f.published, undefined);
+    f.signal.eligible = true;
+    assert.equal((await f.advance()).phase, 'opening');
+    assert.equal(f.published, 1);
+    assert.deepEqual(f.sent.filter(r => r.action === 'open').map(r => r.number), [1, 1]);
+  }
+});
+
+test('permanent, changed and unknown API refusals survive restart with only safe reasons', async () => {
+  for (const [options, code] of [
+    [{ refusal: 'gum_insufficient_collateral' }, 'gum_insufficient_collateral'],
+    [{ refusal: 'gum_pending_order' }, 'gum_pending_order'],
+    [{ refusal: 'private-text' }, 'gum_unverified'],
+    [{ between: f => { f.signal.side = 'short'; } }, 'gum_signal_changed'],
+  ]) {
+    const f = apiFixture(options);
+    await f.begin();
+    assert.equal((await f.advance()).phase, 'stopped');
+    await new Promise(resolve => setImmediate(resolve));
+    f.restart();
+    const [attempt] = (await f.send({ action: 'status' }, observer)).attempts;
+    assert.deepEqual(attempt.events.slice(-2).map(e => e.code), [code, 'refused']);
+    assert.ok(!JSON.stringify(f.data).includes('private-text'));
+    assert.equal(f.published, undefined);
+  }
+});
+
+test('a pending API close survives an 87 second gap for receipt checks only', async () => {
+  for (const receipt of ['settled', 'missing', 'mismatch', 'restart']) {
+    const options = {};
+    const f = apiFixture(options);
+    await f.begin({ entries: 2, entryDays: 1 });
+    await f.advance();
+    f.position = { ...row, coin: 'BNB', size: '0.85 BNB', sizeBase: '0.85', sizeUsd: 85, entryText: '100' };
+    assert.equal((await f.advance()).phase, 'holding');
+    options.lost = true;
+    assert.equal((await f.advance(107)).phase, 'closing');
+    f.position = null;
+    f.time += 82000;
+    if (receipt === 'missing') options.readError = 'gum_missing_intent';
+    if (receipt === 'mismatch') options.unknown = true;
+    if (receipt === 'restart') f.restart();
+    assert.equal((await f.advance()).phase, receipt === 'restart' ? 'blocked' : 'closing');
+    const result = await f.advance();
+    assert.equal(result.phase, receipt === 'settled' ? 'stopped' : 'blocked');
+    const [attempt] = (await f.send({ action: 'status' }, observer)).attempts;
+    if (receipt === 'settled') assert.deepEqual(attempt.events.slice(-4).map(e => e.code),
+      ['gum_permission_only', 'gum_gap', 'first_flat', 'closed']);
+    else assert.doesNotMatch(attempt.outcome, /confirmed closed/);
+    assert.equal(f.published, 2);
+    assert.equal(f.sent.filter(r => r.action === 'close').length, 1);
+  }
 });
 
 test('lost API response stays locked without a matching receipt, even with a plausible position', async () => {

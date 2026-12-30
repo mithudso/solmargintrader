@@ -5,7 +5,7 @@
  * keeps its approved exits through sleep or an outage. Entries never do. */
 import { readPositionNews } from './position-news.js';
 import { positionNews, matchesOpening, monitorEntryDeadline, newMonitorSignal, perpsEntryBlock, perpsRoute, perpsRuntimeReady, validatePerpsSession } from '../core/risk.js';
-import { apiIssue, apiRequest } from './gum-api.js';
+import { apiCode, apiIssue, apiReasons, apiRequest, canRecheck } from './gum-api.js';
 import { monitorMarket, readExitPrices, readSnapshot, readMinutes } from './market.js';
 import { MARKETS } from './model.js';
 import { closedIndicators, RULE_BY_ID, SYMBOLS } from './portfolio-signals.js';
@@ -39,6 +39,7 @@ const CHECK = 'Inspect Jupiter positions, orders and wallet requests before cont
 const OFF = { phase: 'off', message: '' };
 const safeTime = n => Number.isSafeInteger(n) && n > 0;
 const state = (s, phase, message) => Object.assign(s, { phase, message });
+const entryLabel = signal => signal?.replace(/^(Long|Short) · expired$/, '$1 entry window ended');
 function summary(s) {
   const { id, phase, symbol, rule, entries, used, collateral, entryDeadline, message } = s;
   const selection = s.market ? { market: s.market, planId: s.planId } : {};
@@ -168,7 +169,8 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     history.detail = {
       lastTick: s.lastTick, lastAccount: s.lastAccount, mark: s.lastMark,
       interval: rule?.step ?? rule?.interval, boundary: s.frame?.boundary ?? rule?.boundary, signalAt: rule?.at,
-      upper: levels?.upper, lower: levels?.lower, signal: s.market ? rule?.signal : s.cursor.signal,
+      upper: levels?.upper, lower: levels?.lower, signal: s.market ? rule?.signal : entryLabel(s.cursor.signal),
+      ...(rule?.kind === 'pullback' && s.frame && { pullback: s.frame.pullbackDetails }),
       entry: rule?.entry, side: rule?.side, sl: rule?.sl, tp: rule?.tp,
       hold: rule?.hold, onFlat: rule?.onFlat,
       position: s.position && { side: s.position.side, entry: s.position.entry, opened: s.opened },
@@ -582,37 +584,64 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   async function submitApi(s) {
     const intent = s.intent;
     const valid = () => active(s) && s.intent === intent && now() >= intent.at && now() < intent.expires;
-    let stage = 0;
+    let stage = 0, declined, finished = false;
+    const refuse = code => { declined = code; return false; };
     const approve = async step => {
-      if (!valid() || step !== stage + 1 || step > 2) return false;
-      if (s.market && intent.action === 'open' && !await signalMatches(s, intent)) return false;
-      if (!await authorized(s) || !matchesCheckpoint(s, (await storage.get(key))[key]) || !valid()) return false;
+      if (finished || step !== stage + 1 || step > 2) return false;
+      if (!valid()) return refuse('gum_intent_expired');
+      if (s.market && intent.action === 'open') {
+        const reason = await signalIssue(s, intent);
+        if (reason) return refuse(reason);
+      }
+      if (finished || !await authorized(s)) return false;
+      if (!matchesCheckpoint(s, (await storage.get(key))[key])) return refuse('gum_checkpoint_changed');
+      if (finished || !valid()) return refuse('gum_intent_expired');
       stage = step;
       log.add(s, step === 1 ? 'api_signed' : 'api_send');
       if (step === 2) s.askedAt = uptime();
       return true;
     };
     const result = await gumApi(apiRequest(s, intent.action), approve).catch(() => null);
+    finished = true;
     s.sentAt = null;
     if (!active(s)) return;
     if (stage !== 2) {
+      let code = declined ?? apiCode(result);
+      if (canRecheck(code)) {
+        const saved = (await storage.get(key))[key];
+        if (!active(s)) return;
+        if (!matchesCheckpoint(s, saved)) code = 'gum_checkpoint_changed';
+      }
+      log.add(s, code);
       log.finish(s, 'refused');
       s.intent = null;
       if (intent.action === 'open') s.used--;
-      return finish(s, apiIssue(result) + ' No order sent.');
+      const why = apiReasons[code] + ' No order sent.';
+      if (canRecheck(code) && (s.position || now() < s.entryDeadline) && now() >= intent.at &&
+          await authorized(s) && active(s)) {
+        // Re-evaluate on a later observation. Never replay the order or
+        // recycle a spent crossover. A touched protective exit stays due.
+        if (s.position && !intent.news) s.due = { reason: intent.reason, at: now() };
+        state(s, s.position ? 'holding' : 'waiting', why + ' Checking again with fresh data.');
+        return save(s);
+      }
+      return finish(s, why);
     }
     // A lost reply can still have created an order. Reconcile the same
     // persisted intent on later ticks. There is no second publish path.
     if (result?.ok && result.pending) log.add(s, 'api_pending');
+    else log.add(s, result?.error ? apiCode(result) : 'gum_permission_only');
     s.message = 'Checking GUM order history and the position. No automatic retry.';
   }
 
-  async function signalMatches(s, intent) {
+  async function signalIssue(s, intent) {
     const signal = await observation(s);
+    if (!monitorDeadline(s, signal, now())) return 'gum_signal_unavailable';
     const plan = monitorPlan(s, signal);
-    return monitorDeadline(s, signal, now()) && matchesOpening(s, signal) && newMonitorSignal(s.closedAt, signal) &&
+    return matchesOpening(s, signal) && newMonitorSignal(s.closedAt, signal) &&
       plan && signal.side === intent.side &&
-      signal.address === s.plan.address && Object.keys(plan).every(key => plan[key] === s.plan[key]);
+      signal.address === s.plan.address && Object.keys(plan).every(key => plan[key] === s.plan[key])
+      ? null : 'gum_signal_changed';
   }
 
   async function permit(s, sender, { id, stage }) {
@@ -626,7 +655,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       // Rendering the final order can outlast a study refresh. Read the
       // exact row again before releasing the one-use click permission.
       if (sender.url !== 'https://jup.ag/perps/' + intent.side + '/USDC-' + s.symbol) return { permitted: false };
-      if (!await signalMatches(s, intent) || !matches()) return { permitted: false };
+      if (await signalIssue(s, intent) || !matches()) return { permitted: false };
     }
     if (!await authorized(s)) return { permitted: false };
     const saved = (await storage.get(key))[key];
@@ -652,7 +681,12 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
       return active(s);
     }
     if (s.intent) {
-      if (now() - s.intent.at > CONFIRM_MS) {
+      // Only the native journal can attest a settled close. A late match
+      // can finish reconciliation but can never enable another entry.
+      const expired = now() - s.intent.at > CONFIRM_MS;
+      if (expired && s.apiSession && s.intent.action === 'close' && account.verified === 'close' && row === null) {
+        s.endAfterClose = true;
+      } else if (expired) {
         // Surface a late match without restarting automation past its deadline.
         if (s.intent.action === 'open' && row && matchesEntry(row, s)) {
           log.finish(s, 'late_match');
@@ -698,7 +732,7 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         s.newsStatus = null;
         s.intent = null;
         s.position = null;
-        if (newsClosed || s.exitOnly || s.used >= s.entries || now() >= s.entryDeadline) {
+        if (s.endAfterClose || newsClosed || s.exitOnly || s.used >= s.entries || now() >= s.entryDeadline) {
           await finish(s, 'Position closed. Session complete.', { uncertain: false, stopCode: 'complete' });
           return false;
         }
@@ -806,7 +840,11 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
   async function tick(s) {
     const at = now();
     const gap = !safeTime(at) || at < s.lastTick || at - s.lastTick > 75000;
-    if (gap) {
+    if (gap && safeTime(at) && at > s.lastTick && s.apiSession && s.intent?.action === 'close' && s.position) {
+      // Keep only the read path for this close. No restart, no new grant.
+      s.endAfterClose = true;
+      log.add(s, 'gum_gap');
+    } else if (gap) {
       if (!safeTime(at) || !held(s)) return finish(s, 'Clock or monitoring interrupted.');
       pause(s, failures.gap);
       s.awayAt = null;
@@ -838,8 +876,17 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
     if (s.apiSession) {
       if (!account?.ok || !/^[a-f0-9]{64}$/.test(account.wallet ?? '') ||
           (s.plan && s.plan.address !== account.address) || (s.intent && account.verified !== s.intent.action)) {
+        if (s.intent) {
+          s.flatAt = null;
+          log.add(s, apiCode(account));
+        }
         if (s.intent && now() - s.intent.at <= CONFIRM_MS && account?.error !== 'gum_order_cancelled') {
-          s.message = 'Awaiting GUM fill and position verification. No retry.';
+          s.message = apiIssue(account) + ' Awaiting fill and position verification. No retry.';
+          return;
+        }
+        if (!s.intent && !s.position && !s.exitOnly && canRecheck(apiCode(account)) &&
+            now() < s.entryDeadline && now() - (s.lastAccount ?? s.started) < 60000) {
+          s.message = apiIssue(account) + ' No order sent. Checking the account again.';
           return;
         }
         if (held(s) && !['gum_account_changed', 'gum_position_changed'].includes(account?.error)) {
@@ -1020,13 +1067,13 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
         if (signal.eligible) s.reverse = signal;
         return close(reason);
       }
-      s.message = 'Watching ' + s.position.side + ' from ' + s.position.entryText + ' · ' + signal.message;
+      s.message = 'Watching ' + s.position.side + ' from ' + s.position.entryText + ' · ' + entryLabel(signal.message);
       return;
     }
     const candidate = s.reverse && signal.eligible && now() < s.reverse.until &&
       signal.currentSide === s.reverse.direction ? s.reverse : signal;
     s.reverse = null;
-    s.message = signal.message;
+    s.message = entryLabel(signal.message);
     if (!candidate.eligible || !candidate.direction) return;
     const side = candidate.direction === 1 ? 'long' : 'short';
     const reason = perpsEntryBlock(s, account, quote, MARKETS[s.symbol], side, now());
@@ -1110,8 +1157,9 @@ export function createPerpsAuto({ runtime, tabs, windows, storage, configStore, 
 
   // Chrome slows hidden tabs, so any live tab keeps every session checked. This
   // grants nothing. The check still needs the owning document and page.
-  async function beat() {
+  async function beat(backup = false) {
     if (!current || pending || current.cancelled) return;
+    if (backup && now() - current.lastTick < 10000) return;
     const { source, document, market, symbol } = current;
     await run('tick', { cancelled: false, source, document, market, symbol }, () => tick(current));
   }
