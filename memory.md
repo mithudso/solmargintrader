@@ -1,5 +1,39 @@
 # Work continuation
 
+## Crypto repository publication and archive recovery
+
+Version: 1048
+Delta: v1047 to v1048. Confirm public visibility, publish the collection and move three independent archives.
+
+The owner made mithudso/crypto public. SKaaS served crypto-research 1.0.0 to a signed-in
+reader. All 32 files in a fresh signed installation matched the release manifest. The
+text digests matched for 202 journal papers and seven reports found only in archives.
+The release digest is 95b3efc980cb6bef60a13ec7ac130e38aa86f4e43d3ea11062a7c563ea1ddf41.
+
+All six routing cases passed locally and through hosted search with the hook's 0.72
+confidence threshold. The remote CLI test omits that threshold and returned the skill
+for all three unrelated requests as well. Keep the negative tests.
+
+The three standalone November downloads matched their original SHA-256 digests both
+on anonymous download and after reconstruction from 498 SKaaS members. The collection
+preserves their layout and the public guide links to the pinned originals. Keep the
+six archives and working sources used by tests, citations, manifests and study reruns.
+
+The public SKaaS listing returned HTTP 404 at verification. First listings need moderator
+approval. Recheck anonymous access before announcing availability. The owner has already
+completed the visibility change. The research findings retain their validation status.
+
+https://app.skaas.io/library/mithudso/crypto/crypto-research
+
+## Crypto repository access review
+
+Version: 1047
+Delta: v1046 to v1047. Resume from the owner's visibility change.
+
+SKaaS reports public visibility for mithudso/crypto. The organization dashboard still
+redirects signed-out visitors to login. Verify public distribution separately, preserve
+the recorded evidence and check repository dependencies before retiring any originals.
+
 ## Crypto research collection and recovery
 
 Version: 1046

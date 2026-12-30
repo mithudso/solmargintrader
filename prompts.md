@@ -1,5 +1,12 @@
 # Prompt history
 
+## Crypto repository visibility
+
+Version: 530
+Delta: v529 to v530. Record the owner’s completion of the publication step.
+
+> I set it to public
+
 ## Crypto research migration
 
 Version: 529
